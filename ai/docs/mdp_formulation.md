@@ -99,6 +99,11 @@ $$\mathcal{L}(\theta,\phi) = -\mathbb{E}\Big[\min\big(\rho_t \hat A_t,\ \operato
 
 Parameter-shared independent Double DQN on the same observations, masks and rewards. Illegal actions get $Q=-\infty$ in both the greedy action and the target's argmax, and exploration is ε-greedy over legal actions.
 
+- **Update rule:** Huber loss, Adam, soft target updates (τ = 0.005).
+- **Exploration:** ε decays linearly from 1.0 to 0.05 over the first 40 % of steps.
+- **Replay:** a 200k-transition buffer; learning starts after 5000 transitions.
+- **Preemption:** transitions taken under emergency preemption are not stored.
+
 ## 6. Training protocol and reproducibility
 
 - **Domain randomisation.** Each training episode samples a demand scale uniformly from [0.8, 1.3] (`ppo.train_scale_*`).
@@ -115,6 +120,25 @@ Parameter-shared independent Double DQN on the same observations, masks and rewa
 ## 7. Open questions
 
 1. `S` definition: `halted` is the training default (decided). Should the course report also include a `stop_events`-trained variant?
-2. Reward weights α/β and the normalisers are first guesses. A sensitivity sweep is planned for 301b.
+2. Reward weights α/β and the normalisers are first guesses. A sensitivity sweep is a NICE item, still open after 301b.
 3. The starvation guard of 120 s is an ASSUMPTION; operators may want a different value.
 4. Phase-order constraints on the ESP32 may force `cyclic` (request to Tolga).
+
+## 8. 301b outcome (summary)
+
+> **Relative improvement on a placeholder fixture, not the real digital twin.**
+
+The full tables are in `ai/README.md` (section *301b*).
+
+**Training.** IPPO-PS ran with 3 seeds × 300 episodes, and Double DQN with 1 seed × 150 episodes, on `toy_corridor` and `osm_corridor`. The fixed-seed evaluation curves flattened on every run (toy after about 100 episodes, OSM after about 50–100). There were 0 safety violations in training and evaluation.
+
+**toy_corridor.** Webster is the benchmark here.
+- IPPO is significantly worse than Webster at demand 0.7 and 1.0 (+8–9 % waiting) and equal at 1.5.
+- DQN matches Webster at 0.7 and 1.0, and beats it at 1.5 (−6.1 % waiting, p = 0.002).
+
+**osm_corridor.**
+- At 0.7 both learned policies beat fixed-time and Webster (−22.8 % / −16.3 % waiting, p = 0.002).
+- At 1.0 only DQN beats fixed-time significantly (−15.4 %). Both learned policies beat Webster, which is itself worse than fixed-time there.
+- 1.5 is oversaturated for every controller and not interpretable.
+
+**Next.** Reward-weight sweep and MAPPO-critic ablation (NICE items), then re-evaluation on the real digital twin.
