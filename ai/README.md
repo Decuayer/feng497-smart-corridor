@@ -1,13 +1,13 @@
 # ai/: MARL signal control, emergency green corridor, forecasting and LLM decision support
 
 - **Owner:** Demir Cücü (CE)
-- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-302 **partially met** (emergency green corridor; see results). TASK-301b and 303 are planned.
+- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-301b MUST items done (full IPPO and DQN training, multi-scale evaluation, paired tests; NICE items open); TASK-302 **partially met** (emergency green corridor; see results). TASK-303 is planned.
 
 ## Purpose
 
 | Task | Scope | Status |
 |---|---|---|
-| TASK-301 | Multi-agent RL signal control (PPO / DQN, PyTorch), one agent per intersection, action masking under the signal safety limits; fixed-time and Webster baselines; TensorBoard | 301a done, 301b planned |
+| TASK-301 | Multi-agent RL signal control (PPO / DQN, PyTorch), one agent per intersection, action masking under the signal safety limits; fixed-time and Webster baselines; TensorBoard | 301a done; 301b MUST done (NICE: MAPPO ablation, reward sweep open) |
 | TASK-302 | Proactive emergency green corridor: pre-clear the current and next two intersections, then hand control back to MARL safely | partially met; MUST follow-ups [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4), [#5](https://github.com/Decuayer/feng497-smart-corridor/issues/5) |
 | TASK-303 | 15-min density forecasting (rolling-origin backtests) and an LLM decision-support agent with grounded briefings and incident summaries | planned |
 
@@ -72,11 +72,14 @@ All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard
 | Unit tests (no SUMO) | `cd ai && python -m pytest tests -m "not sumo"` |
 | SUMO integration tests incl. drift regression (~30 s) | `cd ai && python -m pytest tests -m sumo` |
 | 301a PPO smoke training (20 episodes, ~50 s) | `python -m corridor_ai.marl.train --config ai/configs/marl_ppo.yaml --fixture toy_corridor --seed 0 --episodes 20 --run-name 301a_smoke_seed0` |
-| TensorBoard | `tensorboard --logdir ai/runs/ppo_ippo/toy_corridor` |
+| TensorBoard | `tensorboard --logdir ai/runs` (301b: `ppo_ippo/<fixture>/301b_ippo_seed{0,1,2}`, `dqn/<fixture>/301b_dqn_seed0`) |
 | 301a baseline comparison (~1 min) | `python -m corridor_ai.marl.evaluate --config ai/configs/marl_ppo.yaml --fixture toy_corridor --controllers fixed_time webster ppo actuated --checkpoint ai/checkpoints/ppo_ippo/toy_corridor/301a_smoke_seed0/model_final.pt --seeds 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 --scales 1.0 --out ai/runs/eval/toy_corridor/301a_smoke` |
 | 302 OSM-corridor PPO smoke policy (40 episodes, ~4 min) | `python -m corridor_ai.marl.train --config ai/configs/marl_ppo.yaml --fixture osm_corridor --seed 0 --episodes 40 --run-name 302_osm_smoke_seed0` |
 | 302 acceptance, toy corridor (~10 min) | `python -m corridor_ai.emergency.evaluate --config ai/configs/emergency.yaml --fixture toy_corridor --controllers fixed_time ppo --checkpoint ai/checkpoints/ppo_ippo/toy_corridor/301a_smoke_seed0/model_final.pt --seeds 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 --scales 1.0 1.5 --name 302_acceptance` |
 | 302 acceptance, OSM corridor (~10 min) | `python -m corridor_ai.emergency.evaluate --config ai/configs/emergency.yaml --fixture osm_corridor --controllers fixed_time ppo --checkpoint ai/checkpoints/ppo_ippo/osm_corridor/302_osm_smoke_seed0/model_final.pt --seeds 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 --scales 1.0 --name 302_acceptance` |
+| 301b IPPO training (per fixture and seed 0/1/2, 300 episodes; toy ~25 min, OSM ~60 min, 8 jobs in parallel) | `python -m corridor_ai.marl.train --config ai/configs/marl_ppo.yaml --fixture toy_corridor --seed 0 --episodes 300 --run-name 301b_ippo_seed0` |
+| 301b DQN training (per fixture, seed 0, 150 episodes) | `python -m corridor_ai.marl.train --config ai/configs/marl_dqn.yaml --fixture toy_corridor --seed 0 --episodes 150 --run-name 301b_dqn_seed0` |
+| 301b evaluation, 180 runs per fixture (toy ~3 h; OSM estimated at 3 h or more serially, so it was run as 12 parallel shards by scale and seed group in ~2 h 40 min with identical results, since seeds are deterministic) | `python -m corridor_ai.marl.evaluate --config ai/configs/marl_ppo.yaml --fixture toy_corridor --controllers fixed_time webster --policy ippo_s0=ai/checkpoints/ppo_ippo/toy_corridor/301b_ippo_seed0/model_final.pt ippo_s1=ai/checkpoints/ppo_ippo/toy_corridor/301b_ippo_seed1/model_final.pt ippo_s2=ai/checkpoints/ppo_ippo/toy_corridor/301b_ippo_seed2/model_final.pt dqn_s0=ai/checkpoints/dqn/toy_corridor/301b_dqn_seed0/model_final.pt --group ippo_mean=ippo_s0,ippo_s1,ippo_s2 --seeds 1000 1001 1002 1003 1004 1005 1006 1007 1008 1009 --scales 0.7 1.0 1.5 --out ai/runs/eval/toy_corridor/301b_final` |
 | Rebuild the toy fixture / OSM corridor routes | `python ai/scripts/make_toy_corridor.py` · `python ai/scripts/build_osm_corridor.py` |
 
 Any config value can be overridden with `--set key=value`, e.g. `--set env.reward.beta=0.2 limits.all_red_mode=conflicting_only`.
@@ -98,9 +101,61 @@ Setup: 1800 s horizon after a 300 s fixed-time warm-up; demand scale 1.0; 10 hel
 
 How to read this:
 - The toy fixture's fixed-time plan is netconvert's untuned 42 s/42 s split, so it is a weak baseline. **Webster is the meaningful reference.**
-- After only 20 episodes PPO is close to Webster but still behind it (waiting 17.4 vs 14.9 s). Closing that gap is the goal of the full training in TASK-301b.
+- After only 20 episodes PPO is close to Webster but still behind it (waiting 17.4 vs 14.9 s). See 301b for the full training.
 - Learning is visible on the fixed evaluation seed (TensorBoard `eval/*`): return −56.6 → −25.2 and waiting 24.0 → 17.3 s between episodes 5 and 20. Value loss fell 8.1 → 0.13.
 - Every run of every safety-enforcing controller had **0 safety violations and 0 drift**.
+
+### 301b: full IPPO and DQN training vs baselines
+
+> **Fixtures: toy_corridor and osm_corridor. Relative improvement on a placeholder fixture, not the real digital twin.**
+
+Setup:
+- **Training:** IPPO-PS, seeds 0/1/2 × 300 episodes; Double DQN, seed 0 × 150 episodes. Demand scale is randomised per episode in [0.8, 1.3].
+- **Evaluation:** greedy policies; 1800 s horizon after a 300 s fixed-time warm-up; held-out seeds 1000–1009; demand scales 0.7, 1.0 and 1.5.
+- **Reporting:** `ippo_mean` is the per-seed mean of the three IPPO seeds. Values are mean waiting time per vehicle (s) ± 95 % CI. p = paired Wilcoxon signed-rank over the 10 seeds (smallest possible p with n = 10 is 0.0020).
+- **Safety:** 0 violations and 0 drift in all 360 evaluation runs and all training episodes.
+
+Full tables (travel time, stops, CO₂, arrived; every single policy): `ai/runs/eval/<fixture>/301b_final/summary.md`.
+
+**toy_corridor:** mean waiting time (s); Δ vs fixed-time and vs Webster.
+
+| Scale | fixed-time | Webster | IPPO (mean of 3 seeds) | DQN | IPPO vs Webster (p) | DQN vs Webster (p) |
+|---|---|---|---|---|---|---|
+| 0.7 | 93.1 ± 2.5 | 13.5 ± 0.4 (−85.5 %) | 14.6 ± 0.3 (−84.3 %) | 13.4 ± 0.3 (−85.6 %) | +8.5 % (0.0020) | −0.3 % (0.92) |
+| 1.0 | 97.8 ± 2.1 | 14.9 ± 0.8 (−84.8 %) | 16.2 ± 0.5 (−83.4 %) | 15.4 ± 0.4 (−84.3 %) | +8.8 % (0.0020) | +3.1 % (0.23) |
+| 1.5 | 127.5 ± 8.9 | 24.9 ± 1.2 (−80.5 %) | 25.0 ± 1.8 (−80.4 %) | 23.4 ± 1.3 (−81.7 %) | +0.7 % (0.70) | **−6.1 % (0.0020)** |
+
+All learned policies beat fixed-time at every scale (p = 0.0020). Fixed-time on the toy fixture is untuned (42/42 s), so **Webster is the benchmark**:
+- IPPO is slightly but significantly **worse** than Webster at 0.7 and 1.0 (+8–9 % waiting), and equal at 1.5.
+- DQN matches Webster at 0.7 and 1.0 and is significantly **better** at peak demand 1.5 (−6.1 % waiting). However, its travel time is +0.6 % (p = 0.08), so the gain is in waiting only.
+
+**osm_corridor:** mean waiting time (s); Δ vs fixed-time and vs Webster.
+
+| Scale | fixed-time | Webster | IPPO (mean of 3 seeds) | DQN | IPPO vs fixed (p) | DQN vs fixed (p) | IPPO vs Webster (p) | DQN vs Webster (p) |
+|---|---|---|---|---|---|---|---|---|
+| 0.7 | 44.6 ± 2.3 | 41.2 ± 3.0 (−7.7 %) | 34.5 ± 2.4 (−22.8 %) | 34.5 ± 1.8 (−22.8 %) | **−22.8 % (0.0020)** | **−22.8 % (0.0020)** | **−16.3 % (0.0020)** | **−16.3 % (0.0020)** |
+| 1.0 | 52.2 ± 2.2 | 58.0 ± 4.0 (+11.1 %) | 50.6 ± 3.6 (−3.0 %) | 44.1 ± 2.3 (−15.4 %) | −3.0 % (0.32) | **−15.4 % (0.0020)** | **−12.7 % (0.0020)** | **−23.9 % (0.0020)** |
+| 1.5 † | 155.3 ± 27.6 | 181.1 ± 12.9 (+16.6 %) | 170.3 ± 11.5 (+9.7 %) | 170.2 ± 13.9 (+9.6 %) | +9.7 % (0.32) | +9.6 % (0.19) | −6.0 % (0.16) | −6.0 % (0.13) |
+
+† **Scale 1.5 on OSM is an oversaturated stress test outside the training range.** Every controller leaves 600–1000 vehicles unfinished at the end of the horizon. The ranking there is not meaningful, and no learned-policy difference is significant.
+
+How to read this:
+- On the OSM placeholder, the learned policies beat both baselines significantly at 0.7. At 1.0 only **DQN** beats fixed-time significantly; IPPO is not significantly different from it. Both learned policies beat Webster at 1.0.
+- Webster is worse than fixed-time on OSM at 1.0 and 1.5. Its splits come from measured flows under the assumed saturation flow (1800 veh/h/lane, ASSUMPTION), which is not calibrated for this network.
+- The three IPPO seeds agree closely (toy waiting 16.1–16.3 s at 1.0), so the IPPO results are not a seed artefact.
+
+**Learning curves** (TensorBoard `eval/mean_waiting_time_s`, deterministic episode on seed 999):
+
+| Run | Fixed-seed waiting: first eval → last 5 evals (s) | Status |
+|---|---|---|
+| toy IPPO seeds 0/1/2 | 24.0 → 14.8–17.8 | flattened after about 100 episodes; oscillates ± 1.5 s |
+| toy DQN seed 0 | 16.4 → 14.9–15.8 | flattened from about episode 40 |
+| osm IPPO seeds 0/1/2 | 51–63 → 43.3–47.9 | flattened after about 50–100 episodes; oscillates ± 2.5 s |
+| osm DQN seed 0 | 48.1 → 42.1–51.4 | flattened, noisy |
+
+Training-episode waiting (randomised demand) barely changed between episodes 200–250 and 250–300 (toy IPPO 17.1–17.5 → 16.6–17.4 s). More episodes with the current hyperparameters are unlikely to help. The open levers are the NICE items: reward weights, a MAPPO critic, and longer DQN training.
+
+TensorBoard: `tensorboard --logdir ai/runs`, runs `ppo_ippo/<fixture>/301b_ippo_seed{0,1,2}` and `dqn/<fixture>/301b_dqn_seed0`.
 
 ### 302: emergency green corridor (acceptance)
 
@@ -121,7 +176,7 @@ Setup:
 - horizon 3600 s; held-out seeds 1000–1009;
 - baseline = same scenario, same seeds, same EV insertion times, **no preemption** (ASSUMPTION);
 - improvement = 1 − median(preempt) / median(baseline);
-- MARL = IPPO *smoke* policies (toy: 301a, 20 episodes; OSM: 40 episodes). Full training is 301b.
+- MARL = IPPO *smoke* policies (toy: 301a, 20 episodes; OSM: 40 episodes). Rerunning 302 with the 301b policies is pending; it belongs with #4/#5.
 
 Full tables: `ai/runs/emergency/<fixture>/302_acceptance/summary.md`. Method: [`docs/emergency_corridor.md`](docs/emergency_corridor.md).
 
