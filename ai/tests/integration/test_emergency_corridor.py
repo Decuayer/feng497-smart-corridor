@@ -126,3 +126,29 @@ def test_hold_budget_releases_and_stays_safe(tmp_path):
     assert all(x["duration_s"] <= 12 + 1 for x in r["releases"] if x["reason"] == "hold_timeout")
     assert r["safety_violations"] == 0 and r["drift_mismatches"] == 0
     assert all(e["arrived"] for e in r["ev"])
+
+
+def test_dqn_policy_and_yield_variant_stay_safe(tmp_path):
+    """302 rerun paths: DQN as base controller, and the drivers-yield (bluelight) variant."""
+    import torch
+
+    from corridor_ai.emergency.evaluate import run_policy
+    from corridor_ai.marl.agents.dqn import DQNAgent
+
+    fx = load_fixture("toy_corridor")
+    cfg = load_experiment_config(
+        "ai/configs/emergency.yaml",
+        "ai/configs/emergency_yield.yaml",
+        overrides={"sim.horizon_s": 900, "emergency.ev_count": 2,
+                   "emergency.ev_last_before_end_s": 400},
+    )  # fmt: skip
+    env = CorridorParallelEnv(fx, cfg)
+    torch.manual_seed(0)
+    agent = DQNAgent(env.obs_dim, env.k_max + 1, cfg.dqn)
+    env.close()
+    ckpt = tmp_path / "dqn.pt"
+    agent.save(ckpt)
+    r = run_policy(fx, cfg, ckpt, 2003, 1.0, True, tmp_path / "out", label="dqn_test")
+    assert r["controller"] == "dqn_test"
+    assert r["safety_violations"] == 0 and r["drift_mismatches"] == 0
+    assert len(r["ev"]) == 2

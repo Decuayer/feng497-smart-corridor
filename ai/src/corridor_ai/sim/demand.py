@@ -19,6 +19,7 @@ file.
 
 from __future__ import annotations
 
+import os
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,7 +81,7 @@ def write_toy_routes(path: Path, scale: float, seed: int, end_s: int) -> Path:
         )
     lines.append("</routes>")
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")  # unique per process
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
     tmp.replace(path)
     return path
@@ -167,7 +168,7 @@ def write_corridor_routes(
                     n += 1
     entries.sort(key=lambda x: x[0])
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_suffix(f"{path.suffix}.{os.getpid()}.tmp")  # unique per process
     body = ["    " + v for v in vtypes] + [e for _, e in entries]
     tmp.write_text("<routes>\n" + "\n".join(body) + "\n</routes>\n", "utf-8")
     tmp.replace(path)

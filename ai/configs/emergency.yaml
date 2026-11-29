@@ -12,6 +12,10 @@ emergency:
   reservice: true
   flush_count: vehicles_ahead
   max_hold_s: 90
+  spillback_guard: true
+  spillback_exit: none
+  spillback_jam_frac: 0.8
+  spillback_hold_s: 30
   ev_speed_factor: 1.3
   ev_count: 10
   ev_first_after_warmup_s: 120

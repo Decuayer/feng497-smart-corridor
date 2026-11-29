@@ -163,9 +163,30 @@ class EmergencyConfig:
     # ("hold_timeout"); that EV/intersection may then only re-activate on its nominal
     # (observed-speed) ETA. Prevents starving cross streets for a blocked EV. ASSUMPTION.
     max_hold_s: int = 90
+    # spillback guard (issue #4). A lane or edge is "jammed" when its halted vehicles reach
+    # spillback_jam_frac x its storage capacity (length x lanes / spillback_vehicle_length_m).
+    # * exit jammed: the EV's exit edge after the light is jammed -> do not activate, and
+    #   release a running pre-clear ("spillback_exit"): a green into a full exit cannot move
+    #   the EV and only blocks the junction.
+    # * cross jammed: a non-corridor approach of the held light is jammed -> the hold budget
+    #   shrinks to spillback_hold_s ("spillback_cross"); re-activation then needs the nominal
+    #   ETA and an unjammed cross street. ASSUMPTION: thresholds tuned on debug seeds only.
+    spillback_guard: bool = True
+    # exit-jam rule: "none" (default), "lookahead" (only lights after the EV's next one) or
+    # "all". On the OSM debug seeds "all" starved an EV at red behind a jammed exit and
+    # caused a gridlock (seed 2018); "lookahead" never triggered. The cross-street rule
+    # alone removed the preemption-induced gridlocks.
+    spillback_exit: str = "none"
+    spillback_jam_frac: float = 0.8
+    spillback_vehicle_length_m: float = 7.5
+    spillback_hold_s: int = 30
     ev_vtypes: tuple[str, ...] = ("emergency", "firebrigade")
-    # simulated emergency vehicles (placeholder scenario; EVs obey signals)
+    # simulated emergency vehicles (placeholder scenario)
     ev_speed_factor: float = 1.3
+    # issue #5: give EVs SUMO's bluelight device so other drivers yield / form a rescue lane.
+    # False (default, approved ASSUMPTION) = EVs obey signals and nobody yields.
+    yielding: bool = False
+    bluelight_reaction_dist_m: float = 25.0  # SUMO default
     ev_count: int = 10
     ev_first_after_warmup_s: int = 120
     ev_last_before_end_s: int = 900
@@ -180,6 +201,10 @@ class EmergencyConfig:
     def __post_init__(self) -> None:
         if self.lookahead < 0:
             raise ValueError("lookahead must be >= 0")
+        if self.spillback_exit not in ("lookahead", "all", "none"):
+            raise ValueError("spillback_exit must be 'lookahead', 'all' or 'none'")
+        if not 0 < self.spillback_jam_frac <= 1:
+            raise ValueError("spillback_jam_frac must be in (0, 1]")
         if self.flush_count not in ("vehicles_ahead", "halted"):
             raise ValueError("flush_count must be 'vehicles_ahead' or 'halted'")
 
