@@ -1,7 +1,7 @@
 # ai/: MARL signal control, emergency green corridor, forecasting and LLM decision support
 
 - **Owner:** Demir Cücü (CE)
-- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-301b MUST items done (full IPPO and DQN training, multi-scale evaluation, paired tests; NICE items open); TASK-302 **partially met** (emergency green corridor; rerun with 301b policies, #4 still open, #5 measured; see results). TASK-303 is planned.
+- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-301b MUST items done (full IPPO and DQN training, multi-scale evaluation, paired tests; NICE items open); TASK-302 **partially met** (emergency green corridor; rerun with 301b policies, #4 still open, #5 measured; see results). TASK-303 in progress (forecasting backtest done; LLM decision support next).
 
 ## Purpose
 
@@ -9,13 +9,14 @@
 |---|---|---|
 | TASK-301 | Multi-agent RL signal control (PPO / DQN, PyTorch), one agent per intersection, action masking under the signal safety limits; fixed-time and Webster baselines; TensorBoard | 301a done; 301b MUST done (NICE: MAPPO ablation, reward sweep open) |
 | TASK-302 | Proactive emergency green corridor: pre-clear the current and next two intersections, then hand control back to MARL safely | partially met; MUST follow-ups [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4), [#5](https://github.com/Decuayer/feng497-smart-corridor/issues/5) |
-| TASK-303 | 15-min density forecasting (rolling-origin backtests) and an LLM decision-support agent with grounded briefings and incident summaries | planned |
+| TASK-303 | 15-min density forecasting (rolling-origin backtests) and an LLM decision-support agent with grounded briefings and incident summaries | forecasting done (criterion met on placeholder data); LLM next |
 
 The original task list (Turkish) is in [`docs/tasks_tr.md`](docs/tasks_tr.md).
 
 **Documentation for the course report:**
 - [`docs/signal_control.md`](docs/signal_control.md): phase machine, safety monitor, fixed-time and Webster baselines, `signal_command` output.
 - [`docs/mdp_formulation.md`](docs/mdp_formulation.md): state, action and mask, reward, IPPO-PS, training protocol.
+- [`docs/forecasting.md`](docs/forecasting.md): data (simulated detectors, IZUM calibration), models, rolling-origin backtest, results.
 - [`docs/emergency_corridor.md`](docs/emergency_corridor.md): route look-ahead, ETA, queue-flush lead time, arbitration, release and recovery, acceptance method.
 
 ## Scope
@@ -84,6 +85,8 @@ All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard
 | 302 rerun, drivers-yield variant | same command with `--config ai/configs/emergency.yaml ai/configs/emergency_yield.yaml` and `--name 302r_yield/...` |
 | Merge shards into one summary | `python -m corridor_ai.emergency.evaluate --config ai/configs/emergency.yaml --fixture toy_corridor --merge ai/runs/emergency/toy_corridor/302r_noyield/shards/* --name 302r_noyield/final` |
 | Spillback guard (experimental, off by default) | add `--set emergency.spillback_guard=true` |
+| 303 simulated detector days (28 days, IZUM-calibrated; ~70 s with 10 jobs) | `IZUM_COUNTS_PATH=<xlsx> python -m corridor_ai.forecasting.scenario --name toy_28d --jobs 10` |
+| 303 rolling-origin backtest + IZUM day-ahead check (~25 s) | `IZUM_COUNTS_PATH=<xlsx> python -m corridor_ai.forecasting.backtest --data ai/runs/forecasting/toy_28d --izum` |
 | Rebuild the toy fixture / OSM corridor routes | `python ai/scripts/make_toy_corridor.py` · `python ai/scripts/build_osm_corridor.py` |
 
 Any config value can be overridden with `--set key=value`, e.g. `--set env.reward.beta=0.2 limits.all_red_mode=conflicting_only`.
@@ -276,6 +279,30 @@ How to read this:
 - **Against fixed-time** the corridor roughly halves EV transit on toy, and other traffic gets faster too (−24 % to −29 % travel time), because the untuned fixed-time plan is the bottleneck.
 - **OSM** stays far from 50 % with every base controller (12–19 %). The route crosses 4 non-preempted background lights, and the placeholder demand is uncalibrated.
 
+### 303: 15-min density forecast (rolling-origin backtest)
+
+> **Fixture: toy_corridor. Relative improvement on a placeholder fixture, not the real digital twin.**
+
+Setup:
+- **Data:** 28 simulated days (IZUM-calibrated day-of-week factors and tidal peak ratio, 22 injected lane-closure incidents), 12 arterial approach detectors, 5-min bins.
+- **Backtest:** target 15 min ahead; 14 training days + 14 test days; an origin every 15 min (1,343 origins); expanding window, daily refit.
+- **Why not IZUM:** IZUM has no consecutive 15-min windows, so it serves only for calibration and a day-ahead check. Method: [`docs/forecasting.md`](docs/forecasting.md).
+
+| Model | MAE | RMSE | MAPE % | MASE |
+|---|---|---|---|---|
+| naive | 2.35 | 4.04 | 26.6 | 0.951 |
+| seasonal-naive (day) | 3.35 | 5.84 | 38.6 | 1.356 |
+| seasonal-naive (week) | 2.49 | 4.68 | 26.9 | 1.009 |
+| ETS (Holt-Winters) | 1.99 | 3.57 | 22.6 | 0.806 |
+| **GBM** | **1.77** | **3.27** | **19.8** | **0.718** |
+
+Density in veh/km/lane.
+
+- **Criterion met.** GBM beats all baselines on MAE and RMSE, and has the lowest MAE on all 12 detectors (Wilcoxon p < 10⁻¹²⁰).
+- **Bottleneck alerts (> 40 veh/km/lane in 15 min) are weak.** There are only 54 events, mostly incident jams. GBM's recall is 0.07, and naive reaches F1 0.37 at most.
+- **Supplementary IZUM day-ahead check (real counts, veh/h).** MAPE: naive 20.3 %, seasonal-naive (week) 15.5 %, GBM 14.4 %.
+- Full results: `ai/runs/forecasting/toy_28d/backtest/summary.md`.
+
 ## Open items
 
 | Item | Status | When |
@@ -284,7 +311,8 @@ How to read this:
 | IPPO retraining on 1 h (3600 s) episodes | Deferred. The 301b IPPO policies gridlock OSM over 1 h. **DQN is the main MARL controller** for 302 and reporting until then | Real network |
 | Webster saturation flow | Request to Ayça (see below) | Before the real-twin comparison |
 | 301b NICE items: MAPPO-critic ablation, reward-weight sweep | Skipped for now (decision) | — |
-| TASK-303 forecasting + LLM decision support | Next | — |
+| TASK-303 forecasting: incident-aware bottleneck alerts (recall 0.07 with GBM) | Open | With the LLM alerts |
+| TASK-303 LLM decision support | Next | — |
 
 ## Tests
 
