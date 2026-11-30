@@ -1,0 +1,32 @@
+# TASK-303 density forecasting (PLACEHOLDER data: simulated days on toy_corridor).
+# IZUM counts are not committed. Path from the IZUM_COUNTS_PATH env variable
+# (see .env.example), else izum_counts_path below.
+izum_counts_path: null
+calibrate_from_izum: true   # day-of-week factors + tidal peak ratio from IZUM
+out_dir: ai/runs/forecasting
+
+scenario:
+  fixture: toy_corridor
+  days: 28                  # 4 weeks: 14 training + 14 test days
+  start_date: "2026-03-02"  # Monday; synthetic calendar (ASSUMPTION)
+  base_seed: 50000          # day d uses seed 50000 + d
+  controller: fixed_time
+  day_noise_sigma: 0.05
+  slot_noise_sigma: 0.06
+  slot_noise_rho: 0.8
+  incidents_per_day: 1.0    # lane closures, 15-45 min, 06:00-21:00 (ground-truth manifest)
+  incident_min_s: 900
+  incident_max_s: 2700
+
+backtest:
+  bin_min: 5
+  horizon_bins: 3           # 15 min ahead
+  origin_every: 3           # an origin every 15 min
+  train_days: 14
+  models: [naive, snaive_day, snaive_week, ets, gbm]
+  baselines: [naive, snaive_day, snaive_week]
+  mape_eps: 2.0             # veh/km/lane
+  alert_threshold: 40.0     # veh/km/lane, ASSUMPTION ("heavy congestion")
+  alert_levels: [0.5, 0.3]
+  targets: arterial
+  seed: 0
