@@ -65,4 +65,4 @@ osm_corridor:
   agents: *osm_agents
   corridor:
     file: sim_fixtures/osm_alsancak_v0/corridor.yaml
-    kpi_route: konak_to_alsancak   # 2.97 km, closest to the 3 km pilot corridor
+    kpi_route: konak_to_alsancak   # 3.18 km, closest to the 3 km pilot corridor

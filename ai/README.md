@@ -69,6 +69,8 @@ Optional, for the LLM briefings (TASK-303): install [Ollama](https://ollama.com)
 
 ## Experiments (one line each)
 
+**Real-network onboarding (when Öykü's network arrives):** `python -m corridor_ai.onboarding --name real_v1 --net <net.xml.gz> --tls alsancak_station=<id> … [--routes <rou.xml>] [--write]`. It checks the six lights (they exist, no conflicting greens, every lane gets green), finds the corridor route and its length, writes the fixture entry, runs fixed-time and random-action smoke runs (0 drift / 0 violations), and reports whether the trained checkpoints fit. Report: `ai/runs/onboarding/<name>/report.md` (PASS/WARN/FAIL plus next commands). Tested on the OSM placeholder as a stand-in (6 s).
+
 All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard, CSV) and `ai/checkpoints/` (weights). Neither is committed.
 
 | Experiment | Command |
@@ -200,7 +202,7 @@ Full tables: `ai/runs/emergency/<fixture>/302_acceptance/summary.md`. Method: [`
 | toy_corridor | fixed-time | **1.5 (peak)** | 613 → 302 | **50.7 %** | **yes (only case)** | 72 % | −27 % | 0 / 0 |
 | toy_corridor | MARL | 1.0 | 241 → 222 | 7.7 % | no | 97 % | −0.2 % | 0 / 0 |
 | toy_corridor | MARL | 1.5 | 290 → 245 | 15.7 % | no | 80 % | −0.5 % | 0 / 0 |
-| osm_corridor (2.97 km) | fixed-time | 1.0 | 451 → 396 | 12.2 % (mean −20.6 %), **not final** | no | 53 % | +11 % | 0 / 0 |
+| osm_corridor (3.18 km) | fixed-time | 1.0 | 451 → 396 | 12.2 % (mean −20.6 %), **not final** | no | 53 % | +11 % | 0 / 0 |
 | osm_corridor | MARL | 1.0 | 436 → 370 | 15.1 %, **not final** | no | 72 % | +1.3 % | 0 / 0 |
 
 How to read this:
