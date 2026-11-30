@@ -142,10 +142,10 @@ Full tables (travel time, stops, CO₂, arrived; every single policy): `ai/runs/
 
 All learned policies beat fixed-time at every scale (p = 0.0020). Fixed-time on the toy fixture is untuned (42/42 s), so **Webster is the benchmark**:
 - IPPO is slightly but significantly **worse** than Webster at 0.7 and 1.0 (+8–9 % waiting), and equal at 1.5.
-- DQN matches Webster at 0.7 and 1.0 and is significantly **better** at peak demand 1.5 (−6.1 % waiting). However, its travel time is +0.6 % (p = 0.08), so the gain is in waiting only.
-- **Saturation-flow sensitivity (s = 1500–1900 veh/h/lane).**
+- At the assumed saturation flow (1800 veh/h/lane), DQN matches Webster at 0.7 and 1.0 and is significantly **better** at peak demand 1.5 (−6.1 % waiting). However, its travel time is +0.6 % (p = 0.08), so the gain is in waiting only. This peak advantage depends on the saturation flow (next point).
+- **Saturation-flow sensitivity (s = 1500–1900 veh/h/lane).** On toy, DQN ties Webster at its best saturation flow at peak demand, and trails it by 10.5 % at normal demand. On OSM, DQN beats Webster by 12–21 % at every saturation flow.
   - *toy:* the peak result depends on s. Against the best-tuned Webster (s = 1900), DQN is +2.9 % (not significant), and at demand 1.0 it is +10.5 % (p = 0.037; best s = 1500).
-  - *OSM:* DQN beats the best Webster by 12–21 % (p = 0.002).
+  - *OSM:* DQN beats Webster at every s, and the best Webster by 12–21 % (p = 0.002).
   - Details: [`docs/signal_control.md`](docs/signal_control.md) §3.2. Command: `python -m corridor_ai.control.webster_sensitivity --jobs 10` (~3 min).
 
 **osm_corridor:** mean waiting time (s); Δ vs fixed-time and vs Webster.
