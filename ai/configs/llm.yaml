@@ -1,0 +1,39 @@
+# TASK-303 LLM decision support. .env overrides: LLM_PROVIDER, LLM_MODEL,
+# OLLAMA_BASE_URL, LLM_API_BASE, LLM_API_KEY (the key only via .env, never here).
+provider: ollama            # template | ollama | openai_compatible
+model: null                 # set via LLM_MODEL (recommended model: see ai/docs/llm_agent.md)
+ollama_base_url: http://localhost:11434
+api_base: null              # openai_compatible only; logs leave the Mac only if you set this
+temperature: 0.0
+seed: 0
+max_retries: 1              # one retry with the validator errors, then the template fallback
+timeout_s: 180
+num_ctx: 8192
+max_alerts: 12
+json_mode: true
+think: null                 # Ollama "think" flag (true/false) for reasoning models; null = not sent
+out_dir: ai/runs/decision_support
+
+synthetic:                  # synthetic system logs from SUMO (toy_corridor, placeholder)
+  fixture: toy_corridor
+  n_scenarios: 20
+  base_seed: 60000
+  duration_s: 5400          # 1.5 h per scenario
+  start_date: "2026-03-16"
+  start_times: ["06:30", "07:00", "07:30", "08:00", "12:00", "16:30", "17:00", "17:30"]
+  demand_scales: [0.8, 1.0, 1.2]
+  incidents_min: 1
+  incidents_max: 2
+  accident_share: 0.5
+  incident_min_s: 600
+  incident_max_s: 1800
+  incident_earliest_s: 600
+  detection_delay_s: [20, 90]
+  detection_prob: 1.0       # ASSUMPTION: the edge camera reports every incident
+  ev_max: 2
+  sensor_fault_prob: 0.3
+  queue_check_s: 10
+  queue_on_per_lane: 8.0    # ASSUMPTION
+  queue_off_per_lane: 4.0
+  queue_sustain_s: 60
+  queue_clear_s: 120
