@@ -97,7 +97,39 @@ A pre-clear that has been held for `max_hold_s` = 90 s (ASSUMPTION) without the 
 
 **Why.** On the OSM placeholder corridor the KPI route crosses four non-preempted background lights. EVs can be stuck there or in congestion while downstream agent lights keep holding the corridor green on the optimistic ETA. Holds of 100–206 s were observed. Cross streets then starved, spillback blocked the corridor, and the network gridlocked. On 20 OSM debugging seeds (2000–2019) the budget removed one of the two preemption-induced gridlocks. A third gridlocking seed also gridlocks without any preemption, i.e. the placeholder scenario itself is overloaded under fixed-time. On the toy corridor the budget changed nothing. See *Limitations*.
 
-### 2.7 Release, handback and recovery
+### 2.7 Spillback guard (issue #4)
+
+A lane is **jammed** when its halted vehicles reach `spillback_jam_frac` = 0.8 of its storage capacity (lane length / 7.5 m per vehicle; both ASSUMPTIONS).
+
+- **Cross-street rule (on).** While a light is held for an EV, if any of its approach lanes outside the EV's movement is jammed, the hold budget shrinks from 90 s to `spillback_hold_s` = 30 s. The release reason is `spillback_cross`.
+- **After such a release**, the EV/intersection pair re-activates only on the nominal ETA, and only while the cross street is no longer jammed.
+- **Exit-jam rule (`spillback_exit`, default `none`).** This optional rule would not pre-clear, and would release, a light whose exit edge on the EV's route is jammed. Tested on the debug seeds:
+  - `all` caused a new gridlock (seed 2018). The EV waited at red behind a full exit while the extra cross-street green kept the exit full.
+  - `lookahead` (only lights after the EV's next one) never triggered.
+  - So only the cross-street rule is used.
+
+**Effect on the OSM debug seeds 2000–2019, fixed-time base control** (seeds never used for acceptance):
+
+| Variant | Gridlocked runs: base / preempt (preemption-induced) | EV improvement (median) | Non-EV travel Δ |
+|---|---|---|---|
+| No guard (302 as merged) | 2 / 2 (1: seed 2017) | 14.6 % | +5.5 % |
+| Guard with exit rule `all` | 2 / 3 (1: seed 2018) | 11.7 % | +3.7 % |
+| **Guard, cross-street rule only (default)** | 2 / 1 (**0**) | 12.2 % | **+2.0 %** |
+
+- Seeds 2009 and 2019 gridlock even without preemption: the placeholder scenario is overloaded under fixed-time.
+- With the guard, preemption avoids the 2009 gridlock.
+- On `toy_corridor` (debug seeds, scales 1.0 and 1.5) the guard never triggered, and the results are identical with and without it.
+
+**Held-out check (seeds 1000–1009): not met.** OSM, fixed-time base control:
+
+| Variant | EV improvement (median) | Gridlocked runs: base / preempt (induced) | Non-EV travel Δ |
+|---|---|---|---|
+| Guard off | 12.2 % | 0 / 2 (2: seeds 1002, 1004) | +10.8 % |
+| Guard on | 10.3 % | 0 / 3 (3: seeds 1001, 1004, 1007) | +13.8 % |
+
+The guard was tuned on the debug seeds only and does not generalise. Over all 30 seeds the count is 3 induced gridlocks with the guard and 3 without. Issue #4 stays open. A next attempt should use a fresh debug set (e.g. 2020–2039), so the held-out seeds stay untouched.
+
+### 2.8 Release, handback and recovery
 
 - **Release.** When the EV's route index moves past the approach edge (it has crossed the stop line), the preemption ends and a `preemption_ended` event is logged.
 - **Handback.** The base controller resumes **from the current phase-machine state**. There is no forced switch and no reset. Min green, yellow and all-red stay enforced, so the handback can never violate a limit. The first phase change after a release is emitted as a `signal_command` with `mode: recovery`.
@@ -118,9 +150,17 @@ A pre-clear that has been held for `max_hold_s` = 90 s (ASSUMPTION) without the 
 |---|---|---|
 | EVs per run | 10 on the fixture's KPI corridor route, evenly spaced between warm-up + 120 s and end − 900 s with seeded jitter; 30 % fire trucks. The plan said 20; with 10 (one about every 4–5 min), recovery can be measured before the next preemption at the same intersection. Accepted deviation | — |
 | Pairing | The same seed gives identical EV times and background demand, with and without preemption | — |
-| EV behaviour | **Obeys signals** (no SUMO `bluelight` device, so other drivers do not yield); speedFactor 1.3 | Approved ASSUMPTION. The yielding (`bluelight`) variant is a **MUST** follow-up ([#5](https://github.com/Decuayer/feng497-smart-corridor/issues/5)) |
+| EV behaviour, default | **Obeys signals** (no SUMO `bluelight` device, so other drivers do not yield); speedFactor 1.3 | Approved ASSUMPTION |
+| EV behaviour, drivers-yield variant ([#5](https://github.com/Decuayer/feng497-smart-corridor/issues/5)) | `ai/configs/emergency_yield.yaml`: SUMO `bluelight` device on both EV vTypes (reaction distance 25 m, SUMO default), plus the sublane model (`--lateral-resolution 0.8`) so vehicles can move aside within a lane and form a rescue lane. Applied to the baseline **and** the preemption run, so each pair stays matched | MUST |
 | `toy_corridor` | `eastbound` route W → E, 3.0 km, 6 agent lights | — |
 | `osm_corridor` | Corridor-focused demand (background trips + corridor through traffic + cross traffic at every agent light, so every controlled light sees demand); KPI route `konak_to_alsancak`, 2.97 km, 6 agent lights + 4 background lights, generated by `ai/scripts/build_osm_corridor.py` | — |
+
+### 4.1 SUMO bluelight semantics (as measured, SUMO 1.28)
+
+- **Red lights.** An EV with the device **drives through a red light when the road ahead is free**. On a near-empty network (demand scale 0.001, seeds 2000–2002), its transit time is the same with and without preemption: toy 172 s vs 172 s, OSM 214 s vs 215 s. Without the device it is 274 s vs 173 s. In traffic it still waits behind the queue in front of it: on toy debug seed 2000 without preemption it spent 459 EV-seconds stopped behind red-light queues, or 237 with the sublane model.
+- **Safety monitor.** The red-light passing is a vehicle behaviour. It is not a signal state, so the SafetyMonitor (which checks the signal states) is unaffected, and conflicting greens are still never shown.
+- **Other drivers.** Vehicles within the reaction distance give way. Without the sublane model the effect is small: EV transit 432 → 423 s on that seed. With the sublane model it is 418 → 410 s.
+- **Matched baselines.** Because the sublane model changes all traffic, the yield variant's baselines differ from the default variant's baselines. Each variant is only compared with its own matched baseline.
 
 ## 5. Acceptance measurement
 
@@ -133,14 +173,17 @@ Run with `python -m corridor_ai.emergency.evaluate` (commands in `ai/README.md`)
 - **Safety:** monitor violations and drift summed over all runs (target 0).
 - **Recovery:** distribution of τ, share ≤ 180 s, censored count.
 - **Side effects:** change in non-EV mean travel time and waiting time.
+- **Gridlock:** a run counts as gridlocked if not every EV reached the end of its route within the horizon. *Preemption-induced* means gridlocked with preemption while the matched baseline is not (#4 acceptance: 0).
 
 Results: see `ai/README.md` (section *302*). Every table carries the placeholder-fixture disclaimer.
 
 ## 6. Limitations
 
-- **Gridlock risk with fixed-time base control on the OSM placeholder.** Even with the hold budget, 1 of 20 OSM debugging seeds still gridlocked when preemption was combined with the *fixed-time* base controller, while the same seed did not gridlock without preemption. With the adaptive (MARL) base controller, no gridlock was observed. A spillback-aware activation rule (do not hold the corridor green when the EV's exit or the cross streets are jammed) is a **MUST** task before the final evaluation ([#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4)). The OSM scenario is an uncalibrated placeholder, and its fixed-time baseline is itself close to saturation.
+- **Gridlock risk on the OSM placeholder ([#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4), open).** With fixed-time base control, preemption still induces gridlocks on held-out seeds (2 of 10 without the spillback guard, 3 of 10 with it; §2.7). With DQN as the base controller, no gridlock was induced in the default variant, but 2 of 10 in the yield variant. The OSM scenario is an uncalibrated placeholder, and its fixed-time baseline is itself close to saturation.
+- **MARL baselines over 1 h.** The 301b IPPO policies (trained on 1800 s episodes) gridlock most OSM baseline runs over the 3600 s emergency horizon. Improvements against them are not valid. DQN does not have this problem to the same extent.
+- **SUMO crashes.** SUMO 1.28 segfaulted in 2 of 50 OSM pairs of the yield variant (sublane model plus `bluelight`). Those pairs are excluded and reported.
 
-- EVs do not get a rescue lane, so after pre-clearing they still follow slower cars at about 50 km/h. On the 3 km toy corridor this alone costs about 50 s compared with free flow (~170 s), which caps the achievable improvement.
+- In the default variant, EVs do not get a rescue lane, so after pre-clearing they still follow slower cars at about 50 km/h. On the 3 km toy corridor this caps the improvement against the MARL baseline at about 31 %. In the yield variant the cap is about 28 %, because yielding also speeds up the baseline.
 - Non-agent lights on the route are not preempted.
 - Flush model parameters (2 s start-up, 2 s/veh) are ASSUMPTIONS until calibrated on the real network and with `analysis/` (Ayça).
-- The MARL policies used here are short "smoke" policies from 301a, and on the OSM corridor a 40-episode policy. Full training is TASK-301b.
+- The original 302 run used short "smoke" policies. The rerun uses the 301b policies (see `ai/README.md`, *302 rerun*).
