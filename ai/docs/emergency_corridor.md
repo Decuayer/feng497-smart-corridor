@@ -1,6 +1,9 @@
 # Proactive emergency green corridor (TASK-302)
 
 > **Status: PARTIALLY MET** (accepted as such).
+>
+> - The ≥ 50 % target is defined against today's system (fixed-time). It is met at peak demand (toy 1.5: 50.7 %; 53.0 % with drivers yielding) and borderline at normal demand (48.6–48.8 %).
+> - Against a learned controller, ≥ 50 % is unreachable on this fixture: the physical ceiling is about 31 % (28 % with yielding).
 > 
 > - The ≥ 50 % EV transit-time target is met **only on the toy corridor at peak demand (scale 1.5) against fixed-time** (50.7 %). This is **not** a general outcome.
 > - **Against MARL** the improvement is bounded by a physical ceiling of about **26 % at scale 1.0**: EVs obey signals and other drivers do not yield, so a preempted EV still follows cars (empty-corridor EV time 178 s vs MARL baseline 241 s).
@@ -97,11 +100,13 @@ A pre-clear that has been held for `max_hold_s` = 90 s (ASSUMPTION) without the 
 
 **Why.** On the OSM placeholder corridor the KPI route crosses four non-preempted background lights. EVs can be stuck there or in congestion while downstream agent lights keep holding the corridor green on the optimistic ETA. Holds of 100–206 s were observed. Cross streets then starved, spillback blocked the corridor, and the network gridlocked. On 20 OSM debugging seeds (2000–2019) the budget removed one of the two preemption-induced gridlocks. A third gridlocking seed also gridlocks without any preemption, i.e. the placeholder scenario itself is overloaded under fixed-time. On the toy corridor the budget changed nothing. See *Limitations*.
 
-### 2.7 Spillback guard (issue #4)
+### 2.7 Spillback guard (issue #4): experimental, off by default
+
+> **Status:** `emergency.spillback_guard: false` (default). The guard removed the preemption-induced gridlocks on the debug seeds but **not on the held-out seeds**, so it ships off and stays available as an option. #4 is deferred until the real network and calibrated demand are available. It must be solved before any real-network claim.
 
 A lane is **jammed** when its halted vehicles reach `spillback_jam_frac` = 0.8 of its storage capacity (lane length / 7.5 m per vehicle; both ASSUMPTIONS).
 
-- **Cross-street rule (on).** While a light is held for an EV, if any of its approach lanes outside the EV's movement is jammed, the hold budget shrinks from 90 s to `spillback_hold_s` = 30 s. The release reason is `spillback_cross`.
+- **Cross-street rule.** While a light is held for an EV, if any of its approach lanes outside the EV's movement is jammed, the hold budget shrinks from 90 s to `spillback_hold_s` = 30 s. The release reason is `spillback_cross`.
 - **After such a release**, the EV/intersection pair re-activates only on the nominal ETA, and only while the cross street is no longer jammed.
 - **Exit-jam rule (`spillback_exit`, default `none`).** This optional rule would not pre-clear, and would release, a light whose exit edge on the EV's route is jammed. Tested on the debug seeds:
   - `all` caused a new gridlock (seed 2018). The EV waited at red behind a full exit while the extra cross-street green kept the exit full.
@@ -127,7 +132,7 @@ A lane is **jammed** when its halted vehicles reach `spillback_jam_frac` = 0.8 o
 | Guard off | 12.2 % | 0 / 2 (2: seeds 1002, 1004) | +10.8 % |
 | Guard on | 10.3 % | 0 / 3 (3: seeds 1001, 1004, 1007) | +13.8 % |
 
-The guard was tuned on the debug seeds only and does not generalise. Over all 30 seeds the count is 3 induced gridlocks with the guard and 3 without. Issue #4 stays open. A next attempt should use a fresh debug set (e.g. 2020–2039), so the held-out seeds stay untouched.
+With DQN as the base controller, the guard also did not help: 14.6 % vs 15.4 % without yielding, and 2 vs 0 induced gridlocks with yielding (`ai/README.md`, *302 rerun*). The guard was tuned on the debug seeds only and does not generalise. Over all 30 seeds the count is 3 induced gridlocks with the guard and 3 without. Issue #4 stays open. A next attempt should use a fresh debug set (e.g. 2020–2039), so the held-out seeds stay untouched.
 
 ### 2.8 Release, handback and recovery
 
@@ -179,7 +184,7 @@ Results: see `ai/README.md` (section *302*). Every table carries the placeholder
 
 ## 6. Limitations
 
-- **Gridlock risk on the OSM placeholder ([#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4), open).** With fixed-time base control, preemption still induces gridlocks on held-out seeds (2 of 10 without the spillback guard, 3 of 10 with it; §2.7). With DQN as the base controller, no gridlock was induced in the default variant, but 2 of 10 in the yield variant. The OSM scenario is an uncalibrated placeholder, and its fixed-time baseline is itself close to saturation.
+- **Gridlock risk on the OSM placeholder ([#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4), deferred, open).** With fixed-time base control and the guard off (default), preemption still induces gridlocks on the held-out seeds: 2 of 10 without yielding, 1 of 10 with it. With DQN as the base controller (the main MARL controller), no gridlock was induced in either variant. The OSM scenario is an uncalibrated placeholder, and its fixed-time baseline is itself close to saturation.
 - **MARL baselines over 1 h.** The 301b IPPO policies (trained on 1800 s episodes) gridlock most OSM baseline runs over the 3600 s emergency horizon. Improvements against them are not valid. DQN does not have this problem to the same extent.
 - **SUMO crashes.** SUMO 1.28 segfaulted in 2 of 50 OSM pairs of the yield variant (sublane model plus `bluelight`). Those pairs are excluded and reported.
 

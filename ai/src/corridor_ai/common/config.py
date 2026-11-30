@@ -163,7 +163,9 @@ class EmergencyConfig:
     # ("hold_timeout"); that EV/intersection may then only re-activate on its nominal
     # (observed-speed) ETA. Prevents starving cross streets for a blocked EV. ASSUMPTION.
     max_hold_s: int = 90
-    # spillback guard (issue #4). A lane or edge is "jammed" when its halted vehicles reach
+    # EXPERIMENTAL spillback guard (issue #4, open), off by default: it removed the
+    # preemption-induced gridlocks on the OSM debug seeds but not on the held-out seeds.
+    # A lane or edge is "jammed" when its halted vehicles reach
     # spillback_jam_frac x its storage capacity (length x lanes / spillback_vehicle_length_m).
     # * exit jammed: the EV's exit edge after the light is jammed -> do not activate, and
     #   release a running pre-clear ("spillback_exit"): a green into a full exit cannot move
@@ -171,7 +173,7 @@ class EmergencyConfig:
     # * cross jammed: a non-corridor approach of the held light is jammed -> the hold budget
     #   shrinks to spillback_hold_s ("spillback_cross"); re-activation then needs the nominal
     #   ETA and an unjammed cross street. ASSUMPTION: thresholds tuned on debug seeds only.
-    spillback_guard: bool = True
+    spillback_guard: bool = False  # off by default: helped on debug seeds, not on held-out (#4)
     # exit-jam rule: "none" (default), "lookahead" (only lights after the EV's next one) or
     # "all". On the OSM debug seeds "all" starved an EV at red behind a jammed exit and
     # caused a gridlock (seed 2018); "lookahead" never triggered. The cross-street rule

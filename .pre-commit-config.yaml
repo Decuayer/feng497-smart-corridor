@@ -13,6 +13,7 @@ repos:
       - id: black
         name: black (format)
         entry: black --force-exclude
+        require_serial: true  # one batch: a batch of only excluded files makes black exit 1
         language: system
         types: [python]
       - id: large-files

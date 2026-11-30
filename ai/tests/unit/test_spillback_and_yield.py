@@ -140,7 +140,7 @@ def test_spillback_config_validation():
         EmergencyConfig(spillback_jam_frac=0.0)
     with pytest.raises(ValueError):
         EmergencyConfig(spillback_exit="off")
-    assert EmergencyConfig().spillback_guard is True
+    assert EmergencyConfig().spillback_guard is False  # experimental, off by default (#4)
     assert EmergencyConfig().yielding is False
 
 

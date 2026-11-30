@@ -83,7 +83,7 @@ All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard
 | 302 rerun with the 301b policies (one shard; the full matrix is split by fixture, scale and seed group, 18 shards in ~10 min) | `python -m corridor_ai.emergency.evaluate --config ai/configs/emergency.yaml --fixture toy_corridor --controllers fixed_time --policy ippo_s0=ai/checkpoints/ppo_ippo/toy_corridor/301b_ippo_seed0/model_final.pt ippo_s1=ai/checkpoints/ppo_ippo/toy_corridor/301b_ippo_seed1/model_final.pt ippo_s2=ai/checkpoints/ppo_ippo/toy_corridor/301b_ippo_seed2/model_final.pt dqn_s0=ai/checkpoints/dqn/toy_corridor/301b_dqn_seed0/model_final.pt --group ippo=ippo_s0,ippo_s1,ippo_s2 --seeds 1000 1001 1002 1003 1004 --scales 1.0 --name 302r_noyield/shards/s1.0_g1` |
 | 302 rerun, drivers-yield variant | same command with `--config ai/configs/emergency.yaml ai/configs/emergency_yield.yaml` and `--name 302r_yield/...` |
 | Merge shards into one summary | `python -m corridor_ai.emergency.evaluate --config ai/configs/emergency.yaml --fixture toy_corridor --merge ai/runs/emergency/toy_corridor/302r_noyield/shards/* --name 302r_noyield/final` |
-| Spillback guard ablation | add `--set emergency.spillback_guard=false` |
+| Spillback guard (experimental, off by default) | add `--set emergency.spillback_guard=true` |
 | Rebuild the toy fixture / OSM corridor routes | `python ai/scripts/make_toy_corridor.py` · `python ai/scripts/build_osm_corridor.py` |
 
 Any config value can be overridden with `--set key=value`, e.g. `--set env.reward.beta=0.2 limits.all_red_mode=conflicting_only`.
@@ -170,8 +170,8 @@ TensorBoard: `tensorboard --logdir ai/runs`, runs `ppo_ippo/<fixture>/301b_ippo_
 - **Against MARL** the improvement is bounded by a physical ceiling of about **26 % at scale 1.0**: EVs obey signals and other drivers do not yield, so a preempted EV still follows cars (empty-corridor EV time 178 s vs MARL baseline 241 s).
 - **OSM placeholder results are not final.** With fixed-time base control, preemption gridlocked 2 of 10 seeds. The placeholder's fixed-time baseline is near saturation.
 - Follow-ups:
-  - [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4) (spillback guard): **still open**. It worked on the debug seeds but not on the held-out seeds (see *302 rerun*);
-  - [#5](https://github.com/Decuayer/feng497-smart-corridor/issues/5) (drivers yield): **measured** in the *302 rerun*. ≥ 50 % against MARL is not reachable on the toy corridor in either variant.
+  - [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4) (spillback guard): **deferred, open** until the real network and calibrated demand arrive. The guard helped on the debug seeds but not on the held-out seeds, so it ships off (see *302 rerun*);
+  - [#5](https://github.com/Decuayer/feng497-smart-corridor/issues/5) (drivers yield): **measured and closed** in the *302 rerun*. ≥ 50 % against MARL is not reachable on the toy corridor in either variant.
 - Safety acceptance met: 0 violations and 0 drift in all 240 runs (and in the 598 rerun runs).
 
 > **Relative improvement on a placeholder fixture, not the real digital twin.**
@@ -204,56 +204,87 @@ How to read this:
 > **Relative improvement on a placeholder fixture, not the real digital twin.**
 
 **Status:** TASK-302 stays **PARTIALLY MET**.
-- **#5 (drivers yield): measured.** Yielding does not make ≥ 50 % against MARL reachable on the toy corridor. The physical ceiling is about 31 % without yielding and 28 % with it.
-- **#4 (spillback guard): not met.** The guard removed the preemption-induced gridlocks on the 20 debug seeds. On the held-out seeds it did not: 3 induced gridlocks with the guard, 2 without (OSM, fixed-time).
-- **Safety: met.** 0 violations and 0 drift in all 598 runs of the matrix.
+
+**The ≥ 50 % target is defined against today's system (fixed-time control).**
+- **Peak demand (1.5): met.** 50.7 %, and 53.0 % with drivers yielding.
+- **Normal demand (1.0): borderline.** 48.6–48.8 %.
+- **Against a learned controller: unreachable on this fixture.** Even a perfect corridor saves at most about 31 % against the MARL baseline (28 % with yielding), because the remaining EV time is mostly driving behind other cars.
+
+**Issues**
+- **#5 (drivers yield): measured, closed.** Yielding does not change whether ≥ 50 % against MARL is reachable.
+- **#4 (spillback guard): deferred, open.** The guard removed the preemption-induced gridlocks on the 20 debug seeds, but not on the held-out seeds. It therefore **ships off by default** (`emergency.spillback_guard: false`) and stays available as an experimental option. #4 must be solved on the real network with calibrated demand before any real-network claim.
+
+**Safety: met.** 0 violations and 0 drift in all 678 runs (598 in the matrix plus 80 guard-off runs).
+
+**Main MARL controller: DQN** (for 302 and reporting). The 301b IPPO policies gridlock the OSM baselines over the 1 h horizon (see †).
 
 **Setup**
-- **Run:** same as 302 (10 EVs per run, 3600 s horizon, held-out seeds 1000–1009, matched no-preemption baseline), with the spillback guard on.
-- **Base controllers:** fixed-time, IPPO (pooled over the three 301b training seeds, 30 seed pairs) and DQN (301b, seed 0). All policies act greedily.
+- **Run:** same as 302: 10 EVs per run, 3600 s horizon, held-out seeds 1000–1009, matched no-preemption baseline.
+- **Spillback guard:** **off**, the shipped default.
+  - On toy the guard never triggered, so the toy rows are the same with it on or off.
+  - The OSM rows were rerun with the guard off. The guard-on values are in the comparison below.
+- **Base controllers:** fixed-time; DQN (301b, seed 0); IPPO (pooled over the three 301b training seeds; reference only). All policies act greedily.
 - **Variants:**
-  - *no-yield:* EVs obey signals; nobody yields.
-  - *yield:* `ai/configs/emergency_yield.yaml`. SUMO `bluelight` device plus the sublane model, in both runs of each pair.
-- **Excluded runs:** SUMO 1.28 crashed (segfault) in 2 OSM *yield* pairs (fixed-time seed 1005; IPPO seed 2 / seed 1008). These pairs are excluded, giving n = 9 and n = 29.
+  - *no-yield:* EVs obey signals, and nobody yields.
+  - *yield:* `ai/configs/emergency_yield.yaml`, i.e. the SUMO `bluelight` device plus the sublane model, in both runs of each pair.
 
-Full tables: `ai/runs/emergency/<fixture>/302r_{noyield,yield}/final/summary.md`, including per-policy rows, means, Wilcoxon tests and censored counts.
+Full tables: `ai/runs/emergency/<fixture>/302r_{noyield,yield}/final/summary.md` (guard on, all controllers) and `ai/runs/emergency/osm_corridor/302r_{noyield,yield}_guard_off/final/summary.md`. They include per-policy rows, means, Wilcoxon tests and censored counts.
 
 | Variant | Fixture | Scale | Base controller | EV transit median: base → preempt (s) | Improvement | ≥ 50 % | Recovered ≤ 180 s | Non-EV travel Δ | Gridlocked runs: base / preempt (induced) |
 |---|---|---|---|---|---|---|---|---|---|
-| no-yield | toy | 1.0 | fixed-time | 447 → 229 | 48.8 % | no | 88 % | −24.2 % | 0 / 0 (0) |
+| no-yield | toy | 1.0 | fixed-time | 447 → 229 | 48.8 % | borderline | 88 % | −24.2 % | 0 / 0 (0) |
 | no-yield | toy | 1.5 | fixed-time | 613 → 302 | **50.7 %** | **yes** | 72 % | −27.1 % | 0 / 0 (0) |
-| no-yield | toy | 1.0 | IPPO (3 seeds) | 251 → 219 | 12.7 % | no | 97 % | −0.8 % | 0 / 0 (0) |
+| no-yield | toy | 1.0 | **DQN** | 250 → 219 | 12.2 % | no (ceiling 31 %) | 98 % | −0.6 % | 0 / 0 (0) |
+| no-yield | toy | 1.5 | **DQN** | 289 → 244 | 15.4 % | no | 86 % | −0.6 % | 0 / 0 (0) |
+| no-yield | toy | 1.0 | IPPO (3 seeds) | 251 → 219 | 12.7 % | no (ceiling 31 %) | 97 % | −0.8 % | 0 / 0 (0) |
 | no-yield | toy | 1.5 | IPPO (3 seeds) | 297 → 242 | 18.5 % | no | 84 % | −1.3 % | 0 / 0 (0) |
-| no-yield | toy | 1.0 | DQN | 250 → 219 | 12.2 % | no | 98 % | −0.6 % | 0 / 0 (0) |
-| no-yield | toy | 1.5 | DQN | 289 → 244 | 15.4 % | no | 86 % | −0.6 % | 0 / 0 (0) |
-| no-yield | osm | 1.0 | fixed-time | 451 → 405 | 10.3 % | no | 50 % | +13.8 % | 0 / 3 (**3**) |
-| no-yield | osm | 1.0 | IPPO (3 seeds) † | 646 → 390 | 39.6 % | no | 64 % | −17.7 % | **22** / 4 (0) |
-| no-yield | osm | 1.0 | DQN | 441 → 376 | 14.6 % | no | 65 % | +1.7 % | 2 / 2 (0) |
-| yield | toy | 1.0 | fixed-time | 436 → 224 | 48.6 % | no | 88 % | −24.2 % | 0 / 0 (0) |
+| no-yield | osm | 1.0 | fixed-time | 451 → 396 | 12.2 % | no | 53 % | +10.8 % | 0 / 2 (**2**) |
+| no-yield | osm | 1.0 | **DQN** | 441 → 373 | 15.4 % | no | 68 % | +3.5 % | 2 / 2 (0) |
+| yield | toy | 1.0 | fixed-time | 436 → 224 | 48.6 % | borderline | 88 % | −24.2 % | 0 / 0 (0) |
 | yield | toy | 1.5 | fixed-time | 624 → 293 | **53.0 %** | **yes** | 72 % | −29.3 % | 1 / 0 (0) |
-| yield | toy | 1.0 | IPPO (3 seeds) | 240 → 218 | 9.2 % | no | 97 % | −1.1 % | 0 / 0 (0) |
+| yield | toy | 1.0 | **DQN** | 241 → 220 | 8.5 % | no (ceiling 28 %) | 99 % | −0.2 % | 0 / 0 (0) |
+| yield | toy | 1.5 | **DQN** | 283 → 241 | 14.8 % | no | 85 % | −2.6 % | 0 / 0 (0) |
+| yield | toy | 1.0 | IPPO (3 seeds) | 240 → 218 | 9.2 % | no (ceiling 28 %) | 97 % | −1.1 % | 0 / 0 (0) |
 | yield | toy | 1.5 | IPPO (3 seeds) | 294 → 241 | 18.0 % | no | 81 % | −1.4 % | 0 / 0 (0) |
-| yield | toy | 1.0 | DQN | 241 → 220 | 8.5 % | no | 99 % | −0.2 % | 0 / 0 (0) |
-| yield | toy | 1.5 | DQN | 283 → 241 | 14.8 % | no | 85 % | −2.6 % | 0 / 0 (0) |
-| yield | osm | 1.0 | fixed-time (n = 9) | 404 → 376 | 6.9 % | no | 49 % | +5.6 % | 2 / 2 (**1**) |
-| yield | osm | 1.0 | IPPO (n = 29) † | 888 → 360 | 59.5 % | (yes) † | 66 % | −16.4 % | **24** / 7 (0) |
-| yield | osm | 1.0 | DQN | 433 → 358 | 17.2 % | no | 65 % | −12.0 % | 5 / 2 (**2**) |
+| yield | osm | 1.0 | fixed-time | 409 → 359 | 12.1 % | no | 57 % | +5.8 % | 2 / 2 (**1**) |
+| yield | osm | 1.0 | **DQN** | 433 → 352 | 18.7 % | no | 70 % | −10.7 % | 5 / 1 (0) |
 
-† **The OSM IPPO baselines gridlock** (22 of 30 runs without yielding, 24 of 29 with). The 301b IPPO policies were trained and evaluated on 1800 s episodes and do not hold up over this 3600 s horizon. In a separate check without EVs (OSM, 3600 s, seeds 1000–1009), all three IPPO seeds were worse than fixed-time (waiting 107–127 s vs 83 s), while DQN was better (63 s). The large IPPO improvements therefore mostly measure preemption un-jamming a jammed baseline. They are **not** a valid ≥ 50 % result.
+† **OSM with IPPO as base controller (guard on; reference only, not valid).** The IPPO baselines gridlock: 22 of 30 runs without yielding and 24 of 29 with it. EV improvements of 39.6 % and 59.5 % therefore mostly measure preemption un-jamming a jammed baseline. The 301b IPPO policies were trained on 1800 s episodes and do not hold up over 3600 s. In a separate check without EVs (OSM, 3600 s, seeds 1000–1009), all three IPPO seeds were worse than fixed-time: waiting 107–127 s vs 83 s. DQN was better, at 63 s.
+
+**Spillback guard on vs off** (OSM, held-out seeds 1000–1009):
+
+| Variant | Base controller | Guard off (default): improvement, induced gridlocks | Guard on: improvement, induced gridlocks |
+|---|---|---|---|
+| no-yield | fixed-time | 12.2 %, 2 | 10.3 %, 3 |
+| no-yield | DQN | 15.4 %, 0 | 14.6 %, 0 |
+| yield | fixed-time | 12.1 %, 1 | 6.9 %, 1 (n = 9) ‡ |
+| yield | DQN | 18.7 %, 0 | 17.2 %, 2 |
+
+On the 20 debug seeds (2000–2019, fixed-time) the guard reduced the induced gridlocks from 1 to 0. On the held-out seeds it was never better: the EV improvement was lower and the gridlocks were equal or more. ‡ With the guard on, SUMO 1.28 segfaulted deterministically in 2 OSM yield pairs (fixed-time seed 1005; IPPO seed 2 / seed 1008), so those pairs are excluded. With the guard off, all pairs ran.
 
 **Physical ceiling** (near-empty network, demand scale 0.001, seeds 2000–2002, fixed-time; median EV transit):
 
-| Variant | Fixture | No preemption | Preemption | Max. improvement vs the MARL baseline at 1.0 (IPPO / DQN) |
+| Variant | Fixture | No preemption | Preemption | Max. improvement vs the MARL baseline at 1.0 (DQN / IPPO) |
 |---|---|---|---|---|
 | no-yield | toy | 274 s | 173 s | 31 % / 31 % |
-| no-yield | osm | 330 s | 255 s | — (baselines gridlock) |
+| no-yield | osm | 330 s | 255 s | 42 % / — (DQN baseline 441 s; IPPO baselines gridlock) |
 | yield | toy | 172 s | 172 s | 28 % / 28 % |
 | yield | osm | 214 s | 215 s | — |
 
 How to read this:
-- **Yielding (#5).** With SUMO's `bluelight` device, an EV with a free road **drives through red lights**: on the empty corridor it is as fast without preemption as with it. In traffic it still waits behind the queue in front of it. The device therefore mainly helps the baseline, so the gain from preemption shrinks (toy vs MARL at 1.0: 12–13 % → 8.5–9 %). Against a well-working MARL baseline, ≥ 50 % is not reachable on the toy corridor in either variant: the ceiling is about 31 % / 28 %. Against fixed-time it is reached only at peak demand.
-- **Spillback guard (#4).** On the held-out seeds it fixed gridlock seed 1002 but caused new ones on 1001 and 1007. Without the guard (same seeds, `emergency.spillback_guard=false`) the result is exactly the original 302 result: 12.2 %, gridlocks on 1002 and 1004, non-EV travel +10.8 %. With the guard: 10.3 %, 3 gridlocks, +13.8 %. The rule was tuned on the debug seeds and does not generalise. #4 stays open.
-- **DQN** is the only learned base controller that does not gridlock systematically on OSM. With it, preemption gives 14.6 % (no-yield) and 17.2 % (yield).
+- **Yielding (#5).** With SUMO's `bluelight` device, an EV with a free road **drives through red lights**: on the empty corridor it is as fast without preemption as with it. In traffic it still waits behind the queue in front of it. The device therefore mainly speeds up the baseline, and the gain from preemption shrinks (toy vs DQN at 1.0: 12.2 % → 8.5 %). Yielding does not change the conclusion on ≥ 50 % against MARL.
+- **Against fixed-time** the corridor roughly halves EV transit on toy, and other traffic gets faster too (−24 % to −29 % travel time), because the untuned fixed-time plan is the bottleneck.
+- **OSM** stays far from 50 % with every base controller (12–19 %). The route crosses 4 non-preempted background lights, and the placeholder demand is uncalibrated.
+
+## Open items
+
+| Item | Status | When |
+|---|---|---|
+| [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4) Spillback-aware preemption (no preemption-induced gridlocks) | Deferred; the experimental guard ships off. **Must be solved before any real-network claim** | Real network + calibrated demand |
+| IPPO retraining on 1 h (3600 s) episodes | Deferred. The 301b IPPO policies gridlock OSM over 1 h. **DQN is the main MARL controller** for 302 and reporting until then | Real network |
+| Webster saturation flow | Request to Ayça (see below) | Before the real-twin comparison |
+| 301b NICE items: MAPPO-critic ablation, reward-weight sweep | Skipped for now (decision) | — |
+| TASK-303 forecasting + LLM decision support | Next | — |
 
 ## Tests
 

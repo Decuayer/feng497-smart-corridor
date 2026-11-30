@@ -34,12 +34,13 @@
    (e.g. it is stuck behind a non-preempted light) is released
    (``hold_timeout``). That EV/intersection may then only re-activate on its
    *nominal* ETA, so cross streets are not starved for a blocked vehicle.
-   **Spillback guard** (issue #4): no pre-clear while the EV's exit edge
-   after the light is jammed, and a running one is released
-   (``spillback_exit``). If a cross-street approach of the held light is
-   jammed, the hold budget shrinks to ``spillback_hold_s``
-   (``spillback_cross``). Jammed = halted vehicles >= ``spillback_jam_frac`` x
-   storage capacity.
+   **Spillback guard** (issue #4; experimental, ``spillback_guard`` off by
+   default): if a cross-street approach of the held light is jammed, the hold
+   budget shrinks to ``spillback_hold_s`` (``spillback_cross``). Optionally
+   (``spillback_exit``), no pre-clear while the EV's exit edge is jammed
+   (``spillback_exit``). Jammed = halted vehicles >= ``spillback_jam_frac`` x
+   storage capacity. It removed induced gridlocks on the debug seeds but not
+   on the held-out seeds, hence off.
 7. **Release and handback.** When the EV has passed the light (its route index
    moves beyond the approach edge), the preemption ends. The base controller
    resumes from the current, safe phase-machine state (no forced switch).
