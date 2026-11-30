@@ -79,12 +79,25 @@ Each scenario is one 1.5-h SUMO run on `toy_corridor` with fixed-time control an
 
 > **Synthetic logs from the placeholder toy_corridor fixture; not the real digital twin or real system logs.**
 
-| Provider | Incident recall | Kind correct | EV recall | Sensor faults | False incident alerts | Ungrounded (final) | Retries / fallbacks |
-|---|---|---|---|---|---|---|---|
-| template | 32/32 | 32/32 | 17/17 | 5/5 | 0 | 0 | – |
-| local model (Ollama) | pending | | | | | | |
+Both models ran locally on Ollama 0.40.7 on an M4 Pro (24 GB), with temperature 0 and `think: false`.
 
-The template provider meets the criterion by construction. It is the deterministic floor and the fallback. The model result will report how often the model's own first answer passes, separately from the final result after fallback.
+| Provider | Incident recall | Kind correct | EV recall | Sensor faults | False incident alerts | Ungrounded (final) | First attempt passes | Retries / fallbacks | Mean (median) s per briefing |
+|---|---|---|---|---|---|---|---|---|---|
+| template (no model) | 32/32 | 32/32 | 17/17 | 5/5 | 0 | 0 | – | – | < 0.1 |
+| **qwen3:4b-instruct** (2.5 GB) | **32/32** | **32/32** | 15/17 | 5/5 | 0 | **0** | **18/20** | 2 / 0 | 13.5 (10.7) |
+| qwen3:8b (5.2 GB) | 31/32 | 31/31 | 13/17 | 5/5 | 0 | 0 | 14/20 | 6 / 1 | 23.6 (16.8) |
+
+- **Both models meet acceptance**, and `qwen3:4b-instruct` is better on every measure. It is the default model in `llm.yaml`.
+- **Retries.**
+  - 4B: once for an uncited number, once for an alert placed at an intersection that was not in its cited fact.
+  - 8B, mostly a contract error: for a run that preempted all six intersections, it wrote all six ids into `intersection_id`. Its one fallback came from writing "preemptions" while citing only the log-window fact.
+- **Misses** (not hallucinations): the models sometimes merge or skip emergency-vehicle alerts.
+- **What the validator cannot see.** It is lexical. In one 4B briefing a corridor-wide alert says "Two emergency vehicles … between 17:52 and 17:56", but only one was in that window: "two" is a word, not a digit. Severities also sometimes differ from the prompt rules (e.g. an emergency vehicle marked "warning"). Operators should read briefings as summaries; the cited facts stay authoritative.
+- **Validator fixes found during this run.** Two of my own checks were too strict and are now fixed, with regression tests:
+  - The road-name rule read "Alsancak Station and five other intersections" as an invented place.
+  - The scorer counted a corridor-wide "0 accidents" alert as a false incident alert.
+
+  The table shows the rerun after these fixes.
 
 ## 6. Limitations
 

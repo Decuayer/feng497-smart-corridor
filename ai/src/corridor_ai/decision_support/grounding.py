@@ -173,8 +173,9 @@ def _check_text(text: str, cited: list[Fact], sheet: FactSheet, where: str,
             errs.append(f"{where}: place '{place}' is not a pilot intersection and not in the log")
             masked = re.sub(rf"(?<![\w]){re.escape(place)}(?![\w])", " ", masked)
     known = {a for a, _ in _aliases()}
-    for m in re.finditer(rf"((?:[A-ZÇĞİÖŞÜ][\wçğıöşü'’]*\s+){{1,4}})({ROAD_WORDS})",
-                         text, flags=re.IGNORECASE):  # fmt: skip
+    # capitalised words directly before a singular road word, e.g. "Gazi Street"
+    for m in re.finditer(rf"((?:[A-ZÇĞİÖŞÜ][\wçğıöşü'’]*[ \t]+){{1,4}})((?i:{ROAD_WORDS}))(?!\w)",
+                         text):  # fmt: skip
         words = [w for w in m.group(1).split() if w[:1].isupper()]
         while words and fold(words[0]) in NAME_STOPWORDS:
             words = words[1:]

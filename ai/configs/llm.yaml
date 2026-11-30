@@ -1,7 +1,7 @@
 # TASK-303 LLM decision support. .env overrides: LLM_PROVIDER, LLM_MODEL,
 # OLLAMA_BASE_URL, LLM_API_BASE, LLM_API_KEY (the key only via .env, never here).
 provider: ollama            # template | ollama | openai_compatible
-model: null                 # set via LLM_MODEL (recommended model: see ai/docs/llm_agent.md)
+model: qwen3:4b-instruct    # evaluated default (2.5 GB); LLM_MODEL overrides
 ollama_base_url: http://localhost:11434
 api_base: null              # openai_compatible only; logs leave the Mac only if you set this
 temperature: 0.0
@@ -11,7 +11,7 @@ timeout_s: 180
 num_ctx: 8192
 max_alerts: 12
 json_mode: true
-think: null                 # Ollama "think" flag (true/false) for reasoning models; null = not sent
+think: false                # Ollama: no "thinking" output (works for qwen3:8b and qwen3:4b-instruct); null = not sent
 out_dir: ai/runs/decision_support
 
 synthetic:                  # synthetic system logs from SUMO (toy_corridor, placeholder)

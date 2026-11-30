@@ -96,8 +96,11 @@ def score(sheet: FactSheet, briefing: dict[str, Any], manifest: dict[str, Any]) 
             kind_ok += inc["kind"] in hit
     false_inc = 0
     for a, sp in zip(alerts, spans, strict=True):
-        claims = bool({f.kind for f in cited(a)} & set(INCIDENT_KINDS)) or bool(
-            re.search(INCIDENT_WORDS, fold(str(a.get("text") or "")))
+        # incident words only count for an alert at an intersection (a corridor-wide
+        # alert citing the log window may say "0 accidents")
+        claims = bool({f.kind for f in cited(a)} & set(INCIDENT_KINDS)) or (
+            a.get("intersection_id") is not None
+            and bool(re.search(INCIDENT_WORDS, fold(str(a.get("text") or ""))))
         )
         if not claims:
             continue

@@ -175,6 +175,13 @@ def test_fire_truck_is_not_a_fire(sheet):
     ).ok
 
 
+def test_plural_and_lowercase_context_is_not_a_place(sheet):
+    """Regression: "Alsancak Station and five other intersections" is not a road name."""
+    rep = _mutate(sheet, (1, "text"), " Lozan and other intersections were affected [F2].")
+    assert rep.ok, rep.errors
+    assert not _mutate(sheet, (1, "text"), " Lozan junction and Gazi Street [F2].").ok
+
+
 def test_format_errors(sheet):
     assert validate("not json at all", sheet).format_errors
     b = _good(sheet)
@@ -293,6 +300,11 @@ def test_score_recall_and_false_alerts(sheet):
     b = _good(sheet)
     b["alerts"] = [b["alerts"][1]]  # incident left out
     assert score(sheet, b, _manifest())["incidents_reported"] == 0
+    b = _good(sheet)  # corridor-wide count alert is not an incident claim
+    count_alert = {"intersection_id": None, "severity": "info", "time_range": "07:00-08:30",
+                   "fact_ids": ["F1"], "text": "0 accidents, 1 lane closure [F1]."}  # fmt: skip
+    b["alerts"].append(count_alert)
+    assert score(sheet, b, _manifest())["false_incident_alerts"] == 0
     b = _good(sheet)
     b["alerts"][0]["intersection_id"] = "lozan"  # grounded elsewhere, wrong place for the GT
     s = score(sheet, b, _manifest())

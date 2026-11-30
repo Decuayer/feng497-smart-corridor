@@ -1,7 +1,7 @@
 # ai/: MARL signal control, emergency green corridor, forecasting and LLM decision support
 
 - **Owner:** Demir Cücü (CE)
-- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-301b MUST items done (full IPPO and DQN training, multi-scale evaluation, paired tests; NICE items open); TASK-302 **partially met** (emergency green corridor; rerun with 301b policies, #4 still open, #5 measured; see results). TASK-303 in progress (forecasting backtest done; LLM decision-support pipeline done with the template provider, local-model evaluation pending).
+- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-301b MUST items done (full IPPO and DQN training, multi-scale evaluation, paired tests; NICE items open); TASK-302 **partially met** (emergency green corridor; rerun with 301b policies, #4 still open, #5 measured; see results). TASK-303 done (forecasting criterion met; LLM briefings accepted with a local qwen3:4b-instruct; incident-aware forecast alerts open).
 
 ## Purpose
 
@@ -9,7 +9,7 @@
 |---|---|---|
 | TASK-301 | Multi-agent RL signal control (PPO / DQN, PyTorch), one agent per intersection, action masking under the signal safety limits; fixed-time and Webster baselines; TensorBoard | 301a done; 301b MUST done (NICE: MAPPO ablation, reward sweep open) |
 | TASK-302 | Proactive emergency green corridor: pre-clear the current and next two intersections, then hand control back to MARL safely | partially met; MUST follow-ups [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4), [#5](https://github.com/Decuayer/feng497-smart-corridor/issues/5) |
-| TASK-303 | 15-min density forecasting (rolling-origin backtests) and an LLM decision-support agent with grounded briefings and incident summaries | forecasting done (criterion met on placeholder data); LLM pipeline + grounding done, model evaluation pending |
+| TASK-303 | 15-min density forecasting (rolling-origin backtests) and an LLM decision-support agent with grounded briefings and incident summaries | done on placeholder/synthetic data (forecast criterion met; LLM accepted with qwen3:4b-instruct) |
 
 The original task list (Turkish) is in [`docs/tasks_tr.md`](docs/tasks_tr.md).
 
@@ -64,6 +64,8 @@ pip install -r ai/requirements-dev.txt && pip install -e ai --no-deps
 export SUMO_HOME="$(python -c 'import sumo; print(sumo.SUMO_HOME)')"
 pre-commit install                      # ruff, black, size check, contracts, ai unit tests
 ```
+
+Optional, for the LLM briefings (TASK-303): install [Ollama](https://ollama.com), then run `ollama pull qwen3:4b-instruct` (2.5 GB). Without a model, the `template` provider works, and the pipeline falls back to it.
 
 ## Experiments (one line each)
 
@@ -313,7 +315,13 @@ Density in veh/km/lane.
 
 - **Data:** 20 SUMO scenarios of 1.5 h. They contain 32 injected incidents (accidents and lane closures, reported by a simulated camera), 17 emergency vehicles handled by 302 preemption, measured queue episodes, and 5 log-only sensor faults. A ground-truth manifest records what was injected.
 - **Pipeline:** logs → fact sheet (F1…) → prompt (temperature 0, JSON) → grounding validator → one retry → template fallback. Method: [`docs/llm_agent.md`](docs/llm_agent.md).
-- **Template provider (no model):** incident recall 32/32, kind 32/32, EV recall 17/17, sensor faults 5/5, 0 false incident alerts, **0 ungrounded items**. This is the deterministic floor; the local-model result is pending.
+| Provider | Incident recall | EV recall | Sensor faults | False incident alerts | Ungrounded | First attempt passes | Retries / fallbacks | Mean s |
+|---|---|---|---|---|---|---|---|---|
+| template (no model) | 32/32 | 17/17 | 5/5 | 0 | 0 | – | – | < 0.1 |
+| **qwen3:4b-instruct** (local, default) | **32/32** | 15/17 | 5/5 | 0 | **0** | 18/20 | 2 / 0 | 13.5 |
+| qwen3:8b (local) | 31/32 | 13/17 | 5/5 | 0 | 0 | 14/20 | 6 / 1 | 23.6 |
+
+- **Accepted** (recall ≥ 0.9 and 0 ungrounded items) for both models. The validator is lexical: a miscounted "two" and some off-rule severities still pass (see the doc).
 - **Adversarial tests:** 13 cases are rejected (e.g. invented "Bornova", an invented road, wrong time, uncited number, unknown fact id, wrong intersection, accident claimed for a lane closure, injuries/fire).
 
 ## Open items
@@ -325,13 +333,12 @@ Density in veh/km/lane.
 | Webster saturation flow | Request to Ayça (see below) | Before the real-twin comparison |
 | 301b NICE items: MAPPO-critic ablation, reward-weight sweep | Skipped for now (decision) | — |
 | TASK-303 forecasting: incident-aware bottleneck alerts (recall 0.07 with GBM) | Open. The LLM briefings cover incident alerts from the logs; the forecast alerts can be added to the fact sheet later | If time allows |
-| TASK-303 LLM evaluation with a local Ollama model | Pending model pull (your OK) | Next |
 
 ## Tests
 
 | Suite | Count | Covers |
 |---|---|---|
-| `tests/unit` (CI) | 144 | **303:** forecasting (no leakage, metrics, alerts, IZUM) and LLM decision support (facts, grounding, 13 adversarial cases, retry/fallback, clients); config limit enforcement, phase-machine timing (incl. Hypothesis property test), safety-monitor rules, TLS/foe extraction, masks (property test), observations, reward (both S definitions), PPO GAE/masking/save-load, Webster maths, demand determinism, tripinfo parsing, `signal_command` schema |
+| `tests/unit` (CI) | 145 | **303:** forecasting (no leakage, metrics, alerts, IZUM) and LLM decision support (facts, grounding, 13 adversarial cases and 2 regression cases, retry/fallback, clients); config limit enforcement, phase-machine timing (incl. Hypothesis property test), safety-monitor rules, TLS/foe extraction, masks (property test), observations, reward (both S definitions), PPO GAE/masking/save-load, Webster maths, demand determinism, tripinfo parsing, `signal_command` schema |
 | `tests/integration` (`-m sumo`) | 24 | **303:** one simulated day with an incident; synthetic-log scenarios (accident, lane closure); **Drift regression** (0 mismatches over 3600 s, both fixtures, keep-only / fixed-time / random legal actions, both all-red modes, every light on the `"online"` program), PettingZoo API, determinism, cumulative arrivals == tripinfo, Webster safety, `signal_command` log; **emergency corridor**: preemption on both fixtures (all six intersections pre-cleared, rank ≤ 2, logs/commands schema-valid), MARL handback and KEEP-only masks, external V2I message intake (unverified rejected), hold budget |
 
 ## Requests to teammates
