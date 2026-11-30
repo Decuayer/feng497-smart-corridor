@@ -70,8 +70,11 @@ def run_plan_controller(
     scale: float,
     out: Path,
     plan_log: dict | None = None,
+    webster_params: WebsterParams | None = None,
 ) -> dict[str, float]:
-    """Run fixed_time / webster / actuated for one seed and scale."""
+    """Run fixed_time / webster / actuated for one seed and scale.
+
+    ``webster_params`` overrides ai/configs/baselines.yaml (e.g. a saturation-flow sweep)."""
     if controller == "actuated":
         sim = CorridorSim(fixture, cfg, seed, output_dir=out, scale=scale, controlled=False)
         sim.start()
@@ -82,7 +85,7 @@ def run_plan_controller(
     agents = list(fixture.agents.values())
     details = None
     if controller == "webster":  # calibrate BEFORE starting the evaluation sim (libsumo: 1 sim)
-        params = WebsterParams.from_config()
+        params = webster_params or WebsterParams.from_config()
         flows = measure_lane_flows(fixture, cfg, seed + params.calibration_seed_offset, scale)
     sim = CorridorSim(fixture, cfg, seed, output_dir=out, scale=scale)
     sim.start()

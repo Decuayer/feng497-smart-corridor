@@ -142,7 +142,11 @@ Full tables (travel time, stops, CO₂, arrived; every single policy): `ai/runs/
 
 All learned policies beat fixed-time at every scale (p = 0.0020). Fixed-time on the toy fixture is untuned (42/42 s), so **Webster is the benchmark**:
 - IPPO is slightly but significantly **worse** than Webster at 0.7 and 1.0 (+8–9 % waiting), and equal at 1.5.
-- DQN matches Webster at 0.7 and 1.0 and is significantly **better** at peak demand 1.5 (−6.1 % waiting). However, its travel time is +0.6 % (p = 0.08), so the gain is in waiting only.
+- At the assumed saturation flow (1800 veh/h/lane), DQN matches Webster at 0.7 and 1.0 and is significantly **better** at peak demand 1.5 (−6.1 % waiting). However, its travel time is +0.6 % (p = 0.08), so the gain is in waiting only. This peak advantage depends on the saturation flow (next point).
+- **Saturation-flow sensitivity (s = 1500–1900 veh/h/lane).** On toy, DQN ties Webster at its best saturation flow at peak demand, and trails it by 10.5 % at normal demand. On OSM, DQN beats Webster by 12–21 % at every saturation flow.
+  - *toy:* the peak result depends on s. Against the best-tuned Webster (s = 1900), DQN is +2.9 % (not significant), and at demand 1.0 it is +10.5 % (p = 0.037; best s = 1500).
+  - *OSM:* DQN beats Webster at every s, and the best Webster by 12–21 % (p = 0.002).
+  - Details: [`docs/signal_control.md`](docs/signal_control.md) §3.2. Command: `python -m corridor_ai.control.webster_sensitivity --jobs 10` (~3 min).
 
 **osm_corridor:** mean waiting time (s); Δ vs fixed-time and vs Webster.
 
@@ -335,7 +339,7 @@ Density in veh/km/lane.
 |---|---|---|
 | [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4) Spillback-aware preemption (no preemption-induced gridlocks) | Deferred; the experimental guard ships off. **Must be solved before any real-network claim** | Real network + calibrated demand |
 | IPPO retraining on 1 h (3600 s) episodes | Deferred. The 301b IPPO policies gridlock OSM over 1 h. **DQN is the main MARL controller** for 302 and reporting until then | Real network |
-| Webster saturation flow | Request to Ayça (see below) | Before the real-twin comparison |
+| Webster saturation flow | Sensitivity done (1500–1900). The toy peak ranking of DQN vs Webster depends on s; the OSM ranking does not. Measured values still requested from Ayça | Before the real-twin comparison |
 | 301b NICE items: MAPPO-critic ablation, reward-weight sweep | Skipped for now (decision) | — |
 | Incident-aware forecast alerts for **accidents** (stopped vehicles) | Open. The classifier was trained on lane closures only, so online only `lane_blocked` detections feed it | Needs accident training data (or the real twin) |
 
