@@ -8,12 +8,16 @@ One seed on the PLACEHOLDER ``toy_corridor``; a short, presentation-friendly
 
 1. **Signal control** (30 min after warm-up): fixed-time, Webster and the
    trained DQN (``--dqn``; skipped if the checkpoint is missing).
+   Webster runs at the assumed s = 1800 veh/h/lane and, if the saturation-flow
+   sweep exists, also at its best s for this demand.
 2. **Emergency green corridor** (1 h, 10 EVs, peak demand): EV transit without
    vs with preemption, for fixed-time and DQN as base controller.
 3. **15-min density forecast**: the last full backtest
-   (``ai/runs/forecasting/toy_28d``), or a quick 10-day backtest if it is missing.
-4. **Operator briefing** from a synthetic log with injected incidents, via the
-   configured LLM provider (template fallback), with the grounding check.
+   (``ai/runs/forecasting/toy_28d``), or a quick 10-day backtest if it is missing,
+   and the bottleneck-alert comparison (Gaussian vs incident-aware) if available.
+4. **Operator briefing** from a synthetic log with injected lane closures and the
+   online incident-aware forecast alerts, via the configured LLM provider
+   (template fallback), with the grounding check.
 
 Outputs: ai/runs/demo/<timestamp>/demo.md and demo.json.
 """
@@ -37,6 +41,8 @@ from corridor_ai.common.paths import AI_DIR, RUNS_DIR
 FIXTURE = "toy_corridor"
 DEFAULT_DQN = AI_DIR / "checkpoints/dqn/toy_corridor/301b_dqn_seed0/model_final.pt"
 FULL_BACKTEST = RUNS_DIR / "forecasting/toy_28d/backtest/metrics.json"
+ALERTS = RUNS_DIR / "forecasting/toy_28d/alerts/alerts.json"
+WEBSTER_SWEEP = RUNS_DIR / "eval/webster_sensitivity/best.json"
 BANNER = (
     "Placeholder fixture `toy_corridor`: relative results on a placeholder network, "
     "**not the real digital twin**. One seed; multi-seed results are in `ai/README.md`."
@@ -52,7 +58,7 @@ class DemoConfig:
     ev_scale: float = 1.5
     ev_horizon_s: int = 3600
     ev_count: int = 10
-    log_scenario: int = 4  # synthetic scenario with accidents, EVs and a sensor fault
+    log_scenario: int = 1  # synthetic scenario with two lane closures and forecast alerts
     dqn: str | None = str(DEFAULT_DQN)
     provider: str | None = None  # None = ai/configs/llm.yaml (+ .env)
     forecast: str = "auto"  # auto | quick | skip
@@ -62,6 +68,7 @@ class DemoConfig:
 def _signal(dc: DemoConfig, controller: str, out: Path) -> dict[str, Any]:
     from corridor_ai.common.config import load_experiment_config
     from corridor_ai.common.registry import load_fixture
+    from corridor_ai.control.webster import WebsterParams
     from corridor_ai.marl.evaluate import run_plan_controller, run_policy
 
     cfg = load_experiment_config("ai/configs/marl_dqn.yaml", overrides={
@@ -70,6 +77,11 @@ def _signal(dc: DemoConfig, controller: str, out: Path) -> dict[str, Any]:
     d = out / "sumo" / f"signal_{controller}"
     if controller == "dqn":
         m = run_policy(fx, cfg, Path(dc.dqn), dc.seed, dc.signal_scale, d)
+    elif controller.startswith("webster_s"):  # Webster at another saturation flow
+        params = dataclasses.replace(WebsterParams.from_config(),
+                                     saturation_flow_vphpl=float(controller[9:]))  # fmt: skip
+        m = run_plan_controller(fx, cfg, "webster", dc.seed, dc.signal_scale, d,
+                                webster_params=params)  # fmt: skip
     else:
         m = run_plan_controller(fx, cfg, controller, dc.seed, dc.signal_scale, d)
     keys = ("mean_travel_time_s", "mean_waiting_time_s", "co2_g_per_km", "arrived",
@@ -115,6 +127,22 @@ def _task(args):
     return _logs(dc, out)
 
 
+def best_saturation_flow(scale: float) -> float | None:
+    """Best Webster saturation flow from the sensitivity sweep (toy_corridor, this demand)."""
+    if not WEBSTER_SWEEP.exists():
+        return None
+    best = json.loads(WEBSTER_SWEEP.read_text("utf-8")).get(f"{FIXTURE}@{scale:g}")
+    return float(best["best_s"]) if best else None
+
+
+def label(c: str) -> str:
+    if c == "webster":
+        return "Webster (s = 1800, assumed)"
+    if c.startswith("webster_s"):
+        return f"Webster (s = {c[9:]}, best in sweep)"
+    return LABEL[c]
+
+
 # ---------------------------------------------------------------- sections
 def forecast_section(dc: DemoConfig, out: Path) -> dict[str, Any] | None:
     if dc.forecast == "skip":
@@ -134,7 +162,16 @@ def forecast_section(dc: DemoConfig, out: Path) -> dict[str, Any] | None:
         m.pop("_res", None)
         src = "quick backtest: 10 simulated days, 3 test days, uncalibrated profile"
     keep = ("naive", "snaive_week", "ets", "gbm")
+    alerts = None
+    if ALERTS.exists():
+        a = json.loads(ALERTS.read_text("utf-8"))
+        pick = {"gbm (Gaussian)": "Forecast ± error (gbm)",
+                "classifier + incident flags": "Incident-aware classifier"}  # fmt: skip
+        alerts = {"events": a["events"], "rows": {
+            pick[k]: next(s for s in v["scores"] if s["level"] == 0.5)
+            for k, v in a["methods"].items() if k in pick}}  # fmt: skip
     return {"source": src, "best": m["best_model"], "success": bool(m["success"]),
+            "alerts": alerts,
             "pooled": {k: m["pooled"][k] for k in keep if k in m["pooled"]},
             "peak": {k: m["pooled_peak"][k] for k in keep
                      if k in m.get("pooled_peak", {})}}  # fmt: skip
@@ -165,6 +202,11 @@ def briefing_section(dc: DemoConfig, out: Path) -> dict[str, Any]:
             "latency_s": round(res.latency_s, 1), "n_events": man["n_events"],
             "window": sheet.window, "date": sheet.date,
             "incidents": f"{s['incidents_reported']}/{s['incidents']}",
+            "forecast_alerts": None if man.get("forecast_alerts") is None else {
+                "n": len(man["forecast_alerts"]),
+                "verified": sum(bool(x["exceeded"]) for x in man["forecast_alerts"]),
+                "checkable": sum(x["exceeded"] is not None for x in man["forecast_alerts"]),
+                "reported": s.get("forecast_alerts_reported", 0)},
             "injected": [f"{i['kind'].replace('_', ' ')} at "
                          f"{display_names().get(i['intersection_id'], i['intersection_id'])} "
                          f"{i['start_hhmm']}-{i['end_hhmm']}"
@@ -172,6 +214,16 @@ def briefing_section(dc: DemoConfig, out: Path) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ render
+def _forecast_line(fa: dict | None) -> list[str]:
+    if fa is None:
+        return ["Forecast alerts: not available (fit the model with "
+                "`python -m corridor_ai.forecasting.alerts --data ai/runs/forecasting/toy_28d`).",
+                ""]  # fmt: skip
+    return [f"Incident-aware forecast alerts in this log: {fa['n']} ({fa['verified']} of "
+            f"{fa['checkable']} checkable were followed by > 40 veh/km/lane 15 min later); "
+            f"{fa['reported']} appear in the briefing.", ""]  # fmt: skip
+
+
 def _pct(new: float, base: float) -> str:
     return f"{100 * (new / base - 1):+.0f} %".replace("-", "−") if base else "–"
 
@@ -189,12 +241,17 @@ def render(res: dict[str, Any], dc: DemoConfig) -> str:
               "| Controller | Travel time | Waiting time | Safety violations |",
               "|---|---|---|---|"]  # fmt: skip
         for c, m in sig.items():
-            rel = "" if c == "fixed_time" else (
-                f" ({_pct(m['mean_waiting_time_s'], ft.get('mean_waiting_time_s', 0))})")
-            L.append(f"| {LABEL[c]} | {m['mean_travel_time_s']:.0f} s | "
+            rel = (
+                ""
+                if c == "fixed_time"
+                else (f" ({_pct(m['mean_waiting_time_s'], ft.get('mean_waiting_time_s', 0))})")
+            )
+            L.append(f"| {label(c)} | {m['mean_travel_time_s']:.0f} s | "
                      f"{m['mean_waiting_time_s']:.1f} s{rel} | "
                      f"{m['safety_violations'] + m['drift_mismatches']:.0f} |")  # fmt: skip
-        L += ["", "Fixed-time is the untuned placeholder plan, so Webster is the fair benchmark.",
+        L += ["", "Fixed-time is the untuned placeholder plan, so Webster is the fair benchmark. "
+              "Its saturation flow is an ASSUMPTION until measured; the best value comes from "
+              "the 1500-1900 veh/h/lane sweep (lowest 10-seed mean; one seed can differ).",
               ""]  # fmt: skip
     evr = res.get("ev") or {}
     if evr:
@@ -225,6 +282,15 @@ def render(res: dict[str, Any], dc: DemoConfig) -> str:
             red = 1 - fc["pooled"][fc["best"]]["MAE"] / fc["pooled"]["naive"]["MAE"]
             L += ["", f"Density in veh/km/lane. Best model: {nm.get(fc['best'], fc['best'])}, "
                   f"{100 * red:.0f} % lower MAE than naive.", ""]  # fmt: skip
+        al = fc.get("alerts")
+        if al:
+            L += [f"**Bottleneck alerts** (density > 40 veh/km/lane within 15 min, "
+                  f"{al['events']} events, P ≥ 0.5):", "",
+                  "| Alert method | Precision | Recall | F1 |", "|---|---|---|---|"]  # fmt: skip
+            for k, sc in al["rows"].items():
+                L.append(f"| {k} | {sc['precision']:.2f} | {sc['recall']:.2f} | "
+                         f"{sc['F1']:.2f} |")  # fmt: skip
+            L.append("")
     br = res.get("briefing")
     if br:
         who = br["provider"] + (f" `{br['model']}`" if br["model"] else "")
@@ -233,11 +299,12 @@ def render(res: dict[str, Any], dc: DemoConfig) -> str:
               f"Injected: {'; '.join(br['injected'])}. Generated by {who} in "
               f"{br['latency_s']} s; grounding check: **{br['ungrounded']} ungrounded items**, "
               f"incidents reported {br['incidents']}.", "",
+              *_forecast_line(br.get("forecast_alerts")),
               f"> {br['briefing']['summary']}", ">"]  # fmt: skip
-        for a in br["briefing"]["alerts"][:5]:
+        for a in br["briefing"]["alerts"][:6]:
             where = names.get(a.get("intersection_id") or "", "Corridor")
             L.append(f"> - **{a['severity'].upper()}** {a['time_range']} {where}: {a['text']}")
-        more = len(br["briefing"]["alerts"]) - 5
+        more = len(br["briefing"]["alerts"]) - 6
         if more > 0:
             L.append(f"> - … {more} more alerts")
         L.append("")
@@ -252,7 +319,9 @@ def run(dc: DemoConfig, out: Path, jobs: int) -> dict[str, Any]:
     use_dqn = bool(dc.dqn) and Path(dc.dqn).exists()
     if dc.dqn and not use_dqn:
         print(f"[demo] DQN checkpoint not found ({dc.dqn}); DQN rows are skipped")
-    sig = ["fixed_time", "webster"] + (["dqn"] if use_dqn else [])
+    s_best = best_saturation_flow(dc.signal_scale)
+    sig = ["fixed_time", "webster"] + ([f"webster_s{s_best:g}"] if s_best and s_best != 1800
+                                       else []) + (["dqn"] if use_dqn else [])  # fmt: skip
     bases = ["fixed_time"] + (["dqn"] if use_dqn else [])
     tasks = [("logs", dc, None, None, out)]
     tasks += [("ev", dc, b, p, out) for b in bases for p in (False, True)]

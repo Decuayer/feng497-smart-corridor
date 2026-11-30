@@ -69,7 +69,7 @@ Optional, for the LLM briefings (TASK-303): install [Ollama](https://ollama.com)
 
 ## Experiments (one line each)
 
-**Demo (presentation, ~20 s):** `python -m corridor_ai.demo` runs signal control, the emergency corridor, the 15-min forecast and an LLM briefing on one seed and writes a short `ai/runs/demo/<timestamp>/demo.md`. All results are labelled as placeholder-fixture results. Options: `--provider template` (no local model), `--dqn none`, `--forecast quick|skip`.
+**Demo (presentation, ~20 s):** `python -m corridor_ai.demo` runs signal control (incl. Webster at the best swept saturation flow), the emergency corridor, the 15-min forecast with the incident-aware alerts, and an LLM briefing with forecast alerts on one seed and writes a short `ai/runs/demo/<timestamp>/demo.md`. All results are labelled as placeholder-fixture results. Options: `--provider template` (no local model), `--dqn none`, `--forecast quick|skip`.
 
 **Real-network onboarding (when Öykü's network arrives):** `python -m corridor_ai.onboarding --name real_v1 --net <net.xml.gz> --tls alsancak_station=<id> … [--routes <rou.xml>] [--write]`. It checks the six lights (they exist, no conflicting greens, every lane gets green), finds the corridor route and its length, writes the fixture entry, runs fixed-time and random-action smoke runs (0 drift / 0 violations), and reports whether the trained checkpoints fit. Report: `ai/runs/onboarding/<name>/report.md` (PASS/WARN/FAIL plus next commands). Tested on the OSM placeholder as a stand-in (6 s).
 

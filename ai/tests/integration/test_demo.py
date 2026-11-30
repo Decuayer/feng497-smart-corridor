@@ -13,7 +13,7 @@ def test_demo_runs_end_to_end(tmp_path):
     dc = DemoConfig(signal_horizon_s=300, ev_horizon_s=1800, ev_count=2, dqn=None,
                     provider="template", forecast="skip")  # fmt: skip
     res = run(dc, tmp_path, jobs=4)
-    assert set(res["signal"]) == {"fixed_time", "webster"}
+    assert {"fixed_time", "webster"} <= set(res["signal"])  # + best-s Webster if swept
     for m in res["signal"].values():
         assert m["safety_violations"] == 0 and m["drift_mismatches"] == 0
     pair = res["ev"]["fixed_time"]
