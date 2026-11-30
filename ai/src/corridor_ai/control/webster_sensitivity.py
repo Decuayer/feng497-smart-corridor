@@ -151,8 +151,7 @@ def summarise(rows: list[dict], refs: dict[str, list[dict]], flows, grid) -> tup
             lines += [""] + [f"- {n}" for n in notes] + [""]
     viol = sum(r["safety_violations"] + r["drift_mismatches"] for r in rows)
     lines.append(f"Safety: {viol:.0f} violations / drift in {len(rows)} Webster runs.")
-    lines.append("Paired Wilcoxon signed-rank tests over the 10 seeds "
-                 "(smallest possible p = 0.0020).")
+    lines.append("Paired Wilcoxon tests over the 10 seeds (smallest possible p = 0.0020).")
     return "\n".join(lines) + "\n", best
 
 
