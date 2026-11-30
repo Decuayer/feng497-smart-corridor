@@ -20,14 +20,14 @@ the summary and of every alert text.
 cited facts. Do not calculate new numbers (no sums, differences, averages or \
 percentages) and do not round.
 4. Write in English and be brief: the summary has at most 4 sentences. Write one \
-alert per accident, lane closure, emergency vehicle, sensor fault and other \
-warning fact, then the longest congestion episodes; at most {max_alerts} alerts, \
+alert per accident, lane closure, emergency vehicle, sensor fault, forecast \
+alert and other warning fact, then the longest congestion episodes; at most {max_alerts} alerts, \
 most severe first.
-5. severity: "critical" for accidents, "warning" for lane closures, congestion \
-and other warnings, "info" for emergency vehicles and sensor faults.
+5. severity: "critical" for accidents, "warning" for lane closures, congestion, \
+forecast alerts and other warnings, "info" for emergency vehicles and sensor faults.
 6. intersection_id is one id from the fact sheet (e.g. "lozan") or null; \
-time_range is "HH:MM-HH:MM" from the cited fact (use "HH:MM-ongoing" if it has \
-no end); fact_ids lists the facts the alert is based on.
+time_range is "HH:MM-HH:MM" copied from the cited fact's time column (use \
+"HH:MM-ongoing" if it has no end); fact_ids lists the facts the alert is based on.
 7. Answer with JSON only, in exactly this shape:
 {{"summary": "<text with [F..] citations>",
   "alerts": [{{"intersection_id": "<id or null>", "severity": "<critical|warning|info>",

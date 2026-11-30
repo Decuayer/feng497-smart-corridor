@@ -309,3 +309,38 @@ def test_score_recall_and_false_alerts(sheet):
     b["alerts"][0]["intersection_id"] = "lozan"  # grounded elsewhere, wrong place for the GT
     s = score(sheet, b, _manifest())
     assert s["incidents_reported"] == 0 and s["false_incident_alerts"] == 1
+
+
+# ---------------------------------------------------------- forecast alerts
+def _log_with_forecast():
+    e = build_log_event("ai", "warning", "forecast_alert",
+                        "Density expected to exceed 40 veh/km/lane within 15 min.", _t("07:35"),
+                        "basmane", {"detector_id": "basmane:eb", "approach": "eastbound",
+                                    "probability_pct": 72, "threshold": 40.0, "horizon_min": 15,
+                                    "density_now": 31.0}, "fc-1")  # fmt: skip
+    return build_facts(_log()[:5] + retime([e], START) + _log()[5:], WINDOW)
+
+
+def test_forecast_alert_fact_template_and_grounding():
+    sheet = _log_with_forecast()
+    fc = next(f for f in sheet.facts if f.kind == "forecast")
+    assert fc.numbers == {"probability_pct": 72, "threshold": 40.0, "horizon_min": 15,
+                          "density_now": 31.0}  # fmt: skip
+    assert (fc.start, fc.end) == ("07:35", "07:50") and fc.intersection_ids == ("basmane",)
+    assert sheet.facts[0].numbers["forecast_alerts"] == 1
+    b = template_briefing(sheet)
+    assert validate(b, sheet).ok
+    assert any(fc.fact_id in a["fact_ids"] for a in b["alerts"])
+    inc = next(f for f in sheet.facts if f.kind == "lane_closure")
+    good = {"summary": "One forecast alert [F1].", "alerts": [
+        {"intersection_id": "basmane", "severity": "warning", "time_range": "07:35-07:50",
+         "fact_ids": [fc.fact_id], "text": f"Basmane eastbound is expected to exceed 40 "
+         f"veh/km/lane within 15 min (probability 72 %) [{fc.fact_id}]."}]}  # fmt: skip
+    assert validate(good, sheet).ok, validate(good, sheet).errors
+    bad = {"summary": "Lane closure [F1].", "alerts": [
+        {"intersection_id": "cankaya", "severity": "warning", "time_range": "07:42-08:05",
+         "fact_ids": [inc.fact_id],
+         "text": f"Cankaya is predicted to jam [{inc.fact_id}]."}]}  # fmt: skip
+    assert any("forecast" in e for e in validate(bad, sheet).errors)
+    man = _manifest() | {"forecast_alerts": [{"correlation_id": "fc-1"}]}
+    assert score(sheet, b, man)["forecast_alerts_reported"] == 1

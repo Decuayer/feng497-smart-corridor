@@ -26,6 +26,8 @@ from corridor_ai.decision_support.llm_client import LLMClient, LLMError
 from corridor_ai.decision_support.prompts import messages, retry_message
 
 SEV_RANK = {"critical": 0, "warning": 1, "info": 2}
+KIND_RANK = {"accident": 0, "lane_closure": 1, "other": 2, "emergency": 3, "sensor_fault": 4,
+             "forecast": 5, "congestion": 6}  # fmt: skip
 
 
 def _m(hhmm: str) -> int:
@@ -50,7 +52,8 @@ def template_briefing(sheet: FactSheet, max_alerts: int = 12) -> dict[str, Any]:
     summary = (f"Log {sheet.window[0]}-{sheet.window[1]} on {sheet.date}: accidents "
                f"{n['accidents']}, lane closures {n['lane_closures']}, emergency vehicles "
                f"{n['emergency_vehicles']}, congestion episodes {n['congestion_episodes']}, "
-               f"sensor faults {n['sensor_faults']} [F1].")  # fmt: skip
+               f"sensor faults {n['sensor_faults']}, forecast alerts "
+               f"{n.get('forecast_alerts', 0)} [F1].")  # fmt: skip
     incidents = [f for f in sheet.facts if f.kind in INCIDENT_KINDS]
     if incidents:
         f = incidents[0]
@@ -79,28 +82,36 @@ def template_briefing(sheet: FactSheet, max_alerts: int = 12) -> dict[str, Any]:
             )
             ids.append(c.fact_id)
             linked.update(x.fact_id for x in rel)
-        alerts.append({"intersection_id": iid,
+        alerts.append({"_kind": f.kind, "intersection_id": iid,
                        "severity": "critical" if f.kind == "accident" else "warning",
                        "time_range": _span(f), "fact_ids": ids, "text": text})  # fmt: skip
     for f in sheet.facts:
         if f.kind == "emergency":
             iid = f.intersection_ids[0] if f.intersection_ids else None
             text = f"{f.text} [{f.fact_id}]"
-            alerts.append({"intersection_id": iid, "severity": "info", "time_range": _span(f),
+            alerts.append({"_kind": f.kind, "intersection_id": iid, "severity": "info",
+                           "time_range": _span(f),
                            "fact_ids": [f.fact_id], "text": text})  # fmt: skip
-        elif f.kind in ("sensor_fault", "other"):
+        elif f.kind in ("sensor_fault", "other", "forecast"):
             iid = f.intersection_ids[0] if f.intersection_ids else None
             sev = "info" if f.kind == "sensor_fault" else "warning"
-            alerts.append({"intersection_id": iid, "severity": sev, "time_range": _span(f),
+            alerts.append({"_kind": f.kind, "intersection_id": iid, "severity": sev,
+                           "time_range": _span(f),
                            "fact_ids": [f.fact_id], "text": f"{f.text} [{f.fact_id}]"})  # fmt: skip
     rest = sorted((c for c in cong if c.fact_id not in linked),
                   key=lambda c: (-c.numbers.get("duration_min", 1e9 if c.ongoing else 0),
                                  -c.numbers.get("peak_queue_vehicles", 0)))  # fmt: skip
     for c in rest:
-        alerts.append({"intersection_id": c.intersection_ids[0], "severity": "warning",
+        alerts.append({"_kind": "congestion", "intersection_id": c.intersection_ids[0],
+                       "severity": "warning",
                        "time_range": _span(c), "fact_ids": [c.fact_id],
                        "text": f"{c.text} [{c.fact_id}]"})  # fmt: skip
-    alerts.sort(key=lambda a: SEV_RANK[a["severity"]])  # stable: incident order kept
+    # incidents first, then emergency vehicles / sensor faults, forecasts, congestion
+    # (stable: time order within a kind), so the cap drops congestion episodes first
+    alerts.sort(key=lambda a: (SEV_RANK[a["severity"]] if a["_kind"] in INCIDENT_KINDS else 3,
+                               KIND_RANK.get(a["_kind"], 9)))  # fmt: skip
+    for a in alerts:
+        a.pop("_kind")
     return {"summary": summary, "alerts": alerts[:max_alerts]}
 
 
