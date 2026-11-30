@@ -33,6 +33,7 @@ class RoadNetwork:
     movements: dict[tuple[str, str], Movement]
     edge_length: dict[str, float]
     edge_speed: dict[str, float]
+    edge_lanes: dict[str, int]
 
     def free_time(self, edge: str, speed_factor: float) -> float:
         return self.edge_length[edge] / max(self.edge_speed[edge] * speed_factor, 0.1)
@@ -66,4 +67,5 @@ def load_road_network(net_file: str | Path) -> RoadNetwork:
         movements=movements,
         edge_length={e.getID(): e.getLength() for e in net.getEdges()},
         edge_speed={e.getID(): e.getSpeed() for e in net.getEdges()},
+        edge_lanes={e.getID(): e.getLaneNumber() for e in net.getEdges()},
     )

@@ -34,6 +34,13 @@
    (e.g. it is stuck behind a non-preempted light) is released
    (``hold_timeout``). That EV/intersection may then only re-activate on its
    *nominal* ETA, so cross streets are not starved for a blocked vehicle.
+   **Spillback guard** (issue #4; experimental, ``spillback_guard`` off by
+   default): if a cross-street approach of the held light is jammed, the hold
+   budget shrinks to ``spillback_hold_s`` (``spillback_cross``). Optionally
+   (``spillback_exit``), no pre-clear while the EV's exit edge is jammed
+   (``spillback_exit``). Jammed = halted vehicles >= ``spillback_jam_frac`` x
+   storage capacity. It removed induced gridlocks on the debug seeds but not
+   on the held-out seeds, hence off.
 7. **Release and handback.** When the EV has passed the light (its route index
    moves beyond the approach edge), the preemption ends. The base controller
    resumes from the current, safe phase-machine state (no forced switch).
@@ -137,6 +144,8 @@ class PreemptionManager:
         self.activations: list[dict[str, Any]] = []
         self.releases: list[dict[str, Any]] = []
         self._recovery_watch: dict[str, tuple[float, int, str]] = {}  # tls -> (t, queue, req)
+        self.spillback_blocks = 0  # activations suppressed by the spillback guard (seconds)
+        self._lane_capacity: dict[str, float] = {}
 
     # ------------------------------------------------------------------ intake
     def submit_message(self, message: dict[str, Any], sim: CorridorSim | None = None) -> bool:
@@ -291,6 +300,12 @@ class PreemptionManager:
             n_q, t_flush = self._flush_time(sim, ev, tg)
             eta = tg.eta_nom if tg.index in ev.timed_out else tg.eta_opt
             if eta <= t_flush + t_switch + self.em.margin_s:
+                if self.em.spillback_guard and (
+                    (self._exit_rule_applies(ev, tg.index) and self._exit_jammed(sim, tg.movement))
+                    or (tg.index in ev.timed_out and self._cross_jammed(sim, tls, tg.movement))
+                ):
+                    self.spillback_blocks += 1
+                    continue
                 self._activate(sim, tls, ev, tg, n_q, t_flush, t_switch)
 
     def _flush_time(self, sim: CorridorSim, ev: TrackedEV, tg: Target) -> tuple[int, float]:
@@ -313,11 +328,62 @@ class PreemptionManager:
 
     def _enforce_hold_budget(self, sim: CorridorSim) -> None:
         for tls, act in list(self.active.items()):
+            reason = None
             if act.hold_s >= self.em.max_hold_s:
+                reason = "hold_timeout"
+            elif self.em.spillback_guard:
                 ev = self.evs.get(act.vehicle_id)
-                if ev is not None:
-                    ev.timed_out.add(act.target_index)
-                self._release(tls, sim.time_s, "hold_timeout")
+                if (
+                    ev is not None
+                    and self._exit_rule_applies(ev, act.target_index)
+                    and self._exit_jammed(sim, act.movement)
+                ):
+                    reason = "spillback_exit"
+                elif act.hold_s >= self.em.spillback_hold_s and self._cross_jammed(
+                    sim, tls, act.movement
+                ):
+                    reason = "spillback_cross"
+            if reason is None:
+                continue
+            ev = self.evs.get(act.vehicle_id)
+            if ev is not None and reason != "spillback_exit":
+                ev.timed_out.add(act.target_index)
+            self._release(tls, sim.time_s, reason)
+
+    # ------------------------------------------------------------- spillback
+    def _exit_rule_applies(self, ev: TrackedEV, target_index: int) -> bool:
+        mode = self.em.spillback_exit
+        if mode == "none":
+            return False
+        if mode == "all":
+            return True
+        upcoming = [t.index for t in ev.targets if t.index not in ev.passed]
+        return bool(upcoming) and target_index != upcoming[0]  # "lookahead": not the next light
+
+    def _capacity(self, sim: CorridorSim, lane: str) -> float:
+        cap = self._lane_capacity.get(lane)
+        if cap is None:
+            cap = float(sim.api.lane.getLength(lane)) / self.em.spillback_vehicle_length_m
+            self._lane_capacity[lane] = cap
+        return cap
+
+    def _exit_jammed(self, sim: CorridorSim, mv: Movement) -> bool:
+        """The EV's exit edge after the light is (nearly) full of halted vehicles."""
+        e = mv.out_edge
+        cap = (self.net.edge_length[e] * self.net.edge_lanes[e]
+               / self.em.spillback_vehicle_length_m)  # fmt: skip
+        halted = float(sim.api.edge.getLastStepHaltingNumber(e))
+        return cap > 0 and halted >= self.em.spillback_jam_frac * cap
+
+    def _cross_jammed(self, sim: CorridorSim, tls: str, mv: Movement) -> bool:
+        """Any approach lane of the light outside the EV's movement is jammed."""
+        frac = self.em.spillback_jam_frac
+        for ln in sim.models[tls].incoming_lanes:
+            if ln in mv.in_lanes:
+                continue
+            if sim.lane_halting(ln) >= frac * self._capacity(sim, ln):
+                return True
+        return False
 
     @staticmethod
     def _serving_phase(m: PhaseMachine, mv: Movement) -> int:

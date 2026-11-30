@@ -1,8 +1,12 @@
 """TASK-302 acceptance: emergency-vehicle (EV) corridor transit with vs without preemption.
 
     python -m corridor_ai.emergency.evaluate --config ai/configs/emergency.yaml \
-        --fixture toy_corridor --controllers fixed_time ppo \
-        --checkpoint <model_final.pt> --seeds 1000 1001 ... --scales 1.0 1.5
+        --fixture toy_corridor --controllers fixed_time \
+        --policy ippo_s0=<ckpt> ippo_s1=<ckpt> ippo_s2=<ckpt> dqn_s0=<ckpt> \
+        --group ippo=ippo_s0,ippo_s1,ippo_s2 --seeds 1000 1001 ... --scales 1.0 1.5
+
+Drivers-yield variant (issue #5): add ``ai/configs/emergency_yield.yaml`` after
+emergency.yaml in ``--config``. ``--set key=value`` overrides any config value.
 
 For every (controller, scale, seed), two paired runs:
 * **baseline** (ASSUMPTION, approved): same scenario, same seed, same EV
@@ -16,7 +20,15 @@ Reported per controller and scale:
 * recovery time after each release vs the matched baseline run
   (emergency/recovery.py), with the share within ``recovery_bound_s``;
 * safety: monitor violations and drift in **all** runs (must be 0);
-* side effects: non-EV mean travel and waiting time, with vs without preemption.
+* side effects: non-EV mean travel and waiting time, with vs without preemption;
+* gridlock: a run counts as gridlocked if not every EV reached the end of its
+  route by the end of the horizon. "Induced" = gridlocked with preemption while
+  the matched baseline run is not.
+
+Base controllers: ``fixed_time`` and trained policies (``--policy LABEL=PATH``,
+IPPO or DQN read from the checkpoint; ``--checkpoint`` = label ``ppo``).
+``--group LABEL=a,b,c`` adds a row that pools the EV trips, recoveries and
+gridlock counts of the member policies (e.g. the three IPPO training seeds).
 
 Outputs (ai/runs/emergency/<fixture>/<name>/): summary.md, ev_trips.csv,
 recoveries.csv, runs.csv, and for the first seed of each controller the
@@ -60,7 +72,13 @@ def _collect(sim_metrics, sim, manager, recorder, cfg, controller, preempt, seed
         "violations_by_rule": sim.monitor.counts_by_rule(),
         "drift_mismatches": sim_metrics["drift_mismatches"],
         "reservices": sum(r.get("reservices", 0) for r in manager.releases),
+        "spillback_blocks": manager.spillback_blocks,
     }  # fmt: skip
+
+
+def gridlocked(run: dict) -> bool:
+    """Not every EV reached the end of its route within the horizon."""
+    return any(not e["arrived"] for e in run["ev"]) or len(run["ev"]) == 0
 
 
 def run_fixed_time(fixture, cfg, seed, scale, preempt, out_dir, command_log=None) -> dict:
@@ -89,15 +107,32 @@ def run_fixed_time(fixture, cfg, seed, scale, preempt, out_dir, command_log=None
     return _collect(metrics, sim, manager, recorder, cfg, "fixed_time", preempt, seed, scale)
 
 
-def run_ppo(fixture, cfg, checkpoint, seed, scale, preempt, out_dir, command_log=None) -> dict:
+def run_policy(fixture, cfg, checkpoint, seed, scale, preempt, out_dir, command_log=None,
+               label="ppo") -> dict:  # fmt: skip
+    """Greedy trained policy (IPPO or DQN, read from the checkpoint) as base controller."""
+    from corridor_ai.marl.agents.dqn import DQNAgent
     from corridor_ai.marl.agents.ppo import PPOAgent
     from corridor_ai.marl.env import CorridorParallelEnv
+    from corridor_ai.marl.evaluate import checkpoint_algo
 
     env = CorridorParallelEnv(fixture, cfg, output_dir=out_dir, command_log=command_log,
                               ev_scenario=True, preempt=preempt)  # fmt: skip
-    agent, _ = PPOAgent.load(checkpoint, cfg.ppo)
-    if agent.net.obs_dim != env.obs_dim:
-        raise ValueError(f"checkpoint obs_dim {agent.net.obs_dim} != env obs_dim {env.obs_dim}")
+    if checkpoint_algo(checkpoint) == "dqn":
+        agent, _ = DQNAgent.load(checkpoint, cfg.dqn)
+        dim = agent.q.obs_dim
+
+        def act(o, m):
+            return agent.act(o, m)
+
+    else:
+        agent, _ = PPOAgent.load(checkpoint, cfg.ppo)
+        dim = agent.net.obs_dim
+
+        def act(o, m):
+            return agent.act(o, m, deterministic=True)[0]
+
+    if dim != env.obs_dim:
+        raise ValueError(f"checkpoint obs_dim {dim} != env obs_dim {env.obs_dim}")
     obs, infos = env.reset(seed=seed, options={"scale": scale})
     recorder = QueueRecorder(fixture.agents, start_s=cfg.sim.warmup_s)
     env.sim.second_hooks.append(recorder)
@@ -106,10 +141,14 @@ def run_ppo(fixture, cfg, checkpoint, seed, scale, preempt, out_dir, command_log
     while env.agents:
         o = np.stack([obs[a] for a in names])
         m = np.stack([infos[a]["action_mask"] for a in names])
-        acts, _, _ = agent.act(o, m, deterministic=True)
+        acts = act(o, m)
         obs, _, _, _, infos = env.step({a: int(acts[i]) for i, a in enumerate(names)})
-    return _collect(env.last_episode_metrics, sim, manager, recorder, cfg, "ppo", preempt, seed,
+    return _collect(env.last_episode_metrics, sim, manager, recorder, cfg, label, preempt, seed,
                     scale)  # fmt: skip
+
+
+def run_ppo(fixture, cfg, checkpoint, seed, scale, preempt, out_dir, command_log=None) -> dict:
+    return run_policy(fixture, cfg, checkpoint, seed, scale, preempt, out_dir, command_log)
 
 
 # ----------------------------------------------------------------- summarise
@@ -117,34 +156,58 @@ def _pct(base: float, new: float) -> float:
     return 100.0 * (1.0 - new / base) if base else float("nan")
 
 
-def summarise(runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Path) -> str:
+def summarise(
+    runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Path,
+    groups: dict[str, list[str]] | None = None,
+) -> str:  # fmt: skip
     em = cfg.emergency
     ev_rows, rec_rows, run_rows = [], [], []
+    pooled = []
+    for label, members in (groups or {}).items():
+        for r in runs:
+            if r["controller"] in members:
+                # same scenario seed, different member policy: keep the pairs apart
+                pooled.append(r | {"controller": label, "seed": (r["controller"], r["seed"]),
+                                   "pooled": True})  # fmt: skip
+    behaviour = (
+        f"EVs carry SUMO's bluelight device (other drivers yield, reaction distance "
+        f"{em.bluelight_reaction_dist_m:g} m; sim args {' '.join(cfg.sim.extra_args) or '-'})"
+        if em.yielding
+        else "EVs obey signals, other drivers do not yield"
+    )
+    guard = (f"on (jam ≥ {em.spillback_jam_frac:g} × storage, cross-street hold "
+             f"{em.spillback_hold_s} s)" if em.spillback_guard else "off")  # fmt: skip
     lines = [
         f"# TASK-302 emergency green corridor: {fixture.name}",
         "",
         f"> **{fixture.disclaimer}**",
         "",
         f"KPI route `{fixture.kpi_route}` ({len(fixture.corridor_edges)} edges). "
-        f"{em.ev_count} EVs per run (speedFactor {em.ev_speed_factor}, EVs obey signals), "
+        f"{em.ev_count} EVs per run (speedFactor {em.ev_speed_factor}; {behaviour}), "
         f"horizon {cfg.sim.horizon_s} s after a {cfg.sim.warmup_s} s warm-up. "
         f"Baseline = same scenario, same seeds, same EV insertion times, no preemption "
         "(ASSUMPTION). Look-ahead: current + next "
-        f"{em.lookahead} intersections. Improvement = 1 − median(pre)/median(base).",
+        f"{em.lookahead} intersections; hold budget {em.max_hold_s} s; spillback guard "
+        f"{guard}. Improvement = 1 − median(pre)/median(base). Pooled rows (groups) pool "
+        "all member policies' EVs and runs.",
         "",
         "| Controller | Scale | Seeds | EVs | EV transit base: median / mean (s) | "
         "EV transit preempt: median / mean (s) | Improvement (median) | Improvement (mean) | "
         "Wilcoxon p | ≥ 50 %? | Recovery median / p90 / max (s) | Recovered ≤ "
         f"{em.recovery_bound_s} s | Censored | Non-EV travel Δ | Non-EV waiting Δ | "
-        "Safety violations | Drift |",
-        "|" + "---|" * 17,
+        "Gridlocked runs base / preempt (induced) | Safety violations | Drift |",
+        "|" + "---|" * 18,
     ]
+    order = list(dict.fromkeys(r["controller"] for r in runs + pooled))
     keys = sorted(
-        {(r["controller"], r["scale"]) for r in runs}, key=lambda k: (k[0] != "fixed_time", k)
+        {(r["controller"], r["scale"]) for r in runs + pooled},
+        key=lambda k: (k[0] != "fixed_time", order.index(k[0]), k[1]),
     )
     for controller, scale in keys:
-        sub = [r for r in runs if r["controller"] == controller and r["scale"] == scale]
-        seeds = sorted({r["seed"] for r in sub})
+        sub = [r for r in runs + pooled if r["controller"] == controller and r["scale"] == scale]
+        is_pooled = any(r.get("pooled") for r in sub)
+        seeds = sorted({r["seed"] for r in sub}, key=str)
+        gl_b = gl_p = induced = 0
         base_ev, pre_ev, per_seed = [], [], []
         recs, nonev_b, nonev_p = [], [], []
         viol = sum(r["safety_violations"] for r in sub)
@@ -152,6 +215,9 @@ def summarise(runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Pa
         for seed in seeds:
             b = next(r for r in sub if r["seed"] == seed and not r["preempt"])
             p = next(r for r in sub if r["seed"] == seed and r["preempt"])
+            gl_b += gridlocked(b)
+            gl_p += gridlocked(p)
+            induced += gridlocked(p) and not gridlocked(b)
             bt = [e["duration_s"] for e in b["ev"]]
             pt = [e["duration_s"] for e in p["ev"]]
             base_ev += bt
@@ -159,16 +225,19 @@ def summarise(runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Pa
             if bt and pt:
                 per_seed.append((np.mean(bt), np.mean(pt)))
             for which, r in (("base", b), ("preempt", p)):
+                if is_pooled:
+                    break
                 for e in r["ev"]:
                     ev_rows.append({"controller": controller, "scale": scale, "seed": seed,
                                     "run": which, **e})  # fmt: skip
             for rr in recoveries(p["times"], p["series"], b["series"], p["releases"],
                                  p["activations"], em):  # fmt: skip
                 recs.append(rr)
-                rec_rows.append({"controller": controller, "scale": scale, "seed": seed, **rr})
+                if not is_pooled:
+                    rec_rows.append({"controller": controller, "scale": scale, "seed": seed, **rr})
             nonev_b.append(b["non_ev"])
             nonev_p.append(p["non_ev"])
-            for r in (b, p):
+            for r in () if is_pooled else (b, p):
                 run_rows.append({
                     "controller": controller, "scale": scale, "seed": seed, "preempt": r["preempt"],
                     "evs": len(r["ev"]), "evs_arrived": int(sum(e["arrived"] for e in r["ev"])),
@@ -177,6 +246,9 @@ def summarise(runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Pa
                         if r["ev"] else None
                     ),
                     "preemptions": len(r["activations"]), "reservices": r["reservices"],
+                    "spillback_blocks": r.get("spillback_blocks", 0),
+                    "release_reasons": ";".join(sorted({x["reason"] for x in r["releases"]})),
+                    "gridlocked": gridlocked(r),
                     "non_ev_travel_s": round(r["non_ev"]["mean_travel_time_s"], 1),
                     "non_ev_waiting_s": round(r["non_ev"]["mean_waiting_time_s"], 1),
                     "safety_violations": r["safety_violations"], "drift": r["drift_mismatches"],
@@ -202,7 +274,8 @@ def summarise(runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Pa
             f"{imp_mean:.1f} % | {pval:.4f} | {'**yes**' if imp_med >= 50 else '**no**'} | "
             f"{rec_txt} | {within}/{len(recs)} ({100 * within / max(len(recs), 1):.0f} %) | "
             f"{len(recs) - len(done)} | {100 * (np_ - nb) / nb:+.1f} % | "
-            f"{100 * (wp - wb) / wb:+.1f} % | {int(viol)} | {int(drift)} |"
+            f"{100 * (wp - wb) / wb:+.1f} % | {gl_b} / {gl_p} ({induced}) | {int(viol)} | "
+            f"{int(drift)} |"
         )
     lines += [
         "",
@@ -211,8 +284,9 @@ def summarise(runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Pa
         f"{em.recovery_tolerance_abs:g} veh) above the matched no-preemption run for "
         f"{em.recovery_sustain_s} s. Censored = the next preemption at that intersection or the "
         "end of the run came first. Non-EV Δ = change of non-emergency traffic, preemption vs "
-        "baseline (positive = slower). Safety violations and drift are summed over all runs "
-        "(baseline and preemption).",
+        "baseline (positive = slower). Gridlocked = not every EV arrived within the horizon; "
+        "induced = gridlocked with preemption but not in the matched baseline. Safety "
+        "violations and drift are summed over all runs (baseline and preemption).",
     ]
     text = "\n".join(lines) + "\n"
     (out / "summary.md").write_text(text, "utf-8")
@@ -227,22 +301,68 @@ def summarise(runs: list[dict], fixture: Fixture, cfg: ExperimentConfig, out: Pa
     return text
 
 
+def merge_shards(shard_dirs: list[Path], fixture: Fixture, cfg: ExperimentConfig,
+                 out: Path) -> str:  # fmt: skip
+    """One summary from several shard outputs (same fixture and config, disjoint runs)."""
+    import pickle
+
+    runs, groups, seen = [], {}, set()
+    for d in shard_dirs:
+        with open(Path(d) / "runs.pkl", "rb") as fh:
+            data = pickle.load(fh)  # noqa: S301 - our own output files
+        for r in data["runs"]:
+            key = (r["controller"], r["scale"], r["seed"], r["preempt"])
+            if key in seen:
+                raise ValueError(f"duplicate run {key} in {d}")
+            seen.add(key)
+            runs.append(r)
+        groups |= data["groups"]
+    out.mkdir(parents=True, exist_ok=True)
+    text = summarise(runs, fixture, cfg, out, groups)
+    (out / "shards.txt").write_text("\n".join(str(d) for d in shard_dirs) + "\n", "utf-8")
+    print(text)
+    return text
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--config", default="ai/configs/emergency.yaml")
+    p.add_argument("--config", nargs="+", default=["ai/configs/emergency.yaml"])
     p.add_argument("--fixture", default="toy_corridor")
-    p.add_argument("--controllers", nargs="+", default=["fixed_time"])
-    p.add_argument("--checkpoint", type=Path)
+    p.add_argument("--controllers", nargs="*", default=["fixed_time"])
+    p.add_argument("--checkpoint", type=Path, help="IPPO checkpoint evaluated as label 'ppo'")
+    p.add_argument("--policy", nargs="*", default=[], metavar="LABEL=PATH")
+    p.add_argument("--group", nargs="*", default=[], metavar="LABEL=a,b,c")
     p.add_argument("--seeds", nargs="+", type=int, default=list(range(1000, 1010)))
     p.add_argument("--scales", nargs="+", type=float, default=[1.0])
     p.add_argument("--name", default=datetime.now().strftime("%Y%m%d-%H%M%S"))
+    p.add_argument(
+        "--merge",
+        nargs="+",
+        type=Path,
+        metavar="SHARD_DIR",
+        help="merge the runs.pkl of finished shards into --name (no simulation)",
+    )
+    p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE",
+                   help="dotted overrides, e.g. emergency.spillback_guard=false")  # fmt: skip
     args = p.parse_args(argv)
-    cfg = load_experiment_config(args.config, overrides={"fixture": args.fixture})
+    from corridor_ai.marl.train import _parse_overrides
+
+    overrides = {"fixture": args.fixture, **_parse_overrides(args.set)}
+    cfg = load_experiment_config(*args.config, overrides=overrides)
+    policies = {k: Path(v) for k, _, v in (x.partition("=") for x in args.policy)}
+    if args.checkpoint is not None:
+        policies.setdefault("ppo", args.checkpoint)
+    groups = {k: v.split(",") for k, _, v in (x.partition("=") for x in args.group)}
+    controllers = [c for c in args.controllers if c not in policies] + list(policies)
+    if args.merge:
+        merge_shards(args.merge, load_fixture(args.fixture), cfg,
+                     RUNS_DIR / "emergency" / args.fixture / args.name)  # fmt: skip
+        return
     fixture = load_fixture(args.fixture)
     out = RUNS_DIR / "emergency" / fixture.name / args.name
     out.mkdir(parents=True, exist_ok=True)
     runs = []
-    for controller in args.controllers:
+    for controller in controllers:
         for scale in args.scales:
             for i, seed in enumerate(args.seeds):
                 for preempt in (False, True):
@@ -252,13 +372,11 @@ def main(argv: list[str] | None = None) -> None:
                     sumo_out = out / "sumo" / tag
                     if controller == "fixed_time":
                         r = run_fixed_time(fixture, cfg, seed, scale, preempt, sumo_out, cmd)
-                    elif controller == "ppo":
-                        if args.checkpoint is None:
-                            raise ValueError("--checkpoint is required for controller 'ppo'")
-                        r = run_ppo(fixture, cfg, args.checkpoint, seed, scale, preempt, sumo_out,
-                                    cmd)  # fmt: skip
+                    elif controller in policies:
+                        r = run_policy(fixture, cfg, policies[controller], seed, scale, preempt,
+                                       sumo_out, cmd, label=controller)  # fmt: skip
                     else:
-                        raise ValueError(controller)
+                        raise ValueError(f"unknown controller '{controller}' (use --policy)")
                     if logs:
                         logs.mkdir(parents=True, exist_ok=True)
                         outputs = {"system_log_events.jsonl": r["events"],
@@ -271,9 +389,15 @@ def main(argv: list[str] | None = None) -> None:
                     print(f"{tag:<40} EVs {len(evs):2d} mean transit "
                           f"{np.mean(evs) if evs else float('nan'):6.1f} s  preemptions "
                           f"{len(r['activations']):3d}  viol {int(r['safety_violations'])}  "
-                          f"drift {int(r['drift_mismatches'])}", flush=True)  # fmt: skip
+                          f"drift {int(r['drift_mismatches'])}  gridlock {int(gridlocked(r))}",
+                          flush=True)  # fmt: skip
                     runs.append(r)
-    print(summarise(runs, fixture, cfg, out))
+    import pickle
+
+    # raw runs, so shards can be merged into one summary (merge_shards)
+    with open(out / "runs.pkl", "wb") as fh:
+        pickle.dump({"runs": runs, "groups": groups}, fh)
+    print(summarise(runs, fixture, cfg, out, groups))
     print(f"results: {out}")
 
 
