@@ -1,0 +1,10 @@
+# Issue #5 variant: other drivers yield to emergency vehicles. Stack on top of emergency.yaml:
+#   --config ai/configs/emergency.yaml ai/configs/emergency_yield.yaml
+# EVs get SUMO's bluelight device; the sublane model (lateral resolution 0.8 m) lets
+# vehicles move aside within their lane to form a rescue lane. Applied to BOTH the
+# baseline and the preemption run, so the pair stays matched.
+emergency:
+  yielding: true
+  bluelight_reaction_dist_m: 25.0
+sim:
+  extra_args: ["--lateral-resolution", "0.8"]
