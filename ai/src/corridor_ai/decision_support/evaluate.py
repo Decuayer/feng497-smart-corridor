@@ -120,7 +120,11 @@ def score(sheet: FactSheet, briefing: dict[str, Any], manifest: dict[str, Any]) 
             and abs(sp[0] - s0) <= tol
             for a, sp in zip(alerts, spans, strict=True)
         )  # fmt: skip
-    return {"incidents": inc_total, "incidents_reported": inc_hit, "kind_correct": kind_ok,
+    fa = manifest.get("forecast_alerts") or []
+    fa_cids = {f.correlation_id for a in alerts for f in cited(a) if f.kind == "forecast"}
+    fa_hit = sum(x["correlation_id"] in fa_cids for x in fa)
+    return {"forecast_alerts": len(fa), "forecast_alerts_reported": fa_hit,
+            "incidents": inc_total, "incidents_reported": inc_hit, "kind_correct": kind_ok,
             "false_incident_alerts": false_inc, "evs": ev_total, "evs_reported": ev_hit,
             "sensor_faults": sf_total, "sensor_faults_reported": sf_hit,
             "alerts": len(alerts)}  # fmt: skip
@@ -156,7 +160,8 @@ def run(logs: Path, cfg: LLMConfig, limit: int | None = None) -> dict[str, Any]:
         raise SystemExit(f"no scenario_* folders in {logs}")
     tot = {k: sum(r[k] for r in rows) for k in ("incidents", "incidents_reported", "kind_correct",
            "false_incident_alerts", "evs", "evs_reported", "sensor_faults",
-           "sensor_faults_reported", "alerts", "final_ungrounded",
+           "sensor_faults_reported", "forecast_alerts", "forecast_alerts_reported", "alerts",
+           "final_ungrounded",
            "final_format_errors")}  # fmt: skip
     llm = cfg.provider != "template"
     summary = {
@@ -165,6 +170,7 @@ def run(logs: Path, cfg: LLMConfig, limit: int | None = None) -> dict[str, Any]:
         "kind_accuracy": tot["kind_correct"] / max(tot["incidents_reported"], 1),
         "ev_recall": tot["evs_reported"] / max(tot["evs"], 1),
         "sensor_fault_recall": tot["sensor_faults_reported"] / max(tot["sensor_faults"], 1),
+        "forecast_alert_recall": tot["forecast_alerts_reported"] / max(tot["forecast_alerts"], 1),
         **tot,
         "first_attempt_pass_rate": (sum(r["first_attempt_ok"] for r in rows) / len(rows))
         if llm else None,
@@ -191,6 +197,7 @@ def report_md(out: dict[str, Any]) -> str:
              f"| Incident kind correct | {s['kind_correct']}/{s['incidents_reported']} |",
              f"| Emergency-vehicle recall | {s['evs_reported']}/{s['evs']} |",
              f"| Sensor-fault recall | {s['sensor_faults_reported']}/{s['sensor_faults']} |",
+             f"| Forecast-alert recall | {s['forecast_alerts_reported']}/{s['forecast_alerts']} |",
              f"| False incident alerts | {s['false_incident_alerts']} |",
              f"| Ungrounded items in final briefings | {s['final_ungrounded']} |",
              f"| Format errors in final briefings | {s['final_format_errors']} |",

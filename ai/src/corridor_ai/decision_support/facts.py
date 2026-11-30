@@ -15,6 +15,8 @@ Fact kinds:
   ``merge_gap_min`` are merged;
 * ``emergency`` – one emergency-vehicle request with its preemptions and recoveries;
 * ``sensor_fault`` – ``sensor_offline`` paired with ``sensor_online``;
+* ``forecast`` – a ``forecast_alert`` from the incident-aware 15-min forecast
+  (probability that density exceeds the threshold, density now);
 * ``other`` – any remaining warning-or-worse event, with its message verbatim.
 """
 
@@ -249,6 +251,30 @@ def build_facts(events: list[dict[str, Any]], window: tuple[str, str] | None = N
                                  _hhmm(e["timestamp"]), _hhmm(on["timestamp"]) if on else None,
                                  text, nums, tuple(ids), "info", on is None))  # fmt: skip
 
+    # forecast alerts (incident-aware 15-min forecast) ---------------------------
+    for e in ev:
+        if e["event_type"] != "forecast_alert":
+            continue
+        d = e.get("data") or {}
+        iid = e.get("intersection_id")
+        appr = d.get("approach")
+        nums = {k: d[k] for k in ("probability_pct", "threshold", "horizon_min", "density_now")
+                if k in d}  # fmt: skip
+        target = (
+            _local(e["timestamp"]).replace(second=0, microsecond=0)
+            + timedelta(minutes=float(d.get("horizon_min", 0)))
+        ).strftime("%H:%M")
+        text = (
+            f"Forecast alert at {_hhmm(e['timestamp'])}: density on the {appr} approach of "
+            f"{_name(iid)} expected above {_fmt(d.get('threshold', 0))} veh/km/lane by "
+            f"{target} (within {_fmt(d.get('horizon_min', 0))} min; probability "
+            f"{_fmt(d.get('probability_pct', 0))} %, now {_fmt(d.get('density_now', 0))})."
+        )
+        used.add(e["event_id"])
+        add(e["timestamp"], Fact("", "forecast", (iid,) if iid else (), date,
+                                 _hhmm(e["timestamp"]), target, text, nums, (e["event_id"],),
+                                 "warning", False, appr, e.get("correlation_id")))  # fmt: skip
+
     # anything else at warning level or above ----------------------------------
     for e in ev:
         if e["event_id"] in used or e["severity"] in ("debug", "info"):
@@ -268,12 +294,14 @@ def build_facts(events: list[dict[str, Any]], window: tuple[str, str] | None = N
                     "lane_closures": counts["lane_closure"],
                     "congestion_episodes": counts["congestion"],
                     "emergency_vehicles": counts["emergency"],
-                    "sensor_faults": counts["sensor_fault"]}  # fmt: skip
+                    "sensor_faults": counts["sensor_fault"],
+                    "forecast_alerts": counts["forecast"]}  # fmt: skip
     head = Fact("F1", "log_window", (), date, window[0], window[1],
                 f"The log covers {window[0]}-{window[1]} on {date} with {len(ev)} events. "
                 f"Counts: accidents {counts['accident']}, lane closures {counts['lane_closure']}, "
                 f"congestion episodes {counts['congestion']}, emergency vehicles "
-                f"{counts['emergency']}, sensor faults {counts['sensor_fault']}.",
+                f"{counts['emergency']}, sensor faults {counts['sensor_fault']}, forecast alerts "
+                f"{counts['forecast']}.",
                 summary_nums)  # fmt: skip
     facts = [head]
     for k, (_, f) in enumerate(pending, start=2):

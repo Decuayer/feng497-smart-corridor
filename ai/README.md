@@ -307,7 +307,7 @@ Setup:
 Density in veh/km/lane.
 
 - **Criterion met.** GBM beats all baselines on MAE and RMSE, and has the lowest MAE on all 12 detectors (Wilcoxon p < 10⁻¹²⁰).
-- **Bottleneck alerts (> 40 veh/km/lane in 15 min) are weak.** There are only 54 events, mostly incident jams. GBM's recall is 0.07, and naive reaches F1 0.37 at most.
+- **Bottleneck alerts (> 40 veh/km/lane in 15 min).** The Gaussian forecast alerts are weak: GBM recall is 0.07, and naive reaches F1 0.37. **Incident-aware classifier** (incident state from camera events, including spillback from downstream incidents): precision 0.70, recall 0.30, **F1 0.42** at P ≥ 0.5 (F1 0.45 at P ≥ 0.3). Without the incident features it reaches F1 0.23. Anticipating a jam's onset 15 min ahead stays rare (1–2/19). There are only 54 events, so these figures are uncertain. Details: [`docs/forecasting.md`](docs/forecasting.md) §4.2.
 - **Supplementary IZUM day-ahead check (real counts, veh/h).** MAPE: naive 20.3 %, seasonal-naive (week) 15.5 %, GBM 14.4 %.
 - Full results: `ai/runs/forecasting/toy_28d/backtest/summary.md`.
 
@@ -324,6 +324,9 @@ Density in veh/km/lane.
 | qwen3:8b (local) | 31/32 | 13/17 | 5/5 | 0 | 0 | 14/20 | 6 / 1 | 23.6 |
 
 - **Accepted** (recall ≥ 0.9 and 0 ungrounded items) for both models. The validator is lexical: a miscounted "two" and some off-rule severities still pass (see the doc).
+- **With forecast alerts** (`synthetic_v2`): the same 20 scenarios plus 66 online `forecast_alert` events from the incident-aware classifier. Of the 56 that could be checked, 32 were followed by a real exceedance.
+  - *Template:* incidents 32/32, EVs 17/17, forecast alerts 63/66 (3 cut by the 15-alert cap), 0 ungrounded.
+  - *`qwen3:4b-instruct`:* incidents 31/32, EVs 14/17, forecast alerts 46/66 (the model merges or skips some), **0 ungrounded**, first attempt 18/20, 2 template fallbacks, median 17 s per briefing.
 - **Adversarial tests:** 13 cases are rejected (e.g. invented "Bornova", an invented road, wrong time, uncited number, unknown fact id, wrong intersection, accident claimed for a lane closure, injuries/fire).
 
 ## Open items
@@ -334,7 +337,7 @@ Density in veh/km/lane.
 | IPPO retraining on 1 h (3600 s) episodes | Deferred. The 301b IPPO policies gridlock OSM over 1 h. **DQN is the main MARL controller** for 302 and reporting until then | Real network |
 | Webster saturation flow | Request to Ayça (see below) | Before the real-twin comparison |
 | 301b NICE items: MAPPO-critic ablation, reward-weight sweep | Skipped for now (decision) | — |
-| TASK-303 forecasting: incident-aware bottleneck alerts (recall 0.07 with GBM) | Open. The LLM briefings cover incident alerts from the logs; the forecast alerts can be added to the fact sheet later | If time allows |
+| Incident-aware forecast alerts for **accidents** (stopped vehicles) | Open. The classifier was trained on lane closures only, so online only `lane_blocked` detections feed it | Needs accident training data (or the real twin) |
 
 ## Tests
 

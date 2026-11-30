@@ -77,6 +77,8 @@ class SyntheticLogConfig:
     queue_off_per_lane: float = 4.0
     queue_sustain_s: int = 60
     queue_clear_s: int = 120
+    # incident-aware forecast alerts (forecasting/alerts.py); skipped if the file is missing
+    forecast_model: str | None = "ai/runs/forecasting/toy_28d/alerts/clf_inc.joblib"
 
 
 def local_iso(dt: datetime) -> str:
@@ -323,6 +325,22 @@ def sensor_events(faults: list[SensorFault]) -> list[dict[str, Any]]:
 
 
 # -------------------------------------------------------------------- run
+def _forecast_monitor(cfg: SyntheticLogConfig, detectors, order, start, incident_events):
+    """OnlineAlertMonitor from the fitted alert model, or None if it is not available."""
+    if not cfg.forecast_model:
+        return None
+    from corridor_ai.common.config import _find
+
+    path = _find(cfg.forecast_model)
+    if not path.exists():
+        return None
+    import joblib
+
+    from corridor_ai.forecasting.online import OnlineAlertMonitor
+
+    return OnlineAlertMonitor(joblib.load(path), detectors, order, start, incident_events)
+
+
 def run_scenario(cfg: SyntheticLogConfig, index: int, out_dir: Path) -> dict[str, Any]:
     from corridor_ai.common.config import load_experiment_config
     from corridor_ai.common.registry import load_fixture
@@ -349,8 +367,10 @@ def run_scenario(cfg: SyntheticLogConfig, index: int, out_dir: Path) -> dict[str
     script = IncidentScript(plan.incidents, cfg.detection_prob, rng)
     monitor = QueueMonitor(detectors, cfg, plan.sensor_faults)
     manager = PreemptionManager(fixture, ecfg, enabled=True)
+    start = datetime.fromisoformat(plan.start).replace(tzinfo=None)
+    fc = _forecast_monitor(cfg, detectors, list(fixture.agents), start, script.events)
     sim.start()
-    sim.second_hooks += [script, manager.update, monitor]
+    sim.second_hooks += [script, manager.update, monitor] + ([fc] if fc else [])
     base = fixed_time_controller(sim.models, ecfg.limits)
     try:
         while not sim.done:
@@ -359,10 +379,10 @@ def run_scenario(cfg: SyntheticLogConfig, index: int, out_dir: Path) -> dict[str
             sim.step_second(req)
     finally:
         metrics = sim.close()
-    start = datetime.fromisoformat(plan.start).replace(tzinfo=None)
     events = (
         script.events + monitor.events + list(manager.events) + sensor_events(plan.sensor_faults)
-    )
+        + (fc.events if fc else [])
+    )  # fmt: skip
     events.sort(key=lambda e: (e["sim_time_s"], e["event_type"]))
     retime(events, start)
 
@@ -386,6 +406,8 @@ def run_scenario(cfg: SyntheticLogConfig, index: int, out_dir: Path) -> dict[str
         "sensor_faults": [dataclasses.asdict(f) | {"start_hhmm": clock(f.start_s),
                                                    "end_hhmm": clock(f.end_s)}
                           for f in plan.sensor_faults],
+        "forecast_alerts": None if fc is None else [
+            a | {"hhmm": clock(a["sim_time_s"])} for a in fc.outcomes()],
         "n_events": len(events),
         "events_by_type": {k: sum(e["event_type"] == k for e in events)
                            for k in sorted({e["event_type"] for e in events})},

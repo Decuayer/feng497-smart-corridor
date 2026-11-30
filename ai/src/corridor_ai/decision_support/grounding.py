@@ -72,6 +72,8 @@ CLAIMS: tuple[tuple[str, str, frozenset[str]], ...] = (
     ("sensor fault", r"\b(sensors?|cameras?|detectors?)\b[^.]{0,30}\b(offline|outage|fault|"
                      r"failure|down|missing|lost)",
      frozenset({"sensor_fault"})),
+    ("forecast", r"\b(forecast\w*|predict\w*|expected (to|above)|likely to|probabilit\w*)",
+     frozenset({"forecast"})),
     ("queue", r"\b(congest\w*|queu\w*|jam\w*|backlog|spill ?back|tailback)",
      frozenset({"congestion"})),
 )  # fmt: skip
@@ -90,7 +92,9 @@ DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 TIME = re.compile(r"(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?![\d:])")
 IDENT = re.compile(r"\b\w*(?:[A-Za-z_]\w*\d|\d\w*[A-Za-z_])\w*(?::\w+)?\b")
 NUMBER = re.compile(r"(?<![\w.])\d+(?:[.,]\d+)?(?![\w])")
-TIME_RANGE = re.compile(r"^\s*(\d{1,2}:\d{2})\s*(?:-|–|—|to)\s*(\d{1,2}:\d{2}|ongoing)?\s*$")
+TIME_RANGE = re.compile(
+    r"^\s*(\d{1,2}:\d{2})\s*(?:(?:-|–|—|to)\s*(\d{1,2}:\d{2}|ongoing)?)?\s*$"
+)  # "HH:MM-HH:MM", "HH:MM-ongoing" or a single "HH:MM"
 
 
 def fold(s: str) -> str:
