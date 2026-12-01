@@ -97,11 +97,15 @@ All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard
 | 303 synthetic system logs (20 SUMO scenarios, ~7 s with 10 jobs) | `python -m corridor_ai.decision_support.synthetic_logs --name synthetic_v1 --jobs 10` |
 | 303 LLM acceptance, template provider (no model) | `python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider template` |
 | 303 LLM acceptance, local Ollama model | `LLM_MODEL=<model> python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider ollama` |
+| Results report v0.1 (reads `ai/runs/` only; ~2 min incl. the full test suite, ~5 s with `--skip-tests --skip-history`) | `python -m corridor_ai.reporting.build_report` → `ai/reports/results_v0.1/` |
+| Re-measure the legacy prototype's phase drift (~3 s) | `python -m corridor_ai.reporting.prototype_drift` |
 | Rebuild the toy fixture / OSM corridor routes | `python ai/scripts/make_toy_corridor.py` · `python ai/scripts/build_osm_corridor.py` |
 
 Any config value can be overridden with `--set key=value`, e.g. `--set env.reward.beta=0.2 limits.all_red_mode=conflicting_only`.
 
 ## Results
+
+> The consolidated results report for the supervisor, with the scorecard, every experiment family, figures, per-seed tables and the inconsistencies found between the PRs and the raw data, is [`reports/results_v0.1/REPORT.md`](reports/results_v0.1/REPORT.md). Where it differs from this README, the report follows the raw data.
 
 ### 301a: PPO smoke run vs baselines
 

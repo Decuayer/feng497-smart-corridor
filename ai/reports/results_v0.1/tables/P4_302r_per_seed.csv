@@ -1,0 +1,300 @@
+# 302 rerun: mean EV transit per seed and base controller (guard on). Relative results on placeholder fixtures, not the real digital twin.
+Variant,fixture,scale,Controller,Seed,base,pre,imp
+no-yield,toy_corridor,1,DQN,1000,255.9,229.3,10.3947
+no-yield,toy_corridor,1,DQN,1001,237.9,222.9,6.30517
+no-yield,toy_corridor,1,DQN,1002,250.8,222.1,11.4434
+no-yield,toy_corridor,1,DQN,1003,257.9,225.2,12.6793
+no-yield,toy_corridor,1,DQN,1004,258.3,226.3,12.3887
+no-yield,toy_corridor,1,DQN,1005,243.9,208.3,14.5961
+no-yield,toy_corridor,1,DQN,1006,238.5,213.6,10.4403
+no-yield,toy_corridor,1,DQN,1007,253.6,211.1,16.7587
+no-yield,toy_corridor,1,DQN,1008,254.2,223.8,11.9591
+no-yield,toy_corridor,1,DQN,1009,237.5,222.5,6.31579
+no-yield,toy_corridor,1.5,DQN,1000,300.8,251,16.5559
+no-yield,toy_corridor,1.5,DQN,1001,276.8,257.1,7.11705
+no-yield,toy_corridor,1.5,DQN,1002,291.6,252.5,13.4088
+no-yield,toy_corridor,1.5,DQN,1003,283.1,242.5,14.3412
+no-yield,toy_corridor,1.5,DQN,1004,278.9,243.1,12.8361
+no-yield,toy_corridor,1.5,DQN,1005,279.3,246.5,11.7436
+no-yield,toy_corridor,1.5,DQN,1006,279.6,239.8,14.2346
+no-yield,toy_corridor,1.5,DQN,1007,307.1,246.6,19.7004
+no-yield,toy_corridor,1.5,DQN,1008,293.1,248.7,15.1484
+no-yield,toy_corridor,1.5,DQN,1009,295.2,227.2,23.0352
+no-yield,toy_corridor,1,Fixed-time,1000,458.4,237.2,48.2548
+no-yield,toy_corridor,1,Fixed-time,1001,415.8,223.6,46.2241
+no-yield,toy_corridor,1,Fixed-time,1002,444.8,229.3,48.4487
+no-yield,toy_corridor,1,Fixed-time,1003,465.2,240.2,48.3663
+no-yield,toy_corridor,1,Fixed-time,1004,456.5,229.2,49.7919
+no-yield,toy_corridor,1,Fixed-time,1005,444.2,233,47.5462
+no-yield,toy_corridor,1,Fixed-time,1006,442,234.7,46.9005
+no-yield,toy_corridor,1,Fixed-time,1007,460.1,230,50.0109
+no-yield,toy_corridor,1,Fixed-time,1008,434.9,237.3,45.4357
+no-yield,toy_corridor,1,Fixed-time,1009,453.4,240.5,46.9563
+no-yield,toy_corridor,1.5,Fixed-time,1000,699.4,336.8,51.8444
+no-yield,toy_corridor,1.5,Fixed-time,1001,678.9,297.1,56.238
+no-yield,toy_corridor,1.5,Fixed-time,1002,715.8,303.1,57.6558
+no-yield,toy_corridor,1.5,Fixed-time,1003,603.8,300.2,50.2816
+no-yield,toy_corridor,1.5,Fixed-time,1004,582.5,307.6,47.1931
+no-yield,toy_corridor,1.5,Fixed-time,1005,662.3,305.7,53.8427
+no-yield,toy_corridor,1.5,Fixed-time,1006,547.1,290.2,46.9567
+no-yield,toy_corridor,1.5,Fixed-time,1007,694.8,315.7,54.5625
+no-yield,toy_corridor,1.5,Fixed-time,1008,672.8,316.9,52.8983
+no-yield,toy_corridor,1.5,Fixed-time,1009,583.6,307.1,47.3783
+no-yield,toy_corridor,1,IPPO seed 0,1000,269.5,223.7,16.9944
+no-yield,toy_corridor,1,IPPO seed 0,1001,245.4,219.5,10.5542
+no-yield,toy_corridor,1,IPPO seed 0,1002,255.7,222.1,13.1404
+no-yield,toy_corridor,1,IPPO seed 0,1003,259.4,229.6,11.488
+no-yield,toy_corridor,1,IPPO seed 0,1004,250.1,218.4,12.6749
+no-yield,toy_corridor,1,IPPO seed 0,1005,250.8,219.4,12.5199
+no-yield,toy_corridor,1,IPPO seed 0,1006,240,212.9,11.2917
+no-yield,toy_corridor,1,IPPO seed 0,1007,256.5,216,15.7895
+no-yield,toy_corridor,1,IPPO seed 0,1008,251.1,229.1,8.76145
+no-yield,toy_corridor,1,IPPO seed 0,1009,247.2,215.7,12.7427
+no-yield,toy_corridor,1.5,IPPO seed 0,1000,318.5,254.1,20.2198
+no-yield,toy_corridor,1.5,IPPO seed 0,1001,299.9,238.9,20.3401
+no-yield,toy_corridor,1.5,IPPO seed 0,1002,294.1,253,13.9748
+no-yield,toy_corridor,1.5,IPPO seed 0,1003,286.4,244.7,14.5601
+no-yield,toy_corridor,1.5,IPPO seed 0,1004,292.7,238,18.6881
+no-yield,toy_corridor,1.5,IPPO seed 0,1005,298.9,240.2,19.6387
+no-yield,toy_corridor,1.5,IPPO seed 0,1006,290.5,242.1,16.6609
+no-yield,toy_corridor,1.5,IPPO seed 0,1007,294.8,260.7,11.5672
+no-yield,toy_corridor,1.5,IPPO seed 0,1008,287.1,234.9,18.1818
+no-yield,toy_corridor,1.5,IPPO seed 0,1009,298.5,246.1,17.5544
+no-yield,toy_corridor,1,IPPO seed 1,1000,255.4,220,13.8606
+no-yield,toy_corridor,1,IPPO seed 1,1001,250,214.4,14.24
+no-yield,toy_corridor,1,IPPO seed 1,1002,244.9,218.7,10.6982
+no-yield,toy_corridor,1,IPPO seed 1,1003,272.3,228.2,16.1954
+no-yield,toy_corridor,1,IPPO seed 1,1004,261.4,222.1,15.0344
+no-yield,toy_corridor,1,IPPO seed 1,1005,236.2,218.9,7.3243
+no-yield,toy_corridor,1,IPPO seed 1,1006,247.1,216.5,12.3837
+no-yield,toy_corridor,1,IPPO seed 1,1007,230.4,209.2,9.20139
+no-yield,toy_corridor,1,IPPO seed 1,1008,262.4,225.8,13.9482
+no-yield,toy_corridor,1,IPPO seed 1,1009,252,213.1,15.4365
+no-yield,toy_corridor,1.5,IPPO seed 1,1000,315.2,259.7,17.6079
+no-yield,toy_corridor,1.5,IPPO seed 1,1001,294.8,244.3,17.1303
+no-yield,toy_corridor,1.5,IPPO seed 1,1002,300.3,252.4,15.9507
+no-yield,toy_corridor,1.5,IPPO seed 1,1003,297.6,246.1,17.3051
+no-yield,toy_corridor,1.5,IPPO seed 1,1004,300.7,257.1,14.4995
+no-yield,toy_corridor,1.5,IPPO seed 1,1005,291.3,246,15.551
+no-yield,toy_corridor,1.5,IPPO seed 1,1006,303.4,243.5,19.7429
+no-yield,toy_corridor,1.5,IPPO seed 1,1007,308.1,237.6,22.8822
+no-yield,toy_corridor,1.5,IPPO seed 1,1008,311.7,237.8,23.7087
+no-yield,toy_corridor,1.5,IPPO seed 1,1009,297.8,238.4,19.9463
+no-yield,toy_corridor,1,IPPO seed 2,1000,243.5,235.7,3.20329
+no-yield,toy_corridor,1,IPPO seed 2,1001,240.3,218.7,8.98876
+no-yield,toy_corridor,1,IPPO seed 2,1002,256.5,214.4,16.4133
+no-yield,toy_corridor,1,IPPO seed 2,1003,262.7,220.9,15.9117
+no-yield,toy_corridor,1,IPPO seed 2,1004,244.9,225.4,7.96243
+no-yield,toy_corridor,1,IPPO seed 2,1005,247.7,213.8,13.6859
+no-yield,toy_corridor,1,IPPO seed 2,1006,243.1,217,10.7363
+no-yield,toy_corridor,1,IPPO seed 2,1007,248.2,219.9,11.4021
+no-yield,toy_corridor,1,IPPO seed 2,1008,240.7,219.8,8.68301
+no-yield,toy_corridor,1,IPPO seed 2,1009,252.2,212.6,15.7018
+no-yield,toy_corridor,1.5,IPPO seed 2,1000,309.5,243.7,21.2601
+no-yield,toy_corridor,1.5,IPPO seed 2,1001,291.8,239.1,18.0603
+no-yield,toy_corridor,1.5,IPPO seed 2,1002,291.7,242.9,16.7295
+no-yield,toy_corridor,1.5,IPPO seed 2,1003,304.9,246.1,19.285
+no-yield,toy_corridor,1.5,IPPO seed 2,1004,293.6,243.4,17.0981
+no-yield,toy_corridor,1.5,IPPO seed 2,1005,294.4,252.2,14.3342
+no-yield,toy_corridor,1.5,IPPO seed 2,1006,275.4,246.7,10.4212
+no-yield,toy_corridor,1.5,IPPO seed 2,1007,300.7,251.7,16.2953
+no-yield,toy_corridor,1.5,IPPO seed 2,1008,297.1,241.6,18.6806
+no-yield,toy_corridor,1.5,IPPO seed 2,1009,300.2,241.9,19.4204
+no-yield,osm_corridor,1,DQN,1000,496.3,381.5,23.1312
+no-yield,osm_corridor,1,DQN,1001,997.4,955.4,4.21095
+no-yield,osm_corridor,1,DQN,1002,460.1,393.7,14.4316
+no-yield,osm_corridor,1,DQN,1003,441.3,386,12.5312
+no-yield,osm_corridor,1,DQN,1004,980.1,790.3,19.3654
+no-yield,osm_corridor,1,DQN,1005,429.4,377.4,12.1099
+no-yield,osm_corridor,1,DQN,1006,427.4,357.8,16.2845
+no-yield,osm_corridor,1,DQN,1007,446,367.3,17.6457
+no-yield,osm_corridor,1,DQN,1008,439,390.9,10.9567
+no-yield,osm_corridor,1,DQN,1009,441,367.3,16.712
+no-yield,osm_corridor,1,Fixed-time,1000,425.2,397.3,6.56162
+no-yield,osm_corridor,1,Fixed-time,1001,455.4,971,-113.219
+no-yield,osm_corridor,1,Fixed-time,1002,480.4,406.6,15.3622
+no-yield,osm_corridor,1,Fixed-time,1003,466.4,404.1,13.3576
+no-yield,osm_corridor,1,Fixed-time,1004,489.8,798.9,-63.1074
+no-yield,osm_corridor,1,Fixed-time,1005,428.2,402.8,5.93181
+no-yield,osm_corridor,1,Fixed-time,1006,434.5,414.4,4.62601
+no-yield,osm_corridor,1,Fixed-time,1007,484.1,1466.3,-202.892
+no-yield,osm_corridor,1,Fixed-time,1008,433.8,394.2,9.12863
+no-yield,osm_corridor,1,Fixed-time,1009,409.5,370.6,9.49939
+no-yield,osm_corridor,1,IPPO seed 0,1000,1388.5,402.9,70.9831
+no-yield,osm_corridor,1,IPPO seed 0,1001,1424.6,392.4,72.4554
+no-yield,osm_corridor,1,IPPO seed 0,1002,901,393.1,56.3707
+no-yield,osm_corridor,1,IPPO seed 0,1003,1404.1,394.4,71.9108
+no-yield,osm_corridor,1,IPPO seed 0,1004,999,784.2,21.5015
+no-yield,osm_corridor,1,IPPO seed 0,1005,525.9,379.7,27.8
+no-yield,osm_corridor,1,IPPO seed 0,1006,484.8,365,24.7112
+no-yield,osm_corridor,1,IPPO seed 0,1007,1391.1,404.1,70.951
+no-yield,osm_corridor,1,IPPO seed 0,1008,672.8,401.6,40.3092
+no-yield,osm_corridor,1,IPPO seed 0,1009,1661.2,373.2,77.5343
+no-yield,osm_corridor,1,IPPO seed 1,1000,1378.2,1369,0.667537
+no-yield,osm_corridor,1,IPPO seed 1,1001,1380.5,401.6,70.9091
+no-yield,osm_corridor,1,IPPO seed 1,1002,1418.8,404.5,71.49
+no-yield,osm_corridor,1,IPPO seed 1,1003,496.3,396,20.2096
+no-yield,osm_corridor,1,IPPO seed 1,1004,1019.6,429.9,57.8364
+no-yield,osm_corridor,1,IPPO seed 1,1005,515.6,390.5,24.263
+no-yield,osm_corridor,1,IPPO seed 1,1006,475.6,364.2,23.423
+no-yield,osm_corridor,1,IPPO seed 1,1007,1403.8,367.2,73.8424
+no-yield,osm_corridor,1,IPPO seed 1,1008,739,363.7,50.7848
+no-yield,osm_corridor,1,IPPO seed 1,1009,542.3,379.6,30.0018
+no-yield,osm_corridor,1,IPPO seed 2,1000,1441.9,1293.9,10.2642
+no-yield,osm_corridor,1,IPPO seed 2,1001,1221.1,408.3,66.5629
+no-yield,osm_corridor,1,IPPO seed 2,1002,1408.6,429.9,69.4803
+no-yield,osm_corridor,1,IPPO seed 2,1003,1354.4,388.2,71.3379
+no-yield,osm_corridor,1,IPPO seed 2,1004,907.6,805.8,11.2164
+no-yield,osm_corridor,1,IPPO seed 2,1005,1342,391.3,70.842
+no-yield,osm_corridor,1,IPPO seed 2,1006,461.7,375.5,18.6701
+no-yield,osm_corridor,1,IPPO seed 2,1007,1634.9,392.8,75.9741
+no-yield,osm_corridor,1,IPPO seed 2,1008,724.1,399.2,44.8695
+no-yield,osm_corridor,1,IPPO seed 2,1009,500,369.9,26.02
+yield,toy_corridor,1,DQN,1000,242.1,222.7,8.01322
+yield,toy_corridor,1,DQN,1001,240.6,224.2,6.81629
+yield,toy_corridor,1,DQN,1002,245,221.8,9.46939
+yield,toy_corridor,1,DQN,1003,240.1,220.8,8.03832
+yield,toy_corridor,1,DQN,1004,247.7,222.7,10.0929
+yield,toy_corridor,1,DQN,1005,236.8,216.5,8.57264
+yield,toy_corridor,1,DQN,1006,229.4,218,4.96949
+yield,toy_corridor,1,DQN,1007,222.5,210.1,5.57303
+yield,toy_corridor,1,DQN,1008,241.2,229.9,4.68491
+yield,toy_corridor,1,DQN,1009,234,215.2,8.03419
+yield,toy_corridor,1.5,DQN,1000,293.5,256.4,12.6405
+yield,toy_corridor,1.5,DQN,1001,289.9,246.1,15.1087
+yield,toy_corridor,1.5,DQN,1002,293.2,253.2,13.6426
+yield,toy_corridor,1.5,DQN,1003,281.4,237.5,15.6006
+yield,toy_corridor,1.5,DQN,1004,275.7,243.7,11.6068
+yield,toy_corridor,1.5,DQN,1005,278.1,244.9,11.9382
+yield,toy_corridor,1.5,DQN,1006,287.4,236.5,17.7105
+yield,toy_corridor,1.5,DQN,1007,341.9,245,28.3416
+yield,toy_corridor,1.5,DQN,1008,273.8,241.4,11.8335
+yield,toy_corridor,1.5,DQN,1009,276.4,240.5,12.9884
+yield,toy_corridor,1,Fixed-time,1000,446.7,233.2,47.7949
+yield,toy_corridor,1,Fixed-time,1001,414.3,222.9,46.1984
+yield,toy_corridor,1,Fixed-time,1002,445.1,233.5,47.5399
+yield,toy_corridor,1,Fixed-time,1003,473.5,234,50.5808
+yield,toy_corridor,1,Fixed-time,1004,463.1,230.7,50.1835
+yield,toy_corridor,1,Fixed-time,1005,421.7,229.5,45.5774
+yield,toy_corridor,1,Fixed-time,1006,433.1,229.1,47.1023
+yield,toy_corridor,1,Fixed-time,1007,410.7,232.7,43.3406
+yield,toy_corridor,1,Fixed-time,1008,424.1,228.4,46.1448
+yield,toy_corridor,1,Fixed-time,1009,442.9,219.8,50.3725
+yield,toy_corridor,1.5,Fixed-time,1000,657.3,311.1,52.67
+yield,toy_corridor,1.5,Fixed-time,1001,781.9,283.4,63.755
+yield,toy_corridor,1.5,Fixed-time,1002,633.9,310,51.0964
+yield,toy_corridor,1.5,Fixed-time,1003,630.4,307,51.3008
+yield,toy_corridor,1.5,Fixed-time,1004,641.9,300.6,53.1703
+yield,toy_corridor,1.5,Fixed-time,1005,555.3,287.5,48.2262
+yield,toy_corridor,1.5,Fixed-time,1006,571.8,282.8,50.5421
+yield,toy_corridor,1.5,Fixed-time,1007,687.5,302.2,56.0436
+yield,toy_corridor,1.5,Fixed-time,1008,617.1,304.3,50.6887
+yield,toy_corridor,1.5,Fixed-time,1009,703.7,300.5,57.2971
+yield,toy_corridor,1,IPPO seed 0,1000,256.6,216.6,15.5885
+yield,toy_corridor,1,IPPO seed 0,1001,224.3,219.6,2.09541
+yield,toy_corridor,1,IPPO seed 0,1002,243.4,219.2,9.94248
+yield,toy_corridor,1,IPPO seed 0,1003,250.1,227.1,9.19632
+yield,toy_corridor,1,IPPO seed 0,1004,254.5,223.8,12.0629
+yield,toy_corridor,1,IPPO seed 0,1005,244.2,218.6,10.4832
+yield,toy_corridor,1,IPPO seed 0,1006,247.1,216.2,12.5051
+yield,toy_corridor,1,IPPO seed 0,1007,234.1,208,11.1491
+yield,toy_corridor,1,IPPO seed 0,1008,231.6,231.2,0.172712
+yield,toy_corridor,1,IPPO seed 0,1009,251.9,226.5,10.0834
+yield,toy_corridor,1.5,IPPO seed 0,1000,301,255.4,15.1495
+yield,toy_corridor,1.5,IPPO seed 0,1001,286.5,245.4,14.3455
+yield,toy_corridor,1.5,IPPO seed 0,1002,291.5,244.9,15.9863
+yield,toy_corridor,1.5,IPPO seed 0,1003,299.6,251.4,16.0881
+yield,toy_corridor,1.5,IPPO seed 0,1004,315.9,245.5,22.2855
+yield,toy_corridor,1.5,IPPO seed 0,1005,278.6,247.9,11.0194
+yield,toy_corridor,1.5,IPPO seed 0,1006,286.4,245.4,14.3156
+yield,toy_corridor,1.5,IPPO seed 0,1007,311.9,248.6,20.295
+yield,toy_corridor,1.5,IPPO seed 0,1008,284.3,240.9,15.2656
+yield,toy_corridor,1.5,IPPO seed 0,1009,321.2,247.1,23.0697
+yield,toy_corridor,1,IPPO seed 1,1000,247.8,222.2,10.3309
+yield,toy_corridor,1,IPPO seed 1,1001,232,213.9,7.80172
+yield,toy_corridor,1,IPPO seed 1,1002,241.8,217.9,9.8842
+yield,toy_corridor,1,IPPO seed 1,1003,251.5,230.6,8.31014
+yield,toy_corridor,1,IPPO seed 1,1004,304.7,232.1,23.8267
+yield,toy_corridor,1,IPPO seed 1,1005,229.7,218,5.0936
+yield,toy_corridor,1,IPPO seed 1,1006,236.8,217.3,8.2348
+yield,toy_corridor,1,IPPO seed 1,1007,224.1,201.9,9.90629
+yield,toy_corridor,1,IPPO seed 1,1008,253.6,229.2,9.62145
+yield,toy_corridor,1,IPPO seed 1,1009,240.2,217.2,9.57535
+yield,toy_corridor,1.5,IPPO seed 1,1000,305.4,263.7,13.6542
+yield,toy_corridor,1.5,IPPO seed 1,1001,280.9,245.3,12.6735
+yield,toy_corridor,1.5,IPPO seed 1,1002,313.5,244.9,21.882
+yield,toy_corridor,1.5,IPPO seed 1,1003,299.4,251.6,15.9653
+yield,toy_corridor,1.5,IPPO seed 1,1004,292.6,251.3,14.1148
+yield,toy_corridor,1.5,IPPO seed 1,1005,284.2,236.1,16.9247
+yield,toy_corridor,1.5,IPPO seed 1,1006,301.9,236.4,21.6959
+yield,toy_corridor,1.5,IPPO seed 1,1007,311.5,249.9,19.7753
+yield,toy_corridor,1.5,IPPO seed 1,1008,292.7,241.3,17.5606
+yield,toy_corridor,1.5,IPPO seed 1,1009,287.9,239.5,16.8114
+yield,toy_corridor,1,IPPO seed 2,1000,255.4,224.2,12.2161
+yield,toy_corridor,1,IPPO seed 2,1001,219.4,211.8,3.46399
+yield,toy_corridor,1,IPPO seed 2,1002,242.4,218.5,9.85974
+yield,toy_corridor,1,IPPO seed 2,1003,250.6,226.3,9.69673
+yield,toy_corridor,1,IPPO seed 2,1004,240.7,263.8,-9.59701
+yield,toy_corridor,1,IPPO seed 2,1005,246.9,218.4,11.5431
+yield,toy_corridor,1,IPPO seed 2,1006,236.8,217.2,8.27703
+yield,toy_corridor,1,IPPO seed 2,1007,287.5,211.8,26.3304
+yield,toy_corridor,1,IPPO seed 2,1008,249.3,214.5,13.9591
+yield,toy_corridor,1,IPPO seed 2,1009,228.7,210.5,7.95802
+yield,toy_corridor,1.5,IPPO seed 2,1000,288.4,245.8,14.7712
+yield,toy_corridor,1.5,IPPO seed 2,1001,297.7,246.6,17.1649
+yield,toy_corridor,1.5,IPPO seed 2,1002,296.4,242.9,18.0499
+yield,toy_corridor,1.5,IPPO seed 2,1003,289.8,241.3,16.7357
+yield,toy_corridor,1.5,IPPO seed 2,1004,312.6,252,19.3858
+yield,toy_corridor,1.5,IPPO seed 2,1005,289.8,295.5,-1.96687
+yield,toy_corridor,1.5,IPPO seed 2,1006,378.3,245.1,35.2102
+yield,toy_corridor,1.5,IPPO seed 2,1007,302.8,283.3,6.43989
+yield,toy_corridor,1.5,IPPO seed 2,1008,287.7,244.6,14.9809
+yield,toy_corridor,1.5,IPPO seed 2,1009,294.2,234.2,20.3943
+yield,osm_corridor,1,DQN,1000,1232.1,364.4,70.4245
+yield,osm_corridor,1,DQN,1001,402.5,347.8,13.5901
+yield,osm_corridor,1,DQN,1002,404.9,716.1,-76.8585
+yield,osm_corridor,1,DQN,1003,939.7,357.7,61.9347
+yield,osm_corridor,1,DQN,1004,807.9,367.4,54.5241
+yield,osm_corridor,1,DQN,1005,1337.6,329.4,75.3738
+yield,osm_corridor,1,DQN,1006,383.5,354,7.69231
+yield,osm_corridor,1,DQN,1007,554.9,1366.9,-146.333
+yield,osm_corridor,1,DQN,1008,1667.5,351.9,78.8966
+yield,osm_corridor,1,DQN,1009,395.4,336.1,14.9975
+yield,osm_corridor,1,Fixed-time,1000,461.6,392.4,14.9913
+yield,osm_corridor,1,Fixed-time,1001,423.9,855.4,-101.793
+yield,osm_corridor,1,Fixed-time,1002,406,419.7,-3.37438
+yield,osm_corridor,1,Fixed-time,1003,1017,382.6,62.3795
+yield,osm_corridor,1,Fixed-time,1004,1006.5,713.2,29.1406
+yield,osm_corridor,1,Fixed-time,1006,390.1,345.9,11.3304
+yield,osm_corridor,1,Fixed-time,1007,417.8,353.7,15.3423
+yield,osm_corridor,1,Fixed-time,1008,427.2,425.5,0.39794
+yield,osm_corridor,1,Fixed-time,1009,386.9,394.1,-1.86095
+yield,osm_corridor,1,IPPO seed 0,1000,1328.9,378.5,71.5178
+yield,osm_corridor,1,IPPO seed 0,1001,1128.7,969.3,14.1224
+yield,osm_corridor,1,IPPO seed 0,1002,649.6,378.3,41.7642
+yield,osm_corridor,1,IPPO seed 0,1003,437.9,350.4,19.9817
+yield,osm_corridor,1,IPPO seed 0,1004,868.7,534.2,38.5058
+yield,osm_corridor,1,IPPO seed 0,1005,551,348.1,36.824
+yield,osm_corridor,1,IPPO seed 0,1006,404.4,361.9,10.5094
+yield,osm_corridor,1,IPPO seed 0,1007,1558.6,387.9,75.1123
+yield,osm_corridor,1,IPPO seed 0,1008,676.9,361.7,46.5652
+yield,osm_corridor,1,IPPO seed 0,1009,1886.8,403.8,78.5987
+yield,osm_corridor,1,IPPO seed 1,1000,1247,368.1,70.4812
+yield,osm_corridor,1,IPPO seed 1,1001,1409,1744.1,-23.7828
+yield,osm_corridor,1,IPPO seed 1,1002,1276.5,366.2,71.3122
+yield,osm_corridor,1,IPPO seed 1,1003,1426.5,1540.5,-7.99159
+yield,osm_corridor,1,IPPO seed 1,1004,804,768.7,4.39055
+yield,osm_corridor,1,IPPO seed 1,1005,1322,336,74.584
+yield,osm_corridor,1,IPPO seed 1,1006,957.8,320.5,66.5379
+yield,osm_corridor,1,IPPO seed 1,1007,1332.4,494.1,62.9165
+yield,osm_corridor,1,IPPO seed 1,1008,642.3,338.4,47.3143
+yield,osm_corridor,1,IPPO seed 1,1009,419.4,343.3,18.145
+yield,osm_corridor,1,IPPO seed 2,1000,1015.1,1228.6,-21.0324
+yield,osm_corridor,1,IPPO seed 2,1001,1160,759.7,34.5086
+yield,osm_corridor,1,IPPO seed 2,1002,1419.8,372.7,73.7498
+yield,osm_corridor,1,IPPO seed 2,1003,1142.4,353.4,69.0651
+yield,osm_corridor,1,IPPO seed 2,1004,847.9,370.7,56.2802
+yield,osm_corridor,1,IPPO seed 2,1005,1177.2,360,69.419
+yield,osm_corridor,1,IPPO seed 2,1006,380.7,333.9,12.2931
+yield,osm_corridor,1,IPPO seed 2,1007,1320.9,376,71.5346
+yield,osm_corridor,1,IPPO seed 2,1009,1266.8,332,73.7922
