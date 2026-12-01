@@ -1,0 +1,14 @@
+# 301b: all traffic metrics per controller and demand (osm_corridor, 10 seeds, 30 min). Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,controller,Controller,group,n,mean_waiting_time_s,mean_waiting_time_s_ci,mean_travel_time_s,mean_travel_time_s_ci,mean_time_loss_s,mean_time_loss_s_ci,mean_stops,mean_stops_ci,co2_g_per_km,co2_g_per_km_ci,arrived,arrived_ci,unfinished,unfinished_ci,teleports,teleports_ci
+osm_corridor,0.7,fixed_time,Fixed-time,osm_corridor@0.7,10,44.6135,2.28579,187.608,4.22579,86.2569,3.29422,2.06152,0.067636,324.438,2.70835,1246.8,20.9154,162.1,10.8618,2.2,1.00036
+osm_corridor,0.7,webster,Webster,osm_corridor@0.7,10,41.166,2.96844,185.869,4.82043,84.2351,3.87869,2.37535,0.0943056,325.402,2.87158,1248.2,21.8696,160.5,11.1143,2.5,1.55452
+osm_corridor,0.7,ippo_mean,IPPO (mean of 3 seeds),osm_corridor@0.7,10,34.4554,2.41985,177.749,4.43652,76.0721,3.52673,2.18305,0.0954386,318.911,2.8491,1254.37,21.4523,154.467,9.07387,2,0.80275
+osm_corridor,0.7,dqn_s0,DQN,osm_corridor@0.7,10,34.4581,1.83366,177.333,3.54979,75.7038,2.62738,2.13975,0.0700631,317.378,2.22269,1254.4,22.5238,154.5,10.996,2.2,1.29732
+osm_corridor,1,fixed_time,Fixed-time,osm_corridor@1.0,10,52.1594,2.15068,199.979,3.33649,98.7662,2.90379,2.45377,0.0655361,335.198,2.35983,1749.9,15.8044,264.3,8.2468,4,1.65205
+osm_corridor,1,webster,Webster,osm_corridor@1.0,10,57.9583,4.01961,207.429,4.60752,106.966,4.50393,2.85637,0.10373,344.906,3.89221,1733.3,21.7268,278.8,15.9703,5.1,1.92098
+osm_corridor,1,ippo_mean,IPPO (mean of 3 seeds),osm_corridor@1.0,10,50.6019,3.59413,197.974,3.56834,98.1253,3.47167,2.82989,0.0879565,339.011,2.93462,1744,20.4924,269.9,14.9337,6.26667,2.46478
+osm_corridor,1,dqn_s0,DQN,osm_corridor@1.0,10,44.1263,2.27163,193.163,4.21633,91.9056,3.51238,2.73018,0.0937533,332.36,2.85902,1766.3,16.6099,247.6,11.0112,4.1,1.63301
+osm_corridor,1.5,fixed_time,Fixed-time,osm_corridor@1.5,10,155.288,27.6276,298.995,25.0721,208.744,26.9749,3.51117,0.146416,449.504,29.4259,2116.6,95.8378,805.9,70.5959,65.9,23.8773
+osm_corridor,1.5,webster,Webster,osm_corridor@1.5,10,181.085,12.938,326.421,11.257,238.631,12.2514,4.27474,0.146241,482.509,15.1433,2018.4,64.4838,892.3,55.6172,76,9.04234
+osm_corridor,1.5,ippo_mean,IPPO (mean of 3 seeds),osm_corridor@1.5,10,170.306,11.4498,321.064,10.8647,232.407,11.493,4.58623,0.143984,474.876,12.697,2069.03,48.6251,892.967,29.6038,72.6667,11.8386
+osm_corridor,1.5,dqn_s0,DQN,osm_corridor@1.5,10,170.222,13.8831,319.34,13.3829,230.248,13.8861,4.3662,0.15676,472.497,15.2614,2065.6,63.45,890.9,41.1528,75.9,11.9009

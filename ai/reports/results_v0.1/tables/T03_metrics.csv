@@ -1,0 +1,18 @@
+# Metrics and their meaning. Relative results on placeholder fixtures, not the real digital twin.
+Metric,Unit,Definition
+Mean waiting,s/veh,"Time a vehicle stands still (speed < 0.1 m/s), averaged over vehicles that departed after the warm-up (unfinished ones included)."
+Travel time,s/veh,Departure to arrival (or to the end of the run).
+Time loss,s/veh,Travel time minus the time at desired free speed.
+Stops,per veh,Number of times a vehicle comes to a halt.
+CO₂,g/km,"SUMO HBEFA emission model, total CO₂ / total distance."
+Completed trips / unfinished,veh,Vehicles that arrived / were still on the road at the end.
+Teleports,veh,SUMO removes a vehicle stuck for 300 s; a gridlock signal.
+Safety violation,count,"Independent monitor: conflicting greens, green < 10 s or > 60 s, yellow ≠ 3 s, all-red ≠ 1 s, wrong phase order."
+Drift,count,Seconds in which SUMO shows a different signal state than the controller commanded.
+EV transit,s,Emergency vehicle time over the KPI route; improvement = 1 − median(with preemption) / median(without).
+Recovered ≤ 180 s,%,Share of preemption releases after which the intersection queue returns to the matched no-preemption run within 180 s.
+Gridlocked run,count,Not every EV arrived within the 1-h horizon.
+MAE / RMSE / MAPE / MASE,"veh/km/lane, %, –",Forecast errors; MASE < 1 = better than the in-sample naive forecast.
+Precision / recall / F1,0–1,Share of alerts that were right / share of events that were alerted / their harmonic mean.
+95 % CI,same as metric,t-interval of the mean over seeds.
+Wilcoxon p,–,Paired signed-rank test over the same seeds; p < 0.05 = significant. With 10 seeds the smallest possible p is 0.002.
