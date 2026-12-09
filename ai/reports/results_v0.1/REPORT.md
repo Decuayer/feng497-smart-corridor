@@ -1,6 +1,6 @@
 # Izmir Smart Corridor: AI module results report v0.1 (TASK-301, 302, 303)
 
-> **All results are relative improvements on placeholder simulation networks (toy_corridor, osm_corridor), not the real digital twin.** Built 2026-12-02 by `python -m corridor_ai.reporting.build_report` from the measured outputs in `ai/runs/` only; no number is estimated. Decimal separator: point.
+> **All results are relative improvements on placeholder simulation networks (toy_corridor, osm_corridor), not the real digital twin.** Built 2026-12-09 by `python -m corridor_ai.reporting.build_report` from the measured outputs in `ai/runs/` only; no number is estimated. Decimal separator: point.
 
 ## 1. Executive summary
 
@@ -156,8 +156,8 @@ All experiments run in SUMO 1.28 with the `corridor_ai` package. Nothing was tes
 
 | Suite | Total | Passed | Failed | Skipped | Time (s) |
 |---|---|---|---|---|---|
-| unit | 168 | 168 | 0 | 0 | 11 |
-| sumo | 26 | 26 | 0 | 0 | 62 |
+| unit | 168 | 168 | 0 | 0 | 10 |
+| sumo | 26 | 26 | 0 | 0 | 63 |
 
 *How to read:* 'unit' runs without SUMO (also in CI); 'sumo' needs SUMO and includes the drift regression test.  
 *What it shows:* 194 of 194 tests pass (0 failed).  

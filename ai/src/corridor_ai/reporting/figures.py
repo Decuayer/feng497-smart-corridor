@@ -45,11 +45,24 @@ plt.rcParams.update({
 
 
 def _save(fig, path: Path, foot: str = FOOT) -> Path:
-    fig.text(0.995, 0.005, foot, ha="right", va="bottom", fontsize=11, color="#555555",
+    fig.text(0.995, 0.005, foot, ha="right", va="bottom", fontsize=11, color="#555555", ma="right",
              style="italic")  # fmt: skip
     fig.savefig(path, dpi=DPI)
     plt.close(fig)
     return path
+
+
+# Short tick labels for bar charts (full names are in the captions and tables).
+SHORT = {"fixed_time": "Fixed", "webster": "Webster", "actuated": "Actuated", "ppo": "IPPO",
+         "ippo_mean": "IPPO", "ippo301b_mean": "IPPO-30m", "ippo1h_mean": "IPPO-1h",
+         "dqn_s0": "DQN"}  # fmt: skip
+
+
+def short(c: str) -> str:
+    return SHORT.get(c, name(c))
+
+
+TICK_NAMES = {"snaive_day": "Same time\nyesterday", "snaive_week": "Same time\nlast week"}
 
 
 def waiting_bars(df: pd.DataFrame, controllers: list[str], path: Path, title: str) -> Path:
@@ -70,8 +83,11 @@ def waiting_bars(df: pd.DataFrame, controllers: list[str], path: Path, title: st
             for xi, (mi, ei) in enumerate(zip(m, e, strict=True)):
                 ax.text(xi, mi + (ei if ei == ei else 0), f"{mi:.0f}", ha="center",
                         va="bottom", fontsize=12)  # fmt: skip
-            ax.set_xticks(x, [name(c).replace(" (mean of 3 seeds)", "") for c in controllers],
-                          rotation=0)  # fmt: skip
+            if len(controllers) > 4:  # 5 bars: rotate so the labels never touch
+                ax.set_xticks(x, [short(c) for c in controllers], rotation=30, ha="right",
+                              rotation_mode="anchor", fontsize=13)  # fmt: skip
+            else:
+                ax.set_xticks(x, [short(c) for c in controllers])
             ax.set_title(
                 f"{FIX_SHORT[fx]}, demand {sc:.1f}"
                 + (" †" if fx == "osm_corridor" and sc == 1.5 else "")
@@ -80,8 +96,13 @@ def waiting_bars(df: pd.DataFrame, controllers: list[str], path: Path, title: st
                 ax.set_ylabel("Mean waiting (s / veh)")
             ax.margins(y=0.15)
     fig.suptitle(title, fontweight="bold")
-    fig.tight_layout(rect=(0, 0.03, 1, 0.96))
-    return _save(fig, path, FOOT + "  Error bars: 95 % CI over 10 seeds.")
+    fig.tight_layout(rect=(0, 0.05, 1, 0.96))
+    key = ""
+    if {"ippo301b_mean", "ippo1h_mean"} & set(controllers):
+        key = "\nIPPO-30m / IPPO-1h = IPPO trained on 30-min / 1-h episodes (mean of 3 seeds)."
+    elif "ippo_mean" in controllers:
+        key = "  IPPO = mean of 3 seeds."
+    return _save(fig, path, FOOT + "  Error bars: 95 % CI over 10 seeds." + key)
 
 
 def improvement_heatmap(df: pd.DataFrame, controllers: list[str], path: Path) -> Path:
@@ -175,7 +196,13 @@ def kl_vs_scale(series: dict[str, pd.DataFrame], path: Path, title: str) -> Path
     axes[0].set_yscale("log")
     axes[0].set_ylabel("PPO approx. KL per update (log)")
     axes[0].axhline(1e-4, color="black", ls="--", lw=1)
-    axes[0].text(0.81, 1.3e-4, "KL = 1e-4 (policy barely changes)", fontsize=12)
+    axes[0].text(
+        0.81,
+        1.3e-4,
+        "KL = 1e-4 (policy barely changes)",
+        fontsize=12,
+        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 2},
+    )
     axes[1].set_ylabel("Teleports in the episode (gridlock signal)")
     for ax in axes:
         ax.set_xlabel("Training demand scale of the episode")
@@ -250,10 +277,11 @@ def webster_sweep(sweep: pd.DataFrame, refs: dict, path: Path) -> Path:
             ax.text(1500, hi * 0.97, f"Fixed-time: {r['fixed']:.0f} s (off scale)", fontsize=11,
                     va="top", color="#555")  # fmt: skip
     axes[0][0].set_ylabel("Mean waiting (s / veh)")
-    axes[0][0].legend(loc="upper right", fontsize=11)
+    fig.legend(*axes[0][0].get_legend_handles_labels(), loc="upper center",
+               bbox_to_anchor=(0.5, 0.94), ncol=3, frameon=False, fontsize=13)  # fmt: skip
     fig.suptitle("Webster at saturation flow 1500–1900 veh/h/lane (dashed line = assumed "
                  "1800)", fontweight="bold")  # fmt: skip
-    fig.tight_layout(rect=(0, 0.03, 1, 0.95))
+    fig.tight_layout(rect=(0, 0.03, 1, 0.88))
     return _save(fig, path, FOOT + "  Error bars: 95 % CI over 10 seeds.")
 
 
@@ -296,7 +324,7 @@ def forecast_errors(pooled: dict, peak: dict, path: Path) -> Path:
             for b in bars:
                 ax.text(b.get_x() + b.get_width() / 2, b.get_height(), f"{b.get_height():.2f}",
                         ha="center", va="bottom", fontsize=11)  # fmt: skip
-        ax.set_xticks(x, [MODEL_NAMES[m].replace(" (", "\n(") for m in models])
+        ax.set_xticks(x, [TICK_NAMES.get(m, MODEL_NAMES[m]) for m in models])
         ax.set_title(lab)
         ax.set_ylabel("Error (veh/km/lane)")
         ax.legend(handles=[Patch(facecolor="white", edgecolor="black", label="MAE"),
