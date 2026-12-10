@@ -1,12 +1,27 @@
+# Needs the repo-root .env (create it with `python scripts/init_env.py`):
+#   docker compose --env-file ../.env up --build
+# Ports are published on 127.0.0.1 only. Set BIND_ADDR for a hardware-in-the-loop bench.
 services:
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: traffic-mosquitto
+    # `sh <file>` so it also works when a Windows checkout drops the executable bit.
+    entrypoint: ["sh", "/mosquitto/config/docker-entrypoint.sh"]
+    environment:
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:?missing - run scripts/init_env.py and use --env-file ../.env}
+      MQTT_AI_PASSWORD: ${MQTT_AI_PASSWORD:-}
+      MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:-}
+      MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:-}
+      MQTT_CONTROLLER_PASSWORD: ${MQTT_CONTROLLER_PASSWORD:-}
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
     ports:
-      - "1883:1883"   # MQTT
-      - "9001:9001"   # MQTT over WebSocket (handy for browser debugging)
+      - "${BIND_ADDR:-127.0.0.1}:1883:1883"   # MQTT
+      - "127.0.0.1:9001:9001"                 # MQTT over WebSocket (browser debugging)
     volumes:
       - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mqtt/acl.template:/mosquitto/config/acl.template:ro
+      - ./mqtt/docker-entrypoint.sh:/mosquitto/config/docker-entrypoint.sh:ro
     restart: unless-stopped
 
   backend:
@@ -16,30 +31,32 @@ services:
       MQTT_HOST: mosquitto
       MQTT_PORT: "1883"
       MQTT_ENABLED: "true"
-      MQTT_USERNAME: ${MQTT_USERNAME:-}
-      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
-      MQTT_USE_TLS: ${MQTT_USE_TLS:-false}
+      MQTT_USERNAME: backend
+      MQTT_PASSWORD: ${MQTT_BACKEND_PASSWORD:?missing - run scripts/init_env.py and use --env-file ../.env}
+      MQTT_USE_TLS: "false"
       MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
-      # Login settings. Put real values in the repo-root .env (see ../.env.example).
-      # Left empty, the backend uses DEFAULT demo users and a random secret (and warns in its log).
-      JWT_SECRET: ${JWT_SECRET:-}
-      AUTH_USERS: ${AUTH_USERS:-}
+      # No demo mode here: the backend refuses to start without real login settings.
+      JWT_SECRET: ${JWT_SECRET:?missing - run scripts/init_env.py and use --env-file ../.env}
+      JWT_EXPIRE_MIN: ${JWT_EXPIRE_MIN:-480}
+      AUTH_USERS: ${AUTH_USERS:?missing - run scripts/init_env.py and use --env-file ../.env}
     ports:
-      - "8000:8000"
-    env_file:
-      - path: ../.env
-        required: false
+      - "${BIND_ADDR:-127.0.0.1}:8000:8000"
     depends_on:
       - mosquitto
     restart: unless-stopped
 
-  # Fake edge devices. Start with:  docker compose --profile sim up
+  # Fake edge devices. Start with:  docker compose --env-file ../.env --profile sim up
   simulator:
     build: .
     container_name: traffic-sim
     profiles: ["sim"]
     command: ["python", "/sim/fake_edge.py", "--host", "mosquitto", "--rate", "1.0", "--emergency"]
+    environment:
+      MQTT_USERNAME: simulator
+      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
     volumes:
       - ./simulator:/sim:ro
     depends_on:
       - mosquitto
+    restart: on-failure

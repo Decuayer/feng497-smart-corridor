@@ -89,9 +89,15 @@ def main() -> None:
     if os.getenv("MQTT_USERNAME"):
         client.username_pw_set(os.getenv("MQTT_USERNAME"), os.getenv("MQTT_PASSWORD") or None)
     if os.getenv("MQTT_USE_TLS", "false").lower() == "true":
-        client.tls_set()
+        client.tls_set(ca_certs=os.getenv("MQTT_CA_FILE") or None)
     # One Last Will per connection is the MQTT limit: demo it on the first intersection.
     client.will_set(f"{prefix}/edge/{INTERSECTIONS[0]}/status", "offline", qos=1, retain=True)
+
+    def on_connect(_client, _userdata, _flags, reason, _props) -> None:
+        if reason.is_failure:  # e.g. wrong MQTT_USERNAME / MQTT_PASSWORD
+            print(f"broker refused the connection: {reason}", flush=True)
+
+    client.on_connect = on_connect
     client.connect(args.host, args.port)
     client.loop_start()
 

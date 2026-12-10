@@ -2,6 +2,8 @@
 
 - Users come from the AUTH_USERS env var ("name:password:role;name2:password2:role2").
   Passwords are kept only as PBKDF2 hashes in memory, never logged or returned.
+- Fail closed: outside DEMO_MODE the app refuses to start without AUTH_USERS and a JWT_SECRET of
+  32+ characters, or with AUTH_ENABLED=false. Demo users exist only when DEMO_MODE=true.
 - Login returns a short-lived JWT (HS256). REST calls send it as "Authorization: Bearer <token>".
 - Browsers cannot set headers on a WebSocket, and putting the real token in the URL would leak
   it into access logs. So the dashboard first POSTs /auth/ws-ticket (with its Bearer token) and
@@ -28,7 +30,9 @@ log = logging.getLogger("auth")
 
 ROLES = ("admin", "operator")
 _ITERATIONS = 200_000
-_DEFAULT_USERS = "admin:admin123:admin;operator:operator123:operator"
+MIN_SECRET_LEN = 32  # HS256 needs a key of at least 256 bits (RFC 7518, section 3.2)
+# Public demo credentials: used only when DEMO_MODE=true and AUTH_USERS is empty.
+_DEMO_USERS = "admin:admin123:admin;operator:operator123:operator"
 _UNAUTH = {"WWW-Authenticate": "Bearer"}
 
 
@@ -69,24 +73,39 @@ class UserStore:
         return len(self._users)
 
 
-def _build_secret() -> str:
-    if config.JWT_SECRET:
-        if len(config.JWT_SECRET) < 32:
-            log.warning("JWT_SECRET is shorter than 32 characters; use a longer random value")
-        return config.JWT_SECRET
-    log.warning("JWT_SECRET not set: using a random secret; all logins are invalidated on restart")
-    return secrets.token_urlsafe(32)
+class ConfigError(RuntimeError):
+    """Unsafe or incomplete authentication settings: the app must not start."""
 
 
-if config.AUTH_USERS:
-    store = UserStore(config.AUTH_USERS)
-else:
-    if config.AUTH_ENABLED:
-        log.warning(
-            "AUTH_USERS not set: using DEFAULT demo credentials (admin/operator). Change them!"
-        )
-    store = UserStore(_DEFAULT_USERS)
-SECRET = _build_secret()
+_HINT = "Run `python scripts/init_env.py` from the repo root, or use DEMO_MODE=true for a demo."
+
+
+def load_credentials(
+    users: str, secret: str, auth_enabled: bool, demo_mode: bool
+) -> tuple[UserStore, str]:
+    """Build the user store and the JWT secret, or raise ConfigError (fail closed)."""
+    if demo_mode:
+        log.warning("DEMO_MODE=true: demo data and relaxed login rules. Never expose this server.")
+        if auth_enabled and not users:
+            log.warning("AUTH_USERS not set: using the public DEMO credentials (see auth.py)")
+    else:
+        if not auth_enabled:
+            raise ConfigError(f"AUTH_ENABLED=false is only allowed with DEMO_MODE=true. {_HINT}")
+        if not users:
+            raise ConfigError(f"AUTH_USERS is not set. {_HINT}")
+        if len(secret) < MIN_SECRET_LEN:
+            raise ConfigError(
+                f"JWT_SECRET is missing or shorter than {MIN_SECRET_LEN} characters. {_HINT}"
+            )
+    if not secret:
+        log.warning("JWT_SECRET not set: using a random one; a restart signs everyone out")
+        secret = secrets.token_urlsafe(32)
+    return UserStore(users or _DEMO_USERS), secret
+
+
+store, SECRET = load_credentials(
+    config.AUTH_USERS, config.JWT_SECRET, config.AUTH_ENABLED, config.DEMO_MODE
+)
 
 
 # ---- tokens ------------------------------------------------------------------

@@ -22,7 +22,6 @@ from .models import Link, RouteRequest
 from .state import TrafficState, default_links
 from .ws import WSManager
 
-logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("api")
 
 state = TrafficState()
