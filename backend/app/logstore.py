@@ -10,6 +10,7 @@ class LogStore:
     def __init__(self) -> None:
         self.events: deque[dict] = deque(maxlen=config.LOG_HISTORY)
         self.commands: deque[dict] = deque(maxlen=config.COMMAND_HISTORY)
+        self.briefings: deque[dict] = deque(maxlen=config.BRIEFING_HISTORY)
 
     def add_event(self, msg: Message) -> dict:
         env = msg.env

@@ -5,6 +5,7 @@ export interface ContractTypes {
   DeviceStatus: DeviceStatus;
   EmergencyRequest: EmergencyRequest;
   Envelope: Envelope;
+  OperatorBriefing: OperatorBriefing;
   QueueTelemetry: QueueTelemetry;
   SignalCommand: SignalCommand;
   SystemLogEvent: SystemLogEvent;
@@ -110,7 +111,8 @@ export interface Envelope {
     | "emergency_request"
     | "signal_command"
     | "controller_state"
-    | "system_log_event";
+    | "system_log_event"
+    | "operator_briefing";
   /**
    * Sending device or service, e.g. edge-lozan, backend, ai-bridge.
    */
@@ -134,6 +136,54 @@ export interface Envelope {
   payload: {
     [k: string]: unknown;
   };
+}
+/**
+ * DRAFT v0.2.0. Short summary of the recent system log for the operator. ai/ (Demir Cücü) -> backend -> dashboard. Topic ai/briefing, retained. Every statement cites facts, and only briefings that passed the grounding check are published. Advice only: it never triggers an action.
+ */
+export interface OperatorBriefing {
+  window_start: string;
+  window_end: string;
+  /**
+   * Who wrote the published text.
+   */
+  provider: "template" | "ollama" | "openai_compatible";
+  model?: string;
+  /**
+   * true when the LLM was unreachable or its text failed the grounding check, so the template was used.
+   */
+  fallback: boolean;
+  grounded: true;
+  summary: string;
+  /**
+   * @maxItems 50
+   */
+  alerts: BriefingAlert[];
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  facts: [BriefingFact, ...BriefingFact[]];
+}
+export interface BriefingAlert {
+  /**
+   * An id from intersections.yaml. The pattern only checks the form: receivers must also check that the id is in the registry.
+   */
+  intersection_id?: string;
+  severity: "info" | "warning" | "critical";
+  /**
+   * Local time (Europe/Istanbul), HH:MM-HH:MM or HH:MM-ongoing.
+   */
+  time_range: string;
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  fact_ids: [string, ...string[]];
+  text: string;
+}
+export interface BriefingFact {
+  fact_id: string;
+  text: string;
 }
 /**
  * DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend and ai. Topic edge/{intersection_id}/queue, 1 Hz. One message covers every lane of one intersection.

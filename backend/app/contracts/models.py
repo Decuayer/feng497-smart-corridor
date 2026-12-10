@@ -174,6 +174,7 @@ class Envelope(BaseModel):
         'signal_command',
         'controller_state',
         'system_log_event',
+        'operator_briefing',
     ]
     source: Annotated[
         str,
@@ -205,6 +206,69 @@ class Envelope(BaseModel):
         bool | None, Field(description='true for every simulated or generated message.')
     ] = False
     payload: dict[str, Any]
+
+
+class FactId(RootModel[str]):
+    root: Annotated[str, Field(pattern='^F[0-9]+$')]
+
+
+class BriefingAlert(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    intersection_id: Annotated[
+        str | None,
+        Field(
+            description='An id from intersections.yaml. The pattern only checks the form: receivers must also check that the id is in the registry.',
+            pattern='^[a-z][a-z0-9_]{2,47}$',
+        ),
+    ] = None
+    severity: Literal['info', 'warning', 'critical']
+    time_range: Annotated[
+        str,
+        Field(
+            description='Local time (Europe/Istanbul), HH:MM-HH:MM or HH:MM-ongoing.',
+            max_length=40,
+            min_length=1,
+        ),
+    ]
+    fact_ids: Annotated[list[FactId], Field(max_length=50, min_length=1)]
+    text: Annotated[str, Field(max_length=1000, min_length=1)]
+
+
+class BriefingFact(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    fact_id: Annotated[str, Field(pattern='^F[0-9]+$')]
+    text: Annotated[str, Field(max_length=1000, min_length=1)]
+
+
+class OperatorBriefing(BaseModel):
+    """
+    DRAFT v0.2.0. Short summary of the recent system log for the operator. ai/ (Demir Cücü) -> backend -> dashboard. Topic ai/briefing, retained. Every statement cites facts, and only briefings that passed the grounding check are published. Advice only: it never triggers an action.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    window_start: AwareDatetime
+    window_end: AwareDatetime
+    provider: Annotated[
+        Literal['template', 'ollama', 'openai_compatible'],
+        Field(description='Who wrote the published text.'),
+    ]
+    model: Annotated[str | None, Field(max_length=100, min_length=1)] = None
+    fallback: Annotated[
+        bool,
+        Field(
+            description='true when the LLM was unreachable or its text failed the grounding check, so the template was used.'
+        ),
+    ]
+    grounded: Literal[True]
+    summary: Annotated[str, Field(max_length=2000, min_length=1)]
+    alerts: Annotated[list[BriefingAlert], Field(max_length=50)]
+    facts: Annotated[list[BriefingFact], Field(max_length=500, min_length=1)]
 
 
 class ModelInfo(BaseModel):

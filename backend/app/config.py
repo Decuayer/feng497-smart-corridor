@@ -39,6 +39,7 @@ SUBSCRIPTIONS = (
     ("v2i/status", 1),
     ("ai/+/signal_command", 1),
     ("ai/status", 1),
+    ("ai/briefing", 1),
     ("control/+/state", 1),
     ("control/+/status", 1),
     ("logs/+", 1),
@@ -54,6 +55,7 @@ RECOVERY_WINDOW_S = 300.0  # recovery commands may follow the end of a trip for 
 COMMAND_MAX_AGE_S = 5.0  # older signal commands are rejected
 LOG_HISTORY = 5000
 COMMAND_HISTORY = 1000
+BRIEFING_HISTORY = 20
 
 HISTORY_LEN = 300  # samples kept per approach
 SEEN_MESSAGES = 10_000  # message ids remembered to drop QoS 1 duplicates

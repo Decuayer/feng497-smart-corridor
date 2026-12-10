@@ -31,7 +31,8 @@
         "emergency_request",
         "signal_command",
         "controller_state",
-        "system_log_event"
+        "system_log_event",
+        "operator_briefing"
       ]
     },
     "source": {

@@ -280,9 +280,10 @@ def build_facts(events: list[dict[str, Any]], window: tuple[str, str] | None = N
         if e["event_id"] in used or e["severity"] in ("debug", "info"):
             continue
         iid = e.get("intersection_id")
+        where = f" at {_name(iid)}" if iid else ""
         add(e["timestamp"], Fact("", "other", (iid,) if iid else (), date,
                                  _hhmm(e["timestamp"]), None,
-                                 f"{e['event_type']} at {_name(iid)}: {e['message']}", {},
+                                 f"{e['event_type']}{where}: {e['message']}", {},
                                  (e["event_id"],), e["severity"]))  # fmt: skip
 
     pending.sort(key=lambda p: p[0])

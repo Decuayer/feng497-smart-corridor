@@ -24,7 +24,8 @@ Topics are relative to the prefix `izmir/corridor/v1`. Full list: [`mqtt_topics.
 | `emergency_request` | backend (after verification) → ai | `emergency/request` |
 | `signal_command` | ai → backend (validates) → ESP32 | `ai/{id}/signal_command` → `control/{id}/signal_command` |
 | `controller_state` | ESP32 → backend, ai | `control/{id}/state` |
-| `system_log_event` | all → backend log store | `logs/{component}` |
+| `system_log_event` | all → backend log store, ai (briefing) | `logs/{component}` |
+| `operator_briefing` | ai → backend → dashboard | `ai/briefing` |
 
 ## Key semantics
 

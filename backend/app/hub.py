@@ -67,6 +67,8 @@ class Hub:
                     await self._device_status(kind, iid, payload)
                 case ["ai" | "v2i" as kind, "status"]:
                     await self._device_status(kind, None, payload)
+                case ["ai", "briefing"]:
+                    await self._briefing(payload)
                 case ["v2i", "emergency", "raw"]:
                     await self._v2i_raw(payload)
                 case ["ai", iid, "signal_command"]:
@@ -104,7 +106,10 @@ class Hub:
         if msg.body.intersection_id != iid:
             raise ValueError("intersection_id in topic and payload differ")
         status, key = msg.body.status, f"{kind}/{iid}" if iid else kind
-        before = self.state.devices.get(key, {}).get("status")
+        old = self.state.devices.get(key, {})
+        before = old.get("status")
+        # One correlation id from "offline" to "back online"; None while the device is fine.
+        outage = old.get("outage") or (str(uuid.uuid4()) if status == "offline" else None)
         self.state.devices[key] = {
             "device_id": msg.body.device_id,
             "kind": kind,
@@ -112,19 +117,22 @@ class Hub:
             "status": status,
             "reason": msg.body.reason,
             "last_seen": time.time(),
+            "outage": outage if status == "offline" else None,
         }
         if kind == "edge":
             (self.state.offline.add if status == "offline" else self.state.offline.discard)(iid)
             await self.ws.broadcast("status", {"intersection_id": iid, "status": status})
         if status == before or (before is None and status != "offline"):
             return
-        sensor = kind == "edge"
+        sensor, data = kind == "edge", {"detector_id": msg.body.device_id}
         if status == "offline":
             await self.emit(
                 "sensor_offline" if sensor else "link_lost",
                 "warning",
                 f"{msg.body.device_id} is offline ({msg.body.reason})",
                 iid,
+                data,
+                outage,
             )
         elif before == "offline":
             await self.emit(
@@ -132,6 +140,8 @@ class Hub:
                 "info",
                 f"{msg.body.device_id} is back online",
                 iid,
+                data,
+                outage,
             )
 
     # ---- emergencies ---------------------------------------------------------------------
@@ -349,6 +359,16 @@ class Hub:
         if msg.body.component != component:
             raise ValueError("component in topic and payload differ")
         await self.ws.broadcast("log", self.logs.add_event(msg))
+
+    async def _briefing(self, payload: bytes) -> None:
+        if msg := self._parse(payload, "operator_briefing", None):
+            row = {
+                "briefing_id": str(msg.env.message_id),
+                "ts": msg.env.timestamp.isoformat(),
+                **msg.body.model_dump(mode="json", exclude_none=True),
+            }
+            self.logs.briefings.append(row)
+            await self.ws.broadcast("briefing", row)
 
     async def emit(
         self,

@@ -18,10 +18,11 @@ Topic prefix: `izmir/corridor/v1` (`MQTT_TOPIC_PREFIX`). The `v1` is the major v
 | `emergency/request` | [`emergency_request`](schemas/v0.2/emergency_request.schema.json) | **backend only** → ai | 1 | no |
 | `ai/{intersection_id}/signal_command` | [`signal_command`](schemas/v0.2/signal_command.schema.json) | ai (Demir) → backend | 1 | no |
 | `ai/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | ai (Demir) → backend | 1 | yes, last will |
+| `ai/briefing` | [`operator_briefing`](schemas/v0.2/operator_briefing.schema.json) | ai (Demir) → backend | 1 | yes |
 | `control/{intersection_id}/signal_command` | [`signal_command`](schemas/v0.2/signal_command.schema.json) | **backend only** → ESP32 (Tolga) | 1 | no |
 | `control/{intersection_id}/state` | [`controller_state`](schemas/v0.2/controller_state.schema.json) | ESP32 (Tolga) → backend, ai | 1 | yes |
 | `control/{intersection_id}/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | ESP32 (Tolga) → backend | 1 | yes, last will |
-| `logs/{component}` | [`system_log_event`](schemas/v0.2/system_log_event.schema.json) | all modules → backend log store | 1 | no |
+| `logs/{component}` | [`system_log_event`](schemas/v0.2/system_log_event.schema.json) | all modules → backend log store, ai (briefing) | 1 | no |
 | `backend/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | backend → ai, ESP32 | 1 | yes, last will |
 
 ## Rules

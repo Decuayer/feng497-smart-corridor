@@ -573,3 +573,10 @@ h3 {
 .t-bad {
   color: var(--bad);
 }
+.briefing {
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+.briefing li {
+  margin-bottom: 4px;
+}
