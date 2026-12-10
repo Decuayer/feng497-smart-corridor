@@ -137,7 +137,7 @@ With the pip package, `SUMO_HOME` is `<venv>/lib/python<X.Y>/site-packages/sumo`
 | `edge/` | `python edge/prototypes/izum_live_detection.py` (optional AGPL dependency; see [edge/README.md](edge/README.md)) | in progress |
 | `hardware/` | see [hardware/README.md](hardware/README.md) | planned |
 | `analysis/` | see [analysis/README.md](analysis/README.md) | planned |
-| contracts | `pip install jsonschema pyyaml && python scripts/validate_contracts.py` | draft |
+| contracts | `pip install -r scripts/requirements-contracts.txt && python scripts/validate_contracts.py` | draft |
 
 Configuration is read from environment variables. Copy [`.env.example`](.env.example) to `.env` and fill it in locally. `.env` is gitignored.
 

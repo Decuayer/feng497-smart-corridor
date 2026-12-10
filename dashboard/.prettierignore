@@ -3,3 +3,4 @@ node_modules
 package-lock.json
 public/kpi.json
 next-env.d.ts
+src/lib/contracts.ts

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:envelope:0.2.0",
+  "title": "Envelope",
+  "description": "DRAFT v0.2.0. Common header of every MQTT message. `payload` must validate against the schema named by `type`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message_id",
+    "schema_version",
+    "type",
+    "source",
+    "timestamp",
+    "correlation_id",
+    "payload"
+  ],
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique per message. Receivers use it to drop QoS 1 duplicates."
+    },
+    "schema_version": {
+      "const": "0.2.0"
+    },
+    "type": {
+      "enum": [
+        "queue_telemetry",
+        "device_status",
+        "v2i_emergency_raw",
+        "emergency_request",
+        "signal_command",
+        "controller_state",
+        "system_log_event"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$",
+      "description": "Sending device or service, e.g. edge-lozan, backend, ai-bridge."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the message was created: real UTC time, never simulation time (see sim_time_s)."
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Same value on every message of one chain. Emergencies use the request_id of the trip; a message that starts no chain uses its own message_id."
+    },
+    "sim_time_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Simulation clock. Only for messages that come from a simulation."
+    },
+    "synthetic": {
+      "type": "boolean",
+      "default": false,
+      "description": "true for every simulated or generated message."
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

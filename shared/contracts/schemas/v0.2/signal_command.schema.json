@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:signal_command:0.2.0",
+  "title": "SignalCommand",
+  "description": "DRAFT v0.2.0. Requested next green phase. ai/ (Demir Cücü) -> backend, which validates and forwards it -> controller (Tolga Uçar). This is a REQUEST: the hardware interlock and the 1000 ms watchdog stay authoritative. Limits: green 10-60 s, yellow 3 s, all-red 1 s.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command_id",
+    "intersection_id",
+    "session_id",
+    "sequence",
+    "issuer",
+    "mode",
+    "target_phase",
+    "transition",
+    "valid_for_ms"
+  ],
+  "properties": {
+    "command_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Kept when the backend forwards the command; controller_state refers to it."
+    },
+    "intersection_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,47}$",
+      "description": "An id from intersections.yaml. The pattern only checks the form: receivers must also check that the id is in the registry."
+    },
+    "session_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "New on every start of the issuer. `sequence` restarts with it."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Strictly increasing per intersection within a session; receivers drop older commands."
+    },
+    "issuer": {
+      "enum": [
+        "marl_ppo",
+        "marl_dqn",
+        "emergency_preemption",
+        "fixed_time",
+        "webster",
+        "manual_operator"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "adaptive",
+        "preemption",
+        "recovery",
+        "fallback_webster",
+        "fixed_time"
+      ]
+    },
+    "target_phase": {
+      "title": "TargetPhase",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase_id",
+        "green_duration_s"
+      ],
+      "properties": {
+        "phase_id": {
+          "type": "string",
+          "pattern": "^P[1-9][0-9]?$",
+          "description": "Green phase from registry/phase_plans.json."
+        },
+        "green_duration_s": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 60
+        }
+      }
+    },
+    "transition": {
+      "title": "Transition",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "yellow_s",
+        "all_red_s"
+      ],
+      "properties": {
+        "yellow_s": {
+          "const": 3
+        },
+        "all_red_s": {
+          "const": 1
+        }
+      }
+    },
+    "valid_for_ms": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 120000,
+      "description": "Expiry, counted from receipt. Without a newer command the controller keeps its local plan."
+    },
+    "emergency_request_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Set when mode is preemption or recovery."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  }
+}

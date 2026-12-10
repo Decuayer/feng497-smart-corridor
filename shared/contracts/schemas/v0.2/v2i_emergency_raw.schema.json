@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:v2i_emergency_raw:0.2.0",
+  "title": "V2iEmergencyRaw",
+  "description": "DRAFT v0.2.0. Signed frame as received by the V2I gateway (hardware/, DRAFT owner: Tolga Uçar) -> backend. The gateway forwards it without interpreting it; only the backend holds the keys and verifies it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frame",
+    "key_id",
+    "algorithm",
+    "signature",
+    "channel"
+  ],
+  "properties": {
+    "frame": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 2048,
+      "contentEncoding": "base64",
+      "description": "Base64 of the exact bytes that were signed. Decoded: UTF-8 JSON that validates against v2i_frame."
+    },
+    "key_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Key of the transponder. Must equal vehicle_id in the frame."
+    },
+    "algorithm": {
+      "const": "hmac_sha256"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lower-case hex HMAC-SHA256 over the decoded frame bytes."
+    },
+    "channel": {
+      "enum": [
+        "v2i_lora",
+        "v2i_rf",
+        "v2i_ble",
+        "simulation"
+      ]
+    },
+    "rssi_dbm": {
+      "type": "number",
+      "maximum": 0
+    }
+  }
+}

@@ -1,35 +1,54 @@
-# MQTT topics (DRAFT v0.1.0)
+# MQTT topics (DRAFT v0.2.0)
 
 > **Status: DRAFT.** Owner of the broker and topic tree: **Ario Bashiri** (`backend/`).
+> Proposed by Demir Cücü while integrating the modules; Ario can still change it.
 > All changes go through a PR reviewed by the producer and consumer owners.
 
-Broker: Eclipse Mosquitto. Payloads are UTF-8 JSON and must validate against the schema listed.
+Broker: Eclipse Mosquitto. Every payload is UTF-8 JSON: an [`envelope`](schemas/v0.2/envelope.schema.json) whose `payload` validates against the schema named by its `type`.
 Broker host, port and credentials come from environment variables (`MQTT_*` in `.env.example`); they are never committed.
 
-**ASSUMPTION:** topic prefix `izmir/corridor/v1`. `{intersection_id}` is an `id` from
-[`intersections.yaml`](intersections.yaml).
+Topic prefix: `izmir/corridor/v1` (`MQTT_TOPIC_PREFIX`). The `v1` is the major version of the **topic tree**; the message version is `schema_version` in the envelope. `{intersection_id}` is an `id` from [`intersections.yaml`](intersections.yaml), pilots and network lights alike.
 
-| Topic | Payload schema | Producer → consumer | QoS | Retained |
+| Topic (after the prefix) | Payload (`type`) | Producer → consumer | QoS | Retained |
 |---|---|---|---|---|
-| `izmir/corridor/v1/edge/{intersection_id}/queue` | [`queue_telemetry`](schemas/queue_telemetry.schema.json) | edge (Nihat) → backend (Ario) | 0 | no |
-| `izmir/corridor/v1/edge/{intersection_id}/status` | TBD (heartbeat) | edge (Nihat) → backend (Ario) | 1 | yes |
-| `izmir/corridor/v1/v2i/emergency/raw` | TBD (signed transponder frame) | V2I gateway (Tolga) → backend (Ario) | 1 | no |
-| `izmir/corridor/v1/emergency/request` | [`emergency_request`](schemas/emergency_request.schema.json), `auth.verified` set by backend | backend (Ario) → ai (Demir), dashboard | 1 | no |
-| `izmir/corridor/v1/ai/{intersection_id}/signal_command` | [`signal_command`](schemas/signal_command.schema.json) | ai (Demir) → backend (Ario) | 1 | no |
-| `izmir/corridor/v1/control/{intersection_id}/signal_command` | [`signal_command`](schemas/signal_command.schema.json) | backend (Ario) → ESP32 (Tolga) | 1 | no |
-| `izmir/corridor/v1/control/{intersection_id}/state` | TBD (actual lamp state / phase feedback) | ESP32 (Tolga) → backend (Ario) | 1 | yes |
-| `izmir/corridor/v1/logs/{source}` | [`system_log_event`](schemas/system_log_event.schema.json) | all modules → backend log store → ai/decision_support | 1 | no |
+| `edge/{intersection_id}/queue` | [`queue_telemetry`](schemas/v0.2/queue_telemetry.schema.json), 1 Hz | edge (Nihat) → backend, ai | 0 | no |
+| `edge/{intersection_id}/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | edge (Nihat) → backend | 1 | yes, last will |
+| `v2i/emergency/raw` | [`v2i_emergency_raw`](schemas/v0.2/v2i_emergency_raw.schema.json), signed | V2I gateway (Tolga) → backend | 1 | no |
+| `v2i/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | V2I gateway (Tolga) → backend | 1 | yes, last will |
+| `emergency/request` | [`emergency_request`](schemas/v0.2/emergency_request.schema.json) | **backend only** → ai | 1 | no |
+| `ai/{intersection_id}/signal_command` | [`signal_command`](schemas/v0.2/signal_command.schema.json) | ai (Demir) → backend | 1 | no |
+| `ai/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | ai (Demir) → backend | 1 | yes, last will |
+| `control/{intersection_id}/signal_command` | [`signal_command`](schemas/v0.2/signal_command.schema.json) | **backend only** → ESP32 (Tolga) | 1 | no |
+| `control/{intersection_id}/state` | [`controller_state`](schemas/v0.2/controller_state.schema.json) | ESP32 (Tolga) → backend, ai | 1 | yes |
+| `control/{intersection_id}/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | ESP32 (Tolga) → backend | 1 | yes, last will |
+| `logs/{component}` | [`system_log_event`](schemas/v0.2/system_log_event.schema.json) | all modules → backend log store | 1 | no |
+| `backend/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | backend → ai, ESP32 | 1 | yes, last will |
 
 ## Rules
 
-- The backend is the only component that talks to both the AI and the hardware. The AI never publishes directly to `control/...`.
-- Emergency requests reach the AI only after the backend has verified HMAC/AES (`auth.verified = true`).
+- The backend is the only component that talks to both the AI and the hardware. The AI never publishes to `control/...`; the broker ACL enforces it.
+- Only the backend publishes `emergency/request`, after it has verified the HMAC signature, the age and the counter of the raw frame.
+- The backend validates every signal command (schema, registry, phase plan, sequence, minimum and maximum green) and forwards it only for lights with `actuation: hil`. Commands for `sim_only` lights are logged and shown, never forwarded.
+- Commands are **never retained**: a controller that reconnects must not execute an old one.
 - Signal commands are *requests*. The hardware interlock (< 35 ms) and the 1000 ms watchdog (flashing-yellow fallback) are authoritative.
-- If the central link fails, intersection controllers fall back to local adaptive Webster mode (see `mode: fallback_webster`).
+- If the central link fails, controllers fall back to local adaptive Webster mode (`controller_state.mode = local_webster`).
+- One device = one MQTT connection = one last will (`device_status` with `status: offline`, `reason: last_will`). The timestamp of a last will is the connect time, so receivers use their own arrival time.
+- QoS 1 can deliver twice: receivers drop a `message_id` they have already seen.
 - Production brokers must use TLS and per-client credentials with topic ACLs.
 
-## Open questions
+## Moving from v0.1
 
-1. Does the backend forward to the AI over MQTT (as above) or over REST/WebSocket? (Ario)
-2. Payload of `edge/.../status`, `v2i/emergency/raw` and `control/.../state`. (Nihat, Tolga)
-3. Expected publish rate for queue telemetry (assumed 1 Hz). (Nihat)
+v0.1 messages have no envelope (files directly in [`schemas/`](schemas/)). They stay valid for the AI's offline files (JSONL recordings and reports). On MQTT, v0.2 replaces them:
+
+| v0.1 | v0.2 |
+|---|---|
+| `schema_version`, `message_id` / `event_id`, `timestamp` in each message | in the envelope; `command_id` and `request_id` stay in the payload |
+| `source_id` (telemetry) | `envelope.source` |
+| `source` (log event) | `component` |
+| `source` (emergency request) | `channel` |
+| `sim.sim_time_s`, `sim_time_s`, `synthetic` | in the envelope |
+| simulation time used as `timestamp` | always real UTC; simulation time only in `sim_time_s` |
+| `route.intersection_ids` | `route_intersection_ids` |
+| `approach: "north"` (free text) | 8 compass sides, `_2` for a second arm |
+| `phase_id: "0"` (index) | `P1`, `P2`, ... from [`registry/phase_plans.json`](registry/phase_plans.json) |
+| `intersection_id` limited to six values | any id in the registry |

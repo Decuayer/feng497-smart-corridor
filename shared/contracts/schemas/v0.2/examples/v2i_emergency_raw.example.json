@@ -1,0 +1,16 @@
+{
+  "message_id": "6f1c2a3e-8a7b-4c1d-9e2f-0a1b2c3d4e03",
+  "schema_version": "0.2.0",
+  "type": "v2i_emergency_raw",
+  "source": "v2i-gateway-01",
+  "timestamp": "2026-12-10T08:15:00.120Z",
+  "correlation_id": "0b7d3f52-1e44-4b8a-a1c9-5d2e7f9a1b30",
+  "payload": {
+    "frame": "eyJyZXF1ZXN0X2lkIjoiMGI3ZDNmNTItMWU0NC00YjhhLWExYzktNWQyZTdmOWExYjMwIiwidmVoaWNsZV9pZCI6ImFtYnVsYW5jZS0zNS0wMSIsInZlaGljbGVfdHlwZSI6ImFtYnVsYW5jZSIsInJlcXVlc3RfdHlwZSI6InJlcXVlc3QiLCJwcmlvcml0eSI6MSwiaXNzdWVkX2F0IjoiMjAyNi0xMi0xMFQwODoxNTowMC4wNTBaIiwiY291bnRlciI6NDIsInBvc2l0aW9uIjp7ImxhdCI6MzguNDI0MiwibG9uIjoyNy4xMzc2fSwic3BlZWRfbXBzIjoxMy4yLCJyb3V0ZV9pbnRlcnNlY3Rpb25faWRzIjpbImNhbmtheWEiLCJrb25ha19waWVyIl19",
+    "key_id": "ambulance-35-01",
+    "algorithm": "hmac_sha256",
+    "signature": "ed519ad888dfff3a8abb673c3bf5f81eefb432ac5673ca9c260d903f857b915b",
+    "channel": "v2i_lora",
+    "rssi_dbm": -92
+  }
+}
