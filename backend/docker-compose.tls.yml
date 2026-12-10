@@ -1,0 +1,16 @@
+# TLS overlay: the broker also listens on 8883 and the backend connects through it.
+#   docker compose --env-file ../.env -f docker-compose.yml -f docker-compose.tls.yml up --build
+# MQTT_CERT_DIR holds ca.crt, server.crt and server.key (name: mosquitto). See README.md.
+services:
+  mosquitto:
+    ports: !override
+      - "${BIND_ADDR:-127.0.0.1}:8883:8883"
+    volumes:
+      - ${MQTT_CERT_DIR:?folder with ca.crt, server.crt and server.key}:/mosquitto/certs:ro
+  backend:
+    environment:
+      MQTT_PORT: "8883"
+      MQTT_USE_TLS: "true"
+      MQTT_CA_FILE: /certs/ca.crt
+    volumes:
+      - ${MQTT_CERT_DIR}/ca.crt:/certs/ca.crt:ro

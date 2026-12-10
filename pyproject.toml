@@ -18,4 +18,5 @@ extend-exclude = "^/(ai/prototype|edge/prototypes)/"
 [tool.pytest.ini_options]
 markers = [
   "sumo: needs a SUMO installation (skipped in CI unit-test jobs)",
+  "docker: starts containers (skipped when Docker is not available)",
 ]

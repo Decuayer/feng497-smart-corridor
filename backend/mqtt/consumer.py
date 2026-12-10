@@ -13,7 +13,7 @@ from app.state import TrafficState
 from app.ws import WSManager
 from pydantic import ValidationError
 
-log = logging.getLogger("mqtt")
+log = logging.getLogger("consumer")  # "mqtt" is aiomqtt's own logger, set to WARNING
 
 
 async def handle_message(topic: str, payload: bytes, state: TrafficState, ws: WSManager) -> None:
@@ -58,7 +58,7 @@ async def handle_message(topic: str, payload: bytes, state: TrafficState, ws: WS
 
 async def run_consumer(state: TrafficState, ws: WSManager) -> None:
     """Reconnects forever; the API stays up even when the broker is down."""
-    tls = ssl.create_default_context() if config.MQTT_USE_TLS else None
+    tls = ssl.create_default_context(cafile=config.MQTT_CA_FILE) if config.MQTT_USE_TLS else None
     while True:
         try:
             async with aiomqtt.Client(

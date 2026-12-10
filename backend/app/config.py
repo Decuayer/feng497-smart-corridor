@@ -5,6 +5,8 @@ MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 MQTT_USERNAME = os.getenv("MQTT_USERNAME", "") or None
 MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "") or None
 MQTT_USE_TLS = os.getenv("MQTT_USE_TLS", "false").lower() == "true"
+# CA that signed the broker certificate (PEM). Empty = the system CA store.
+MQTT_CA_FILE = os.getenv("MQTT_CA_FILE", "") or None
 # Topic tree prefix (shared/contracts/mqtt_topics.md).
 MQTT_TOPIC_PREFIX = os.getenv("MQTT_TOPIC_PREFIX", "izmir/corridor/v1").strip("/")
 MQTT_ENABLED = os.getenv("MQTT_ENABLED", "true").lower() == "true"
@@ -12,11 +14,12 @@ MQTT_ENABLED = os.getenv("MQTT_ENABLED", "true").lower() == "true"
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 
 # ---- authentication -------------------------------------------------------------
-# AUTH_ENABLED=false turns the login requirement off (local experiments only).
+# AUTH_ENABLED=false turns the login requirement off. Only accepted with DEMO_MODE=true.
 AUTH_ENABLED = os.getenv("AUTH_ENABLED", "true").lower() == "true"
-JWT_SECRET = os.getenv("JWT_SECRET", "")  # set a long random value in real use
+JWT_SECRET = os.getenv("JWT_SECRET", "")  # 32+ random characters; required outside DEMO_MODE
 JWT_EXPIRE_MIN = int(os.getenv("JWT_EXPIRE_MIN", "480"))
 # "name:password:role;name2:password2:role2"  (role = admin | operator; no ':' or ';' in passwords)
+# Required outside DEMO_MODE.
 AUTH_USERS = os.getenv("AUTH_USERS", "")
 WS_TICKET_TTL_S = 30
 LOGIN_MAX_FAILS = 5  # per IP+username per window (the per-IP limit is 4x this)
