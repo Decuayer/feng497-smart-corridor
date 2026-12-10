@@ -125,7 +125,11 @@ def time_to_green(m: PhaseMachine, phase: int, min_green: int, yellow: int, all_
 
 
 class PreemptionManager:
-    def __init__(self, fixture: Fixture, cfg: ExperimentConfig, enabled: bool) -> None:
+    def __init__(
+        self, fixture: Fixture, cfg: ExperimentConfig, enabled: bool, auto_intake: bool = True
+    ) -> None:
+        """``auto_intake=False``: only verified messages (submit_message) start a trip."""
+        self.auto_intake = auto_intake
         self.fixture = fixture
         self.cfg = cfg
         self.em = cfg.emergency
@@ -217,10 +221,16 @@ class PreemptionManager:
         self.evs.pop(ev.vehicle_id, None)
         self.finished[ev.vehicle_id] = ev
 
+    def release_all(self, t: float, reason: str) -> None:
+        """End every trip, e.g. when no verified updates can arrive any more."""
+        for ev in list(self.evs.values()):
+            self._finish(ev, t, reason)
+        self.pending_messages.clear()
+
     # ------------------------------------------------------------------ update
     def update(self, sim: CorridorSim) -> None:
         api, t = sim.api, sim.time_s
-        for vid in api.simulation.getDepartedIDList():
+        for vid in api.simulation.getDepartedIDList() if self.auto_intake else ():
             vtype = api.vehicle.getTypeID(vid)
             if vtype in self.em.ev_vtypes and vid not in self.evs:
                 self._register(

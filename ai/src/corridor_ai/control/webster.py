@@ -129,3 +129,50 @@ def webster_controller(
     for tid in ids:
         plans[tid], details[tid] = webster_plan(models[tid], lane_flows_vph, limits, params)
     return PlanController(plans), details
+
+
+class OnlineWebster:
+    """Local adaptive Webster: plans are recomputed from the flows of the last window.
+
+    This is the fallback when the link or the learned policy fails, so it needs no calibration
+    run: until the first window is complete the fixed-time plan is used. Call ``count`` every
+    simulated second, also while another controller is active, so that a plan is ready.
+    """
+
+    def __init__(
+        self,
+        models: dict[str, TLSModel],
+        limits: SignalLimits,
+        tls_ids,
+        window_s: int = 300,
+        params: WebsterParams | None = None,
+    ) -> None:
+        self.models = {t: models[t] for t in tls_ids}
+        self.limits, self.window_s = limits, window_s
+        self.params = params or WebsterParams.from_config()
+        self.lanes = sorted({ln for m in self.models.values() for ln in m.incoming_lanes})
+        self._seen: dict[str, set[str]] = {ln: set() for ln in self.lanes}
+        self._seconds = 0
+        self.controller = fixed_time_controller(models, limits, tls_ids)
+        self.tls_ids = self.controller.tls_ids
+
+    def count(self, sim) -> None:
+        for lane in self.lanes:
+            self._seen[lane].update(sim.api.lane.getLastStepVehicleIDs(lane))
+        self._seconds += 1
+        if self._seconds >= self.window_s:
+            flows = {ln: len(ids) * 3600.0 / self._seconds for ln, ids in self._seen.items()}
+            self.controller, _ = webster_controller(
+                self.models, flows, self.limits, self.params, self.tls_ids
+            )
+            self._seen = {ln: set() for ln in self.lanes}
+            self._seconds = 0
+
+    def planned_green(self, tls: str, phase: int) -> float:
+        return float(self.controller.plans[tls].greens_s[phase])
+
+    def reset(self, sim) -> None:  # noqa: ARG002 - interface
+        return None
+
+    def act(self, sim) -> dict[str, int | None]:
+        return self.controller.act(sim)

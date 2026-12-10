@@ -265,6 +265,7 @@ class QueueMonitor:
             return
         for d in self.detectors:
             key = d.detector_id
+            approach = APPROACH_NAME.get(d.approach, d.approach)  # toy code or a compass side
             if self._offline(key, t):
                 self.above[key] = self.below[key] = 0
                 continue
@@ -282,10 +283,10 @@ class QueueMonitor:
                     self.events.append(build_log_event(
                         "ai", "warning", "queue_threshold_exceeded",
                         f"Queue of {q} halting vehicles on the "
-                        f"{APPROACH_NAME[d.approach]} approach "
+                        f"{approach} approach "
                         f"(threshold {c.queue_on_per_lane * d.lanes:g}).",
                         t, d.intersection_id,
-                        {"approach": APPROACH_NAME[d.approach], "detector_id": key,
+                        {"approach": approach, "detector_id": key,
                          "queue_vehicles": q, "threshold_vehicles": c.queue_on_per_lane * d.lanes},
                         cid))  # fmt: skip
             else:
@@ -299,10 +300,10 @@ class QueueMonitor:
                     dur = t - ep["t0"]
                     self.events.append(build_log_event(
                         "ai", "info", "other",
-                        f"Queue on the {APPROACH_NAME[d.approach]} approach back below threshold "
+                        f"Queue on the {approach} approach back below threshold "
                         f"(peak {ep['peak']} vehicles).",
                         t, d.intersection_id,
-                        {"subtype": "queue_normal", "approach": APPROACH_NAME[d.approach],
+                        {"subtype": "queue_normal", "approach": approach,
                          "detector_id": key, "peak_queue_vehicles": ep["peak"], "duration_s": dur},
                         ep["cid"]))  # fmt: skip
 

@@ -1,0 +1,199 @@
+"""Run the AI live against SUMO and the backend.
+
+    python -m corridor_ai.bridge --env-file .env                       # Webster control
+    python -m corridor_ai.bridge --env-file .env --policy <model.pt>   # trained IPPO / DQN
+
+Needs a running broker and backend (backend/README.md). SUMO stands in for the streets: the
+bridge also plays the cameras and the emergency transponders, each with its own broker account.
+``--no-cameras`` turns the cameras off when real or fake edge devices send the telemetry.
+
+With ``--speed`` above 1 the simulation runs faster than real time. Controllers on the bench
+follow real time, so keep 1 when hardware is connected.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import signal
+import sys
+import threading
+import time
+from pathlib import Path
+
+from corridor_ai.bridge.link import Client, LinkMonitor, MqttSettings, environment
+from corridor_ai.bridge.messages import build, parse
+from corridor_ai.bridge.runner import Bridge
+from corridor_ai.bridge.world import Transponders
+from corridor_ai.common.config import load_experiment_config
+from corridor_ai.common.registry import load_fixture
+
+log = logging.getLogger("bridge")
+
+
+def arguments(argv: list[str] | None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("--fixture", default="osm_corridor_v1")
+    ap.add_argument("--policy", default="webster", help="webster, or a checkpoint (.pt)")
+    ap.add_argument("--config", type=Path, nargs="*", default=[Path("ai/configs/emergency.yaml")])
+    ap.add_argument("--control-mode", choices=("six", "corridor", "network"), default="six")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--scale", type=float, default=1.0, help="demand scale")
+    ap.add_argument("--speed", type=float, default=1.0, help="simulated seconds per second")
+    ap.add_argument("--episodes", type=int, default=0, help="hours to run; 0 = until Ctrl+C")
+    ap.add_argument("--no-cameras", action="store_true")
+    ap.add_argument("--gui", action="store_true", help="show SUMO's window")
+    ap.add_argument("--env-file", type=Path, help="file with the MQTT_* and V2I_KEYS settings")
+    args = ap.parse_args(argv)
+    if args.speed <= 0:
+        ap.error("--speed must be above 0")
+    return args
+
+
+def password(env: dict[str, str], account: str) -> str:
+    value = env.get(f"MQTT_{account.upper()}_PASSWORD")
+    if not value:
+        sys.exit(
+            f"MQTT_{account.upper()}_PASSWORD is not set. Create .env with "
+            "`python scripts/init_env.py` and pass --env-file .env"
+        )
+    return value
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = arguments(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    env = environment(args.env_file)
+    settings = MqttSettings.from_env(env)
+    cfg = load_experiment_config(
+        *args.config,
+        overrides={
+            "env.control_mode": args.control_mode,
+            "sim.demand_scale": args.scale,
+            "sim.gui": args.gui,
+            "sim.write_tripinfo": False,
+        },
+    )
+    keys = Transponders.parse_keys(env.get("V2I_KEYS", ""))
+    if not keys:
+        log.warning("V2I_KEYS is empty: emergency vehicles get no priority")
+    bridge = Bridge(load_fixture(args.fixture), cfg, args.policy, keys)
+
+    ai = Client(
+        settings, "ai", password(env, "ai"), "ai/status",
+        lambda s, r: {"device_id": "ai-bridge", "status": s, "reason": r},
+        ("emergency/request", "backend/status"),
+    )  # fmt: skip
+    v2i = Client(
+        settings, "v2i", password(env, "v2i"), "v2i/status",
+        lambda s, r: {"device_id": "sumo-v2i", "status": s, "reason": r},
+    )  # fmt: skip
+    cameras = {}
+    for light in [] if args.no_cameras else bridge.pilots:
+        cameras[light.id] = Client(
+            settings, "edge", password(env, "edge"), f"edge/{light.id}/status",
+            lambda s, r, i=light.id: {
+                "device_id": f"sumo-camera-{i}", "intersection_id": i, "status": s, "reason": r,
+            },
+        )  # fmt: skip
+    clients = [ai, v2i, *cameras.values()]
+
+    stop = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    for c in clients:
+        c.start()
+    monitor = LinkMonitor()
+    wait_for_backend(monitor, ai, stop)
+    episode = 0
+    try:
+        while not stop.is_set() and (args.episodes == 0 or episode < args.episodes):
+            log.info(
+                "starting SUMO: %s, seed %d (warm-up first)", args.fixture, args.seed + episode
+            )
+            bridge.start(args.seed + episode)
+            run(bridge, args.speed, stop, monitor, ai, v2i, cameras)
+            log.info("simulation ended: %s", bridge.close())
+            episode += 1
+    finally:
+        bridge.close()
+        for c in clients:
+            c.stop()
+    return 0
+
+
+def receive(monitor: LinkMonitor, ai: Client, bridge: Bridge | None) -> None:
+    for topic, raw in ai.messages():
+        try:
+            if topic == "backend/status":
+                monitor.backend_status(parse(raw, "device_status")["payload"]["status"])
+            elif bridge is not None:
+                bridge.emergency(parse(raw, "emergency_request"))
+        except ValueError as exc:
+            log.warning("ignored a message on %s: %s", topic, exc)
+
+
+def wait_for_backend(monitor: LinkMonitor, ai: Client, stop, timeout_s: float = 15.0) -> None:
+    deadline = time.monotonic() + timeout_s
+    while not monitor.up and time.monotonic() < deadline and not stop.is_set():
+        receive(monitor, ai, None)
+        monitor.update(ai.connected)
+        stop.wait(0.2)
+    if not monitor.up:
+        log.warning("no backend yet: starting with local Webster control")
+
+
+def run(bridge: Bridge, speed: float, stop, monitor: LinkMonitor, ai, v2i, cameras) -> None:
+    sim, clients = bridge.sim, [ai, v2i, *cameras.values()]
+    next_step = time.monotonic()
+    last_tick = last_camera = 0.0
+    sent = 0
+    while not sim.done and not stop.is_set():
+        receive(monitor, ai, bridge)
+        if (change := monitor.update(ai.connected)) is not None:
+            log.warning("backend link %s", "up" if change else "lost: local Webster control")
+        ai.hold = not monitor.up
+        bridge.set_link(monitor.up)
+
+        out, t = bridge.step(), sim.time_s
+        for body in out.commands:
+            corr = body.get("emergency_request_id")
+            msg = build("signal_command", body, correlation_id=corr, sim_time_s=t)
+            ai.send(f"ai/{body['intersection_id']}/signal_command", msg)
+        for corr, body in out.events:
+            msg = build("system_log_event", body, correlation_id=corr, sim_time_s=t)
+            ai.send("logs/ai", msg, keep=True)
+        for corr, body in out.frames:
+            msg = build(
+                "v2i_emergency_raw", body, source="sumo-v2i", correlation_id=corr, sim_time_s=t
+            )
+            v2i.send("v2i/emergency/raw", msg)
+        now = time.monotonic()
+        if now - last_camera >= 0.9:  # 1 Hz in real time, whatever the simulation speed
+            last_camera = now
+            for body in out.telemetry if cameras else ():
+                iid = body["intersection_id"]
+                source = f"sumo-camera-{iid}"
+                msg = build("queue_telemetry", body, source=source, sim_time_s=t)
+                cameras[iid].send(f"edge/{iid}/queue", msg, qos=0)
+        if now - last_tick >= 1.0:
+            last_tick = now
+            for c in clients:
+                c.tick()
+        sent += len(out.commands)
+        if int(t) % 60 == 0:
+            log.info("t=%ds control=%s commands=%d", t, bridge.commands.mode, sent)
+
+        next_step += 1.0 / speed
+        delay = next_step - time.monotonic()
+        if delay > 0:
+            stop.wait(delay)
+        elif delay < -5:
+            log.warning("the simulation is %.0f s behind real time", -delay)
+            next_step = time.monotonic()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

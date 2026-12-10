@@ -39,7 +39,7 @@ from corridor_ai.control.fixed_time import fixed_time_controller
 from corridor_ai.emergency.preemption import PreemptionManager
 from corridor_ai.emergency.scenario import write_ev_routes
 from corridor_ai.marl.actions import action_mask, action_to_request
-from corridor_ai.marl.observations import build_observation, observation_size
+from corridor_ai.marl.observations import observation_size, observe_agents
 from corridor_ai.marl.reward import RewardAccumulator
 from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.tls_model import load_tls_models
@@ -215,24 +215,9 @@ class CorridorParallelEnv(ParallelEnv):
 
     def _observations(self) -> dict[str, np.ndarray]:
         assert self.sim is not None
-        out = {}
-        n = len(self.possible_agents)
-        for idx, agent in enumerate(self.possible_agents):
-            tls = self.agent_tls[agent]
-            model = self.models[tls]
-            stats = {
-                ln: (
-                    self.sim.lane_halting(ln),
-                    self.sim.lane_waiting(ln),
-                    self.sim.lane_occupancy(ln),
-                )
-                for ln in model.incoming_lanes
-            }
-            out[agent] = build_observation(
-                model, self.sim.machines[tls], stats, idx, n, self.k_max,
-                self.cfg.limits, self.cfg.env,
-            )  # fmt: skip
-        return out
+        return observe_agents(
+            self.sim, self.agent_tls, self.models, self.k_max, self.cfg.limits, self.cfg.env
+        )
 
     def _finish(self) -> dict[str, float]:
         assert self.sim is not None
