@@ -26,8 +26,13 @@ jobs:
         run: bash scripts/check_large_files.sh
       - name: Validate shared/contracts
         run: |
-          pip install jsonschema pyyaml
+          pip install -r scripts/requirements-contracts.txt
           python scripts/validate_contracts.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Generated contract code is up to date
+        run: python scripts/generate_contract_models.py --check
 
   python-lint:
     name: Python lint (ruff + black)

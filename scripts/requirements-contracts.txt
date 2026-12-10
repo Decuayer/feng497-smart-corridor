@@ -1,0 +1,5 @@
+# Pinned: the generated files are compared byte by byte in CI.
+datamodel-code-generator[black,isort]==0.111.0
+black==25.11.0
+jsonschema[format-nongpl]==4.26.0
+pyyaml

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:device_status:0.2.0",
+  "title": "DeviceStatus",
+  "description": "DRAFT v0.2.0. Heartbeat and last will. DRAFT owners: Nihat Efe Kargı (edge), Tolga Uçar (controllers). Retained, QoS 1, every 10 s. Each device has its own MQTT connection and registers one last will with status=offline on its own topic.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "device_id",
+    "status"
+  ],
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Equal to the envelope `source`."
+    },
+    "intersection_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,47}$",
+      "description": "Required for devices that belong to an intersection."
+    },
+    "status": {
+      "enum": [
+        "online",
+        "degraded",
+        "offline"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "startup",
+        "heartbeat",
+        "shutdown",
+        "last_will",
+        "fault"
+      ]
+    },
+    "uptime_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "software_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "detail": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  }
+}

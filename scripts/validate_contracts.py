@@ -5,14 +5,18 @@ Checks:
 1. every JSON Schema in shared/contracts/schemas is a valid draft 2020-12 schema;
 2. every example in schemas/examples/<name>.example.json validates against
    schemas/<name>.schema.json;
-3. every `intersection_id`-style enum matches the ids in intersections.yaml.
+3. every `intersection_id`-style enum (v0.1) matches the pilot ids in intersections.yaml;
+4. v0.2: every envelope type has a payload schema and a valid example (envelope + payload), and
+   the registry, the phase plans and the lane map describe the same lights.
 
-Requires: jsonschema, pyyaml.  Usage: python scripts/validate_contracts.py
+Requires: jsonschema[format-nongpl], pyyaml.  Usage: python scripts/validate_contracts.py
 """
 
 from __future__ import annotations
 
+import base64
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -35,6 +39,84 @@ def _intersection_enums(node, path=""):
     elif isinstance(node, list):
         for i, value in enumerate(node):
             yield from _intersection_enums(value, f"{path}/{i}")
+
+
+def _check_v02(registry: dict) -> list[str]:
+    errors: list[str] = []
+    folder = SCHEMAS / "v0.2"
+    schemas = {
+        p.name.removesuffix(".schema.json"): json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted(folder.glob("*.schema.json"))
+    }
+    for name, schema in schemas.items():
+        Draft202012Validator.check_schema(schema)
+        if not schema["$id"].endswith(f":{name}:0.2.0"):
+            errors.append(f"v0.2/{name}: unexpected $id {schema['$id']}")
+    lights = registry["intersections"] + registry["network_lights"]
+    ids = [light["id"] for light in lights]
+
+    def check(where: str, name: str, data: dict) -> None:
+        validator = Draft202012Validator(schemas[name], format_checker=FormatChecker())
+        errors.extend(f"{where}: {e.json_path}: {e.message}" for e in validator.iter_errors(data))
+
+    for name in schemas["envelope"]["properties"]["type"]["enum"]:
+        path = folder / "examples" / f"{name}.example.json"
+        if name not in schemas or not path.exists():
+            errors.append(f"v0.2/{name}: missing schema or example")
+            continue
+        example = json.loads(path.read_text(encoding="utf-8"))
+        payload = example["payload"]
+        check(f"{path.name} (envelope)", "envelope", example)
+        check(f"{path.name} (payload)", name, payload)
+        if example["type"] != name:
+            errors.append(f"{path.name}: type is {example['type']}")
+        if payload.get("intersection_id", ids[0]) not in ids:
+            errors.append(f"{path.name}: {payload['intersection_id']} is not in the registry")
+        if name == "v2i_emergency_raw":
+            check(
+                f"{path.name} (frame)", "v2i_frame", json.loads(base64.b64decode(payload["frame"]))
+            )
+        print(f"ok  v0.2/{name}")
+
+    if len(ids) != len(set(ids)):
+        errors.append("intersections.yaml: duplicate ids")
+    tls = [light["prototype_fixture_v1"]["tls_id"] for light in lights]
+    if len(tls) != len(set(tls)):
+        errors.append("intersections.yaml: two lights share a prototype_fixture_v1.tls_id")
+    pattern = schemas["signal_command"]["properties"]["intersection_id"]["pattern"]
+    for light in lights:
+        pilot = light in registry["intersections"]
+        if not re.fullmatch(pattern, light["id"]):
+            errors.append(f"intersections.yaml: id {light['id']} does not match {pattern}")
+        if light["class"] not in (("pilot",) if pilot else ("corridor", "network")):
+            errors.append(f"intersections.yaml: {light['id']}: class {light['class']}")
+        if light["actuation"] not in ("hil", "sim_only"):
+            errors.append(f"intersections.yaml: {light['id']}: actuation {light['actuation']}")
+
+    read = lambda n: json.loads((CONTRACTS / "registry" / n).read_text("utf-8"))  # noqa: E731
+    plans, lanes = read("phase_plans.json")["plans"], read("lane_map.json")["intersections"]
+    if list(plans) != ids or list(lanes) != ids:
+        errors.append(
+            "registry/*.json: lights differ from intersections.yaml; run the export script"
+        )
+        return errors
+    approach = schemas["queue_telemetry"]["properties"]["lanes"]["items"]["properties"]["approach"]
+    for cid in ids:
+        phases = plans[cid]["phases"]
+        if [p["phase_id"] for p in phases] != [f"P{i + 1}" for i in range(len(phases))]:
+            errors.append(f"phase_plans.json: {cid}: phase ids must be P1..Pn")
+        if len(phases) < 2:
+            errors.append(f"phase_plans.json: {cid}: fewer than 2 phases")
+        for p in phases:
+            if not 10 <= p["default_green_s"] <= 60:
+                errors.append(f"phase_plans.json: {cid}/{p['phase_id']}: green outside 10-60 s")
+            if not set(p["lanes"]) <= set(lanes[cid]):
+                errors.append(f"phase_plans.json: {cid}/{p['phase_id']}: unknown lanes")
+        for lane, item in lanes[cid].items():
+            if not re.fullmatch(approach["pattern"], item["approach"]):
+                errors.append(f"lane_map.json: {cid}/{lane}: approach {item['approach']}")
+    print(f"ok  registry: {len(ids)} lights")
+    return errors
 
 
 def main() -> int:
@@ -74,12 +156,14 @@ def main() -> int:
 
         print(f"ok  {schema_path.name}")
 
+    errors.extend(_check_v02(registry))
+
     if errors:
         print("\nContract validation FAILED:", file=sys.stderr)
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
-    print(f"\nAll {len(schema_files)} contracts valid; intersection ids: {ids}")
+    print(f"\nAll {len(schema_files)} v0.1 contracts valid; pilot ids: {ids}")
     return 0
 
 

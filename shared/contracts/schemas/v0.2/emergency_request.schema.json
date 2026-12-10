@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:emergency_request:0.2.0",
+  "title": "EmergencyRequest",
+  "description": "DRAFT v0.2.0. Verified priority request. Only the backend publishes it, after checking the signed V2I frame. envelope.correlation_id = request_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "vehicle_id",
+    "vehicle_type",
+    "request_type",
+    "priority",
+    "channel",
+    "auth"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "vehicle_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "vehicle_type": {
+      "enum": [
+        "ambulance",
+        "fire_truck"
+      ]
+    },
+    "request_type": {
+      "enum": [
+        "request",
+        "update",
+        "cancel"
+      ]
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "1 = highest."
+    },
+    "channel": {
+      "enum": [
+        "v2i_lora",
+        "v2i_rf",
+        "v2i_ble",
+        "edge_detection",
+        "simulation",
+        "manual"
+      ]
+    },
+    "position": {
+      "type": "object",
+      "title": "Position",
+      "additionalProperties": false,
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "speed_mps": {
+      "type": "number",
+      "minimum": 0
+    },
+    "heading_deg": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 360
+    },
+    "approaching_intersection_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,47}$",
+      "description": "An id from intersections.yaml. The pattern only checks the form: receivers must also check that the id is in the registry."
+    },
+    "route_intersection_ids": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{2,47}$",
+        "description": "An id from intersections.yaml. The pattern only checks the form: receivers must also check that the id is in the registry."
+      },
+      "description": "Upcoming signalised intersections in order, nearest first."
+    },
+    "auth": {
+      "title": "EmergencyAuth",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verified",
+        "method",
+        "verified_by"
+      ],
+      "properties": {
+        "verified": {
+          "const": true
+        },
+        "method": {
+          "enum": [
+            "hmac_sha256",
+            "aes_gcm",
+            "operator"
+          ]
+        },
+        "verified_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,624 @@
+{
+  "status": "DRAFT",
+  "version": "0.2.0",
+  "generated_by": "ai/scripts/export_contract_registry.py",
+  "fixture": "ai/sim_fixtures/osm_alsancak_v1",
+  "intersections": {
+    "alsancak_station": {
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "634192220_0"
+      },
+      "north_east_2_1": {
+        "approach": "north_east_2",
+        "sumo_lane_id": "1304275014_0"
+      },
+      "north_east_2_2": {
+        "approach": "north_east_2",
+        "sumo_lane_id": "1304275014_1"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "732268594#11_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "732268594#11_1"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "1359944727#0_0"
+      },
+      "west_2": {
+        "approach": "west",
+        "sumo_lane_id": "1359944727#0_1"
+      }
+    },
+    "lozan": {
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "866462563#0_0"
+      },
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "732268593#2_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "732268593#2_1"
+      },
+      "north_west_1": {
+        "approach": "north_west",
+        "sumo_lane_id": "899630555#0_0"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "739763293#0_0"
+      },
+      "south_2": {
+        "approach": "south",
+        "sumo_lane_id": "739763293#0_1"
+      }
+    },
+    "montro": {
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "178294394#0_0"
+      },
+      "north_2": {
+        "approach": "north",
+        "sumo_lane_id": "178294394#0_1"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "857609282#2_0"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "900351175#1_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "900351175#1_1"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "55971741#5_0"
+      },
+      "west_2": {
+        "approach": "west",
+        "sumo_lane_id": "55971741#5_1"
+      }
+    },
+    "basmane": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "1360998513#1_0"
+      },
+      "east_2": {
+        "approach": "east",
+        "sumo_lane_id": "1360998513#1_1"
+      },
+      "east_3": {
+        "approach": "east",
+        "sumo_lane_id": "1360998513#1_2"
+      },
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "857609284#0_0"
+      },
+      "north_2": {
+        "approach": "north",
+        "sumo_lane_id": "857609284#0_1"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "711138940#1_0"
+      },
+      "south_2": {
+        "approach": "south",
+        "sumo_lane_id": "711138940#1_1"
+      },
+      "south_3": {
+        "approach": "south",
+        "sumo_lane_id": "711138940#1_2"
+      }
+    },
+    "cankaya": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "9381794#4_0"
+      },
+      "east_2": {
+        "approach": "east",
+        "sumo_lane_id": "9381794#4_1"
+      },
+      "east_3": {
+        "approach": "east",
+        "sumo_lane_id": "9381794#4_2"
+      },
+      "east_2_1": {
+        "approach": "east_2",
+        "sumo_lane_id": "3038957#3_0"
+      },
+      "east_2_2": {
+        "approach": "east_2",
+        "sumo_lane_id": "3038957#3_1"
+      },
+      "east_2_3": {
+        "approach": "east_2",
+        "sumo_lane_id": "3038957#3_2"
+      },
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "709905884#0_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "709905884#0_1"
+      },
+      "north_west_1": {
+        "approach": "north_west",
+        "sumo_lane_id": "179782424#9_0"
+      },
+      "north_west_2": {
+        "approach": "north_west",
+        "sumo_lane_id": "179782424#9_1"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "711137756#2_0"
+      },
+      "south_2": {
+        "approach": "south",
+        "sumo_lane_id": "711137756#2_1"
+      }
+    },
+    "konak_pier": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "862501938_0"
+      },
+      "east_2": {
+        "approach": "east",
+        "sumo_lane_id": "862501938_1"
+      },
+      "east_3": {
+        "approach": "east",
+        "sumo_lane_id": "862501938_2"
+      },
+      "east_2_1": {
+        "approach": "east_2",
+        "sumo_lane_id": "9381795#9_0"
+      },
+      "east_2_2": {
+        "approach": "east_2",
+        "sumo_lane_id": "9381795#9_1"
+      },
+      "east_2_3": {
+        "approach": "east_2",
+        "sumo_lane_id": "9381795#9_2"
+      },
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "1557925053#5_0"
+      },
+      "north_2": {
+        "approach": "north",
+        "sumo_lane_id": "1557925053#5_1"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "-209965248#1_0"
+      }
+    },
+    "sair_esref_x_ali_cetinkaya": {
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "510687711#3_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "510687711#3_1"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "51973712#0_0"
+      }
+    },
+    "sair_esref_x_1434_sokak": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "209048856#2_0"
+      },
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "510687711#0_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "510687711#0_1"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "732268594#6_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "732268594#6_1"
+      }
+    },
+    "sair_esref_x_mustafa_enver_bey": {
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "497362677#3_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "497362677#3_1"
+      },
+      "south_east_1": {
+        "approach": "south_east",
+        "sumo_lane_id": "-1558084857#0_0"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "178313043#0_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "178313043#0_1"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "1557682109#2_0"
+      }
+    },
+    "sair_esref_x_hurriyet": {
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "9381792#2_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "9381792#2_1"
+      },
+      "north_west_1": {
+        "approach": "north_west",
+        "sumo_lane_id": "-900351174#0_0"
+      },
+      "south_east_1": {
+        "approach": "south_east",
+        "sumo_lane_id": "23615927#4_0"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "542983100#0_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "542983100#0_1"
+      }
+    },
+    "cumhuriyet_x_ataturk_south": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "1557925053#0_0"
+      },
+      "east_2": {
+        "approach": "east",
+        "sumo_lane_id": "1557925053#0_1"
+      },
+      "north_west_1": {
+        "approach": "north_west",
+        "sumo_lane_id": "203276866#7_0"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "9381802#3_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "9381802#3_1"
+      }
+    },
+    "gaziler_x_fevzi_pasa": {
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "183477813#7_0"
+      },
+      "south_2": {
+        "approach": "south",
+        "sumo_lane_id": "183477813#7_1"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "711138941#0_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "711138941#0_1"
+      }
+    },
+    "ziya_gokalp_x_ali_cetinkaya": {
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "566316435#4_0"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "93197575#4_0"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "909138222#1_0"
+      }
+    },
+    "fevzi_pasa_x_sehit_fethi_bey": {
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "554607243#1_0"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "1024652350#0_0"
+      },
+      "west_2": {
+        "approach": "west",
+        "sumo_lane_id": "1024652350#0_1"
+      },
+      "west_3": {
+        "approach": "west",
+        "sumo_lane_id": "1024652350#0_2"
+      },
+      "west_4": {
+        "approach": "west",
+        "sumo_lane_id": "1024652350#0_3"
+      }
+    },
+    "gaziler_x_yesildere_ramp": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "1024652347#0_0"
+      },
+      "east_2": {
+        "approach": "east",
+        "sumo_lane_id": "1024652347#0_1"
+      },
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "1024652345#0_0"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "9380195#13_0"
+      },
+      "west_2": {
+        "approach": "west",
+        "sumo_lane_id": "9380195#13_1"
+      }
+    },
+    "gaziler_x_yesildere": {
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "753587124#1_0"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "295027678#0_0"
+      },
+      "west_2": {
+        "approach": "west",
+        "sumo_lane_id": "295027678#0_1"
+      }
+    },
+    "talatpasa_x_1434_sokak": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "93191171#0_0"
+      },
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "510687706_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "510687706_1"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "93194156#10_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "93194156#10_1"
+      }
+    },
+    "talatpasa_x_cumhuriyet": {
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "222445008#0_0"
+      },
+      "north_east_2_1": {
+        "approach": "north_east_2",
+        "sumo_lane_id": "1359944728#6_0"
+      },
+      "north_east_2_2": {
+        "approach": "north_east_2",
+        "sumo_lane_id": "1359944728#6_1"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "1360403889#4_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "1360403889#4_1"
+      }
+    },
+    "talatpasa_x_plevne": {
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "913230969#0_0"
+      },
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "1359944728#1_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "1359944728#1_1"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "913230959#0_0"
+      },
+      "south_2": {
+        "approach": "south",
+        "sumo_lane_id": "913230959#0_1"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "93194156#2_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "93194156#2_1"
+      }
+    },
+    "plevne_x_mustafa_enver_bey": {
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "3038929#0_0"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "-1557682108#1_0"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "1567555078#6_0"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "93197579#4_0"
+      }
+    },
+    "mursel_pasa_x_bozkurt": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "9266520#2_0"
+      },
+      "east_2": {
+        "approach": "east",
+        "sumo_lane_id": "9266520#2_1"
+      },
+      "east_3": {
+        "approach": "east",
+        "sumo_lane_id": "9266520#2_2"
+      },
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "1360998509_0"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "93197578#1_0"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "9266671#4_0"
+      },
+      "west_2": {
+        "approach": "west",
+        "sumo_lane_id": "9266671#4_1"
+      },
+      "west_3": {
+        "approach": "west",
+        "sumo_lane_id": "9266671#4_2"
+      }
+    },
+    "cumhuriyet_x_ataturk_north": {
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "1360403890#1_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "1360403890#1_1"
+      },
+      "north_west_1": {
+        "approach": "north_west",
+        "sumo_lane_id": "762695316#20_0"
+      },
+      "south_1": {
+        "approach": "south",
+        "sumo_lane_id": "231076972#0_0"
+      },
+      "south_2": {
+        "approach": "south",
+        "sumo_lane_id": "231076972#0_1"
+      }
+    },
+    "cumhuriyet_x_vasif_cinar": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "1505104642_0"
+      },
+      "north_east_1": {
+        "approach": "north_east",
+        "sumo_lane_id": "1557910529#2_0"
+      },
+      "north_east_2": {
+        "approach": "north_east",
+        "sumo_lane_id": "1557910529#2_1"
+      },
+      "north_west_1": {
+        "approach": "north_west",
+        "sumo_lane_id": "1360403891#0_0"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "1557925054#2_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "1557925054#2_1"
+      }
+    },
+    "liman_x_sehitler": {
+      "east_1": {
+        "approach": "east",
+        "sumo_lane_id": "153044144#0_0"
+      },
+      "east_2": {
+        "approach": "east",
+        "sumo_lane_id": "153044144#0_1"
+      },
+      "east_3": {
+        "approach": "east",
+        "sumo_lane_id": "153044144#0_2"
+      },
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "46262934#2_0"
+      },
+      "north_west_1": {
+        "approach": "north_west",
+        "sumo_lane_id": "539961561#0_0"
+      },
+      "south_west_1": {
+        "approach": "south_west",
+        "sumo_lane_id": "1304277888_0"
+      },
+      "south_west_2": {
+        "approach": "south_west",
+        "sumo_lane_id": "1304277888_1"
+      },
+      "south_west_3": {
+        "approach": "south_west",
+        "sumo_lane_id": "1304277888_2"
+      }
+    }
+  }
+}

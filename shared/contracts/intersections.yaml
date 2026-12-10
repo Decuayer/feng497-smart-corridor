@@ -1,14 +1,23 @@
 # =====================================================================
-# Intersection registry - STATUS: DRAFT (v0.1.0)
+# Intersection registry - STATUS: DRAFT (v0.2.0)
 # Owner of the real SUMO IDs: Öykü Doğa Dabak (simulation/)
 # Consumers: ai/, backend/, dashboard/, edge/, hardware/
 #
 # `id` is the stable cross-team identifier used in every message
 # (see shared/contracts/schemas/*.schema.json). Do not rename an id
 # without a PR reviewed by all module owners.
+#
+# v0.2.0 (additive):
+# * `intersections` are still the six pilots. `network_lights` adds the other 18
+#   lights of osm_alsancak_v1, so commands and logs can name them.
+# * class: pilot (KPI point) | corridor (on an emergency-corridor route) | network
+# * actuation: hil (has an ESP32 controller on the bench) | sim_only. The backend
+#   never forwards a command to control/... for a sim_only light.
+# * location: centre of the junction in osm_alsancak_v1 (WGS84).
+# Phase plans and camera lanes per light: registry/*.json (generated).
 # =====================================================================
 status: DRAFT
-version: 0.1.0
+version: 0.2.0
 
 pilot_area:
   name: Alsancak–Konak arterial network, Izmir
@@ -24,6 +33,9 @@ pilot_area:
 intersections:
   - id: alsancak_station
     display_name: Alsancak Station
+    class: pilot
+    actuation: hil
+    location: {lat: 38.43641, lon: 27.14717}
     sumo_tls_id: TBD            # real network, to be provided by Öykü
     prototype_fixture:
       fixture: ai/sim_fixtures/osm_alsancak_v0
@@ -41,6 +53,9 @@ intersections:
 
   - id: lozan
     display_name: Lozan
+    class: pilot
+    actuation: hil
+    location: {lat: 38.42994, lon: 27.14168}
     sumo_tls_id: TBD
     prototype_fixture:
       fixture: ai/sim_fixtures/osm_alsancak_v0
@@ -55,6 +70,9 @@ intersections:
 
   - id: montro
     display_name: Montrö
+    class: pilot
+    actuation: hil
+    location: {lat: 38.42793, lon: 27.14114}
     sumo_tls_id: TBD
     prototype_fixture:
       fixture: ai/sim_fixtures/osm_alsancak_v0
@@ -69,6 +87,9 @@ intersections:
 
   - id: basmane
     display_name: Basmane
+    class: pilot
+    actuation: hil
+    location: {lat: 38.42382, lon: 27.14281}
     sumo_tls_id: TBD
     prototype_fixture:
       fixture: ai/sim_fixtures/osm_alsancak_v0
@@ -85,6 +106,9 @@ intersections:
 
   - id: cankaya
     display_name: Çankaya
+    class: pilot
+    actuation: hil
+    location: {lat: 38.42416, lon: 27.13764}
     sumo_tls_id: TBD
     prototype_fixture:
       fixture: ai/sim_fixtures/osm_alsancak_v0
@@ -100,6 +124,9 @@ intersections:
 
   - id: konak_pier
     display_name: Konak Pier
+    class: pilot
+    actuation: hil
+    location: {lat: 38.42451, lon: 27.13213}
     sumo_tls_id: TBD
     prototype_fixture:
       fixture: ai/sim_fixtures/osm_alsancak_v0
@@ -115,12 +142,156 @@ intersections:
       # relocated from v0: DRAFT candidate K1, chosen by Demir; to be confirmed by Öykü.
       candidate: true
 
-# Control modes (ai/, DRAFT): the AI can also drive the other lights of a fixture
-# (mode `corridor`: every light on the corridor routes; `network`: every light).
-# Those lights have no contract id, so they never appear in contract messages:
-# signal_command / emergency_request / system_log_event keep using the six ids
-# above. Publishing commands for them would need new ids here (request to all
-# owners; not part of this DRAFT).
+# The other 18 lights of osm_alsancak_v1. DRAFT, to be confirmed by Öykü: ids are street
+# names, not OSM node ids, so they survive a rebuild of the network. `tls_id` is the
+# mapping for this fixture only. ASSUMPTION: the ramp at Gaziler Cad. has no name in OSM.
+# The AI drives them in control mode `corridor` (pilot + corridor) or `network` (all).
+# They exist only in v0.2 messages; the v0.1 schemas keep the six pilot ids.
+network_lights:
+  - id: sair_esref_x_ali_cetinkaya
+    display_name: Şair Eşref × Ali Çetinkaya
+    class: corridor
+    actuation: sim_only
+    location: {lat: 38.43408, lon: 27.14468}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "1080419017"
+  - id: sair_esref_x_1434_sokak
+    display_name: Şair Eşref × 1434 Sokak
+    class: corridor
+    actuation: sim_only
+    location: {lat: 38.4354, lon: 27.14625}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080418976_14178356217_14178372183_2192839745_#3more"
+  - id: sair_esref_x_mustafa_enver_bey
+    display_name: Şair Eşref × Mustafa Enver Bey
+    class: corridor
+    actuation: sim_only
+    location: {lat: 38.4318, lon: 27.14312}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080431099_5389418057_8008982404_8008982405"
+  - id: sair_esref_x_hurriyet
+    display_name: Şair Eşref × Hürriyet
+    class: corridor
+    actuation: sim_only
+    location: {lat: 38.42592, lon: 27.1393}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_6673755277_6682188756_71240433_71240470_#6more"
+  - id: cumhuriyet_x_ataturk_south
+    display_name: Cumhuriyet × Atatürk (south)
+    class: corridor
+    actuation: sim_only
+    location: {lat: 38.42843, lon: 27.13405}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080441820_1080441851_1080441873_14455564"
+  - id: gaziler_x_fevzi_pasa
+    display_name: Gaziler × Fevzi Paşa
+    class: corridor
+    actuation: sim_only
+    location: {lat: 38.42277, lon: 27.1433}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "GS_14456560"
+  - id: ziya_gokalp_x_ali_cetinkaya
+    display_name: Ziya Gökalp × Ali Çetinkaya
+    class: network
+    actuation: sim_only
+    location: {lat: 38.43356, lon: 27.14701}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "14455843"
+  - id: fevzi_pasa_x_sehit_fethi_bey
+    display_name: Fevzi Paşa × Şehit Fethi Bey
+    class: network
+    actuation: sim_only
+    location: {lat: 38.42248, lon: 27.13194}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "GS_278160719"
+  - id: gaziler_x_yesildere_ramp
+    display_name: Gaziler × Yeşildere ramp
+    class: network
+    actuation: sim_only
+    location: {lat: 38.42213, lon: 27.15252}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "GS_cluster_2986864190_7040981768"
+  - id: gaziler_x_yesildere
+    display_name: Gaziler × Yeşildere side road
+    class: network
+    actuation: sim_only
+    location: {lat: 38.42216, lon: 27.15313}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1930402880_1938542931"
+  - id: talatpasa_x_1434_sokak
+    display_name: Talatpaşa × 1434 Sokak
+    class: network
+    actuation: sim_only
+    location: {lat: 38.43571, lon: 27.14503}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080419028_12588600510_2314177545"
+  - id: talatpasa_x_cumhuriyet
+    display_name: Talatpaşa × Cumhuriyet
+    class: network
+    actuation: sim_only
+    location: {lat: 38.43299, lon: 27.1383}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080419108_1080441890_14170285760_14170285762_#1more"
+  - id: talatpasa_x_plevne
+    display_name: Talatpaşa × Plevne
+    class: network
+    actuation: sim_only
+    location: {lat: 38.43389, lon: 27.14075}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080419152_1080459419_8483284206_8483284207"
+  - id: plevne_x_mustafa_enver_bey
+    display_name: Plevne × Mustafa Enver Bey
+    class: network
+    actuation: sim_only
+    location: {lat: 38.43247, lon: 27.14098}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080431070_13770963514_13770963517"
+  - id: mursel_pasa_x_bozkurt
+    display_name: Mürsel Paşa × Bozkurt
+    class: network
+    actuation: sim_only
+    location: {lat: 38.42456, lon: 27.14749}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080431084_12599290406_12599290411_12599290415_#1more"
+  - id: cumhuriyet_x_ataturk_north
+    display_name: Cumhuriyet × Atatürk (north)
+    class: network
+    actuation: sim_only
+    location: {lat: 38.42934, lon: 27.13495}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080441799_2315290967"
+  - id: cumhuriyet_x_vasif_cinar
+    display_name: Cumhuriyet × Vasıf Çınar
+    class: network
+    actuation: sim_only
+    location: {lat: 38.43129, lon: 27.13672}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cluster_1080441858_12593565884_13770844269_14455545"
+  - id: liman_x_sehitler
+    display_name: Liman × Şehitler
+    class: network
+    actuation: sim_only
+    location: {lat: 38.4398, lon: 27.14907}
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "joinedS_590554829_cluster_2566049918_5594993597_5594993599_590555082_#3more"
 
 # Modelled only as secondary regions for macro routing (no signal control).
 secondary_regions:
