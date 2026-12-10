@@ -31,7 +31,7 @@ def _cfg(**over):
     )
 
 
-@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_corridor"])
+@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_corridor", "osm_corridor_v1"])
 def test_preemption_speeds_up_evs_and_stays_safe(fixture, tmp_path):
     cfg = _cfg()
     fx = load_fixture(fixture)
@@ -152,3 +152,36 @@ def test_dqn_policy_and_yield_variant_stay_safe(tmp_path):
     assert r["controller"] == "dqn_test"
     assert r["safety_violations"] == 0 and r["drift_mismatches"] == 0
     assert len(r["ev"]) == 2
+
+
+@pytest.mark.parametrize("mode", ["corridor", "network"])
+def test_green_wave_uses_every_controlled_light_on_the_ev_route(mode, tmp_path):
+    """Larger control modes: the EV pre-clears lights beyond the six; contract messages
+    still carry only the six contract ids, and everything stays safe."""
+    cfg = _cfg(**{"env.control_mode": mode})
+    fx = load_fixture("osm_corridor_v1")
+    pre = run_fixed_time(fx, cfg, 2002, 1.0, True, tmp_path / "p")
+    assert pre["safety_violations"] == 0 and pre["drift_mismatches"] == 0
+    assert all(e["arrived"] for e in pre["ev"])
+    pre_cleared = {a["tls_id"] for a in pre["activations"]}
+    assert set(fx.agents.values()) <= pre_cleared
+    assert len(pre_cleared) > len(fx.agents)  # also lights outside the six
+    for e in pre["events"]:
+        validate("system_log_event", e)
+    for m in pre["requests"]:
+        validate("emergency_request", m)
+
+
+@pytest.mark.parametrize("mode", ["corridor", "network"])
+def test_env_larger_modes_zero_drift(mode, tmp_path):
+    cfg = load_experiment_config(overrides={"sim.horizon_s": 600, "env.control_mode": mode})
+    env = CorridorParallelEnv(load_fixture("osm_corridor_v1"), cfg, output_dir=tmp_path)
+    assert len(env.possible_agents) == {"corridor": 12, "network": 24}[mode]
+    rng = np.random.default_rng(0)
+    _, infos = env.reset(seed=3)
+    while env.agents:
+        acts = {a: int(rng.choice(np.flatnonzero(infos[a]["action_mask"]))) for a in env.agents}
+        _, _, _, _, infos = env.step(acts)
+    ep = env.last_episode_metrics
+    assert ep["drift_mismatches"] == 0 and ep["safety_violations"] == 0
+    assert ep["illegal_actions"] == 0

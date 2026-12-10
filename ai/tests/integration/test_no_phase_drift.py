@@ -31,7 +31,7 @@ def _check_online(sim: CorridorSim) -> None:
         assert sim.api.trafficlight.getProgram(tid) == "online", tid
 
 
-@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_alsancak_v0"])
+@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_alsancak_v0", "osm_alsancak_v1"])
 @pytest.mark.parametrize("policy", ["keep_only", "fixed_time"])
 def test_zero_drift_core(fixture, policy, tmp_path):
     cfg = load_experiment_config()
@@ -50,7 +50,7 @@ def test_zero_drift_core(fixture, policy, tmp_path):
     assert metrics["safety_violations"] == 0, sim.monitor.counts_by_rule()
 
 
-@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_alsancak_v0"])
+@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_alsancak_v0", "osm_alsancak_v1"])
 @pytest.mark.parametrize("all_red_mode", ["full", "conflicting_only"])
 def test_zero_drift_random_legal_actions(fixture, all_red_mode, tmp_path):
     cfg = load_experiment_config(

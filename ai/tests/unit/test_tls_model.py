@@ -21,7 +21,12 @@ def test_toy_has_six_two_phase_lights(toy):
     assert all(m.n_phases == 2 and m.foes for m in toy.values())
 
 
-@pytest.mark.parametrize("fixture", ["toy", "osm"])
+@pytest.fixture(scope="module")
+def osm_v1():
+    return load_tls_models(load_fixture("osm_alsancak_v1").net)
+
+
+@pytest.mark.parametrize("fixture", ["toy", "osm", "osm_v1"])
 def test_original_green_states_have_no_conflicts(fixture, request):
     models = request.getfixturevalue(fixture)
     for m in models.values():
@@ -57,3 +62,11 @@ def test_lanes_by_phase_subset_of_incoming(toy):
     for m in toy.values():
         for lanes in m.lanes_by_phase:
             assert lanes and set(lanes) <= set(m.incoming_lanes)
+
+
+def test_osm_v1_every_light_is_compliant(osm_v1):
+    """v1: the pilot TLS ids are the contract ids; every light has 2-3 greens."""
+    fx = load_fixture("osm_alsancak_v1")
+    assert len(osm_v1) == 24
+    assert all(cid == tls and tls in osm_v1 for cid, tls in fx.agents.items())
+    assert all(2 <= m.n_phases <= 3 for m in osm_v1.values())

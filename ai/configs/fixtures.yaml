@@ -66,3 +66,75 @@ osm_corridor:
   corridor:
     file: sim_fixtures/osm_alsancak_v0/corridor.yaml
     kpi_route: konak_to_alsancak   # 3.18 km, closest to the 3 km pilot corridor
+
+osm_alsancak_v1:
+  description: >-
+    Reproducible rebuild of the Alsancak-Konak network from a fresh OSM extract
+    (2026-12-10, pilot bbox + 300 m), built by ai/scripts/build_osm_v1.py from
+    ai/sim_fixtures/osm_alsancak_v1/build_config.yaml: recorded joins and patches,
+    one controller per pilot intersection, compliant plans on every light.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: file
+    path: sim_fixtures/osm_alsancak_v1/osm.passenger.trips.xml
+  # DRAFT for Öykü: alsancak_station = Şair Eşref × Talatpaşa (A1), konak_pier =
+  # Gazi × Cumhuriyet (K1), chosen at checkpoint 1; TLS ids = contract ids.
+  agents: &osm_v1_agents
+    alsancak_station: alsancak_station
+    lozan: lozan
+    montro: montro
+    basmane: basmane
+    cankaya: cankaya
+    konak_pier: konak_pier
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+osm_corridor_v1:
+  description: >-
+    PLACEHOLDER corridor scenario on osm_alsancak_v1, same rates as osm_corridor (v0)
+    so scale 1.0 is comparable: random background trips + 300 veh/h through traffic
+    per corridor direction + 100 veh/h cross traffic per off-corridor approach of
+    the six pilot lights. Not calibrated to IZUM counts.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: corridor_od
+    background: sim_fixtures/osm_alsancak_v1/osm.passenger.trips.xml
+    # ASSUMPTION placeholder rates (veh/h at scale 1.0), as osm_corridor
+    through_vph: {alsancak_to_konak: 300, konak_to_alsancak: 300}
+    cross_vph_per_approach: 100
+  agents: *osm_v1_agents
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+osm_corridor_v1_am_peak:
+  description: >-
+    Calibrated morning peak on osm_alsancak_v1: the PLACEHOLDER background trips plus
+    a routeSampler top-up so that Fevzi Paşa Blv. eastbound and Cumhuriyet Blv.
+    northbound carry the IZUM 07:30-08:30 medians (3252 / 1734 veh/h). Direction ->
+    edge mapping is an ASSUMPTION (see build_config.yaml); morning peak only (no
+    evening counts: LIMITATION). Use at demand scale 1.0.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: file
+    path: sim_fixtures/osm_alsancak_v1/osm.am_peak.rou.xml
+  agents: *osm_v1_agents
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+osm_corridor_v1_am_peak_stress:
+  description: >-
+    STRESS TEST (oversaturated): as osm_corridor_v1_am_peak but with the busiest
+    hour, the IZUM 08:30-09:30 medians (3962 / 1890 veh/h). Under fixed-time and
+    Webster control this network gridlocks; use it to compare controllers under
+    saturation, not as a typical morning.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: file
+    path: sim_fixtures/osm_alsancak_v1/osm.am_peak_stress.rou.xml
+  agents: *osm_v1_agents
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak

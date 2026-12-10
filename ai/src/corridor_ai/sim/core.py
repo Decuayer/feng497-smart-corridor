@@ -82,7 +82,7 @@ class CorridorSim:
             "--end", str(self.end_s),
             "--step-length", "1",
             "--no-step-log", "true",
-            "--no-warnings", "true",
+            "--no-warnings", "false" if self.cfg.sim.warnings else "true",
             "--duration-log.disable", "true",
             "--time-to-teleport", str(self.cfg.sim.time_to_teleport_s),
             "--waiting-time-memory", str(self.cfg.sim.waiting_time_memory_s),

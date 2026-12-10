@@ -30,6 +30,14 @@ intersections:
       tls_id: "14455843"
       # DRAFT candidate chosen by location (Ziya Gökalp Blv. / Ali Çetinkaya Blv.); to be confirmed by Öykü.
       candidate: true
+    # DRAFT (Phase 5 of the osm_alsancak_v1 rebuild): the AI-side v1 fixture uses the
+    # contract id as TLS id (one joined controller per intersection).
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "alsancak_station"
+      location: "Şair Eşref Blv. × Talatpaşa Blv. (A1; 2 OSM signal nodes joined)"
+      # relocated from v0: DRAFT candidate A1, chosen by Demir; to be confirmed by Öykü.
+      candidate: true
 
   - id: lozan
     display_name: Lozan
@@ -38,6 +46,12 @@ intersections:
       fixture: ai/sim_fixtures/osm_alsancak_v0
       tls_id: "cluster1886774622_1886774641_1886774650_2269332600_#4more"
       legacy_agent_id: lozan
+    # DRAFT (Phase 5 of the osm_alsancak_v1 rebuild): the AI-side v1 fixture uses the
+    # contract id as TLS id (one joined controller per intersection).
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "lozan"
+      location: "Lozan Meydanı (square joined into one junction)"
 
   - id: montro
     display_name: Montrö
@@ -46,6 +60,12 @@ intersections:
       fixture: ai/sim_fixtures/osm_alsancak_v0
       tls_id: "cluster13283235321_1886602288_71240389_71240420_#2more"
       legacy_agent_id: montro
+    # DRAFT (Phase 5 of the osm_alsancak_v1 rebuild): the AI-side v1 fixture uses the
+    # contract id as TLS id (one joined controller per intersection).
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "montro"
+      location: "Montrö Meydanı (square joined into one junction)"
 
   - id: basmane
     display_name: Basmane
@@ -56,6 +76,12 @@ intersections:
       legacy_agent_id: dokuz_eylul
       # ASSUMPTION: the prototype agent `dokuz_eylul` (9 Eylül Meydanı) is
       # treated as the Basmane intersection. To be confirmed by Öykü.
+    # DRAFT (Phase 5 of the osm_alsancak_v1 rebuild): the AI-side v1 fixture uses the
+    # contract id as TLS id (one joined controller per intersection).
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "basmane"
+      location: "9 Eylül Meydanı (square joined into one junction)"
 
   - id: cankaya
     display_name: Çankaya
@@ -65,6 +91,12 @@ intersections:
       tls_id: "joinedS_12610689253_2503083465"
       # DRAFT candidate chosen by location (Gazi Blv. / Gazi Osman Paşa Blv.); to be confirmed by Öykü.
       candidate: true
+    # DRAFT (Phase 5 of the osm_alsancak_v1 rebuild): the AI-side v1 fixture uses the
+    # contract id as TLS id (one joined controller per intersection).
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "cankaya"
+      location: "Gazi Blv. × Şair Eşref Blv. (14 OSM nodes joined)"
 
   - id: konak_pier
     display_name: Konak Pier
@@ -74,6 +106,21 @@ intersections:
       tls_id: "joinedS_5306649169_cluster_14456360_255783303"
       # DRAFT candidate chosen by location (Gazi Blv. / Cumhuriyet Blv.); to be confirmed by Öykü.
       candidate: true
+    # DRAFT (Phase 5 of the osm_alsancak_v1 rebuild): the AI-side v1 fixture uses the
+    # contract id as TLS id (one joined controller per intersection).
+    prototype_fixture_v1:
+      fixture: ai/sim_fixtures/osm_alsancak_v1
+      tls_id: "konak_pier"
+      location: "Gazi Blv. × Cumhuriyet Blv. (K1; 4 OSM signal nodes joined)"
+      # relocated from v0: DRAFT candidate K1, chosen by Demir; to be confirmed by Öykü.
+      candidate: true
+
+# Control modes (ai/, DRAFT): the AI can also drive the other lights of a fixture
+# (mode `corridor`: every light on the corridor routes; `network`: every light).
+# Those lights have no contract id, so they never appear in contract messages:
+# signal_command / emergency_request / system_log_event keep using the six ids
+# above. Publishing commands for them would need new ids here (request to all
+# owners; not part of this DRAFT).
 
 # Modelled only as secondary regions for macro routing (no signal control).
 secondary_regions:
