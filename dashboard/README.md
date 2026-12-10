@@ -30,7 +30,7 @@ dashboard/
 
 ## Setup, run, test
 
-Requires Node.js LTS and a running backend (see [`backend/README.md`](../backend/README.md)).
+Built with Next.js 16 and React 19. Requires Node.js 22.12 or newer (LTS) and a running backend (see [`backend/README.md`](../backend/README.md)).
 
 ```bash
 cd dashboard

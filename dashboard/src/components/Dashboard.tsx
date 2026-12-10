@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ApproachCharts } from "@/components/ApproachCharts";
 import { BprCurve, RouteBalance } from "@/components/BprPanel";
 import { Card, Empty } from "@/components/Card";
@@ -26,12 +26,8 @@ const MapView = dynamic(() => import("@/components/MapView"), {
 export function Dashboard() {
   const session = useSession();
   const { connected, views, emergencies, history, metrics, lights } = useTrafficStream();
-  const [selected, setSelected] = useState<string | null>(null);
-
-  // Default to the first intersection once data arrives.
-  useEffect(() => {
-    if (!selected && views.length) setSelected(views[0].intersection_id);
-  }, [selected, views]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked ?? views[0]?.intersection_id ?? null; // default: the first one
 
   const ids = views.map((v) => v.intersection_id);
   const selView = views.find((v) => v.intersection_id === selected);
@@ -76,11 +72,11 @@ export function Dashboard() {
           title="Live map"
           sub="Marker size and colour = total queue. Red dashed line = active emergency corridor."
         >
-          <MapView views={views} lights={lights} emergencies={emergencies} onSelect={setSelected} />
+          <MapView views={views} lights={lights} emergencies={emergencies} onSelect={setPicked} />
         </Card>
         <div className="stack">
           <Card title="Intersections" sub="Click one to inspect it">
-            <StatusList views={views} selected={selected} onSelect={setSelected} />
+            <StatusList views={views} selected={selected} onSelect={setPicked} />
           </Card>
           <Card title="Emergency corridor">
             <EmergencyPanel emergencies={emergencies} />
