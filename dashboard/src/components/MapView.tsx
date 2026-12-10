@@ -1,0 +1,61 @@
+"use client";
+
+import "leaflet/dist/leaflet.css";
+import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from "react-leaflet";
+import { locate, prettyId } from "@/lib/locations";
+import type { Emergency, IntersectionView } from "@/lib/types";
+
+// Queue thresholds are for the *sum of 4 arms* in metres (max about 320 m in the demo).
+function colour(v: IntersectionView) {
+  if (v.status !== "online") return "#8a8f98";
+  if (v.total_queue_m < 100) return "#2da44e";
+  if (v.total_queue_m < 200) return "#e0a100";
+  return "#d1242f";
+}
+
+export default function MapView({
+  views,
+  emergencies,
+  onSelect,
+}: {
+  views: IntersectionView[];
+  emergencies: Emergency[];
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <MapContainer center={[38.435, 27.16]} zoom={12} scrollWheelZoom={false} className="map">
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      {emergencies.map((e) =>
+        e.next_intersections.length > 1 ? (
+          <Polyline
+            key={e.vehicle_id}
+            positions={e.next_intersections.map(locate)}
+            pathOptions={{ color: "#d1242f", weight: 6, opacity: 0.85, dashArray: "10 8" }}
+          >
+            <Tooltip sticky>
+              {e.vehicle_id}: green corridor via {e.next_intersections.length} intersections
+            </Tooltip>
+          </Polyline>
+        ) : null,
+      )}
+      {views.map((v) => (
+        <CircleMarker
+          key={v.intersection_id}
+          center={locate(v.intersection_id)}
+          radius={10 + Math.min(14, v.total_queue_m / 20)}
+          pathOptions={{ color: "#ffffff", weight: 2, fillColor: colour(v), fillOpacity: 0.9 }}
+          eventHandlers={{ click: () => onSelect(v.intersection_id) }}
+        >
+          <Tooltip>
+            <strong>{prettyId(v.intersection_id)}</strong>
+            <br />
+            Total queue {v.total_queue_m.toFixed(0)} m ({v.status})
+          </Tooltip>
+        </CircleMarker>
+      ))}
+    </MapContainer>
+  );
+}

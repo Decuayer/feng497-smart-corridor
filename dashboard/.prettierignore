@@ -1,0 +1,5 @@
+.next
+node_modules
+package-lock.json
+public/kpi.json
+next-env.d.ts

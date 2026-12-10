@@ -1,0 +1,45 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: traffic-mosquitto
+    ports:
+      - "1883:1883"   # MQTT
+      - "9001:9001"   # MQTT over WebSocket (handy for browser debugging)
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  backend:
+    build: .
+    container_name: traffic-backend
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_ENABLED: "true"
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      MQTT_USE_TLS: ${MQTT_USE_TLS:-false}
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
+      # Login settings. Put real values in the repo-root .env (see ../.env.example).
+      # Left empty, the backend uses DEFAULT demo users and a random secret (and warns in its log).
+      JWT_SECRET: ${JWT_SECRET:-}
+      AUTH_USERS: ${AUTH_USERS:-}
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: ../.env
+        required: false
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  # Fake edge devices. Start with:  docker compose --profile sim up
+  simulator:
+    build: .
+    container_name: traffic-sim
+    profiles: ["sim"]
+    command: ["python", "/sim/fake_edge.py", "--host", "mosquitto", "--rate", "1.0", "--emergency"]
+    volumes:
+      - ./simulator:/sim:ro
+    depends_on:
+      - mosquitto

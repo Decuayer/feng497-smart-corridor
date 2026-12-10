@@ -1,0 +1,63 @@
+export type Approach = "N" | "S" | "E" | "W";
+export const APPROACHES: Approach[] = ["N", "S", "E", "W"];
+
+export interface Reading {
+  ts: string;
+  intersection_id: string;
+  approach: Approach;
+  queue_length_m: number;
+  occupancy_pct: number;
+  vehicle_counts: { car: number; bus: number; emergency: number };
+  inference_ms: number | null;
+}
+
+export type Status = "online" | "stale" | "offline";
+
+export interface IntersectionView {
+  intersection_id: string;
+  status: Status;
+  approaches: Partial<Record<Approach, Reading>>;
+  total_queue_m: number;
+}
+
+export interface Emergency {
+  ts: string;
+  vehicle_id: string;
+  kind: string;
+  lat: number | null;
+  lon: number | null;
+  next_intersections: string[];
+  active: boolean;
+}
+
+export interface Metrics {
+  uptime_s: number;
+  messages_ingested: number;
+  messages_rejected: number;
+  intersections: number;
+  online: number;
+  stale: number;
+  offline: number;
+  avg_total_queue_m: number;
+  active_emergencies: number;
+}
+
+/** One sample per second, kept in a rolling window for the time-series charts. */
+export interface HistoryPoint {
+  t: number;
+  label: string;
+  queues: Record<string, number>; // intersection_id -> total queue (m)
+  avgQueue: number;
+  avgLatency: number | null;
+  maxLatency: number | null;
+  msgRate: number;
+}
+
+export interface KpiItem {
+  id: string;
+  label: string;
+  unit: string;
+  baseline: number;
+  target: number;
+  measured: number | null;
+}

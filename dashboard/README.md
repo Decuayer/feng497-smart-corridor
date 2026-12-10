@@ -1,7 +1,7 @@
 # dashboard/: Web operator dashboard
 
 - **Owner:** Ario Bashiri (CE)
-- **Status:** planned
+- **Status:** in progress (login, live map, queue charts, KPI panels, emergency tracking, BPR route balancing). Not yet done: signal-phase display, LLM briefing panel, forecasts.
 
 ## Purpose
 
@@ -30,4 +30,18 @@ dashboard/
 
 ## Setup, run, test
 
-Requires Node.js LTS. Commands (`npm install`, `npm run dev`, `npm run lint`, `npm test`) will be added when the app is scaffolded. CI runs the dashboard job only once `dashboard/package.json` exists.
+Requires Node.js LTS and a running backend (see [`backend/README.md`](../backend/README.md)).
+
+```bash
+cd dashboard
+npm install            # CI uses `npm ci`; keep package-lock.json committed
+npm run dev            # http://localhost:3000, expects the API on NEXT_PUBLIC_API_URL
+npm run lint           # eslint (next/core-web-vitals + prettier)
+npm run typecheck
+npm test               # vitest
+npm run build
+```
+
+`NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is documented in the root [`.env.example`](../.env.example). Next.js reads `.env.local` in this folder, which is gitignored. Log in with a user from the backend's `AUTH_USERS`; without it the backend uses demo users and prints a warning.
+
+Intersection ids and positions in `src/lib/locations.ts` follow [`intersections.yaml`](../shared/contracts/intersections.yaml). The positions are an ASSUMPTION until the SUMO network is final.

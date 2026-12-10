@@ -1,0 +1,9 @@
+{
+  "_note": "Edit this file, no code changes needed. baseline/target come from the proposal (section 7). Put real SUMO/MARL results in 'measured' once CE1/CE2/IE1 give them to you; the chart then shows a third bar.",
+  "items": [
+    { "id": "travel", "label": "Average travel time", "unit": "min", "baseline": 24.5, "target": 17.0, "measured": null },
+    { "id": "wait", "label": "Intersection waiting time", "unit": "s", "baseline": 85, "target": 55, "measured": null },
+    { "id": "emergency", "label": "Emergency passage time (3 km)", "unit": "min", "baseline": 12.0, "target": 4.5, "measured": null },
+    { "id": "co2", "label": "Estimated CO2 emissions", "unit": "g/km", "baseline": 185, "target": 148, "measured": null }
+  ]
+}

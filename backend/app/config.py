@@ -1,0 +1,34 @@
+import os
+
+MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
+MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
+MQTT_USERNAME = os.getenv("MQTT_USERNAME", "") or None
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "") or None
+MQTT_USE_TLS = os.getenv("MQTT_USE_TLS", "false").lower() == "true"
+# Topic tree prefix (shared/contracts/mqtt_topics.md).
+MQTT_TOPIC_PREFIX = os.getenv("MQTT_TOPIC_PREFIX", "izmir/corridor/v1").strip("/")
+MQTT_ENABLED = os.getenv("MQTT_ENABLED", "true").lower() == "true"
+# Built-in fake data (no Mosquitto needed). Use with MQTT_ENABLED=false.
+DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+
+# ---- authentication -------------------------------------------------------------
+# AUTH_ENABLED=false turns the login requirement off (local experiments only).
+AUTH_ENABLED = os.getenv("AUTH_ENABLED", "true").lower() == "true"
+JWT_SECRET = os.getenv("JWT_SECRET", "")  # set a long random value in real use
+JWT_EXPIRE_MIN = int(os.getenv("JWT_EXPIRE_MIN", "480"))
+# "name:password:role;name2:password2:role2"  (role = admin | operator; no ':' or ';' in passwords)
+AUTH_USERS = os.getenv("AUTH_USERS", "")
+WS_TICKET_TTL_S = 30
+LOGIN_MAX_FAILS = 5  # per IP+username per window (the per-IP limit is 4x this)
+LOGIN_WINDOW_S = 60
+
+# Subscriptions (shared/contracts/mqtt_topics.md, DRAFT v0.1.0):
+#   {prefix}/edge/{intersection_id}/queue        queue_telemetry   edge -> backend
+#   {prefix}/edge/{intersection_id}/status       heartbeat         edge -> backend (retained)
+#   {prefix}/emergency/request                   emergency_request verified, backend -> ai/dashboard
+QUEUE_TOPIC = f"{MQTT_TOPIC_PREFIX}/edge/+/queue"
+STATUS_TOPIC = f"{MQTT_TOPIC_PREFIX}/edge/+/status"
+EMERGENCY_TOPIC = f"{MQTT_TOPIC_PREFIX}/emergency/request"
+
+HISTORY_LEN = 300  # samples kept per approach
+STALE_AFTER_S = 10.0  # no data for this long -> intersection flagged stale

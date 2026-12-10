@@ -1,0 +1,195 @@
+"""Authentication for the REST and WebSocket services.
+
+- Users come from the AUTH_USERS env var ("name:password:role;name2:password2:role2").
+  Passwords are kept only as PBKDF2 hashes in memory, never logged or returned.
+- Login returns a short-lived JWT (HS256). REST calls send it as "Authorization: Bearer <token>".
+- Browsers cannot set headers on a WebSocket, and putting the real token in the URL would leak
+  it into access logs. So the dashboard first POSTs /auth/ws-ticket (with its Bearer token) and
+  gets a one-time ticket valid for a few seconds, then opens /ws?ticket=<ticket>.
+- Roles: "operator" can read everything and use the routing API; "admin" can also change data
+  (for example the BPR link table).
+- Failed logins are rate limited per IP+username and per IP.
+"""
+
+import hashlib
+import hmac
+import logging
+import secrets
+import time
+from dataclasses import dataclass
+
+import jwt
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from . import config
+
+log = logging.getLogger("auth")
+
+ROLES = ("admin", "operator")
+_ITERATIONS = 200_000
+_DEFAULT_USERS = "admin:admin123:admin;operator:operator123:operator"
+_UNAUTH = {"WWW-Authenticate": "Bearer"}
+
+
+@dataclass(frozen=True)
+class User:
+    username: str
+    role: str
+
+
+def _hash(password: str, salt: bytes) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _ITERATIONS)
+
+
+class UserStore:
+    def __init__(self, spec: str) -> None:
+        self._users: dict[str, tuple[bytes, bytes, str]] = {}
+        for entry in (e.strip() for e in spec.split(";")):
+            if not entry:
+                continue
+            parts = entry.split(":")
+            if len(parts) != 3 or parts[2] not in ROLES or not parts[0] or not parts[1]:
+                raise ValueError(
+                    f"bad AUTH_USERS entry (expected name:password:role): {parts[0]!r}"
+                )
+            name, password, role = parts
+            salt = secrets.token_bytes(16)
+            self._users[name] = (salt, _hash(password, salt), role)
+        # Used so an unknown username costs the same time as a wrong password.
+        self._dummy = (secrets.token_bytes(16), secrets.token_bytes(32))
+
+    def verify(self, username: str, password: str) -> User | None:
+        rec = self._users.get(username)
+        salt, digest = (rec[0], rec[1]) if rec else self._dummy
+        ok = hmac.compare_digest(_hash(password, salt), digest)
+        return User(username, rec[2]) if rec and ok else None
+
+    def __len__(self) -> int:
+        return len(self._users)
+
+
+def _build_secret() -> str:
+    if config.JWT_SECRET:
+        if len(config.JWT_SECRET) < 32:
+            log.warning("JWT_SECRET is shorter than 32 characters; use a longer random value")
+        return config.JWT_SECRET
+    log.warning("JWT_SECRET not set: using a random secret; all logins are invalidated on restart")
+    return secrets.token_urlsafe(32)
+
+
+if config.AUTH_USERS:
+    store = UserStore(config.AUTH_USERS)
+else:
+    if config.AUTH_ENABLED:
+        log.warning(
+            "AUTH_USERS not set: using DEFAULT demo credentials (admin/operator). Change them!"
+        )
+    store = UserStore(_DEFAULT_USERS)
+SECRET = _build_secret()
+
+
+# ---- tokens ------------------------------------------------------------------
+def create_token(user: User, ttl_s: int | None = None) -> tuple[str, int]:
+    ttl = config.JWT_EXPIRE_MIN * 60 if ttl_s is None else ttl_s
+    now = int(time.time())
+    payload = {"sub": user.username, "role": user.role, "iat": now, "exp": now + ttl}
+    return jwt.encode(payload, SECRET, algorithm="HS256"), ttl
+
+
+def decode_token(token: str) -> User:
+    try:
+        p = jwt.decode(
+            token, SECRET, algorithms=["HS256"], options={"require": ["exp", "sub", "role"]}
+        )
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(401, "token expired", headers=_UNAUTH) from None
+    except jwt.InvalidTokenError:
+        raise HTTPException(401, "invalid token", headers=_UNAUTH) from None
+    if p["role"] not in ROLES:
+        raise HTTPException(401, "invalid token", headers=_UNAUTH)
+    return User(p["sub"], p["role"])
+
+
+# ---- FastAPI dependencies -------------------------------------------------------
+_bearer = HTTPBearer(auto_error=False)
+
+
+_bearer_dep = Depends(_bearer)
+
+
+def current_user(creds: HTTPAuthorizationCredentials | None = _bearer_dep) -> User:
+    if not config.AUTH_ENABLED:
+        return User("anonymous", "admin")
+    if creds is None:
+        raise HTTPException(401, "authentication required", headers=_UNAUTH)
+    return decode_token(creds.credentials)
+
+
+def require_admin(user: User = Depends(current_user)) -> User:  # noqa: B008
+    if user.role != "admin":
+        raise HTTPException(403, "admin role required")
+    return user
+
+
+# ---- login rate limiting ------------------------------------------------------------
+_fails: dict[str, list[float]] = {}
+
+
+def _recent(key: str) -> list[float]:
+    cutoff = time.time() - config.LOGIN_WINDOW_S
+    hits = [t for t in _fails.get(key, []) if t > cutoff]
+    if hits:
+        _fails[key] = hits
+    else:
+        _fails.pop(key, None)
+    return hits
+
+
+def check_rate_limit(ip: str, username: str) -> None:
+    """Raise 429 if this IP+username or this IP failed too often in the last minute."""
+    if (
+        len(_recent(f"u|{ip}|{username.lower()}")) >= config.LOGIN_MAX_FAILS
+        or len(_recent(f"i|{ip}")) >= config.LOGIN_MAX_FAILS * 4
+    ):
+        raise HTTPException(
+            429,
+            "too many failed logins, try again later",
+            headers={"Retry-After": str(config.LOGIN_WINDOW_S)},
+        )
+
+
+def record_failure(ip: str, username: str) -> None:
+    now = time.time()
+    for key in (f"u|{ip}|{username.lower()}", f"i|{ip}"):
+        _fails.setdefault(key, []).append(now)
+    if len(_fails) > 10_000:  # bound memory against random-username floods
+        for key in list(_fails):
+            _recent(key)
+
+
+def clear_failures(ip: str, username: str) -> None:
+    _fails.pop(f"u|{ip}|{username.lower()}", None)
+
+
+def reset_rate_limits() -> None:
+    _fails.clear()
+
+
+# ---- one-time WebSocket tickets --------------------------------------------------------
+_tickets: dict[str, tuple[User, float]] = {}
+
+
+def issue_ticket(user: User) -> str:
+    now = time.time()
+    for t in [t for t, (_, exp) in _tickets.items() if exp < now]:
+        del _tickets[t]
+    ticket = secrets.token_urlsafe(24)
+    _tickets[ticket] = (user, now + config.WS_TICKET_TTL_S)
+    return ticket
+
+
+def redeem_ticket(ticket: str | None) -> User | None:
+    """Single use: the ticket is removed whether or not it is still valid."""
+    rec = _tickets.pop(ticket, None) if ticket else None
+    return rec[0] if rec and rec[1] >= time.time() else None
