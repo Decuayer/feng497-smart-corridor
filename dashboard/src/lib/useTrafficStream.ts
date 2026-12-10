@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, getWsUrl } from "./auth";
+import { allLights, isPilot, loadRegistry, type Light } from "./registry";
 import type {
   Approach,
   Emergency,
@@ -15,7 +16,7 @@ import type {
 const MAX_POINTS = 120; // 2 minutes at 1 sample/s
 const STALE_MS = 10_000;
 
-type Arms = Partial<Record<Approach, Reading>>;
+type Arms = Record<Approach, Reading>;
 
 /**
  * Connects to the backend WebSocket, keeps the latest state in refs (cheap, no render per
@@ -27,12 +28,30 @@ export function useTrafficStream() {
   const [emergencies, setEmergencies] = useState<Emergency[]>([]);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [lights, setLights] = useState<Light[]>([]);
 
   const arms = useRef<Record<string, Arms>>({});
   const offline = useRef<Set<string>>(new Set());
   const lastSeen = useRef<Record<string, number>>({});
   const emerg = useRef<Record<string, Emergency>>({});
   const msgCount = useRef(0);
+
+  // ---- light registry (positions, names, classes), retried until it loads ----
+  useEffect(() => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let closed = false;
+    const load = async () => {
+      const ok = await loadRegistry();
+      if (closed) return;
+      if (ok) setLights(allLights());
+      else retry = setTimeout(load, 3000);
+    };
+    load();
+    return () => {
+      closed = true;
+      if (retry) clearTimeout(retry);
+    };
+  }, []);
 
   // ---- WebSocket with auto-reconnect ---------------------------------------
   useEffect(() => {
@@ -78,6 +97,7 @@ export function useTrafficStream() {
           for (const v of msg.data.intersections as IntersectionView[]) {
             arms.current[v.intersection_id] = v.approaches;
             lastSeen.current[v.intersection_id] = now;
+            if (v.status === "offline") offline.current.add(v.intersection_id);
           }
         } else if (msg.type === "telemetry") {
           const r = msg.data as Reading;
@@ -118,7 +138,7 @@ export function useTrafficStream() {
             : now - (lastSeen.current[id] ?? 0) > STALE_MS
               ? "stale"
               : "online";
-          const total = Object.values(a).reduce((s, r) => s + (r?.queue_length_m ?? 0), 0);
+          const total = Object.values(a).reduce((s, r) => s + r.queue_length_m, 0);
           return {
             intersection_id: id,
             status,
@@ -132,9 +152,10 @@ export function useTrafficStream() {
       if (next.length > 0) {
         const lat = next
           .flatMap((v) => Object.values(v.approaches))
-          .map((r) => r?.inference_ms)
+          .map((r) => r.inference_ms)
           .filter((x): x is number => typeof x === "number");
-        const live = next.filter((v) => v.status === "online");
+        // KPIs are defined on the pilot intersections.
+        const live = next.filter((v) => v.status === "online" && isPilot(v.intersection_id));
         const point: HistoryPoint = {
           t: now,
           label: new Date(now).toLocaleTimeString([], { hour12: false }),
@@ -163,5 +184,5 @@ export function useTrafficStream() {
     return () => clearInterval(id);
   }, []);
 
-  return { connected, views, emergencies, history, metrics };
+  return { connected, views, emergencies, history, metrics, lights };
 }

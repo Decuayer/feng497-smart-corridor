@@ -1,92 +1,11 @@
-"""Pydantic models.
-
-Inbound models mirror the DRAFT JSON Schemas in ``shared/contracts/schemas/``
-(``queue_telemetry``, ``emergency_request``). The ``Reading`` / ``EmergencyEvent`` models are
-the backend's own per-approach view that the dashboard consumes over REST/WebSocket.
+"""The backend's own models: the per-approach view that the dashboard consumes over REST and
+WebSocket, and the routing API. MQTT messages use the generated models in ``contracts/``.
 """
 
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
-
-# Keep in sync with shared/contracts/intersections.yaml (scripts/validate_contracts.py).
-IntersectionId = Literal["alsancak_station", "lozan", "montro", "basmane", "cankaya", "konak_pier"]
-INTERSECTION_IDS: tuple[str, ...] = (
-    "alsancak_station",
-    "lozan",
-    "montro",
-    "basmane",
-    "cankaya",
-    "konak_pier",
-)
-
-
-# ---- contract: queue_telemetry -------------------------------------------------------
-class LaneCounts(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    car: int = Field(0, ge=0)
-    light_commercial: int = Field(0, ge=0)
-    bus: int = Field(0, ge=0)
-    ambulance: int = Field(0, ge=0)
-    fire_truck: int = Field(0, ge=0)
-
-
-class Lane(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    lane_id: str
-    approach: str | None = None
-    queue_vehicles: int = Field(ge=0)
-    queue_length_m: float = Field(ge=0)
-    stopped_vehicles: int | None = Field(None, ge=0)
-    occupancy: float | None = Field(None, ge=0, le=1)
-    counts: LaneCounts = LaneCounts()
-
-
-class QueueTelemetry(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    schema_version: Literal["0.1.0"]
-    message_id: str
-    timestamp: datetime
-    intersection_id: IntersectionId
-    source_id: str = Field(min_length=1)
-    inference_latency_ms: float | None = Field(None, ge=0)
-    emergency_vehicle_detected: bool = False
-    lanes: list[Lane] = Field(min_length=1)
-
-
-# ---- contract: emergency_request -------------------------------------------------------
-class EmergencyAuth(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    verified: bool
-
-
-class EmergencyPosition(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    lat: float = Field(ge=-90, le=90)
-    lon: float = Field(ge=-180, le=180)
-
-
-class EmergencyRoute(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    intersection_ids: list[IntersectionId] = []
-
-
-class EmergencyRequest(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    schema_version: Literal["0.1.0"]
-    request_id: str
-    timestamp: datetime
-    vehicle_id: str = Field(min_length=1)
-    vehicle_type: Literal["ambulance", "fire_truck"]
-    request_type: Literal["request", "update", "cancel"]
-    priority: int = Field(1, ge=1, le=3)
-    source: str
-    position: EmergencyPosition | None = None
-    speed_mps: float | None = Field(None, ge=0)
-    approaching_intersection_id: IntersectionId | None = None
-    route: EmergencyRoute | None = None
-    auth: EmergencyAuth
+from pydantic import BaseModel, Field
 
 
 # ---- backend view served to the dashboard ---------------------------------------------------
@@ -95,10 +14,10 @@ class Reading(BaseModel):
 
     ts: datetime
     intersection_id: str
-    approach: str
+    approach: str  # N, NE, E, ... ; N2 = a second arm on the north side
     queue_length_m: float = Field(ge=0)
     occupancy_pct: float = Field(ge=0, le=100)
-    vehicle_counts: dict[str, int] = {}
+    vehicle_counts: dict[str, int] = {}  # car, light_commercial, bus, ambulance, fire_truck
     inference_ms: float | None = None
 
 

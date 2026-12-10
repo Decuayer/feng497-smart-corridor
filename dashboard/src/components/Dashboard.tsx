@@ -25,7 +25,7 @@ const MapView = dynamic(() => import("@/components/MapView"), {
 
 export function Dashboard() {
   const session = useSession();
-  const { connected, views, emergencies, history, metrics } = useTrafficStream();
+  const { connected, views, emergencies, history, metrics, lights } = useTrafficStream();
   const [selected, setSelected] = useState<string | null>(null);
 
   // Default to the first intersection once data arrives.
@@ -42,7 +42,7 @@ export function Dashboard() {
         <div>
           <h1>Traffic Control Center</h1>
           <p className="sub">
-            Izmir pilot: Alsancak - Cankaya - Konak. Live telemetry over MQTT and WebSocket.
+            Izmir pilot: Alsancak - Çankaya - Konak. Live telemetry over MQTT and WebSocket.
           </p>
         </div>
         <div className="top-right">
@@ -76,7 +76,7 @@ export function Dashboard() {
           title="Live map"
           sub="Marker size and colour = total queue. Red dashed line = active emergency corridor."
         >
-          <MapView views={views} emergencies={emergencies} onSelect={setSelected} />
+          <MapView views={views} lights={lights} emergencies={emergencies} onSelect={setSelected} />
         </Card>
         <div className="stack">
           <Card title="Intersections" sub="Click one to inspect it">
@@ -91,7 +91,7 @@ export function Dashboard() {
       <h2>Congestion analytics</h2>
       <Card
         title="Total queue over time"
-        sub="Last 2 minutes, one line per intersection (sum of 4 approaches). The dashed line is the network average."
+        sub="Last 2 minutes, one line per intersection (sum of its approaches). The dashed line is the average of the pilots."
       >
         <QueueTimeline history={history} ids={ids} selected={selected} />
       </Card>
@@ -123,10 +123,7 @@ export function Dashboard() {
         >
           <BprCurve />
         </Card>
-        <Card
-          title="Route balancing"
-          sub="Calls the routing API (BPR) on the demo road network."
-        >
+        <Card title="Route balancing" sub="Calls the routing API (BPR) on the demo road network.">
           <RouteBalance />
         </Card>
       </div>

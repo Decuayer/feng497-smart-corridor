@@ -1,4 +1,4 @@
-"""Our generated messages must validate against the shared JSON Schemas (DRAFT v0.1.0)."""
+"""Our generated messages must validate against the shared JSON Schemas (DRAFT v0.2.0)."""
 
 import json
 import sys
@@ -10,7 +10,7 @@ import pytest
 jsonschema = pytest.importorskip("jsonschema")
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMAS = ROOT / "shared" / "contracts" / "schemas"
+SCHEMAS = ROOT / "shared" / "contracts" / "schemas" / "v0.2"
 pytestmark = pytest.mark.skipif(not SCHEMAS.is_dir(), reason="shared/contracts not found")
 
 sys.path.insert(0, str(ROOT / "backend" / "simulator"))
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 import fake_edge  # noqa: E402
 from app import demo  # noqa: E402
-from app.models import INTERSECTION_IDS  # noqa: E402
+from app.registry import LIGHTS, PILOTS  # noqa: E402
 
 
 def validator(name: str):
@@ -26,21 +26,34 @@ def validator(name: str):
     return jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
 
 
-def test_intersection_ids_match_schema_enum():
-    enum = json.loads((SCHEMAS / "queue_telemetry.schema.json").read_text(encoding="utf-8"))
-    assert set(enum["properties"]["intersection_id"]["enum"]) == set(INTERSECTION_IDS)
+def validate(msg: dict, type_: str) -> None:
+    validator("envelope").validate(msg)
+    assert msg["type"] == type_
+    validator(type_).validate(msg["payload"])
+
+
+def test_pilot_ids_match_the_v01_schema_enum():
+    v01 = json.loads((SCHEMAS.parent / "queue_telemetry.schema.json").read_text(encoding="utf-8"))
+    assert v01["properties"]["intersection_id"]["enum"] == list(PILOTS)
 
 
 @pytest.mark.parametrize("make", [demo.queue_message, fake_edge.queue_message])
 def test_queue_messages_validate(make):
-    v = validator("queue_telemetry")
-    for iid in INTERSECTION_IDS:
-        v.validate(make(iid, 12.0, 1.0))
+    for iid in LIGHTS:
+        msg = make(iid, 12.0, 1.0)
+        validate(msg, "queue_telemetry")
+        assert {x["lane_id"] for x in msg["payload"]["lanes"]} == set(LIGHTS[iid]["lanes"])
 
 
 @pytest.mark.parametrize("make", [demo.emergency_message, fake_edge.emergency_message])
 def test_emergency_messages_validate(make):
-    v = validator("emergency_request")
     rid = str(uuid.uuid4())
-    for step in range(len(INTERSECTION_IDS) + 1):
-        v.validate(make(rid, step, cancel=step == len(INTERSECTION_IDS)))
+    for step in range(len(PILOTS) + 1):
+        msg = make(rid, step, cancel=step == len(PILOTS))
+        validate(msg, "emergency_request")
+        assert msg["correlation_id"] == rid
+
+
+def test_status_messages_validate():
+    for status, reason in (("online", "heartbeat"), ("offline", "last_will")):
+        validate(fake_edge.status_message("lozan", status, reason), "device_status")

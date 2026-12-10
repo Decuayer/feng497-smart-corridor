@@ -1,17 +1,9 @@
-// Pilot intersection ids: keep in sync with shared/contracts/intersections.yaml.
-// ASSUMPTION: approximate coordinates inside the pilot bbox (38.4150-38.4410, 27.1250-27.1550);
-// replace with the real positions once the SUMO network is final (owner: simulation/).
-export const LOCATIONS: Record<string, [number, number]> = {
-  alsancak_station: [38.4352, 27.144],
-  lozan: [38.4318, 27.1405],
-  montro: [38.429, 27.138],
-  basmane: [38.4255, 27.1355],
-  cankaya: [38.422, 27.132],
-  konak_pier: [38.419, 27.129],
-};
+import { getLight } from "./registry";
 
+/** Position of a light: from the registry, or a stable spot near the centre if it is unknown. */
 export function locate(id: string): [number, number] {
-  if (LOCATIONS[id]) return LOCATIONS[id];
+  const light = getLight(id);
+  if (light) return [light.location.lat, light.location.lon];
   // Unknown intersection: place it near the centre, spread by a hash of its id.
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 1000;
@@ -19,4 +11,4 @@ export function locate(id: string): [number, number] {
 }
 
 export const prettyId = (id: string) =>
-  id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  getLight(id)?.display_name ?? id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());

@@ -57,9 +57,12 @@ export function VehicleMix({ views }: { views: IntersectionView[] }) {
     const arms = Object.values(v.approaches);
     return {
       name: prettyId(v.intersection_id),
-      Cars: arms.reduce((s, r) => s + (r?.vehicle_counts.car ?? 0), 0),
-      Buses: arms.reduce((s, r) => s + (r?.vehicle_counts.bus ?? 0), 0),
-      Emergency: arms.reduce((s, r) => s + (r?.vehicle_counts.emergency ?? 0), 0),
+      Cars: arms.reduce((s, r) => s + (r.vehicle_counts.car ?? 0), 0),
+      Buses: arms.reduce((s, r) => s + (r.vehicle_counts.bus ?? 0), 0),
+      Emergency: arms.reduce(
+        (s, r) => s + (r.vehicle_counts.ambulance ?? 0) + (r.vehicle_counts.fire_truck ?? 0),
+        0,
+      ),
     };
   });
   return (

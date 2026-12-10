@@ -1,9 +1,12 @@
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
+from uuid import UUID
 
 from . import config
-from .models import EmergencyEvent, Link, QueueTelemetry
+from .messages import Message
+from .models import EmergencyEvent, Link
 from .normalize import readings_from_queue
+from .registry import PILOTS
 
 
 class TrafficState:
@@ -20,10 +23,22 @@ class TrafficState:
         self.links: dict[str, Link] = {}
         self.msg_count = 0
         self.rejected_count = 0
+        self.duplicate_count = 0
+        self._seen: OrderedDict[UUID, None] = OrderedDict()
         self.started = time.time()
 
     # ---- ingestion -------------------------------------------------------
-    def ingest(self, msg: QueueTelemetry) -> list[dict]:
+    def is_duplicate(self, message_id: UUID) -> bool:
+        """True if this message arrived before (QoS 1 can deliver twice)."""
+        if message_id in self._seen:
+            self.duplicate_count += 1
+            return True
+        self._seen[message_id] = None
+        if len(self._seen) > config.SEEN_MESSAGES:
+            self._seen.popitem(last=False)
+        return False
+
+    def ingest(self, msg: Message) -> list[dict]:
         """Store one contract message; returns one reading dict per approach."""
         out = []
         for r in readings_from_queue(msg):
@@ -33,8 +48,9 @@ class TrafficState:
                 (reading["ts"], r.queue_length_m, r.occupancy_pct)
             )
             out.append(reading)
-        self.last_seen[msg.intersection_id] = time.time()
-        self.offline.discard(msg.intersection_id)
+        iid = msg.body.intersection_id
+        self.last_seen[iid] = time.time()
+        self.offline.discard(iid)
         self.msg_count += 1
         return out
 
@@ -66,11 +82,13 @@ class TrafficState:
 
     def metrics(self) -> dict:
         views = self.all_views()
-        queues = [v["total_queue_m"] for v in views]
+        # Queue KPIs are defined on the pilot intersections only.
+        queues = [v["total_queue_m"] for v in views if v["intersection_id"] in PILOTS]
         return {
             "uptime_s": round(time.time() - self.started),
             "messages_ingested": self.msg_count,
             "messages_rejected": self.rejected_count,
+            "messages_duplicate": self.duplicate_count,
             "intersections": len(views),
             "online": sum(v["status"] == "online" for v in views),
             "stale": sum(v["status"] == "stale" for v in views),

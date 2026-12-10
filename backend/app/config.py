@@ -25,13 +25,14 @@ WS_TICKET_TTL_S = 30
 LOGIN_MAX_FAILS = 5  # per IP+username per window (the per-IP limit is 4x this)
 LOGIN_WINDOW_S = 60
 
-# Subscriptions (shared/contracts/mqtt_topics.md, DRAFT v0.1.0):
+# Subscriptions (shared/contracts/mqtt_topics.md, DRAFT v0.2.0):
 #   {prefix}/edge/{intersection_id}/queue        queue_telemetry   edge -> backend
-#   {prefix}/edge/{intersection_id}/status       heartbeat         edge -> backend (retained)
+#   {prefix}/edge/{intersection_id}/status       device_status     edge -> backend (retained)
 #   {prefix}/emergency/request                   emergency_request verified, backend -> ai/dashboard
 QUEUE_TOPIC = f"{MQTT_TOPIC_PREFIX}/edge/+/queue"
 STATUS_TOPIC = f"{MQTT_TOPIC_PREFIX}/edge/+/status"
 EMERGENCY_TOPIC = f"{MQTT_TOPIC_PREFIX}/emergency/request"
 
 HISTORY_LEN = 300  # samples kept per approach
+SEEN_MESSAGES = 10_000  # message ids remembered to drop QoS 1 duplicates
 STALE_AFTER_S = 10.0  # no data for this long -> intersection flagged stale
