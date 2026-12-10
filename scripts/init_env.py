@@ -27,9 +27,15 @@ def _users() -> str:
     return ";".join(f"{role}:{_token()}:{role}" for role in ("admin", "operator", "viewer"))
 
 
+def _v2i_keys() -> str:
+    vehicles = ("ambulance-sim-01", "firetruck-sim-01")  # simulated transponders
+    return ";".join(f"{v}:{secrets.token_hex(32)}" for v in vehicles)
+
+
 GENERATORS = {
     "JWT_SECRET": lambda: secrets.token_urlsafe(48),
     "AUTH_USERS": _users,
+    "V2I_KEYS": _v2i_keys,
     "MQTT_BACKEND_PASSWORD": _token,
     "MQTT_AI_PASSWORD": _token,
     "MQTT_EDGE_PASSWORD": _token,

@@ -7,10 +7,12 @@ import { BprCurve, RouteBalance } from "@/components/BprPanel";
 import { Card, Empty } from "@/components/Card";
 import { QueueRanking, VehicleMix } from "@/components/CompareCharts";
 import { EmergencyPanel } from "@/components/EmergencyPanel";
+import { EventLog } from "@/components/EventLog";
 import { KpiTargets } from "@/components/KpiTargets";
 import { KpiTiles } from "@/components/KpiTiles";
 import { LatencyChart, ThroughputChart } from "@/components/PerformanceCharts";
 import { QueueTimeline } from "@/components/QueueTimeline";
+import { SignalPanel } from "@/components/SignalPanel";
 import { StatusList } from "@/components/StatusList";
 import { logout, useSession } from "@/lib/auth";
 import { API_URL } from "@/lib/config";
@@ -25,7 +27,8 @@ const MapView = dynamic(() => import("@/components/MapView"), {
 
 export function Dashboard() {
   const session = useSession();
-  const { connected, views, emergencies, history, metrics, lights } = useTrafficStream();
+  const { connected, views, emergencies, history, metrics, lights, signals, events } =
+    useTrafficStream();
   const [picked, setPicked] = useState<string | null>(null);
   const selected = picked ?? views[0]?.intersection_id ?? null; // default: the first one
 
@@ -79,9 +82,22 @@ export function Dashboard() {
             <StatusList views={views} selected={selected} onSelect={setPicked} />
           </Card>
           <Card title="Emergency corridor">
-            <EmergencyPanel emergencies={emergencies} />
+            <EmergencyPanel emergencies={emergencies} signals={signals} />
           </Card>
         </div>
+      </div>
+
+      <h2>Signals and events</h2>
+      <div className="grid g-2">
+        <Card
+          title="Signal control"
+          sub="Last command the safety gateway accepted, and what the controller reports."
+        >
+          <SignalPanel signals={Object.values(signals)} />
+        </Card>
+        <Card title="Event log" sub="All modules, newest first. Rejected commands appear here.">
+          <EventLog events={events} />
+        </Card>
       </div>
 
       <h2>Congestion analytics</h2>

@@ -1,7 +1,7 @@
 # dashboard/: Web operator dashboard
 
 - **Owner:** Ario Bashiri (CE)
-- **Status:** in progress (login, live map, queue charts, KPI panels, emergency tracking, BPR route balancing). Not yet done: signal-phase display, LLM briefing panel, forecasts.
+- **Status:** in progress (login, live map, queue charts, KPI panels, emergency tracking, signal states, event log, BPR route balancing). Not yet done: LLM briefing panel, forecasts.
 
 ## Purpose
 

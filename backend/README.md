@@ -1,7 +1,7 @@
 # backend/: Distributed backend and BPR routing service
 
 - **Owner:** Ario Bashiri (CE)
-- **Status:** in progress (MVP: MQTT ingest, REST/WebSocket API, login, BPR routing, demo mode). Not yet done: log store, signal-command forwarding, V2I verification, fallback trigger.
+- **Status:** in progress (MQTT ingest, V2I verification, signal-command gateway, logs, REST/WebSocket API, login, BPR routing, demo mode). Not yet done: persistent storage.
 
 ## Purpose
 
@@ -17,8 +17,8 @@ The integration hub of the system. It runs the MQTT broker (Eclipse Mosquitto) a
 
 ```
 backend/
-├── app/          # FastAPI app: main (REST + WebSocket), auth, config, models, normalize, state, ws, demo
-├── mqtt/         # consumer.py (contract topics in), mosquitto.conf (dev broker config)
+├── app/          # FastAPI app: main (REST + WebSocket), hub (MQTT messages), gateway, v2i, logstore, auth, state, demo
+├── mqtt/         # consumer.py (broker connection), mosquitto.conf, acl.template
 ├── routing/      # bpr.py: BPR link delay + incremental assignment
 ├── simulator/    # fake_edge.py: contract-shaped fake edge devices (dev/demo only)
 ├── tests/        # pytest, no SUMO needed (includes schema checks against shared/contracts)
@@ -28,15 +28,18 @@ backend/
 
 ## Interfaces
 
-- **Consumes:** [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json), raw V2I frames (TBD), [`signal_command`](../shared/contracts/schemas/signal_command.schema.json) from `ai/`, [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json) from every module.
+- **Consumes:** [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json), raw V2I frames, [`signal_command`](../shared/contracts/schemas/signal_command.schema.json) from `ai/`, [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json) from every module.
 - **Produces:** verified [`emergency_request`](../shared/contracts/schemas/emergency_request.schema.json), `signal_command` to the ESP32 controllers, REST/WebSocket APIs, the log store.
 - Topic tree: [`shared/contracts/mqtt_topics.md`](../shared/contracts/mqtt_topics.md). **Owner: Ario.** Please confirm or change the drafts.
 
 ## Implemented so far
 
-- **Subscribes** (prefix from `MQTT_TOPIC_PREFIX`, default `izmir/corridor/v1`): `edge/+/queue` (`queue_telemetry`), `edge/+/status` (`device_status`) and `emergency/request` (`emergency_request`). Messages are [v0.2](../shared/contracts/mqtt_topics.md): envelope + payload, validated in strict mode with the generated models in `app/contracts/` and checked against the light registry. Invalid messages are counted, logged without their content and dropped; repeated `message_id`s are dropped.
+- **Subscribes** (prefix from `MQTT_TOPIC_PREFIX`, default `izmir/corridor/v1`): `edge/+/queue`, every `.../status`, `v2i/emergency/raw`, `ai/+/signal_command`, `control/+/state` and `logs/+`. Messages are [v0.2](../shared/contracts/mqtt_topics.md): envelope + payload, validated in strict mode with the generated models in `app/contracts/` and checked against the light registry. Invalid messages are counted, logged without their content and dropped; repeated `message_id`s are dropped.
 - **Aggregation (ASSUMPTION):** lanes of one approach are combined for the dashboard: longest lane queue, mean occupancy, summed counts. Approaches are labelled `N`, `NE`, ..., `E2` for a second arm. Queue KPIs use the six pilots only.
-- **REST** under `/api/v1` (interactive docs at `/docs`). All need a login except `/auth/login`: `/registry` (all lights), `/intersections`, `/intersections/{id}`, `/intersections/{id}/history`, `/emergencies`, `/metrics`, `/links` (`PUT` needs admin), `POST /route/recommend` (operator). **WebSocket** `/api/v1/ws?ticket=...` with one-time tickets from `POST /auth/ws-ticket`. The same paths without `/api/v1` still work but are deprecated.
+- **V2I verification** (`app/v2i.py`): a raw frame becomes an `emergency_request` only if its HMAC-SHA256 matches the vehicle's key (`V2I_KEYS`), it is fresh (`V2I_MAX_AGE_S`) and its counter increases. A trip without updates for 30 s is cancelled, so no green is held for a lost vehicle.
+- **Command gateway** (`app/gateway.py`): the only way from `ai/...` to `control/...`. It rejects green outside 10-60 s, yellow other than 3 s, all-red other than 1 s, unknown phases, a change before 10 s of green, extensions beyond 60 s, old or out-of-order commands, and preemption without a verified request. Commands for `sim_only` lights are shown but not forwarded. Nothing is queued while the broker is down.
+- **Logs:** events of all modules plus the backend's own (also published on `logs/backend`), with every gateway decision. One `correlation_id` follows an emergency from the frame to the controller.
+- **REST** under `/api/v1` (interactive docs at `/docs`). All need a login except `/auth/login`: `/registry` (all lights), `/intersections`, `/intersections/{id}`, `/intersections/{id}/history`, `/emergencies`, `/signals`, `/devices`, `/commands`, `/logs` (filters: `intersection_id`, `correlation_id`, ...), `/metrics`, `/links` (`PUT` needs admin), `POST /route/recommend` (operator). **WebSocket** `/api/v1/ws?ticket=...` with one-time tickets from `POST /auth/ws-ticket`. The same paths without `/api/v1` still work but are deprecated.
 - **Operations** (no login): `/health` (process alive), `/ready` (503 until the broker is connected), `/prometheus` (metrics).
 - **Auth:** JWT (HS256), roles `viewer` < `operator` < `admin`, login rate limiting, `POST /auth/logout` revokes the token. It **fails closed**: outside demo mode the backend refuses to start without `AUTH_USERS` and a `JWT_SECRET` of 32+ characters, or with `AUTH_ENABLED=false`. The public demo users (`admin` / `operator`) exist only with `DEMO_MODE=true`.
 - **Demo mode:** `DEMO_MODE=true MQTT_ENABLED=false` generates contract-shaped data for all six intersections and a moving ambulance, with no broker.
@@ -80,4 +83,4 @@ The generated dashboard logins are in `AUTH_USERS` in `.env`. Without `--env-fil
 - Ports are published on `127.0.0.1` only. `BIND_ADDR` opens them for an isolated hardware bench.
 - TLS: put `ca.crt`, `server.crt` (DNS name `mosquitto`) and `server.key` in a folder outside the repo, set `MQTT_CERT_DIR`, and add the overlay: `docker compose --env-file ../.env -f docker-compose.yml -f docker-compose.tls.yml up`. It publishes 8883 instead of the plaintext ports.
 
-**Known limits:** one shared account per device type, not per device (to be decided with Nihat and Tolga). State is in memory only. Payloads of `edge/.../status`, `v2i/emergency/raw` and `control/.../state` are TBD in the contract.
+**Known limits:** one shared account per device type, not per device (to be decided with Nihat and Tolga). State is in memory only: after a restart the logs are gone, the gateway does not know the running greens, and a V2I frame younger than `V2I_MAX_AGE_S` could be replayed once. A new simulation session starts a new clock, so the minimum green is not checked across two sessions; the hardware interlock stays authoritative.

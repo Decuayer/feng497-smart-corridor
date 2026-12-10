@@ -1,4 +1,4 @@
-import type { VehicleCounts } from "./contracts";
+import type { ControllerState, VehicleCounts } from "./contracts";
 
 /** Compass side, plus a number for a second arm: N, NE, E2... See approaches.ts. */
 export type Approach = string;
@@ -24,12 +24,34 @@ export interface IntersectionView {
 
 export interface Emergency {
   ts: string;
+  request_id: string;
   vehicle_id: string;
   kind: string;
   lat: number | null;
   lon: number | null;
   next_intersections: string[];
   active: boolean;
+}
+
+/** Last accepted command and last controller report of one light. */
+export interface Signal {
+  intersection_id: string;
+  requested_phase?: string;
+  command_mode?: string;
+  issuer?: string;
+  correlation_id?: string;
+  controller?: Pick<ControllerState, "mode"> & Partial<ControllerState>;
+}
+
+export interface LogEvent {
+  event_id: string;
+  ts: string;
+  component: string;
+  severity: string;
+  event_type: string;
+  message: string;
+  intersection_id?: string;
+  correlation_id: string;
 }
 
 export interface Metrics {

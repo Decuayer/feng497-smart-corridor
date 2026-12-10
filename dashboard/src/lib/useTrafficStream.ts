@@ -3,13 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, getWsUrl } from "./auth";
 import { allLights, isPilot, loadRegistry, type Light } from "./registry";
+import { mergeEvents } from "./signals";
 import type {
   Approach,
   Emergency,
   HistoryPoint,
   IntersectionView,
+  LogEvent,
   Metrics,
   Reading,
+  Signal,
   Status,
 } from "./types";
 
@@ -29,11 +32,15 @@ export function useTrafficStream() {
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [lights, setLights] = useState<Light[]>([]);
+  const [signals, setSignals] = useState<Record<string, Signal>>({});
+  const [events, setEvents] = useState<LogEvent[]>([]);
 
   const arms = useRef<Record<string, Arms>>({});
   const offline = useRef<Set<string>>(new Set());
   const lastSeen = useRef<Record<string, number>>({});
   const emerg = useRef<Record<string, Emergency>>({});
+  const signalRef = useRef<Record<string, Signal>>({});
+  const newEvents = useRef<LogEvent[]>([]);
   const msgCount = useRef(0);
 
   // ---- light registry (positions, names, classes), retried until it loads ----
@@ -67,6 +74,12 @@ export function useTrafficStream() {
         })
         .catch(() => {});
 
+    const primeEvents = () =>
+      apiFetch("/logs?limit=100")
+        .then((r) => (r.ok ? r.json() : []))
+        .then((list: LogEvent[]) => newEvents.current.push(...list))
+        .catch(() => {});
+
     const connect = async () => {
       let url: string | null = null;
       try {
@@ -84,6 +97,7 @@ export function useTrafficStream() {
       ws.onopen = () => {
         setConnected(true);
         primeEmergencies();
+        primeEvents();
       };
       ws.onclose = () => {
         setConnected(false);
@@ -99,6 +113,9 @@ export function useTrafficStream() {
             lastSeen.current[v.intersection_id] = now;
             if (v.status === "offline") offline.current.add(v.intersection_id);
           }
+          signalRef.current = Object.fromEntries(
+            (msg.data.signals as Signal[]).map((s) => [s.intersection_id, s]),
+          );
         } else if (msg.type === "telemetry") {
           const r = msg.data as Reading;
           (arms.current[r.intersection_id] ??= {})[r.approach] = r;
@@ -113,6 +130,11 @@ export function useTrafficStream() {
           const id = msg.data.intersection_id as string;
           if (String(msg.data.status).toLowerCase() === "offline") offline.current.add(id);
           else offline.current.delete(id);
+        } else if (msg.type === "signal") {
+          const s = msg.data as Signal;
+          signalRef.current = { ...signalRef.current, [s.intersection_id]: s };
+        } else if (msg.type === "log") {
+          newEvents.current.push(msg.data as LogEvent);
         }
       };
     };
@@ -148,6 +170,12 @@ export function useTrafficStream() {
         });
       setViews(next);
       setEmergencies(Object.values(emerg.current));
+      setSignals(signalRef.current);
+      const incoming = newEvents.current;
+      if (incoming.length) {
+        newEvents.current = [];
+        setEvents((old) => mergeEvents(old, incoming));
+      }
 
       if (next.length > 0) {
         const lat = next
@@ -184,5 +212,5 @@ export function useTrafficStream() {
     return () => clearInterval(id);
   }, []);
 
-  return { connected, views, emergencies, history, metrics, lights };
+  return { connected, views, emergencies, history, metrics, lights, signals, events };
 }

@@ -40,8 +40,9 @@ def test_acl_write_rights():
     assert _writers("control/+/signal_command") == {"backend"}
     assert _writers("ai/+/signal_command") == {"ai"}
     assert _writers("control/+/state") == {"controller"}
-    # TEMPORARY: `simulator` goes away once the backend verifies raw V2I frames.
-    assert _writers("emergency/request") == {"backend", "simulator"}
+    assert _writers("emergency/request") == {"backend"}
+    assert _writers("v2i/emergency/raw") == {"v2i", "simulator"}
+    assert _writers("backend/status") == {"backend"}
     assert not any(t.startswith("#") for rs in _rules().values() for _, t in rs)
 
 
@@ -143,3 +144,6 @@ def test_broker_enforces_the_acl(broker):
     assert _delivered(broker, "ai", "ai/lozan/signal_command", reader="backend")
     assert _delivered(broker, "backend", "emergency/request", reader="ai")
     assert not _delivered(broker, "controller", "emergency/request", reader="ai")
+    assert not _delivered(broker, "simulator", "emergency/request", reader="ai")
+    assert _delivered(broker, "simulator", "v2i/emergency/raw", reader="backend")
+    assert _delivered(broker, "backend", "backend/status", reader="controller")

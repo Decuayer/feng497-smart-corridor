@@ -2,16 +2,20 @@
 """Fake edge devices: publish contract-shaped telemetry to MQTT (dev/demo only).
 
     python fake_edge.py --host localhost --rate 1.0
-    python fake_edge.py --emergency        # also send an ambulance request every 30 s
+    python fake_edge.py --emergency        # also send signed ambulance frames (needs V2I_KEYS)
     python fake_edge.py --lights all       # all 24 lights instead of the six pilots
 
 Messages follow shared/contracts v0.2 (DRAFT): envelope + queue_telemetry, device_status and
-emergency_request. Like real devices, every intersection has its own connection and last will.
+signed v2i_emergency_raw. Like real devices, every intersection has its own connection and last
+will.
 Config comes from MQTT_* environment variables (see the root .env.example); command-line flags
 override them.
 """
 
 import argparse
+import base64
+import hashlib
+import hmac
 import json
 import math
 import os
@@ -34,6 +38,7 @@ LIGHTS = {
 }
 INTERSECTIONS = [i for i, light in LIGHTS.items() if light["class"] == "pilot"]
 HEARTBEAT_S = 10.0
+VEHICLE = "ambulance-sim-01"
 
 
 def envelope(type_: str, payload: dict, source: str, correlation_id: str | None = None) -> dict:
@@ -82,22 +87,40 @@ def status_message(iid: str, status: str, reason: str) -> dict:
     return envelope("device_status", body, device)
 
 
-def emergency_message(request_id: str, step: int, cancel: bool = False) -> dict:
+def transponder_key(vehicle_id: str) -> bytes:
+    """The vehicle's key from V2I_KEYS, the same variable the backend reads."""
+    for entry in os.getenv("V2I_KEYS", "").split(";"):
+        vehicle, _, hex_key = entry.strip().rpartition(":")
+        if vehicle == vehicle_id:
+            return bytes.fromhex(hex_key)
+    raise SystemExit(f"--emergency needs a key for {vehicle_id} in V2I_KEYS (scripts/init_env.py)")
+
+
+def emergency_message(
+    request_id: str, step: int, counter: int, key: bytes, cancel: bool = False
+) -> dict:
+    """Signed frame of a transponder, as the V2I gateway forwards it."""
     here = INTERSECTIONS[min(step, len(INTERSECTIONS) - 1)]
-    body = {
+    frame = {
         "request_id": request_id,
-        "vehicle_id": "fake-ambulance-01",
+        "vehicle_id": VEHICLE,
         "vehicle_type": "ambulance",
         "request_type": "cancel" if cancel else ("request" if step == 0 else "update"),
         "priority": 1,
-        "channel": "simulation",
+        "issued_at": datetime.now(timezone.utc).isoformat(),
+        "counter": counter,
         "position": LIGHTS[here]["location"],
-        "approaching_intersection_id": here,
         "route_intersection_ids": INTERSECTIONS[step:],
-        # TEMPORARY: only the backend may claim this once it verifies raw V2I frames itself.
-        "auth": {"verified": True, "method": "operator", "verified_by": "fake-edge"},
     }
-    return envelope("emergency_request", body, "fake-edge", correlation_id=request_id)
+    raw = json.dumps(frame, separators=(",", ":")).encode()
+    body = {
+        "frame": base64.b64encode(raw).decode(),
+        "key_id": VEHICLE,
+        "algorithm": "hmac_sha256",
+        "signature": hmac.new(key, raw, hashlib.sha256).hexdigest(),
+        "channel": "simulation",
+    }
+    return envelope("v2i_emergency_raw", body, "fake-v2i", correlation_id=request_id)
 
 
 class Device:
@@ -157,6 +180,7 @@ def main() -> None:
     amb_start = None
     last_amb = 0.0
     request_id = str(uuid.uuid4())
+    key = transponder_key(VEHICLE) if args.emergency else b""
     print(f"publishing to {args.host}:{args.port} under {args.prefix}, Ctrl+C to stop")
     try:
         while True:
@@ -173,8 +197,10 @@ def main() -> None:
                 if amb_start is not None:
                     step = int((now - amb_start) / 6)
                     done = step >= len(INTERSECTIONS)
-                    msg = emergency_message(request_id, step, cancel=done)
-                    topic = f"{args.prefix.strip('/')}/emergency/request"
+                    msg = emergency_message(
+                        request_id, step, time.time_ns() // 1_000_000, key, done
+                    )
+                    topic = f"{args.prefix.strip('/')}/v2i/emergency/raw"
                     devices[0].client.publish(topic, json.dumps(msg), qos=1)
                     if done:
                         amb_start, last_amb = None, now
