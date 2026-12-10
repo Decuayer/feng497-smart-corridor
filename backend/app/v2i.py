@@ -6,7 +6,10 @@ is accepted only if
 2. the HMAC-SHA256 over the exact frame bytes matches,
 3. it is fresh (``issued_at`` within V2I_MAX_AGE_S) and its counter is higher than the last one
    (no replay),
-4. an update or cancel refers to the trip the vehicle announced.
+4. a cancel refers to the active trip.
+
+An update for an unknown trip starts it: after a backend restart an ambulance that is already on
+its way must get its green wave back.
 """
 
 import base64
@@ -92,8 +95,8 @@ class V2iVerifier:
             raise V2iRejected("frame is too old or from the future", rid)
         if frame.counter <= self._counter.get(frame.vehicle_id, -1):
             raise V2iRejected("counter not increasing (replay)", rid)
-        if frame.request_type != "request" and self._trip.get(frame.vehicle_id) != rid:
-            raise V2iRejected(f"{frame.request_type} without an active request", rid)
+        if frame.request_type == "cancel" and self._trip.get(frame.vehicle_id) != rid:
+            raise V2iRejected("cancel without an active request", rid)
 
         self._counter[frame.vehicle_id] = frame.counter
         if frame.request_type == "cancel":

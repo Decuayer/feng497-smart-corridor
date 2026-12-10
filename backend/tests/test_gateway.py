@@ -226,7 +226,7 @@ def test_replayed_frame_is_rejected(rig):
         {"key_id": "unknown"},
         {"key": bytes(32), "key_id": "other"},  # a valid key, but of another vehicle
         {"issued_at": "2026-01-01T00:00:00+00:00"},
-        {"request_type": "update"},  # no active trip
+        {"request_type": "cancel"},  # no active trip
         {"route_intersection_ids": ["atlantis"]},
         {"surprise": 1},
     ],
@@ -235,6 +235,12 @@ def test_untrusted_frames_are_rejected(rig, over):
     assert not rig.v2i(**over)
     assert not rig.hub.state.emergencies and rig.hub.state.rejected_count == 1
     assert "rejected" in rig.hub.logs.events[-1]["message"]
+
+
+def test_update_restores_a_trip_after_a_restart(rig):
+    assert rig.v2i(request_type="update", counter=7)
+    assert preempt(rig)["decision"] == "forwarded"
+    assert len(rig.events("emergency_request_received")) == 1
 
 
 def test_changed_frame_is_rejected(rig):
