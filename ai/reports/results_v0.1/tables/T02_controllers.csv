@@ -1,0 +1,7 @@
+# Controllers compared, in plain language. Relative results on placeholder fixtures, not the real digital twin.
+Controller,Plain description
+Fixed-time,Every light repeats the same timetable regardless of traffic (today's typical system). Greens clamped to 10–60 s.
+Webster,"Classical traffic-engineering formula: green times proportional to measured flows; assumes a saturation flow of 1800 veh/h/lane (ASSUMPTION, swept 1500–1900)."
+IPPO,"Learned policy (PPO, one shared network for the 6 intersections). Trained 3 times with different random seeds; 'mean of 3' averages them."
+DQN,"Learned policy (Double DQN, shared network). Trained once (seed 0)."
+SUMO actuated (reference),"SUMO's built-in programs; shown once as a reference only, because they do not respect the safety limits."

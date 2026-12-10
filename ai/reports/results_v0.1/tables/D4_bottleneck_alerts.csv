@@ -1,0 +1,10 @@
+# Bottleneck alerts: Gaussian forecast thresholds vs the incident-aware classifier (toy_corridor, 14 test days). Relative results on placeholder fixtures, not the real digital twin.
+Method,Alert level P ≥,Precision,Recall,F1,Alerts,onsets,group
+naive (Gaussian),0.5,0.37037,0.37037,0.37037,54,0/19,0.5
+naive (Gaussian),0.3,0.323077,0.388889,0.352941,65,0/19,0.3
+gbm (Gaussian),0.5,0.363636,0.0740741,0.123077,11,0/19,0.5
+gbm (Gaussian),0.3,0.333333,0.0740741,0.121212,12,0/19,0.3
+"classifier, no incident flags",0.5,0.5,0.148148,0.228571,16,0/19,0.5
+"classifier, no incident flags",0.3,0.363636,0.222222,0.275862,33,1/19,0.3
+classifier + incident flags,0.5,0.695652,0.296296,0.415584,23,1/19,0.5
+classifier + incident flags,0.3,0.571429,0.37037,0.449438,35,2/19,0.3

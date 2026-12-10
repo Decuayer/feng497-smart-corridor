@@ -1,0 +1,6 @@
+# How the DQN-vs-Webster conclusion depends on the saturation flow. Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,best,d1800,p1800,dbest,pbest,wins
+toy_corridor,1,1500,3.13587,0.232422,10.519,0.0371094,3
+toy_corridor,1.5,1900,-6.05986,0.00195312,2.92442,0.322266,4
+osm_corridor,0.7,1900,-16.2946,0.00195312,-11.952,0.00195312,10
+osm_corridor,1,1900,-23.8654,0.00195312,-20.6353,0.00195312,10
