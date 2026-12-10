@@ -38,7 +38,8 @@ ai/
 │   ├── sim/       tls_model · phase_machine · safety_monitor · session (libsumo/TraCI) · demand · metrics · core
 │   ├── control/   base · fixed_time · webster · command_sink (signal_command JSONL)
 │   ├── marl/      env (PettingZoo ParallelEnv) · observations · actions · reward · networks · agents/ppo · train · evaluate
-│   └── emergency/ intake · network (movements) · preemption (look-ahead, ETA, arbitration) · scenario · recovery · evaluate
+│   ├── emergency/ intake · network (movements) · preemption (look-ahead, ETA, arbitration) · scenario · recovery · evaluate
+│   └── bridge/    live connection to the backend (MQTT), see Live bridge
 ├── scripts/       make_toy_corridor.py · build_osm_corridor.py
 ├── sim_fixtures/  toy_corridor/ (6 junctions, 3.0 km) · osm_alsancak_v0/ (OSM wizard, 29 lights, corridor.yaml)   ← PLACEHOLDERS
 ├── tests/         unit/ (no SUMO; CI) · integration/ (@pytest.mark.sumo)
@@ -52,7 +53,7 @@ ai/
 | Direction | Contract |
 |---|---|
 | Consumes | [`intersections.yaml`](../shared/contracts/intersections.yaml) (agent ids), later [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json), [`emergency_request`](../shared/contracts/schemas/emergency_request.schema.json), [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json), SUMO network + scenarios (configurable path in `configs/fixtures.yaml`) |
-| Produces | [`signal_command`](../shared/contracts/schemas/signal_command.schema.json) (schema-validated JSONL via `control/command_sink.py`, incl. `mode: preemption` / `recovery`; MQTT later through the backend), [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json) (emergency events, `synthetic: true`), [`emergency_request`](../shared/contracts/schemas/emergency_request.schema.json) (for simulated EVs) |
+| Produces | [`signal_command`](../shared/contracts/schemas/signal_command.schema.json) (schema-validated JSONL via `control/command_sink.py`, incl. `mode: preemption` / `recovery`; live over MQTT: `bridge/`), [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json) (emergency events, `synthetic: true`), [`emergency_request`](../shared/contracts/schemas/emergency_request.schema.json) (for simulated EVs) |
 
 ## Setup
 
@@ -66,6 +67,29 @@ pre-commit install                      # ruff, black, size check, contracts, ai
 ```
 
 Optional, for the LLM briefings (TASK-303): install [Ollama](https://ollama.com), then run `ollama pull qwen3:4b-instruct` (2.5 GB). Without a model, the `template` provider works, and the pipeline falls back to it.
+
+## Live bridge
+
+`python -m corridor_ai.bridge` connects the AI to the backend over MQTT ([v0.2 contracts](../shared/contracts/mqtt_topics.md)). SUMO (`osm_corridor_v1`) stands in for the streets.
+
+```bash
+python scripts/init_env.py                                            # once
+cd backend && docker compose --env-file ../.env up -d --build && cd ..
+python -m corridor_ai.bridge --env-file .env                          # adaptive Webster
+python -m corridor_ai.bridge --env-file .env --policy <model_final.pt> --control-mode six
+```
+
+| Part | What it does |
+|---|---|
+| `runner.py` | One simulated second per real second (`--speed`): controller, safety (PhaseMachine), messages |
+| `commands.py` | A `signal_command` per phase change; an adaptive green is extended in steps of 10 s, up to 60 s |
+| `world.py` | Virtual cameras and transponders, on the `edge` and `v2i` accounts. Emergencies take the real path: signed frame → backend → verified request → preemption |
+| `policy.py` | IPPO / DQN checkpoint. It must match the fixture's lights and `--control-mode` |
+| `link.py` | Connections, heartbeat, last will, link monitor |
+
+**Fallback.** If the broker or the backend is gone for 2 s, or the policy gives an illegal action or fails, every controlled light runs a local adaptive Webster plan (flows of the last 5 min). Without the link no command is sent and no emergency green is held; log events are kept and sent later.
+
+**Time.** `timestamp` is real UTC, simulation time is in `sim_time_s`, and every message is marked `synthetic`.
 
 ## Experiments (one line each)
 

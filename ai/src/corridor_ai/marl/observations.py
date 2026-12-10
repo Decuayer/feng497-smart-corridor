@@ -35,6 +35,22 @@ def lane_capacity(model: TLSModel, lane: str, vehicle_length_m: float) -> float:
     return max(model.lane_lengths.get(lane, vehicle_length_m) / vehicle_length_m, 1.0)
 
 
+def observe_agents(
+    sim, agent_tls: dict[str, str], models: dict[str, TLSModel], k_max: int, limits, env_cfg
+) -> dict[str, np.ndarray]:
+    """Observation of every agent from the running simulation (training and live bridge)."""
+    out = {}
+    for idx, (agent, tls) in enumerate(agent_tls.items()):
+        stats = {
+            ln: (sim.lane_halting(ln), sim.lane_waiting(ln), sim.lane_occupancy(ln))
+            for ln in models[tls].incoming_lanes
+        }
+        out[agent] = build_observation(
+            models[tls], sim.machines[tls], stats, idx, len(agent_tls), k_max, limits, env_cfg
+        )
+    return out
+
+
 def build_observation(
     model: TLSModel,
     machine: PhaseMachine,

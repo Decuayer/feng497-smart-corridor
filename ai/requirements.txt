@@ -22,3 +22,5 @@ scikit-learn==1.9.1
 statsmodels==0.15.0
 matplotlib==3.11.2
 requests==2.34.2
+# Live bridge (MQTT)
+paho-mqtt==2.2.0
