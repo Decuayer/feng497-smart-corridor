@@ -71,8 +71,15 @@ async def run_consumer(hub: Hub, publisher: MqttPublisher) -> None:
                 publisher.client = client
                 hub.state.mqtt_connected = True
                 heartbeat = asyncio.create_task(_heartbeat(publisher))
-                async for msg in client.messages:
-                    await hub.handle(str(msg.topic), msg.payload)
+                try:
+                    async for msg in client.messages:
+                        await hub.handle(str(msg.topic), msg.payload)
+                finally:
+                    # The broker sends no last will after a clean disconnect, so say goodbye:
+                    # the AI and the controllers switch to local control without waiting.
+                    await publisher.publish(
+                        "backend/status", _status("offline", "shutdown"), retain=True
+                    )
         except aiomqtt.MqttError as exc:
             log.warning("MQTT connection lost (%s); retrying in 3s", exc)
         finally:
