@@ -212,6 +212,12 @@ def list_commands(
     )
 
 
+@api.get("/briefings")
+def list_briefings(limit: Limit = 1):
+    """Operator briefings written by the AI from the logs, newest first."""
+    return LogStore.query(hub.logs.briefings, limit)
+
+
 @api.get("/logs")
 def list_logs(
     limit: Limit = 100,

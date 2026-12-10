@@ -11,6 +11,7 @@ topic read @PREFIX@/v2i/emergency/raw
 topic read @PREFIX@/v2i/status
 topic read @PREFIX@/ai/+/signal_command
 topic read @PREFIX@/ai/status
+topic read @PREFIX@/ai/briefing
 topic read @PREFIX@/control/+/state
 topic read @PREFIX@/control/+/status
 topic read @PREFIX@/logs/+
@@ -19,14 +20,17 @@ topic write @PREFIX@/control/+/signal_command
 topic write @PREFIX@/backend/status
 topic write @PREFIX@/logs/backend
 
-# The AI only requests phases; it can never write to control/...
+# The AI only requests phases; it can never write to control/... It reads the logs for the
+# operator briefing.
 user ai
+topic read @PREFIX@/logs/+
 topic read @PREFIX@/edge/+/queue
 topic read @PREFIX@/backend/status
 topic read @PREFIX@/emergency/request
 topic read @PREFIX@/control/+/state
 topic write @PREFIX@/ai/+/signal_command
 topic write @PREFIX@/ai/status
+topic write @PREFIX@/ai/briefing
 topic write @PREFIX@/logs/ai
 
 user edge

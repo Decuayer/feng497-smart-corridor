@@ -1,4 +1,4 @@
-import type { ControllerState, VehicleCounts } from "./contracts";
+import type { ControllerState, OperatorBriefing, VehicleCounts } from "./contracts";
 
 /** Compass side, plus a number for a second arm: N, NE, E2... See approaches.ts. */
 export type Approach = string;
@@ -53,6 +53,8 @@ export interface LogEvent {
   intersection_id?: string;
   correlation_id: string;
 }
+
+export type Briefing = OperatorBriefing & { briefing_id: string; ts: string };
 
 export interface Metrics {
   uptime_s: number;

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ApproachCharts } from "@/components/ApproachCharts";
+import { BriefingPanel } from "@/components/BriefingPanel";
 import { BprCurve, RouteBalance } from "@/components/BprPanel";
 import { Card, Empty } from "@/components/Card";
 import { QueueRanking, VehicleMix } from "@/components/CompareCharts";
@@ -27,7 +28,7 @@ const MapView = dynamic(() => import("@/components/MapView"), {
 
 export function Dashboard() {
   const session = useSession();
-  const { connected, views, emergencies, history, metrics, lights, signals, events } =
+  const { connected, views, emergencies, history, metrics, lights, signals, events, briefing } =
     useTrafficStream();
   const [picked, setPicked] = useState<string | null>(null);
   const selected = picked ?? views[0]?.intersection_id ?? null; // default: the first one
@@ -99,6 +100,13 @@ export function Dashboard() {
           <EventLog events={events} />
         </Card>
       </div>
+
+      <Card
+        title="Operator briefing"
+        sub="Written from the log events of all modules. Information only: it never changes a signal."
+      >
+        <BriefingPanel briefing={briefing} />
+      </Card>
 
       <h2>Congestion analytics</h2>
       <Card

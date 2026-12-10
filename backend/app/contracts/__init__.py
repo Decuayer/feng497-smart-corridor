@@ -15,4 +15,5 @@ PAYLOADS: dict[str, type[BaseModel]] = {
     "signal_command": models.SignalCommand,
     "controller_state": models.ControllerState,
     "system_log_event": models.SystemLogEvent,
+    "operator_briefing": models.OperatorBriefing,
 }

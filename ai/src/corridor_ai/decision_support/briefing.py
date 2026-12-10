@@ -36,7 +36,9 @@ def _m(hhmm: str) -> int:
 
 
 def _span(f: Fact) -> str:
-    return f"{f.start}-{f.end}" if f.end else f"{f.start}-ongoing"
+    if f.end:
+        return f"{f.start}-{f.end}"
+    return f"{f.start}-ongoing" if f.ongoing else f.start  # a single moment
 
 
 def _overlaps(a: Fact, b: Fact, end_default: str, before: int = 5, after: int = 15) -> bool:

@@ -4,6 +4,7 @@ import asyncio
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from app import config
@@ -295,3 +296,27 @@ def test_log_events_are_stored_and_filtered(rig):
     assert [r["message"] for r in rows] == ["two", "one"]
     assert len(rig.hub.logs.query(rig.hub.logs.events, 10, component="ai")) == 1
     assert len(rig.hub.logs.query(rig.hub.logs.events, 1)) == 1
+
+
+def test_an_outage_has_one_correlation_id(rig):
+    def status(value):
+        body = {"device_id": "cam-1", "intersection_id": "lozan", "status": value}
+        rig.feed("edge/lozan/status", build("device_status", {**body, "reason": "heartbeat"}))
+
+    for value in ("online", "offline", "offline", "online", "online", "offline"):
+        status(value)
+    events = [(e["event_type"], e["correlation_id"]) for e in rig.hub.logs.events]
+    assert [e for e, _ in events] == ["sensor_offline", "sensor_online", "sensor_offline"]
+    assert events[0][1] == events[1][1] != events[2][1]
+
+
+def test_briefing_is_stored_and_must_be_grounded(rig):
+    example = Path(__file__).parents[2] / "shared/contracts/schemas/v0.2/examples"
+    msg = json.loads((example / "operator_briefing.example.json").read_text(encoding="utf-8"))
+    rig.feed("ai/briefing", msg)
+    rig.feed("ai/briefing", msg)  # retained: delivered again after a reconnect
+    assert [b["provider"] for b in rig.hub.logs.briefings] == ["template"]
+    msg["message_id"] = str(uuid.uuid4())
+    msg["payload"]["grounded"] = False
+    rig.feed("ai/briefing", msg)
+    assert len(rig.hub.logs.briefings) == 1 and rig.hub.state.rejected_count == 1
