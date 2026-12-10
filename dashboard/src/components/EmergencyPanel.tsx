@@ -10,7 +10,8 @@ export function EmergencyPanel({
   emergencies: Emergency[];
   signals: Record<string, Signal>;
 }) {
-  if (!emergencies.length) return <Empty>No active emergency vehicle. Normal MARL control.</Empty>;
+  if (!emergencies.length)
+    return <Empty>No active emergency vehicle. Normal signal control.</Empty>;
   return (
     <div className="emerg-list">
       {emergencies.map((e) => (

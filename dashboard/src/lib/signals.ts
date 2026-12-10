@@ -1,15 +1,23 @@
 import type { Emergency, LogEvent, Signal } from "./types";
 
+const ISSUERS: Record<string, string> = {
+  marl_ppo: "AI (MARL)",
+  marl_dqn: "AI (MARL)",
+  webster: "Webster",
+  fixed_time: "Fixed time",
+  manual_operator: "Operator",
+};
+
 const MODES: Record<string, string> = {
-  adaptive: "AI (MARL)",
   preemption: "Emergency green",
   recovery: "Recovering",
   fallback_webster: "Webster fallback",
   fixed_time: "Fixed time",
 };
 
+/** "adaptive" alone does not say whether the AI or Webster is in control, so name the issuer. */
 export const signalMode = (s: Signal): string =>
-  s.command_mode ? (MODES[s.command_mode] ?? s.command_mode) : "-";
+  (s.command_mode && MODES[s.command_mode]) || (s.issuer && ISSUERS[s.issuer]) || "-";
 
 /** The controller's own report wins over what was requested. */
 export const shownPhase = (s: Signal): string => s.controller?.phase_id ?? s.requested_phase ?? "-";

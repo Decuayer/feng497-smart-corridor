@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPreempted, mergeEvents, shownPhase, signalAlert } from "../src/lib/signals";
+import { isPreempted, mergeEvents, shownPhase, signalAlert, signalMode } from "../src/lib/signals";
 import type { Emergency, LogEvent, Signal } from "../src/lib/types";
 
 const signal = (s: Partial<Signal>): Signal => ({ intersection_id: "lozan", ...s });
@@ -14,6 +14,15 @@ describe("signals", () => {
     expect(signalAlert(signal({ controller: { mode: "flashing_yellow" } }))).toBe(
       "Flashing yellow",
     );
+  });
+
+  it("names the controller that is really in charge", () => {
+    const mode = (command_mode: string, issuer: string) =>
+      signalMode(signal({ command_mode, issuer }));
+    expect(mode("adaptive", "marl_ppo")).toBe("AI (MARL)");
+    expect(mode("adaptive", "webster")).toBe("Webster");
+    expect(mode("fallback_webster", "webster")).toBe("Webster fallback");
+    expect(signalMode(signal({}))).toBe("-");
   });
 
   it("links a green to the vehicle it is held for", () => {
