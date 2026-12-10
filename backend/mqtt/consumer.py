@@ -1,13 +1,12 @@
 """MQTT consumer: contract topics in, backend state + WebSocket broadcasts out."""
 
 import asyncio
-import json
 import logging
 import ssl
 
 import aiomqtt
 from app import config
-from app.models import EmergencyRequest, QueueTelemetry
+from app.messages import Message, parse
 from app.normalize import event_from_request
 from app.state import TrafficState
 from app.ws import WSManager
@@ -24,36 +23,47 @@ async def handle_message(topic: str, payload: bytes, state: TrafficState, ws: WS
         if rest is None:
             raise ValueError("topic outside the configured prefix")
         if rest == ["emergency", "request"]:
-            req = EmergencyRequest.model_validate(json.loads(payload))
-            # mqtt_topics.md: only requests with auth.verified=true are valid downstream.
-            if not req.auth.verified:
-                raise ValueError("emergency request not verified")
-            ev = event_from_request(req)
+            # The schema only allows auth.verified = true.
+            msg = parse(payload, "emergency_request")
+            if state.is_duplicate(msg.env.message_id):
+                return
+            ev = event_from_request(msg)
             state.set_emergency(ev)
             await ws.broadcast("emergency", ev.model_dump(mode="json"))
         elif len(rest) == 3 and rest[0] == "edge" and rest[2] == "queue":
-            msg = QueueTelemetry.model_validate(json.loads(payload))
-            # Topic is the source of truth for routing; payload must agree.
-            if msg.intersection_id != rest[1]:
-                raise ValueError("intersection_id in topic and payload differ")
+            msg = parse(payload, "queue_telemetry")
+            _check_topic(msg, rest[1])
+            if state.is_duplicate(msg.env.message_id):
+                return
             for reading in state.ingest(msg):
                 await ws.broadcast("telemetry", reading)
         elif len(rest) == 3 and rest[0] == "edge" and rest[2] == "status":
-            # ASSUMPTION: heartbeat payload is TBD in the contract; we accept plain
-            # "online" / "offline" (Last Will) until Nihat defines it.
-            iid, text = rest[1], payload.decode().strip().lower()
-            if text == "offline":
+            # No duplicate check: the retained status comes again after every reconnect.
+            msg = parse(payload, "device_status")
+            _check_topic(msg, rest[1])
+            iid, status = rest[1], msg.body.status
+            if status == "offline":
                 state.offline.add(iid)
             else:
                 state.offline.discard(iid)
-            await ws.broadcast("status", {"intersection_id": iid, "status": text})
-    except (
-        ValidationError,
-        ValueError,
-        UnicodeDecodeError,
-    ) as exc:  # JSONDecodeError is a ValueError
+            await ws.broadcast("status", {"intersection_id": iid, "status": status})
+    except ValueError as exc:  # includes ValidationError, JSONDecodeError and UnicodeDecodeError
         state.rejected_count += 1
-        log.warning("rejected %s: %s", topic, exc)
+        log.warning("rejected %s: %s", topic, _short(exc))
+
+
+def _check_topic(msg: Message, iid: str) -> None:
+    """The topic is what the ACL protects, so the payload must agree with it."""
+    if msg.body.intersection_id != iid:
+        raise ValueError("intersection_id in topic and payload differ")
+
+
+def _short(exc: ValueError) -> str:
+    """One line per error, without echoing the (untrusted) input into the log."""
+    if isinstance(exc, ValidationError):
+        errors = exc.errors(include_url=False, include_input=False)
+        return "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in errors[:3])
+    return str(exc)
 
 
 async def run_consumer(state: TrafficState, ws: WSManager) -> None:

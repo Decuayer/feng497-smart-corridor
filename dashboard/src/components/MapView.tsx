@@ -3,9 +3,10 @@
 import "leaflet/dist/leaflet.css";
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from "react-leaflet";
 import { locate, prettyId } from "@/lib/locations";
+import type { Light } from "@/lib/registry";
 import type { Emergency, IntersectionView } from "@/lib/types";
 
-// Queue thresholds are for the *sum of 4 arms* in metres (max about 320 m in the demo).
+// Queue thresholds are for the *sum of all arms* in metres.
 function colour(v: IntersectionView) {
   if (v.status !== "online") return "#8a8f98";
   if (v.total_queue_m < 100) return "#2da44e";
@@ -15,15 +16,18 @@ function colour(v: IntersectionView) {
 
 export default function MapView({
   views,
+  lights,
   emergencies,
   onSelect,
 }: {
   views: IntersectionView[];
+  lights: Light[];
   emergencies: Emergency[];
   onSelect: (id: string) => void;
 }) {
+  const reporting = new Set(views.map((v) => v.intersection_id));
   return (
-    <MapContainer center={[38.435, 27.16]} zoom={12} scrollWheelZoom={false} className="map">
+    <MapContainer center={[38.4295, 27.14]} zoom={14} scrollWheelZoom={false} className="map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -41,6 +45,23 @@ export default function MapView({
           </Polyline>
         ) : null,
       )}
+      {/* Lights without cameras: small neutral dots. */}
+      {lights
+        .filter((l) => !reporting.has(l.id))
+        .map((l) => (
+          <CircleMarker
+            key={l.id}
+            center={locate(l.id)}
+            radius={5}
+            pathOptions={{ color: "#ffffff", weight: 1, fillColor: "#57606a", fillOpacity: 0.9 }}
+          >
+            <Tooltip>
+              <strong>{l.display_name}</strong>
+              <br />
+              {l.class === "pilot" ? "No data yet" : "Signal only, no camera"}
+            </Tooltip>
+          </CircleMarker>
+        ))}
       {views.map((v) => (
         <CircleMarker
           key={v.intersection_id}

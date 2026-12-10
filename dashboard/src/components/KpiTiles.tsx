@@ -1,5 +1,6 @@
 import { LATENCY_LIMIT_MS, LATENCY_TARGET_MS } from "@/lib/config";
 import { prettyId } from "@/lib/locations";
+import { isPilot } from "@/lib/registry";
 import type { Emergency, HistoryPoint, IntersectionView, Metrics } from "@/lib/types";
 
 function Tile({
@@ -28,7 +29,7 @@ function Tile({
 }
 
 export function KpiTiles({
-  views,
+  views: allViews,
   history,
   metrics,
   emergencies,
@@ -38,6 +39,7 @@ export function KpiTiles({
   metrics: Metrics | null;
   emergencies: Emergency[];
 }) {
+  const views = allViews.filter((v) => isPilot(v.intersection_id));
   const online = views.filter((v) => v.status === "online");
   const last = history[history.length - 1];
   const busiest = [...online].sort((a, b) => b.total_queue_m - a.total_queue_m)[0];
@@ -55,7 +57,7 @@ export function KpiTiles({
   return (
     <div className="tiles">
       <Tile
-        label="Intersections online"
+        label="Pilot intersections online"
         value={`${online.length}/${views.length}`}
         note={
           views.length - online.length > 0
@@ -68,7 +70,7 @@ export function KpiTiles({
         label="Avg total queue"
         value={last ? last.avgQueue.toFixed(0) : "-"}
         unit="m"
-        note="sum of 4 arms, per intersection"
+        note="sum of all arms, per pilot"
       />
       <Tile
         label="Busiest intersection"

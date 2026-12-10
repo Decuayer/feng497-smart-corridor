@@ -13,6 +13,7 @@ import jwt
 import pytest
 from app import auth, config
 from app.main import app, state, ws_manager
+from app.messages import build
 from app.models import Link
 from fastapi.testclient import TestClient
 from mqtt.consumer import handle_message
@@ -60,25 +61,28 @@ QUEUE_TOPIC = f"{config.MQTT_TOPIC_PREFIX}/edge/lozan/queue"
 EMERGENCY_TOPIC = f"{config.MQTT_TOPIC_PREFIX}/emergency/request"
 
 
-def good_payload(**over):
+MONTRO_TOPIC = f"{config.MQTT_TOPIC_PREFIX}/edge/montro/queue"
+
+
+def message(type_, body, **env):
+    return json.dumps({**build(type_, body, source="test-client"), **env}).encode()
+
+
+def good_payload(env=None, **over):
     p = {
-        "schema_version": "0.1.0",
-        "message_id": "6f1c2a3e-8a7b-4c1d-9e2f-0a1b2c3d4e5f",
-        "timestamp": "2026-11-24T08:15:00.120Z",
         "intersection_id": "lozan",
-        "source_id": "edge-lozan-cam-01",
         "inference_latency_ms": 78,
         "lanes": [
             {
-                "lane_id": "lozan_n_1",
+                "lane_id": "north_1",
                 "approach": "north",
                 "queue_vehicles": 7,
                 "queue_length_m": 42.5,
                 "occupancy": 0.61,
-                "counts": {"car": 6, "bus": 1},
+                "counts": {"car": 6, "bus": 1, "ambulance": 1},
             },
             {
-                "lane_id": "lozan_n_2",
+                "lane_id": "north_2",
                 "approach": "north",
                 "queue_vehicles": 3,
                 "queue_length_m": 20.0,
@@ -88,23 +92,22 @@ def good_payload(**over):
         ],
     }
     p.update(over)
-    return json.dumps(p).encode()
+    return message("queue_telemetry", p, **(env or {}))
 
 
 def emergency_payload(**over):
     p = {
-        "schema_version": "0.1.0",
         "request_id": "0b7d3f52-1e44-4b8a-a1c9-5d2e7f9a1b30",
-        "timestamp": "2026-11-24T08:16:03.500Z",
         "vehicle_id": "sim-ambulance-01",
         "vehicle_type": "ambulance",
         "request_type": "request",
-        "source": "simulation",
-        "route": {"intersection_ids": ["montro", "lozan"]},
-        "auth": {"verified": True, "method": "simulation"},
+        "priority": 1,
+        "channel": "simulation",
+        "route_intersection_ids": ["montro", "lozan"],
+        "auth": {"verified": True, "method": "operator", "verified_by": "backend"},
     }
     p.update(over)
-    return json.dumps(p).encode()
+    return message("emergency_request", p)
 
 
 def test_ingest_and_rest(client):
@@ -152,7 +155,9 @@ def test_emergency_request_lifecycle(client):
 
 def test_unverified_emergency_request_is_rejected():
     before = state.rejected_count
-    unverified = emergency_payload(auth={"verified": False})
+    unverified = emergency_payload(
+        auth={"verified": False, "method": "operator", "verified_by": "backend"}
+    )
     asyncio.run(handle_message(EMERGENCY_TOPIC, unverified, state, ws_manager))
     assert state.rejected_count == before + 1
 

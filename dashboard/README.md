@@ -42,6 +42,6 @@ npm test               # vitest
 npm run build
 ```
 
-`NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is documented in the root [`.env.example`](../.env.example). Next.js reads `.env.local` in this folder, which is gitignored. Log in with a user from the backend's `AUTH_USERS`; without it the backend uses demo users and prints a warning.
+`NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is documented in the root [`.env.example`](../.env.example). Next.js reads `.env.local` in this folder, which is gitignored. Log in with a user from the backend's `AUTH_USERS`; in demo mode without `AUTH_USERS` the backend uses public demo users.
 
-Intersection ids and positions in `src/lib/locations.ts` follow [`intersections.yaml`](../shared/contracts/intersections.yaml). The positions are an ASSUMPTION until the SUMO network is final.
+Names, positions and classes of the 24 lights come from the backend (`/registry`, generated from [`intersections.yaml`](../shared/contracts/intersections.yaml)). KPIs count the six pilots; lights without a camera are small grey dots on the map. `src/lib/contracts.ts` is generated, do not edit it.

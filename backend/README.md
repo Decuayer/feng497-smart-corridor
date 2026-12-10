@@ -34,9 +34,9 @@ backend/
 
 ## Implemented so far
 
-- **Subscribes** (prefix from `MQTT_TOPIC_PREFIX`, default `izmir/corridor/v1`): `edge/+/queue` (`queue_telemetry`), `edge/+/status` (plain `online`/`offline` for now, ASSUMPTION until the heartbeat is defined) and `emergency/request` (`emergency_request`, only `auth.verified = true` is accepted). Messages are validated with Pydantic models that mirror the DRAFT v0.1.0 schemas; invalid ones are counted and dropped.
-- **Aggregation (ASSUMPTION):** lanes of one approach are combined for the dashboard: longest lane queue, mean occupancy, summed counts. `intersection_id` must be one of the six ids in `intersections.yaml`.
-- **REST** (all need a login except `/health` and `/auth/login`): `/intersections`, `/intersections/{id}`, `/intersections/{id}/history`, `/emergencies`, `/metrics`, `/links` (`PUT` needs admin), `POST /route/recommend`. **WebSocket** `/ws?ticket=...` with one-time tickets from `POST /auth/ws-ticket`.
+- **Subscribes** (prefix from `MQTT_TOPIC_PREFIX`, default `izmir/corridor/v1`): `edge/+/queue` (`queue_telemetry`), `edge/+/status` (`device_status`) and `emergency/request` (`emergency_request`). Messages are [v0.2](../shared/contracts/mqtt_topics.md): envelope + payload, validated in strict mode with the generated models in `app/contracts/` and checked against the light registry. Invalid messages are counted, logged without their content and dropped; repeated `message_id`s are dropped.
+- **Aggregation (ASSUMPTION):** lanes of one approach are combined for the dashboard: longest lane queue, mean occupancy, summed counts. Approaches are labelled `N`, `NE`, ..., `E2` for a second arm. Queue KPIs use the six pilots only.
+- **REST** (all need a login except `/health` and `/auth/login`): `/registry` (all lights), `/intersections`, `/intersections/{id}`, `/intersections/{id}/history`, `/emergencies`, `/metrics`, `/links` (`PUT` needs admin), `POST /route/recommend`. **WebSocket** `/ws?ticket=...` with one-time tickets from `POST /auth/ws-ticket`.
 - **Auth:** JWT (HS256), roles `admin` / `operator`, login rate limiting. It **fails closed**: outside demo mode the backend refuses to start without `AUTH_USERS` and a `JWT_SECRET` of 32+ characters, or with `AUTH_ENABLED=false`. The public demo users (`admin` / `operator`) exist only with `DEMO_MODE=true`.
 - **Demo mode:** `DEMO_MODE=true MQTT_ENABLED=false` generates contract-shaped data for all six intersections and a moving ambulance, with no broker.
 

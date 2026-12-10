@@ -16,7 +16,7 @@ from mqtt.consumer import run_consumer
 from pydantic import BaseModel, Field
 from routing import bpr
 
-from . import auth, config
+from . import auth, config, registry
 from .demo import run_demo
 from .models import Link, RouteRequest
 from .state import TrafficState, default_links
@@ -103,6 +103,12 @@ def ws_ticket(user: auth.User = Depends(auth.current_user)):  # noqa: B008
 
 
 # ---- telemetry / dashboard data ---------------------------------------------------------
+@api.get("/registry")
+def get_registry():
+    """Every light: id, name, class, actuation, position, phases and camera lanes."""
+    return registry.REGISTRY
+
+
 @api.get("/intersections")
 def list_intersections():
     return state.all_views()

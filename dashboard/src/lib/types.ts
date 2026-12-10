@@ -1,5 +1,7 @@
-export type Approach = "N" | "S" | "E" | "W";
-export const APPROACHES: Approach[] = ["N", "S", "E", "W"];
+import type { VehicleCounts } from "./contracts";
+
+/** Compass side, plus a number for a second arm: N, NE, E2... See approaches.ts. */
+export type Approach = string;
 
 export interface Reading {
   ts: string;
@@ -7,7 +9,7 @@ export interface Reading {
   approach: Approach;
   queue_length_m: number;
   occupancy_pct: number;
-  vehicle_counts: { car: number; bus: number; emergency: number };
+  vehicle_counts: VehicleCounts;
   inference_ms: number | null;
 }
 
@@ -16,7 +18,7 @@ export type Status = "online" | "stale" | "offline";
 export interface IntersectionView {
   intersection_id: string;
   status: Status;
-  approaches: Partial<Record<Approach, Reading>>;
+  approaches: Record<Approach, Reading>;
   total_queue_m: number;
 }
 
