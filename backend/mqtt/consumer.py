@@ -82,8 +82,10 @@ async def run_consumer(state: TrafficState, ws: WSManager) -> None:
                 await client.subscribe(config.QUEUE_TOPIC, qos=0)
                 await client.subscribe(config.EMERGENCY_TOPIC, qos=1)  # must not be lost
                 await client.subscribe(config.STATUS_TOPIC, qos=1)
+                state.mqtt_connected = True
                 async for msg in client.messages:
                     await handle_message(str(msg.topic), msg.payload, state, ws)
         except aiomqtt.MqttError as exc:
             log.warning("MQTT connection lost (%s); retrying in 3s", exc)
+            state.mqtt_connected = False
             await asyncio.sleep(3)

@@ -73,7 +73,7 @@ def test_init_env_fills_only_empty_secrets(tmp_path, capsys):
     assert init_env.main(["--env", str(env)]) == 0
     values = dict(line.split("=", 1) for line in env.read_text(encoding="utf-8").splitlines())
     assert values["JWT_SECRET"] == "keep-me" and values["OTHER"] == "1"
-    assert len(auth.UserStore(values["AUTH_USERS"])) == 2
+    assert len(auth.UserStore(values["AUTH_USERS"])) == 3
     passwords = [v for k, v in values.items() if k.startswith("MQTT_")]
     assert len(passwords) == len(set(passwords)) == 6 and all(passwords)
     assert not any(p in capsys.readouterr().out for p in passwords)  # nothing is printed

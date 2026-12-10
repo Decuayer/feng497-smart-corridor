@@ -39,6 +39,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?missing - run scripts/init_env.py and use --env-file ../.env}
       JWT_EXPIRE_MIN: ${JWT_EXPIRE_MIN:-480}
       AUTH_USERS: ${AUTH_USERS:?missing - run scripts/init_env.py and use --env-file ../.env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8000:8000"
     depends_on:
@@ -51,6 +52,8 @@ services:
     container_name: traffic-sim
     profiles: ["sim"]
     command: ["python", "/sim/fake_edge.py", "--host", "mosquitto", "--rate", "1.0", "--emergency"]
+    healthcheck:
+      disable: true  # the image's check is for the API
     environment:
       MQTT_USERNAME: simulator
       MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
