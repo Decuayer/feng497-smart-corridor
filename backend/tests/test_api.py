@@ -1,6 +1,8 @@
 import asyncio
+import itertools
 import json
 import os
+from datetime import datetime, timezone
 
 # Must be set before the app is imported.
 os.environ["MQTT_ENABLED"] = "false"
@@ -12,11 +14,11 @@ os.environ["AUTH_USERS"] = "admin:adminpw:admin;op:oppw:operator"
 import jwt
 import pytest
 from app import auth, config
-from app.main import app, state, ws_manager
+from app.main import app, hub, state
 from app.messages import build
 from app.models import Link
+from app.v2i import sign
 from fastapi.testclient import TestClient
-from mqtt.consumer import handle_message
 from routing import bpr
 from starlette.websockets import WebSocketDisconnect
 
@@ -58,7 +60,7 @@ def test_assignment_spreads_load():
 
 # ---- ingestion (unchanged logic, now read through an authenticated client) --------------
 QUEUE_TOPIC = f"{config.MQTT_TOPIC_PREFIX}/edge/lozan/queue"
-EMERGENCY_TOPIC = f"{config.MQTT_TOPIC_PREFIX}/emergency/request"
+EMERGENCY_TOPIC = f"{config.MQTT_TOPIC_PREFIX}/v2i/emergency/raw"
 
 
 MONTRO_TOPIC = f"{config.MQTT_TOPIC_PREFIX}/edge/montro/queue"
@@ -95,23 +97,28 @@ def good_payload(env=None, **over):
     return message("queue_telemetry", p, **(env or {}))
 
 
+VEHICLE, KEY = "sim-ambulance-01", bytes(range(32))
+_counter = itertools.count()
+
+
 def emergency_payload(**over):
-    p = {
+    frame = {
         "request_id": "0b7d3f52-1e44-4b8a-a1c9-5d2e7f9a1b30",
-        "vehicle_id": "sim-ambulance-01",
+        "vehicle_id": VEHICLE,
         "vehicle_type": "ambulance",
         "request_type": "request",
-        "priority": 1,
-        "channel": "simulation",
+        "issued_at": datetime.now(timezone.utc).isoformat(),
+        "counter": next(_counter),
         "route_intersection_ids": ["montro", "lozan"],
-        "auth": {"verified": True, "method": "operator", "verified_by": "backend"},
+        **over,
     }
-    p.update(over)
-    return message("emergency_request", p)
+    return message(
+        "v2i_emergency_raw", {**sign(frame, KEY), "key_id": VEHICLE, "channel": "simulation"}
+    )
 
 
 def test_ingest_and_rest(client):
-    asyncio.run(handle_message(QUEUE_TOPIC, good_payload(), state, ws_manager))
+    asyncio.run(hub.handle(QUEUE_TOPIC, good_payload()))
     h = login(client)
     r = client.get("/intersections/lozan", headers=h)
     assert r.status_code == 200
@@ -125,41 +132,45 @@ def test_ingest_and_rest(client):
 
 def test_bad_payload_rejected():
     before = state.rejected_count
-    asyncio.run(
-        handle_message(QUEUE_TOPIC, good_payload(intersection_id="atlantis"), state, ws_manager)
-    )
-    asyncio.run(handle_message(QUEUE_TOPIC, good_payload(lanes=[]), state, ws_manager))
-    asyncio.run(handle_message(QUEUE_TOPIC, b"not json", state, ws_manager))
+    asyncio.run(hub.handle(QUEUE_TOPIC, good_payload(intersection_id="atlantis")))
+    asyncio.run(hub.handle(QUEUE_TOPIC, good_payload(lanes=[])))
+    asyncio.run(hub.handle(QUEUE_TOPIC, b"not json"))
     # topic says montro, payload says lozan
     topic = f"{config.MQTT_TOPIC_PREFIX}/edge/montro/queue"
-    asyncio.run(handle_message(topic, good_payload(), state, ws_manager))
-    asyncio.run(handle_message("other/prefix/edge/lozan/queue", good_payload(), state, ws_manager))
+    asyncio.run(hub.handle(topic, good_payload()))
+    asyncio.run(hub.handle("other/prefix/edge/lozan/queue", good_payload()))
     assert state.rejected_count == before + 5
 
 
-def test_emergency_request_lifecycle(client):
+def test_emergency_request_lifecycle(client, monkeypatch):
+    monkeypatch.setitem(hub.verifier.keys, VEHICLE, KEY)
     h = login(client)
-    asyncio.run(handle_message(EMERGENCY_TOPIC, emergency_payload(), state, ws_manager))
+    asyncio.run(hub.handle(EMERGENCY_TOPIC, emergency_payload()))
     ems = client.get("/emergencies", headers=h).json()
     assert any(
         e["vehicle_id"] == "sim-ambulance-01" and e["next_intersections"][0] == "montro"
         for e in ems
     )
-    asyncio.run(
-        handle_message(EMERGENCY_TOPIC, emergency_payload(request_type="cancel"), state, ws_manager)
-    )
+    asyncio.run(hub.handle(EMERGENCY_TOPIC, emergency_payload(request_type="cancel")))
     assert not any(
         e["vehicle_id"] == "sim-ambulance-01" for e in client.get("/emergencies", headers=h).json()
     )
 
 
-def test_unverified_emergency_request_is_rejected():
+def test_emergency_request_is_not_an_input():
+    """Only signed frames start an emergency, not a message that claims to be verified."""
     before = state.rejected_count
-    unverified = emergency_payload(
-        auth={"verified": False, "method": "operator", "verified_by": "backend"}
-    )
-    asyncio.run(handle_message(EMERGENCY_TOPIC, unverified, state, ws_manager))
-    assert state.rejected_count == before + 1
+    body = {
+        "request_id": "0b7d3f52-1e44-4b8a-a1c9-5d2e7f9a1b30",
+        "vehicle_id": VEHICLE,
+        "vehicle_type": "ambulance",
+        "request_type": "request",
+        "channel": "simulation",
+        "auth": {"verified": True, "method": "operator", "verified_by": "backend"},
+    }
+    topic = f"{config.MQTT_TOPIC_PREFIX}/emergency/request"
+    asyncio.run(hub.handle(topic, message("emergency_request", body)))
+    assert state.rejected_count == before + 1 and not state.emergencies
 
 
 def test_route_recommend(client):

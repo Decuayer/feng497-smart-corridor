@@ -1,24 +1,28 @@
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+from typing import Annotated, Literal
 
 from fastapi import (
     APIRouter,
     Depends,
     FastAPI,
     HTTPException,
+    Query,
     Request,
     Response,
     WebSocket,
     WebSocketDisconnect,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from mqtt.consumer import run_consumer
+from mqtt.consumer import MqttPublisher, run_consumer
 from pydantic import BaseModel, Field
 from routing import bpr
 
 from . import auth, config, registry
 from .demo import run_demo
+from .hub import Hub
+from .logstore import LogStore
 from .models import Link, RouteRequest
 from .state import TrafficState, default_links
 from .ws import WSManager
@@ -28,20 +32,33 @@ log = logging.getLogger("api")
 state = TrafficState()
 state.links = default_links()
 ws_manager = WSManager()
+publisher = MqttPublisher()
+hub = Hub(state, ws_manager, publisher)
+
+
+async def _housekeeping() -> None:
+    while True:
+        await asyncio.sleep(1)
+        try:
+            await hub.housekeeping()
+        except Exception:  # must keep running: it ends stale emergency trips
+            log.exception("housekeeping failed")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    tasks = []
+    tasks = [asyncio.create_task(_housekeeping())]
     if config.MQTT_ENABLED:
-        tasks.append(asyncio.create_task(run_consumer(state, ws_manager)))
+        tasks.append(asyncio.create_task(run_consumer(hub, publisher)))
     if config.DEMO_MODE:
-        tasks.append(asyncio.create_task(run_demo(state, ws_manager)))
+        tasks.append(asyncio.create_task(run_demo(hub)))
     if not config.AUTH_ENABLED:
         log.warning("AUTH_ENABLED=false: every REST and WebSocket endpoint is open to anyone")
     yield
     for t in tasks:
         t.cancel()
+        with suppress(asyncio.CancelledError):
+            await t
 
 
 app = FastAPI(title="Traffic Backend (CE3)", version="0.3.0", lifespan=lifespan)
@@ -163,6 +180,59 @@ def list_emergencies():
     return [e.model_dump(mode="json") for e in state.emergencies.values()]
 
 
+@api.get("/signals")
+def list_signals():
+    """Per light: the last accepted command and what the controller reports."""
+    return list(state.signals.values())
+
+
+@api.get("/devices")
+def list_devices():
+    """Last heartbeat of every edge device, controller, V2I gateway and the AI."""
+    return list(state.devices.values())
+
+
+Limit = Annotated[int, Query(ge=1, le=1000)]
+
+
+@api.get("/commands")
+def list_commands(
+    limit: Limit = 100,
+    intersection_id: str | None = None,
+    correlation_id: str | None = None,
+    decision: Literal["forwarded", "sim_only", "not_delivered", "rejected"] | None = None,
+):
+    """Signal commands and what the gateway decided, newest first."""
+    return LogStore.query(
+        hub.logs.commands,
+        limit,
+        intersection_id=intersection_id,
+        correlation_id=correlation_id,
+        decision=decision,
+    )
+
+
+@api.get("/logs")
+def list_logs(
+    limit: Limit = 100,
+    intersection_id: str | None = None,
+    correlation_id: str | None = None,
+    event_type: str | None = None,
+    component: str | None = None,
+    severity: str | None = None,
+):
+    """System log events of every module, newest first."""
+    return LogStore.query(
+        hub.logs.events,
+        limit,
+        intersection_id=intersection_id,
+        correlation_id=correlation_id,
+        event_type=event_type,
+        component=component,
+        severity=severity,
+    )
+
+
 @api.get("/metrics")
 def metrics():
     return state.metrics()
@@ -178,7 +248,15 @@ async def ws_endpoint(ws: WebSocket, ticket: str | None = None):
     await ws_manager.connect(ws)
     log.info("websocket connected user=%s", user.username)
     # New clients get a snapshot first, then live deltas.
-    await ws.send_json({"type": "snapshot", "data": {"intersections": state.all_views()}})
+    await ws.send_json(
+        {
+            "type": "snapshot",
+            "data": {
+                "intersections": state.all_views(),
+                "signals": list(state.signals.values()),
+            },
+        }
+    )
     try:
         while True:
             await ws.receive_text()  # keep-alive / ignore client messages

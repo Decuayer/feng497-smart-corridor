@@ -31,13 +31,29 @@ WS_TICKET_TTL_S = 30
 LOGIN_MAX_FAILS = 5  # per IP+username per window (the per-IP limit is 4x this)
 LOGIN_WINDOW_S = 60
 
-# Subscriptions (shared/contracts/mqtt_topics.md, DRAFT v0.2.0):
-#   {prefix}/edge/{intersection_id}/queue        queue_telemetry   edge -> backend
-#   {prefix}/edge/{intersection_id}/status       device_status     edge -> backend (retained)
-#   {prefix}/emergency/request                   emergency_request verified, backend -> ai/dashboard
-QUEUE_TOPIC = f"{MQTT_TOPIC_PREFIX}/edge/+/queue"
-STATUS_TOPIC = f"{MQTT_TOPIC_PREFIX}/edge/+/status"
-EMERGENCY_TOPIC = f"{MQTT_TOPIC_PREFIX}/emergency/request"
+# Topics relative to the prefix, with their QoS (shared/contracts/mqtt_topics.md, DRAFT v0.2.0).
+SUBSCRIPTIONS = (
+    ("edge/+/queue", 0),
+    ("edge/+/status", 1),
+    ("v2i/emergency/raw", 1),
+    ("v2i/status", 1),
+    ("ai/+/signal_command", 1),
+    ("ai/status", 1),
+    ("control/+/state", 1),
+    ("control/+/status", 1),
+    ("logs/+", 1),
+)
+HEARTBEAT_S = 10.0
+
+# ---- emergencies and signal commands ------------------------------------------------
+# Transponder keys: "vehicle_id:hex_key;..." (32+ bytes). Empty = every V2I frame is rejected.
+V2I_KEYS = os.getenv("V2I_KEYS", "")
+V2I_MAX_AGE_S = float(os.getenv("V2I_MAX_AGE_S", "10"))
+EMERGENCY_TIMEOUT_S = 30.0  # a trip without updates for this long is ended
+RECOVERY_WINDOW_S = 300.0  # recovery commands may follow the end of a trip for this long
+COMMAND_MAX_AGE_S = 5.0  # older signal commands are rejected
+LOG_HISTORY = 5000
+COMMAND_HISTORY = 1000
 
 HISTORY_LEN = 300  # samples kept per approach
 SEEN_MESSAGES = 10_000  # message ids remembered to drop QoS 1 duplicates

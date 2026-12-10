@@ -20,6 +20,8 @@ class TrafficState:
         self.last_seen: dict[str, float] = {}
         self.offline: set[str] = set()  # set via MQTT Last Will
         self.emergencies: dict[str, EmergencyEvent] = {}
+        self.signals: dict[str, dict] = {}  # iid -> last command and controller state
+        self.devices: dict[str, dict] = {}  # "edge/lozan", "ai", ... -> last heartbeat
         self.links: dict[str, Link] = {}
         self.mqtt_connected = False
         self.msg_count = 0

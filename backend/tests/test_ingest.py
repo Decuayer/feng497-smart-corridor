@@ -5,12 +5,12 @@ import json
 
 import pytest
 from app import config, demo
+from app.hub import Hub
 from app.messages import build, parse
 from app.normalize import arm_of
 from app.registry import LIGHTS, PILOTS
 from app.state import TrafficState
 from app.ws import WSManager
-from mqtt.consumer import handle_message
 
 P = config.MQTT_TOPIC_PREFIX
 
@@ -27,10 +27,11 @@ class Recorder(WSManager):
 @pytest.fixture()
 def rig():
     state, ws = TrafficState(), Recorder()
+    hub = Hub(state, ws, v2i_keys={})
 
     def feed(topic, msg):
         payload = msg if isinstance(msg, bytes) else json.dumps(msg).encode()
-        asyncio.run(handle_message(f"{P}/{topic}", payload, state, ws))
+        asyncio.run(hub.handle(f"{P}/{topic}", payload))
 
     return state, ws, feed
 
@@ -63,15 +64,6 @@ def test_invalid_telemetry_is_rejected(rig, change):
     change(msg)
     feed("edge/lozan/queue", msg)
     assert (state.rejected_count, state.msg_count, ws.sent) == (1, 0, [])
-
-
-@pytest.mark.parametrize("change", [{"auth": {"verified": True}}, {"channel": "anything"}])
-def test_invalid_emergency_is_rejected(rig, change):
-    state, ws, feed = rig
-    msg = demo.emergency_message("0b7d3f52-1e44-4b8a-a1c9-5d2e7f9a1b30", 0)
-    msg["payload"].update(change)
-    feed("emergency/request", msg)
-    assert state.rejected_count == 1 and not state.emergencies
 
 
 def test_rejected_input_is_not_echoed_into_the_log(rig, caplog):
@@ -122,7 +114,10 @@ def test_heartbeat_and_last_will(rig):
     feed("edge/lozan/status", status("online", "startup"))
     assert state.intersection_status("lozan") == "online"
     feed("edge/lozan/status", will)  # the same retained message counts again
-    assert ws.sent[-1] == ("status", {"intersection_id": "lozan", "status": "offline"})
+    statuses = [data["status"] for kind, data in ws.sent if kind == "status"]
+    assert statuses == ["offline", "online", "offline"]
+    events = [data["event_type"] for kind, data in ws.sent if kind == "log"]
+    assert events == ["sensor_offline", "sensor_online", "sensor_offline"]
     feed("edge/lozan/status", b"offline")  # v0.1 plain text
     assert state.rejected_count == 1
 
@@ -131,3 +126,15 @@ def test_build_and_parse_round_trip():
     msg = parse(json.dumps(queue()), "queue_telemetry")
     assert msg.env.correlation_id == msg.env.message_id  # starts its own chain
     assert msg.env.synthetic is True
+
+
+def test_an_unexpected_error_does_not_stop_the_consumer(rig, monkeypatch):
+    state, _, feed = rig
+
+    def broken(_msg):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(state, "ingest", broken)
+    feed("edge/lozan/queue", queue())
+    feed("ai/lozan/signal_command", b"[" * 100_000)  # deeply nested JSON
+    assert state.rejected_count == 2

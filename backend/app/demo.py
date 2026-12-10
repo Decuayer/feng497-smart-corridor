@@ -1,7 +1,7 @@
 """Built-in fake data generator (DEMO_MODE=true).
 
 Lets you run the backend + dashboard with no Docker and no Mosquitto. It builds the same v0.2
-messages as the real producers and feeds them to the MQTT message handler, so everything
+messages as the real producers and feeds them to the same hub, so everything
 downstream behaves identically.
 """
 
@@ -9,17 +9,20 @@ import asyncio
 import json
 import math
 import random
+import secrets
 import time
 import uuid
+from datetime import datetime, timezone
 
 from . import config
+from .hub import Hub
 from .messages import build
 from .registry import LIGHTS, PILOTS
-from .state import TrafficState
-from .ws import WSManager
+from .v2i import sign
 
 # ASSUMPTION: demo corridor order = registry order; the real order is TBD in intersections.yaml.
 CORRIDOR = list(PILOTS)
+DEMO_VEHICLE = "demo-ambulance-01"
 
 
 def queue_message(iid: str, t: float, phase: float) -> dict:
@@ -48,32 +51,33 @@ def queue_message(iid: str, t: float, phase: float) -> dict:
     return build("queue_telemetry", body, source=f"demo-{iid}", synthetic=True)
 
 
-def emergency_message(request_id: str, step: int, cancel: bool = False) -> dict:
+def emergency_message(request_id: str, step: int, counter: int, key: bytes, cancel=False) -> dict:
+    """A signed raw frame, as the V2I gateway forwards it."""
     here = CORRIDOR[min(step, len(CORRIDOR) - 1)]
-    body = {
+    frame = {
         "request_id": request_id,
-        "vehicle_id": "demo-ambulance-01",
+        "vehicle_id": DEMO_VEHICLE,
         "vehicle_type": "ambulance",
         "request_type": "cancel" if cancel else ("request" if step == 0 else "update"),
         "priority": 1,
-        "channel": "simulation",
+        "issued_at": datetime.now(timezone.utc).isoformat(),
+        "counter": counter,
         "position": LIGHTS[here]["location"],
-        "approaching_intersection_id": here,
         "route_intersection_ids": CORRIDOR[step:],
-        "auth": {"verified": True, "method": "operator", "verified_by": "demo"},
     }
+    body = {**sign(frame, key), "key_id": DEMO_VEHICLE, "channel": "simulation"}
     return build(
-        "emergency_request", body, source="demo", correlation_id=request_id, synthetic=True
+        "v2i_emergency_raw", body, source="demo", correlation_id=request_id, synthetic=True
     )
 
 
-async def run_demo(state: TrafficState, ws: WSManager, rate: float = 1.0) -> None:
-    from mqtt.consumer import handle_message  # here: the consumer imports this package
-
+async def run_demo(hub: Hub, rate: float = 1.0) -> None:
     async def feed(topic: str, msg: dict) -> None:
-        payload = json.dumps(msg).encode()
-        await handle_message(f"{config.MQTT_TOPIC_PREFIX}/{topic}", payload, state, ws)
+        await hub.handle(f"{config.MQTT_TOPIC_PREFIX}/{topic}", json.dumps(msg).encode())
 
+    key = secrets.token_bytes(32)  # exists only in this process
+    hub.verifier.keys[DEMO_VEHICLE] = key
+    counter = 0
     t0 = time.time()
     phases = {iid: random.uniform(0, 6.28) for iid in PILOTS}
     amb_start: float | None = None  # when the current ambulance run began
@@ -90,7 +94,10 @@ async def run_demo(state: TrafficState, ws: WSManager, rate: float = 1.0) -> Non
         if amb_start is not None:
             step = int((tick - amb_start) / 6)
             done = step >= len(CORRIDOR)
-            await feed("emergency/request", emergency_message(request_id, step, cancel=done))
+            counter += 1
+            await feed(
+                "v2i/emergency/raw", emergency_message(request_id, step, counter, key, done)
+            )  # fmt: skip
             if done:
                 amb_start, next_amb = None, tick + 25
         await asyncio.sleep(1.0 / rate)

@@ -1,9 +1,17 @@
 import { prettyId } from "@/lib/locations";
-import type { Emergency } from "@/lib/types";
+import { isPreempted } from "@/lib/signals";
+import type { Emergency, Signal } from "@/lib/types";
 import { Empty } from "./Card";
 
-export function EmergencyPanel({ emergencies }: { emergencies: Emergency[] }) {
-  if (!emergencies.length) return <Empty>No active emergency vehicle. Normal MARL control.</Empty>;
+export function EmergencyPanel({
+  emergencies,
+  signals,
+}: {
+  emergencies: Emergency[];
+  signals: Record<string, Signal>;
+}) {
+  if (!emergencies.length)
+    return <Empty>No active emergency vehicle. Normal signal control.</Empty>;
   return (
     <div className="emerg-list">
       {emergencies.map((e) => (
@@ -16,8 +24,18 @@ export function EmergencyPanel({ emergencies }: { emergencies: Emergency[] }) {
           <div className="sub">Green corridor, next intersections in order:</div>
           <ol className="chips">
             {e.next_intersections.map((id, i) => (
-              <li key={id} className={i === 0 ? "chip chip-next" : "chip"}>
+              <li
+                key={id}
+                className={
+                  isPreempted(signals[id], e)
+                    ? "chip chip-green"
+                    : i === 0
+                      ? "chip chip-next"
+                      : "chip"
+                }
+              >
                 {prettyId(id)}
+                {isPreempted(signals[id], e) && " (green)"}
               </li>
             ))}
           </ol>

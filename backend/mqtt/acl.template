@@ -8,19 +8,25 @@ user backend
 topic read @PREFIX@/edge/+/queue
 topic read @PREFIX@/edge/+/status
 topic read @PREFIX@/v2i/emergency/raw
+topic read @PREFIX@/v2i/status
 topic read @PREFIX@/ai/+/signal_command
+topic read @PREFIX@/ai/status
 topic read @PREFIX@/control/+/state
+topic read @PREFIX@/control/+/status
 topic read @PREFIX@/logs/+
-topic readwrite @PREFIX@/emergency/request
+topic write @PREFIX@/emergency/request
 topic write @PREFIX@/control/+/signal_command
+topic write @PREFIX@/backend/status
 topic write @PREFIX@/logs/backend
 
 # The AI only requests phases; it can never write to control/...
 user ai
 topic read @PREFIX@/edge/+/queue
+topic read @PREFIX@/backend/status
 topic read @PREFIX@/emergency/request
 topic read @PREFIX@/control/+/state
 topic write @PREFIX@/ai/+/signal_command
+topic write @PREFIX@/ai/status
 topic write @PREFIX@/logs/ai
 
 user edge
@@ -30,16 +36,18 @@ topic write @PREFIX@/logs/edge
 
 user v2i
 topic write @PREFIX@/v2i/emergency/raw
+topic write @PREFIX@/v2i/status
 topic write @PREFIX@/logs/v2i
 
 user controller
 topic read @PREFIX@/control/+/signal_command
+topic read @PREFIX@/backend/status
 topic write @PREFIX@/control/+/state
+topic write @PREFIX@/control/+/status
 topic write @PREFIX@/logs/hardware
 
-# Fake edge devices of the `sim` profile.
-# TEMPORARY: emergency/request goes away once the backend verifies v2i/emergency/raw itself.
+# Fake edge devices and fake transponder of the `sim` profile.
 user simulator
 topic write @PREFIX@/edge/+/queue
 topic write @PREFIX@/edge/+/status
-topic write @PREFIX@/emergency/request
+topic write @PREFIX@/v2i/emergency/raw

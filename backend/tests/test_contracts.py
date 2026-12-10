@@ -1,5 +1,6 @@
 """Our generated messages must validate against the shared JSON Schemas (DRAFT v0.2.0)."""
 
+import base64
 import json
 import sys
 import uuid
@@ -49,8 +50,9 @@ def test_queue_messages_validate(make):
 def test_emergency_messages_validate(make):
     rid = str(uuid.uuid4())
     for step in range(len(PILOTS) + 1):
-        msg = make(rid, step, cancel=step == len(PILOTS))
-        validate(msg, "emergency_request")
+        msg = make(rid, step, step, bytes(32), cancel=step == len(PILOTS))
+        validate(msg, "v2i_emergency_raw")
+        validator("v2i_frame").validate(json.loads(base64.b64decode(msg["payload"]["frame"])))
         assert msg["correlation_id"] == rid
 
 
