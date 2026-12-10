@@ -59,6 +59,7 @@ class SimConfig:
     time_to_teleport_s: int = 300
     waiting_time_memory_s: int = 1000
     write_tripinfo: bool = True
+    warnings: bool = False  # True: SUMO prints warnings (teleport/braking locations)
     extra_args: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -80,11 +81,18 @@ class RewardConfig:
             raise ValueError("stop_definition must be 'halted' or 'stop_events'")
 
 
+CONTROL_MODES = ("six", "corridor", "network")
+
+
 @dataclass(frozen=True)
 class EnvConfig:
     decision_interval_s: int = 5
     k_max: int = 0  # 0 = derive from the fixture's agents
     phase_order: str = "free"  # "free" | "cyclic"
+    # which lights the controllers drive: "six" (the named contract intersections),
+    # "corridor" (+ every light on a corridor route), "network" (every light).
+    # The six named intersections stay the KPI/reporting points in every mode.
+    control_mode: str = "six"
     max_red_s: int | None = 120  # starvation guard (ASSUMPTION); None disables
     vehicle_length_m: float = 7.5  # lane capacity = length / this
     wait_norm_s: float = 120.0
@@ -93,6 +101,8 @@ class EnvConfig:
     def __post_init__(self) -> None:
         if self.phase_order not in ("free", "cyclic"):
             raise ValueError("phase_order must be 'free' or 'cyclic'")
+        if self.control_mode not in CONTROL_MODES:
+            raise ValueError(f"control_mode must be one of {CONTROL_MODES}")
         if self.decision_interval_s < 1:
             raise ValueError("decision_interval_s must be >= 1")
 

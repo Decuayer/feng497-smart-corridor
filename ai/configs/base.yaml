@@ -26,6 +26,7 @@ env:
   decision_interval_s: 5
   k_max: 0            # 0 = derived from the fixture's agents
   phase_order: free   # free | cyclic
+  control_mode: six   # six | corridor | network (the six stay the KPI points)
   max_red_s: 120      # starvation guard (ASSUMPTION); null disables
   vehicle_length_m: 7.5
   wait_norm_s: 120.0

@@ -93,3 +93,51 @@ def load_fixture(name: str, fixtures_file: Path | None = None) -> Fixture:
         kpi_route=kpi_route,
         placeholder=bool(raw.get("placeholder", True)),
     )
+
+
+def lights_on_routes(net, routes) -> list[str]:
+    """TLS ids passed by the given edge routes, in order of first passage."""
+    out: list[str] = []
+    for edges in routes:
+        for a, b in zip(edges, edges[1:], strict=False):
+            for c in net.getEdge(a).getOutgoing().get(net.getEdge(b), []):
+                if c.getTLSID() and c.getTLSID() not in out:
+                    out.append(c.getTLSID())
+    return out
+
+
+_CONTROLLED: dict[tuple, dict[str, str]] = {}
+
+
+def controlled_lights(fixture: Fixture, mode: str = "six") -> dict[str, str]:
+    """Agent name -> TLS id of the lights the controllers drive in `mode`.
+
+    * ``six``: the fixture's named contract intersections (``fixture.agents``);
+    * ``corridor``: those + every light on a corridor route (both directions);
+    * ``network``: every traffic light of the network.
+
+    The named intersections keep their contract id and come first (corridor
+    order); other lights are named by their TLS id, in order of first passage
+    along the corridor routes, then by id. Only the named intersections appear in
+    contract messages (MQTT/V2I): the contracts enumerate those six ids."""
+    if mode == "six":
+        return dict(fixture.agents)
+    if mode not in ("corridor", "network"):
+        raise ValueError(f"unknown control mode '{mode}'")
+    key = (str(fixture.net), mode, tuple(fixture.agents.items()),
+           tuple(fixture.corridor_routes.items()))  # fmt: skip
+    if key not in _CONTROLLED:
+        import sumolib
+
+        net = sumolib.net.readNet(str(fixture.net), withPrograms=True)
+        out = dict(fixture.agents)
+        taken = set(out.values())
+        extra = [
+            t for t in lights_on_routes(net, fixture.corridor_routes.values()) if t not in taken
+        ]
+        if mode == "network":
+            rest = sorted(t.getID() for t in net.getTrafficLights())
+            extra += [t for t in rest if t not in taken and t not in extra]
+        out.update({t: t for t in extra})
+        _CONTROLLED[key] = out
+    return dict(_CONTROLLED[key])

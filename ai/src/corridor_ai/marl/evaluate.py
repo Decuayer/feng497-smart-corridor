@@ -39,7 +39,7 @@ from scipy import stats as sstats
 
 from corridor_ai.common.config import ExperimentConfig, load_experiment_config
 from corridor_ai.common.paths import RUNS_DIR
-from corridor_ai.common.registry import Fixture, load_fixture
+from corridor_ai.common.registry import Fixture, controlled_lights, load_fixture
 from corridor_ai.control.fixed_time import fixed_time_controller, fixed_time_plan
 from corridor_ai.control.webster import WebsterParams, measure_lane_flows, webster_controller
 from corridor_ai.sim.core import CorridorSim
@@ -82,7 +82,7 @@ def run_plan_controller(
             sim.step_second()
         return sim.close(min_depart_s=cfg.sim.warmup_s)
 
-    agents = list(fixture.agents.values())
+    agents = list(controlled_lights(fixture, cfg.env.control_mode).values())
     details = None
     if controller == "webster":  # calibrate BEFORE starting the evaluation sim (libsumo: 1 sim)
         params = webster_params or WebsterParams.from_config()

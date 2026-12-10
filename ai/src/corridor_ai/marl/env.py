@@ -33,7 +33,7 @@ from gymnasium import spaces
 from pettingzoo import ParallelEnv
 
 from corridor_ai.common.config import ExperimentConfig
-from corridor_ai.common.registry import Fixture
+from corridor_ai.common.registry import Fixture, controlled_lights
 from corridor_ai.control.command_sink import SignalCommandRecorder
 from corridor_ai.control.fixed_time import fixed_time_controller
 from corridor_ai.emergency.preemption import PreemptionManager
@@ -70,7 +70,7 @@ class CorridorParallelEnv(ParallelEnv):
         self.output_dir = output_dir
         self.scale = scale
         self.models = load_tls_models(fixture.net)
-        self.agent_tls: dict[str, str] = dict(fixture.agents)
+        self.agent_tls: dict[str, str] = controlled_lights(fixture, cfg.env.control_mode)
         missing = [t for t in self.agent_tls.values() if t not in self.models]
         if missing:
             raise ValueError(f"fixture {fixture.name}: traffic lights not in network: {missing}")
@@ -118,8 +118,8 @@ class CorridorParallelEnv(ParallelEnv):
             self.manager = PreemptionManager(self.fixture, self.cfg, enabled=self.preempt)
             self.sim.second_hooks.append(self.manager.update)
         if self.command_log is not None:
-            self.recorder = SignalCommandRecorder(
-                self.agent_tls, self.issuer, "adaptive",
+            self.recorder = SignalCommandRecorder(  # contract messages: the six only
+                dict(self.fixture.agents), self.issuer, "adaptive",
                 valid_for_ms=self.cfg.env.decision_interval_s * 1000, path=self.command_log,
                 mode_override=self.manager.command_mode if self.manager else None,
             )  # fmt: skip

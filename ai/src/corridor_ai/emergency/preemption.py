@@ -54,7 +54,7 @@ from typing import TYPE_CHECKING, Any
 
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.log_events import build_log_event
-from corridor_ai.common.registry import Fixture
+from corridor_ai.common.registry import Fixture, controlled_lights
 from corridor_ai.emergency.intake import (
     VTYPE_TO_VEHICLE_TYPE,
     build_request_message,
@@ -132,7 +132,11 @@ class PreemptionManager:
         self.limits = cfg.limits
         self.enabled = enabled
         self.net = load_road_network(fixture.net)
-        self.agent_by_tls = {tls: cid for cid, tls in fixture.agents.items()}
+        # the green wave uses every controlled light on the EV route (cfg.env.control_mode)
+        self.agent_by_tls = {
+            tls: name for name, tls in controlled_lights(fixture, cfg.env.control_mode).items()
+        }
+        self.contract_ids = set(fixture.agents)  # ids allowed in contract messages
         self.evs: dict[str, TrackedEV] = {}
         self.finished: dict[str, TrackedEV] = {}
         self.pending_messages: dict[str, dict[str, Any]] = {}  # sumo vehicle id -> message
@@ -192,7 +196,7 @@ class PreemptionManager:
                 targets.append(Target(j, mv, self.agent_by_tls[mv.tls_id]))
         ev = TrackedEV(vid, request_id, vehicle_type, priority, route, targets, sim.time_s)
         self.evs[vid] = ev
-        ids = [tg.intersection_id for tg in targets]
+        ids = [tg.intersection_id for tg in targets if tg.intersection_id in self.contract_ids]
         if not external:
             msg = build_request_message(
                 request_id, vid, vehicle_type, "request", sim.time_s, ids,
@@ -202,7 +206,7 @@ class PreemptionManager:
             self.request_messages.append(msg)
         self._log(sim.time_s, "info", "emergency_request_received",
                   f"Priority request from {vehicle_type} {vid}; route crosses "
-                  f"{len(ids)} controlled intersections.",
+                  f"{len(targets)} controlled intersections.",
                   ids[0] if ids else None, {"route_intersections": ids, "priority": priority},
                   request_id)  # fmt: skip
 
@@ -489,6 +493,10 @@ class PreemptionManager:
 
     # ------------------------------------------------------------------- logs
     def _log(self, t, severity, event_type, message, intersection_id, data, correlation_id=None):
+        if intersection_id is not None and intersection_id not in self.contract_ids:
+            # a controlled light outside the contract enum: keep its TLS id in the data
+            data = {**(data or {}), "tls_id": intersection_id}
+            intersection_id = None
         self.events.append(
             build_log_event("ai", severity, event_type, message, t, intersection_id, data,
                             correlation_id)  # fmt: skip
