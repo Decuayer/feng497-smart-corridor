@@ -21,6 +21,7 @@ class TrafficState:
         self.offline: set[str] = set()  # set via MQTT Last Will
         self.emergencies: dict[str, EmergencyEvent] = {}
         self.links: dict[str, Link] = {}
+        self.mqtt_connected = False
         self.msg_count = 0
         self.rejected_count = 0
         self.duplicate_count = 0
@@ -95,6 +96,22 @@ class TrafficState:
             "offline": sum(v["status"] == "offline" for v in views),
             "avg_total_queue_m": round(sum(queues) / len(queues), 1) if queues else 0.0,
             "active_emergencies": len(self.emergencies),
+        }
+
+    def prometheus(self, ws_clients: int) -> dict[str, tuple[str, float]]:
+        """name -> (metric type, value) for /prometheus."""
+        m = self.metrics()
+        return {
+            "uptime_seconds": ("gauge", m["uptime_s"]),
+            "mqtt_connected": ("gauge", int(self.mqtt_connected)),
+            "websocket_clients": ("gauge", ws_clients),
+            "messages_ingested_total": ("counter", m["messages_ingested"]),
+            "messages_rejected_total": ("counter", m["messages_rejected"]),
+            "messages_duplicate_total": ("counter", m["messages_duplicate"]),
+            "intersections_online": ("gauge", m["online"]),
+            "intersections_stale": ("gauge", m["stale"]),
+            "intersections_offline": ("gauge", m["offline"]),
+            "active_emergencies": ("gauge", m["active_emergencies"]),
         }
 
 

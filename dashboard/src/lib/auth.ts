@@ -1,9 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { API_URL, WS_URL } from "./config";
+import { API_BASE, API_URL, WS_URL } from "./config";
 
-export type Role = "admin" | "operator";
+export const ROLES = ["viewer", "operator", "admin"] as const; // lowest to highest
+export type Role = (typeof ROLES)[number];
 
 export interface Session {
   token: string;
@@ -28,7 +29,7 @@ const isSession = (s: unknown): s is Session => {
     typeof x.token === "string" &&
     typeof x.username === "string" &&
     typeof x.expiresAt === "number" &&
-    (x.role === "admin" || x.role === "operator")
+    ROLES.includes(x.role)
   );
 };
 
@@ -87,7 +88,7 @@ export function useSession(): Session | null | undefined {
 export async function login(username: string, password: string): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/auth/login`, {
+    res = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ username, password }),
@@ -107,14 +108,29 @@ export async function login(username: string, password: string): Promise<void> {
   });
 }
 
-export const logout = () => setSession(null);
+/** Signs out here at once and revokes the token on the server (best effort). */
+export function logout(): void {
+  const s = session;
+  setSession(null);
+  if (s)
+    fetch(`${API_BASE}/auth/logout`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${s.token}` },
+    }).catch(() => {});
+}
+
+/** True if the signed-in user has this role or a higher one. */
+export function hasRole(minimum: Role): boolean {
+  const s = getSession();
+  return !!s && ROLES.indexOf(s.role) >= ROLES.indexOf(minimum);
+}
 
 /** fetch() against the backend with the login token attached. A 401 signs the user out. */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const s = getSession();
   const headers = new Headers(init.headers);
   if (s) headers.set("Authorization", `Bearer ${s.token}`);
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (res.status === 401 && s) setSession(null, EXPIRED_MSG);
   return res;
 }

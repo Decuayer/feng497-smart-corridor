@@ -8,6 +8,7 @@ from fastapi import (
     FastAPI,
     HTTPException,
     Request,
+    Response,
     WebSocket,
     WebSocketDisconnect,
 )
@@ -43,21 +44,42 @@ async def lifespan(app: FastAPI):
         t.cancel()
 
 
-app = FastAPI(title="Traffic Backend (CE3)", version="0.2.0", lifespan=lifespan)
-app.add_middleware(  # dev: let the Next.js dashboard on :3000 call us
+app = FastAPI(title="Traffic Backend (CE3)", version="0.3.0", lifespan=lifespan)
+app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=config.CORS_ORIGINS,
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
-# Everything on this router needs a valid login. /health and /auth/login stay public.
+# `public` needs no login, everything on `api` does. Both are mounted under /api/v1 (see below).
+public = APIRouter()
 api = APIRouter(dependencies=[Depends(auth.current_user)])
 
 
+# ---- operations: for Docker and monitoring, outside the versioned API ---------------------
 @app.get("/health")
 def health():
+    """The process is alive."""
     return {"ok": True}
+
+
+@app.get("/ready")
+def ready(response: Response):
+    """The service can do its job: the broker is connected (when MQTT is enabled)."""
+    checks = {"mqtt": state.mqtt_connected if config.MQTT_ENABLED else "disabled"}
+    ok = all(checks.values())
+    response.status_code = 200 if ok else 503
+    return {"ready": ok, "checks": checks}
+
+
+@app.get("/prometheus", include_in_schema=False)
+def prometheus():
+    """Counters and gauges in the Prometheus text format. Holds totals only, no traffic data."""
+    lines = []
+    for name, (kind, value) in state.prometheus(len(ws_manager.clients)).items():
+        lines += [f"# TYPE corridor_{name} {kind}", f"corridor_{name} {value}"]
+    return Response("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
 
 
 # ---- authentication ------------------------------------------------------------------
@@ -70,7 +92,7 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-@app.post("/auth/login")
+@public.post("/auth/login")
 def login(body: LoginRequest, request: Request):
     ip = _client_ip(request)
     auth.check_rate_limit(ip, body.username)
@@ -91,12 +113,19 @@ def login(body: LoginRequest, request: Request):
     }
 
 
-@app.get("/auth/me")
+@api.get("/auth/me")
 def me(user: auth.User = Depends(auth.current_user)):  # noqa: B008
     return {"username": user.username, "role": user.role}
 
 
-@app.post("/auth/ws-ticket")
+@api.post("/auth/logout", status_code=204)
+def logout(user: auth.User = Depends(auth.current_user)) -> None:  # noqa: B008
+    """Revoke the token that made this call."""
+    auth.revoke(user)
+    log.info("logout user=%s", user.username)
+
+
+@api.post("/auth/ws-ticket")
 def ws_ticket(user: auth.User = Depends(auth.current_user)):  # noqa: B008
     """One-time ticket for opening /ws (browsers cannot send an Authorization header there)."""
     return {"ticket": auth.issue_ticket(user), "expires_in": config.WS_TICKET_TTL_S}
@@ -139,7 +168,7 @@ def metrics():
     return state.metrics()
 
 
-@app.websocket("/ws")
+@public.websocket("/ws")
 async def ws_endpoint(ws: WebSocket, ticket: str | None = None):
     user = auth.redeem_ticket(ticket) if config.AUTH_ENABLED else auth.User("anonymous", "admin")
     if user is None:
@@ -172,7 +201,7 @@ def upsert_link(link_id: str, link: Link):
     return link
 
 
-@api.post("/route/recommend")
+@api.post("/route/recommend", dependencies=[Depends(auth.require_operator)])
 def recommend(req: RouteRequest):
     routes: dict[str, list[Link]] = {}
     for r in req.routes:
@@ -188,4 +217,7 @@ def recommend(req: RouteRequest):
     return result
 
 
-app.include_router(api)
+for router in (public, api):
+    app.include_router(router, prefix="/api/v1")
+    # DEPRECATED unversioned paths, kept for existing clients. To be removed (owner: Ario).
+    app.include_router(router, include_in_schema=False)

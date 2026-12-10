@@ -8,8 +8,9 @@
 - Browsers cannot set headers on a WebSocket, and putting the real token in the URL would leak
   it into access logs. So the dashboard first POSTs /auth/ws-ticket (with its Bearer token) and
   gets a one-time ticket valid for a few seconds, then opens /ws?ticket=<ticket>.
-- Roles: "operator" can read everything and use the routing API; "admin" can also change data
-  (for example the BPR link table).
+- Roles, each including the one before: "viewer" reads; "operator" can also use the routing API;
+  "admin" can also change data (for example the BPR link table).
+- Signing out revokes the token on the server until it would have expired.
 - Failed logins are rate limited per IP+username and per IP.
 """
 
@@ -28,7 +29,7 @@ from . import config
 
 log = logging.getLogger("auth")
 
-ROLES = ("admin", "operator")
+ROLES = ("viewer", "operator", "admin")  # lowest to highest
 _ITERATIONS = 200_000
 MIN_SECRET_LEN = 32  # HS256 needs a key of at least 256 bits (RFC 7518, section 3.2)
 # Public demo credentials: used only when DEMO_MODE=true and AUTH_USERS is empty.
@@ -40,6 +41,8 @@ _UNAUTH = {"WWW-Authenticate": "Bearer"}
 class User:
     username: str
     role: str
+    token_id: str = ""
+    token_exp: float = 0.0
 
 
 def _hash(password: str, salt: bytes) -> bytes:
@@ -112,14 +115,20 @@ store, SECRET = load_credentials(
 def create_token(user: User, ttl_s: int | None = None) -> tuple[str, int]:
     ttl = config.JWT_EXPIRE_MIN * 60 if ttl_s is None else ttl_s
     now = int(time.time())
-    payload = {"sub": user.username, "role": user.role, "iat": now, "exp": now + ttl}
+    payload = {
+        "sub": user.username,
+        "role": user.role,
+        "iat": now,
+        "exp": now + ttl,
+        "jti": secrets.token_urlsafe(16),
+    }
     return jwt.encode(payload, SECRET, algorithm="HS256"), ttl
 
 
 def decode_token(token: str) -> User:
     try:
         p = jwt.decode(
-            token, SECRET, algorithms=["HS256"], options={"require": ["exp", "sub", "role"]}
+            token, SECRET, algorithms=["HS256"], options={"require": ["exp", "sub", "role", "jti"]}
         )
     except jwt.ExpiredSignatureError:
         raise HTTPException(401, "token expired", headers=_UNAUTH) from None
@@ -127,7 +136,20 @@ def decode_token(token: str) -> User:
         raise HTTPException(401, "invalid token", headers=_UNAUTH) from None
     if p["role"] not in ROLES:
         raise HTTPException(401, "invalid token", headers=_UNAUTH)
-    return User(p["sub"], p["role"])
+    if p["jti"] in _revoked:
+        raise HTTPException(401, "token revoked", headers=_UNAUTH)
+    return User(p["sub"], p["role"], p["jti"], p["exp"])
+
+
+_revoked: dict[str, float] = {}  # token id -> its expiry
+
+
+def revoke(user: User) -> None:
+    now = time.time()
+    for jti in [j for j, exp in _revoked.items() if exp < now]:
+        del _revoked[jti]
+    if user.token_id:
+        _revoked[user.token_id] = user.token_exp
 
 
 # ---- FastAPI dependencies -------------------------------------------------------
@@ -145,10 +167,19 @@ def current_user(creds: HTTPAuthorizationCredentials | None = _bearer_dep) -> Us
     return decode_token(creds.credentials)
 
 
-def require_admin(user: User = Depends(current_user)) -> User:  # noqa: B008
-    if user.role != "admin":
-        raise HTTPException(403, "admin role required")
-    return user
+def require_role(minimum: str):
+    """Dependency: the user's role must be `minimum` or higher."""
+
+    def check(user: User = Depends(current_user)) -> User:  # noqa: B008
+        if ROLES.index(user.role) < ROLES.index(minimum):
+            raise HTTPException(403, f"{minimum} role required")
+        return user
+
+    return check
+
+
+require_operator = require_role("operator")
+require_admin = require_role("admin")
 
 
 # ---- login rate limiting ------------------------------------------------------------

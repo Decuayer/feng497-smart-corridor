@@ -23,7 +23,7 @@ backend/
 ├── simulator/    # fake_edge.py: contract-shaped fake edge devices (dev/demo only)
 ├── tests/        # pytest, no SUMO needed (includes schema checks against shared/contracts)
 ├── docker-compose.yml, Dockerfile
-└── requirements.txt, requirements-dev.txt
+└── requirements.txt, requirements-dev.txt, requirements.lock (exact versions for the image)
 ```
 
 ## Interfaces
@@ -36,8 +36,9 @@ backend/
 
 - **Subscribes** (prefix from `MQTT_TOPIC_PREFIX`, default `izmir/corridor/v1`): `edge/+/queue` (`queue_telemetry`), `edge/+/status` (`device_status`) and `emergency/request` (`emergency_request`). Messages are [v0.2](../shared/contracts/mqtt_topics.md): envelope + payload, validated in strict mode with the generated models in `app/contracts/` and checked against the light registry. Invalid messages are counted, logged without their content and dropped; repeated `message_id`s are dropped.
 - **Aggregation (ASSUMPTION):** lanes of one approach are combined for the dashboard: longest lane queue, mean occupancy, summed counts. Approaches are labelled `N`, `NE`, ..., `E2` for a second arm. Queue KPIs use the six pilots only.
-- **REST** (all need a login except `/health` and `/auth/login`): `/registry` (all lights), `/intersections`, `/intersections/{id}`, `/intersections/{id}/history`, `/emergencies`, `/metrics`, `/links` (`PUT` needs admin), `POST /route/recommend`. **WebSocket** `/ws?ticket=...` with one-time tickets from `POST /auth/ws-ticket`.
-- **Auth:** JWT (HS256), roles `admin` / `operator`, login rate limiting. It **fails closed**: outside demo mode the backend refuses to start without `AUTH_USERS` and a `JWT_SECRET` of 32+ characters, or with `AUTH_ENABLED=false`. The public demo users (`admin` / `operator`) exist only with `DEMO_MODE=true`.
+- **REST** under `/api/v1` (interactive docs at `/docs`). All need a login except `/auth/login`: `/registry` (all lights), `/intersections`, `/intersections/{id}`, `/intersections/{id}/history`, `/emergencies`, `/metrics`, `/links` (`PUT` needs admin), `POST /route/recommend` (operator). **WebSocket** `/api/v1/ws?ticket=...` with one-time tickets from `POST /auth/ws-ticket`. The same paths without `/api/v1` still work but are deprecated.
+- **Operations** (no login): `/health` (process alive), `/ready` (503 until the broker is connected), `/prometheus` (metrics).
+- **Auth:** JWT (HS256), roles `viewer` < `operator` < `admin`, login rate limiting, `POST /auth/logout` revokes the token. It **fails closed**: outside demo mode the backend refuses to start without `AUTH_USERS` and a `JWT_SECRET` of 32+ characters, or with `AUTH_ENABLED=false`. The public demo users (`admin` / `operator`) exist only with `DEMO_MODE=true`.
 - **Demo mode:** `DEMO_MODE=true MQTT_ENABLED=false` generates contract-shaped data for all six intersections and a moving ambulance, with no broker.
 
 ## Setup, run, test
@@ -52,6 +53,9 @@ pip install -r requirements-dev.txt
 # Demo (no broker): API on http://localhost:8000
 DEMO_MODE=true MQTT_ENABLED=false uvicorn app.main:app --port 8000
 # PowerShell:  $env:DEMO_MODE="true"; $env:MQTT_ENABLED="false"; uvicorn app.main:app --port 8000
+
+# After a change of requirements.txt: update the exact versions used in the Docker image
+uv pip compile requirements.txt --python-version 3.12 --python-platform linux --generate-hashes -o requirements.lock
 
 # Tests and lint
 python -m pytest tests -m "not sumo" -q

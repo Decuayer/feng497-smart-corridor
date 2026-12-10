@@ -24,7 +24,7 @@ def _token() -> str:
 
 
 def _users() -> str:
-    return f"admin:{_token()}:admin;operator:{_token()}:operator"
+    return ";".join(f"{role}:{_token()}:{role}" for role in ("admin", "operator", "viewer"))
 
 
 GENERATORS = {

@@ -18,9 +18,15 @@ DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 AUTH_ENABLED = os.getenv("AUTH_ENABLED", "true").lower() == "true"
 JWT_SECRET = os.getenv("JWT_SECRET", "")  # 32+ random characters; required outside DEMO_MODE
 JWT_EXPIRE_MIN = int(os.getenv("JWT_EXPIRE_MIN", "480"))
-# "name:password:role;name2:password2:role2"  (role = admin | operator; no ':' or ';' in passwords)
-# Required outside DEMO_MODE.
+# "name:password:role;name2:password2:role2"; role = viewer | operator | admin; no ':' or ';' in
+# passwords. Required outside DEMO_MODE.
 AUTH_USERS = os.getenv("AUTH_USERS", "")
+# Origins (comma separated) of the dashboards that browsers may use against this API.
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+    if o.strip()
+]
 WS_TICKET_TTL_S = 30
 LOGIN_MAX_FAILS = 5  # per IP+username per window (the per-IP limit is 4x this)
 LOGIN_WINDOW_S = 60

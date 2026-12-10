@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { apiFetch } from "@/lib/auth";
+import { apiFetch, hasRole } from "@/lib/auth";
 import { axisProps, gridProps, tooltipStyle } from "@/lib/chartStyle";
 
 interface RouteResult {
@@ -138,7 +138,12 @@ export function RouteBalance() {
             onChange={(e) => setDemand(+e.target.value)}
           />
         </label>
-        <button className="btn" onClick={run} disabled={busy}>
+        <button
+          className="btn"
+          onClick={run}
+          disabled={busy || !hasRole("operator")}
+          title={hasRole("operator") ? undefined : "Needs the operator role"}
+        >
           {busy ? "Calculating..." : "Balance demand"}
         </button>
       </div>
