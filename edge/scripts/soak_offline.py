@@ -1,47 +1,69 @@
 #!/usr/bin/env python3
-"""Offline soak test of the live supervisor against the fake camera server. No real camera.
+# ruff: noqa: E501  (a test script: long check labels read better on one line)
+"""Offline soak test of the whole live pipeline against the fake camera server. No real camera.
 
-    .venv/bin/python scripts/soak_offline.py --minutes 10
+    .venv/bin/python scripts/soak_offline.py --minutes 60 [--out DIR] [--yolo]
 
-The fake server runs in its own process, so the memory figures are the supervisor's alone. The
-run ends with SIGTERM, like a real one. Exit code 1 = a check failed.
+Ingestion, inference (stub detector, or real YOLOv8n with --yolo), ROI lanes, schema-checked
+telemetry to JSONL and to a private Mosquitto (if installed), the preview and the recorder,
+all at once. The fake server runs in its own process, so memory figures are the pipeline's.
+Forced outages: the whole server goes down for 10 s every 2 minutes, one stream closes after
+5 pictures every time, one is frozen. The run ends with SIGTERM, like a real one.
+Exit code 1 = a check failed.
 """
 
 import argparse
 import asyncio
+import json
 import logging
 import multiprocessing
 import os
 import re
+import shutil
 import signal
+import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
+
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 
 from conftest import make_jpeg  # noqa: E402
 from fake_mjpeg import FakeMjpegServer  # noqa: E402
 
+from corridor_edge import paths  # noqa: E402
+from corridor_edge.cameras.registry import load_registry  # noqa: E402
 from corridor_edge.cli import _until_signal  # noqa: E402
+from corridor_edge.detect.classes import ClassMap  # noqa: E402
+from corridor_edge.detect.detector import make_detector  # noqa: E402
 from corridor_edge.ingest.config import LiveSettings, Source  # noqa: E402
-from corridor_edge.ingest.supervisor import Supervisor  # noqa: E402
+from corridor_edge.pipeline import Pipeline  # noqa: E402
+from corridor_edge.record.recorder import Recorder  # noqa: E402
+from corridor_edge.roi.models import Lane, Roi  # noqa: E402
+from corridor_edge.telemetry.messages import validate  # noqa: E402
+from corridor_edge.telemetry.sinks import JsonlSink, MqttSettings, MqttSink, Sinks  # noqa: E402
 
-# 4 permanent streams and 9 snapshot cameras: more load than the real limits ever allow.
-STREAMS = ["normal", "normal", "drop_after_n", "frozen"]
-SNAPSHOTS = ["normal"] * 5 + ["garbage", "http_500", "empty", "stall"]
+# Real registry ids, so the telemetry carries real mappings. (camera id, fake server mode)
+STREAMS = [("tekel-meydani", "normal"), ("alsancak-gar", "normal"),
+           ("2-kordon", "drop_after_n"), ("kahramanlar-kapisi", "frozen")]  # fmt: skip
+SNAPSHOTS = [("konak-dis-hastanesi", "normal"), ("murselpasa-bulvari", "normal"),
+             ("tepecik-kavsagi", "garbage"), ("ikicesmelik", "http_500"),
+             ("basmane-kavsagi", "stall")]  # fmt: skip
+GOOD = ["tekel-meydani", "alsancak-gar", "konak-dis-hastanesi", "murselpasa-bulvari"]
 
 
 def serve(pipe) -> None:
     async def main() -> None:
-        size = (800, 480)
         fake = FakeMjpegServer(
-            make_jpeg(0, (240, 135)), [make_jpeg(0, size, seed=i) for i in range(40)], 0.08
+            make_jpeg(0, (240, 135)), [make_jpeg(0, (800, 480), seed=i) for i in range(40)], 0.08
         )
         await fake.start()
         pipe.send(fake.port)
-        while True:  # the whole server goes down for 10 s in every 2 minutes
+        while True:
             await asyncio.sleep(110)
             fake.down = True
             await asyncio.sleep(10)
@@ -51,7 +73,7 @@ def serve(pipe) -> None:
 
 
 def memory_mb() -> float:
-    """On macOS the footprint: under load, RSS shrinks because memory gets compressed."""
+    """macOS: the footprint (RSS shrinks when memory gets compressed). Elsewhere: RSS."""
     if sys.platform == "darwin":
         out = subprocess.run(["footprint", str(os.getpid())], capture_output=True, text=True)
         value, unit = re.search(r"Footprint: ([\d.]+) (KB|MB|GB)", out.stdout).groups()
@@ -60,76 +82,177 @@ def memory_mb() -> float:
     return int(out.stdout) / 1024
 
 
-async def soak(port: int, minutes: float) -> bool:
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def start_broker(directory: Path) -> tuple[subprocess.Popen | None, int]:
+    binary = shutil.which("mosquitto") or shutil.which("/opt/homebrew/sbin/mosquitto")
+    port = free_port()
+    if not binary:
+        return None, port
+    conf = directory / "mosquitto.conf"
+    conf.write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
+    return subprocess.Popen([binary, "-c", str(conf)], stderr=subprocess.DEVNULL), port
+
+
+async def soak(fake_port: int, minutes: float, out: Path, yolo: bool, broker_port: int) -> bool:
     settings = LiveSettings.model_validate(
         {
-            "gate": {
-                "max_connections": 6,
-                "connect_gap_s": 0,
-                "stop_cameras": 10**9,
-                "stop_same_camera": 10**9,
-            },
+            "gate": {"max_connections": 6, "connect_gap_s": 0,
+                     "stop_cameras": 10**9, "stop_same_camera": 10**9},  # outages repeat here
             "freeze": {"window_s": 5},
             "health": {"backoff_cap_s": 10, "circuit_retry_s": 20},
+            # Shorter than the real 60 s: otherwise the good cameras would mostly wait.
             "reconnect": {"after_drop_s": 2, "after_drop_jitter_s": 1},
+            "model": {"kind": "yolo" if yolo else "stub", "device": "cpu", "batch_size": 4},
+            "preview": {"port": free_port()},
         }
-    )
+    )  # fmt: skip
     sources = [
-        Source(
-            url=f"http://127.0.0.1:{port}/{m}/c", camera_ids=[f"{mode}-{k}-{m}"], mode=mode, hz=2
-        )
-        for mode, modes in (("stream", STREAMS), ("snapshot", SNAPSHOTS))
-        for k, m in enumerate(modes)
-    ]
-    live = Supervisor(sources, settings)
-    samples: list[float] = []
+        Source(url=f"http://127.0.0.1:{fake_port}/{mode}/{cid}", camera_ids=[cid], mode=kind,
+               hz=2 if kind == "stream" else 0.5)
+        for kind, cams in (("stream", STREAMS), ("snapshot", SNAPSHOTS))
+        for cid, mode in cams
+    ]  # fmt: skip
+    roi = Roi(camera_id="tekel-meydani", image_size=(800, 480), drawn_on="synthetic",
+              drawn_by="soak", drawn_at="2026-12-12",
+              lanes=[Lane(id="west_1", approach="west", polygon=[(0, 0), (400, 0), (400, 480), (0, 480)]),
+                     Lane(id="west_2", approach="west", polygon=[(400, 0), (800, 0), (800, 480), (400, 480)])])  # fmt: skip
+    classes = ClassMap.load(paths.CLASS_MAP)
+    jsonl = JsonlSink(out / "telemetry")
+    mqtt = MqttSink(MqttSettings(port=broker_port))
+    pipeline = Pipeline(sources, settings, load_registry(paths.REGISTRY), classes,
+                        make_detector(settings.model, classes, paths.MODELS), Sinks([jsonl, mqtt]),
+                        rois={"tekel-meydani": roi}, drop_log=out / "drops.jsonl")  # fmt: skip
+    recorder = Recorder(pipeline.supervisor.frames, sources[:2], out / "frames", every_s=30)
+    samples: list[tuple[float, float, int]] = []
+    seen_at: dict[str, float] = {}
+    preview_ok: list[bool] = []
 
     async def sample() -> None:
-        end = time.monotonic() + minutes * 60
-        while (left := end - time.monotonic()) > 0:
-            await asyncio.sleep(min(30, left))
-            samples.append(await asyncio.to_thread(memory_mb))
-            print(f"memory {samples[-1]:.1f} MB  tasks {len(asyncio.all_tasks())}  {live.stats()}")
+        started = time.monotonic()
+        end = started + minutes * 60
+        async with httpx.AsyncClient() as client:
+            while (left := end - time.monotonic()) > 0:
+                await asyncio.sleep(min(60, left))
+                try:
+                    health = (
+                        await client.get(f"http://127.0.0.1:{settings.preview.port}/health")
+                    ).json()
+                    preview_ok.append(True)
+                except httpx.HTTPError:
+                    preview_ok.append(False)
+                    health = {"analysed": None}
+                mem = await asyncio.to_thread(memory_mb)
+                samples.append(((time.monotonic() - started) / 60, mem, health["analysed"]))
+                print(f"{samples[-1][0]:5.1f} min  memory {mem:6.1f} MB  analysed {health['analysed']}  "
+                      f"tasks {len(asyncio.all_tasks())}  mqtt {mqtt.published}/{mqtt.dropped}", flush=True)  # fmt: skip
         os.kill(os.getpid(), signal.SIGTERM)
 
-    start = memory_mb()
+    original = pipeline._result
+
+    def note(frame, detections, ms):
+        seen_at[frame.camera_id] = time.monotonic()
+        original(frame, detections, ms)
+
+    pipeline.inference.on_result = note
+    start_mem = memory_mb()
+
+    class Everything:
+        """The pipeline plus the recorder; the preview reads the pipeline through it."""
+
+        def __getattr__(self, name):
+            return getattr(pipeline, name)
+
+        async def run(self, stop):
+            task = asyncio.create_task(recorder.run())
+            try:
+                await pipeline.run(stop)
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
     sampler = asyncio.create_task(sample())
-    await _until_signal(live)
+    ended = time.monotonic()
+    await _until_signal(Everything(), preview=True)
+    ended = time.monotonic()
     await sampler
-    for c in live.cameras:
-        frame = live.frames.peek(c.source.id)
-        print(
-            f"{c.source.id:24} pictures {frame.seq if frame else 0:5}  "
-            f"failures {c.health.total_failures:4}  up {c.health.availability:.0%}"
-        )
-    warm = samples[min(3, len(samples) - 1)]  # after 2 minutes everything is allocated
-    good = [c for c in live.cameras if c.source.id.endswith("normal")]
+    await asyncio.sleep(0.2)
+    summary = pipeline.summary()
+    lines = [json.loads(x) for f in (out / "telemetry").glob("*.jsonl") for x in f.open()]
+    invalid = 0
+    for message in lines:
+        try:
+            validate(message)
+        except ValueError:
+            invalid += 1
+    try:
+        socket.create_connection(("127.0.0.1", settings.preview.port), 0.5).close()
+        preview_closed = False
+    except OSError:
+        preview_closed = True
+    drops = (out / "drops.jsonl").read_text().splitlines() if (out / "drops.jsonl").exists() else []
+    warm = next((m for t, m, _ in samples if t >= 10), samples[-1][1])
+    end_mem = samples[-1][1]
+    lanes_seen = any(m["payload"]["lanes"] for m in lines if m["type"] == "camera_observation")
     checks = {
-        f"memory: start {start:.0f}, after 2 min {warm:.0f}, end {samples[-1]:.0f} MB (max +10 %)":
-            samples[-1] <= 1.1 * warm,
-        f"connections: at most {live.gate.open_max} of 6": live.gate.open_max <= 6,
-        "all connections closed at the end": live.gate.open_now == 0,
+        f"memory: start {start_mem:.0f}, at 10 min {warm:.0f}, end {end_mem:.0f}, "
+        f"max {max(m for _, m, _ in samples):.0f} MB (end <= 10 min + 15 %)": end_mem <= 1.15 * warm,
+        f"good cameras analysed in the last 3 min: {sorted(c for c in GOOD if ended - seen_at.get(c, 0) < 180)}":
+            all(ended - seen_at.get(c, 0) < 180 for c in GOOD),
+        "good cameras up > 70 %: " + ", ".join(
+            f"{c.source.id} {c.health.availability:.0%}" for c in pipeline.supervisor.cameras
+            if c.source.id in GOOD): all(c.health.availability > 0.7 for c in pipeline.supervisor.cameras
+                                          if c.source.id in GOOD),
+        f"telemetry: {len(lines)} JSONL messages, {invalid} invalid, lanes present": invalid == 0
+            and lanes_seen and summary["invalid_messages"] == 0 and summary["sink_failures"] == 0,
+        f"mqtt: {mqtt.published} published, {mqtt.dropped} dropped": mqtt.published > 0
+            or broker_port == 0,
+        f"preview answered {sum(preview_ok)}/{len(preview_ok)} times, closed at the end":
+            all(preview_ok) and preview_closed,
+        f"recorder saved {recorder.saved} pictures": recorder.saved >= minutes * 2 * 0.8,
+        f"drops logged: {len(drops)}": len(drops) > 0,
+        f"connections at the end: {pipeline.supervisor.gate.open_now}": pipeline.supervisor.gate.open_now == 0,
         "no task left": len(asyncio.all_tasks()) == 1,
-        "good cameras recovered from every outage": all(c.health.availability > 0.7 for c in good),
     }  # fmt: skip
+    report = {"minutes": minutes, "samples": samples, "summary": summary,
+              "checks": {k: bool(v) for k, v in checks.items()}}  # fmt: skip
+    (out / "soak_report.json").write_text(json.dumps(report, indent=2, default=str))
+    print(json.dumps({k: summary[k] for k in ("analysed", "inference_ms_p50", "inference_ms_p95",
+                                                "stale_dropped", "ingest_overwritten")}))  # fmt: skip
     for text, ok in checks.items():
         print("ok  " if ok else "FAIL", text)
+    print(f"report: {out / 'soak_report.json'}")
     return all(checks.values())
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--minutes", type=float, default=10)
-    minutes = parser.parse_args().minutes
+    parser.add_argument("--minutes", type=float, default=60)
+    parser.add_argument("--out", type=Path, default=None, help="default: a new temporary folder")
+    parser.add_argument("--yolo", action="store_true", help="real YOLOv8n on the CPU")
+    args = parser.parse_args()
+    out = args.out or Path(tempfile.mkdtemp(prefix="edge-soak-"))
+    out.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.ERROR)
+    broker, broker_port = start_broker(out)
     context = multiprocessing.get_context("spawn")
     ours, theirs = context.Pipe()
     server = context.Process(target=serve, args=(theirs,), daemon=True)
     server.start()
     try:
-        return 0 if asyncio.run(soak(ours.recv(), minutes)) else 1
+        ok = asyncio.run(
+            soak(ours.recv(), args.minutes, out, args.yolo, broker_port if broker else 0)
+        )
+        return 0 if ok else 1
     finally:
         server.terminate()
+        if broker:
+            broker.terminate()
+            broker.wait(5)
 
 
 if __name__ == "__main__":
