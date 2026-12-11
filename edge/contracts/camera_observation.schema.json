@@ -247,8 +247,81 @@
         },
         "lanes": {
           "type": "array",
-          "maxItems": 0,
-          "description": "ROI lanes: milestone 4"
+          "description": "one entry per lane of configs/roi/<camera_id>.yaml; empty without ROI. Counts and queues are approximate (docs/live_vision.md).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "approach",
+              "direction",
+              "count",
+              "by_class",
+              "stopped",
+              "queue_m",
+              "queue_method"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "approach": {
+                "type": "string"
+              },
+              "direction": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "by_class": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "car": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "bus": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "light_commercial": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "motorcycle": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "ambulance": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "fire_truck": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "stopped": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "queue_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "queue_method": {
+                "enum": [
+                  "homography",
+                  "count_x_spacing"
+                ],
+                "description": "count_x_spacing = stopped x 7.5 m (ASSUMPTION)"
+              }
+            }
+          }
         },
         "model": {
           "type": "object",

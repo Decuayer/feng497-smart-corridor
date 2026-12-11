@@ -29,6 +29,10 @@ freeze:                   # uncalibrated: no real frozen picture seen so far
 reconnect:              # after a server-side drop
   after_drop_s: 60        # never reconnect sooner ...
   after_drop_jitter_s: 30 # ... plus up to this much
+queue:                    # approximate, see docs/live_vision.md
+  stopped_iou: 0.6        # box overlap with the previous picture that means 'did not move'
+  max_gap_s: 3            # older previous pictures say nothing
+  spacing_m: 7.5          # car length plus gap, used without a homography (ASSUMPTION)
 health:
   backoff_initial_s: 1
   backoff_cap_s: 60

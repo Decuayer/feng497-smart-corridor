@@ -13,6 +13,7 @@ STREAMS_LOCAL = EDGE / "configs" / "cameras.local.yaml"  # gitignored: stream UR
 CAMERA_STATE = EDGE / "configs" / "camera_state.local.yaml"  # gitignored
 LIVE_CONFIG = EDGE / "configs" / "live.yaml"
 CAMERA_REVIEW = EDGE / "configs" / "camera_review.yaml"
+ROI = EDGE / "configs" / "roi"  # committed: lane polygons per camera
 PROBE_CONFIG = EDGE / "configs" / "probe.yaml"
 
 PROBE_REPORTS = EDGE / "reports" / "probe"

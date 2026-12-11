@@ -195,6 +195,7 @@ def run(
     from .ingest.config import LiveSettings, select_sources
     from .pipeline import Pipeline, Samples
     from .probe.store import AlreadyRunning, single_instance
+    from .roi.models import load_rois
     from .telemetry.sinks import JsonlSink, MqttSettings, MqttSink, Sinks, StdoutSink
 
     if json_logs:
@@ -211,6 +212,11 @@ def run(
         )
         if mqtt:
             typer.echo(f"mqtt {mqtt.host}:{mqtt.port} prefix {mqtt.topic_prefix}")
+        rois = load_rois(paths.ROI)
+        for camera_id in sorted(rois.keys() & {s.id for s in sources}):
+            typer.echo(
+                f"lanes of {camera_id}: {', '.join(lane.id for lane in rois[camera_id].lanes)}"
+            )
         if not live:
             typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
             return
@@ -236,6 +242,7 @@ def run(
                 on_state=lambda states: states.save(paths.CAMERA_STATE),
                 samples=samples,
                 drop_log=paths.DROP_LOG,
+                rois=rois,
             )
             asyncio.run(_until_signal(pipeline, minutes * 60))
         summary = pipeline.summary()
@@ -265,6 +272,62 @@ async def _until_signal(runner, seconds: float = 0) -> None:
     if seconds:
         loop.call_later(seconds, stop.set)
     await runner.run(stop)
+
+
+@app.command("roi-tool")
+def roi_tool(
+    camera_id: str,
+    image: str = typer.Option(..., help="A picture of this camera, e.g. a portal screenshot."),
+    drawn_on: str = typer.Option(..., help="Which picture, e.g. 'portal screenshot 12 Dec 10:30'."),
+    drawn_by: str = typer.Option("Demir"),
+) -> None:
+    """Draw lanes, stop line and homography points; writes configs/roi/<camera_id>.yaml."""
+    from datetime import date
+
+    import cv2
+
+    from .cameras.registry import load_registry
+    from .roi.models import Homography, Lane, Roi
+    from .roi.tool import __doc__ as tool_help
+    from .roi.tool import edit
+
+    if camera_id not in load_registry(paths.REGISTRY).by_id():
+        raise _fail(ValueError(f"unknown camera id {camera_id}"))
+    picture = cv2.imread(str(image))
+    if picture is None:
+        raise _fail(ValueError(f"cannot read {image}"))
+    typer.echo(tool_help)
+    editor = edit(picture, f"roi-tool {camera_id}")
+    if editor is None:
+        typer.echo("nothing saved")
+        return
+    lanes = []
+    for k, polygon in enumerate(editor.lanes, 1):
+        typer.echo(f"lane L{k}:")
+        approach = typer.prompt("  approach (free text, e.g. 'from Gazi Bulvari')", default="TBD")
+        direction = typer.prompt("  direction (e.g. straight, left)", default="TBD")
+        lanes.append(Lane(id=f"L{k}", approach=approach, direction=direction, polygon=polygon))
+    homography = None
+    if len(editor.homography) == 4:
+        typer.echo("ground position of each homography point, in metres ('x y'):")
+        ground = []
+        for k, point in enumerate(editor.homography, 1):
+            x, y = typer.prompt(f"  point {k} at pixel {tuple(map(int, point))}").split()
+            ground.append((float(x), float(y)))
+        homography = Homography(image=editor.homography, ground_m=ground)
+    roi = Roi(
+        camera_id=camera_id,
+        image_size=(picture.shape[1], picture.shape[0]),
+        drawn_on=drawn_on,
+        drawn_by=drawn_by,
+        drawn_at=date.today(),
+        lanes=lanes,
+        stop_line=editor.stop_line if len(editor.stop_line) == 2 else None,
+        homography=homography,
+    )
+    path = paths.ROI / f"{camera_id}.yaml"
+    roi.save(path)
+    typer.echo(f"wrote {path}")
 
 
 @app.command("probe-summary")

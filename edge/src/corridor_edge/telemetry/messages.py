@@ -84,7 +84,12 @@ class Messages:
         }
 
     def observation(
-        self, frame: Frame, detections: list[Detection], inference_ms: float, health: HealthMachine
+        self,
+        frame: Frame,
+        detections: list[Detection],
+        inference_ms: float,
+        health: HealthMachine,
+        lanes: list[dict] | None = None,
     ) -> dict:
         now = datetime.now(timezone.utc)
         payload = camera_part(self.groups[frame.camera_id], self.cameras) | {
@@ -100,7 +105,7 @@ class Messages:
                 {"cls": d.cls, "conf": d.conf, "xyxy": [round(v, 1) for v in d.xyxy]}
                 for d in detections
             ],
-            "lanes": [],
+            "lanes": lanes or [],
             "model": self.model,
             "timing": {"inference_ms": round(inference_ms, 1)},
         }

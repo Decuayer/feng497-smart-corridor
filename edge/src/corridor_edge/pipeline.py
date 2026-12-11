@@ -20,6 +20,8 @@ from corridor_edge.health.machine import Change
 from corridor_edge.ingest.config import LiveSettings, Source
 from corridor_edge.ingest.slots import Frame
 from corridor_edge.ingest.supervisor import Supervisor
+from corridor_edge.roi.models import Roi
+from corridor_edge.roi.queue import LaneEstimator
 from corridor_edge.telemetry.messages import Messages, validate
 from corridor_edge.telemetry.sinks import Sinks
 
@@ -28,8 +30,23 @@ log = logging.getLogger("corridor_edge.live")
 COLOURS = {"car": (0, 200, 0), "bus": (0, 140, 255), "light_commercial": (255, 120, 0)}
 
 
-def annotate(image: np.ndarray, detections: list[Detection], title: str) -> np.ndarray:
+def annotate(
+    image: np.ndarray,
+    detections: list[Detection],
+    title: str,
+    lanes: dict[str, np.ndarray] | None = None,
+    counts: list[dict] | None = None,
+) -> np.ndarray:
     out = image.copy()
+    text = {
+        lane["id"]: f"{lane['id']} n={lane['count']} q={lane['queue_m']:g}m"
+        for lane in counts or []
+    }
+    for lane_id, polygon in (lanes or {}).items():
+        pts = polygon.astype(np.int32)
+        cv2.polylines(out, [pts], True, (0, 220, 255), 1)
+        cv2.putText(out, text.get(lane_id, lane_id), tuple(pts[0]), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.45, (0, 220, 255), 1, cv2.LINE_AA)  # fmt: skip
     for d in detections:
         x1, y1, x2, y2 = map(int, d.xyxy)
         colour = COLOURS.get(d.cls, (0, 0, 255))
@@ -51,7 +68,13 @@ class Samples:
         self._last: dict[str, float] = {}
         self.saved: list[Path] = []
 
-    def offer(self, frame: Frame, detections: list[Detection]) -> None:
+    def offer(
+        self,
+        frame: Frame,
+        detections: list[Detection],
+        lanes: LaneEstimator | None = None,
+        counts: list[dict] | None = None,
+    ) -> None:
         now = time.monotonic()
         if now - self._last.get(frame.camera_id, -1e9) < self.every_s:
             return
@@ -59,7 +82,9 @@ class Samples:
         stamp = frame.captured_at.strftime("%Y%m%dT%H%M%SZ")
         path = self.directory / f"{frame.camera_id}_{stamp}_{frame.seq:06d}.jpg"
         path.parent.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(path), annotate(frame.image, detections, f"{frame.camera_id} {stamp}"))
+        polygons = lanes.polygons if lanes else None
+        title = f"{frame.camera_id} {stamp}"
+        cv2.imwrite(str(path), annotate(frame.image, detections, title, polygons, counts))
         self.saved.append(path)
 
 
@@ -76,6 +101,7 @@ class Pipeline:
         on_state=lambda states: None,
         samples: Samples | None = None,
         drop_log: Path | None = None,
+        rois: dict[str, Roi] | None = None,
     ) -> None:
         self.settings, self.sinks, self.samples = settings, sinks, samples
         self.supervisor = Supervisor(
@@ -97,6 +123,11 @@ class Pipeline:
         self.inference = InferenceLoop(
             self.supervisor.frames, [s.id for s in sources], detector, settings.model, self._result
         )
+        self.lanes = {
+            camera_id: LaneEstimator(roi, settings.queue)
+            for camera_id, roi in (rois or {}).items()
+            if camera_id in self.health
+        }
         self.counts: Counter[str] = Counter()
         self.invalid = 0
         self.started_at = datetime.now(timezone.utc)
@@ -117,9 +148,14 @@ class Pipeline:
     def _result(self, frame: Frame, detections: list[Detection], inference_ms: float) -> None:
         self.counts.update(d.cls for d in detections)
         health = self.health[frame.camera_id]
-        self._send(self.messages.observation(frame, detections, inference_ms, health))
+        estimator = self.lanes.get(frame.camera_id)
+        lanes = None
+        if estimator:
+            height, width = frame.image.shape[:2]
+            lanes = estimator.estimate(detections, width, height, frame.received)
+        self._send(self.messages.observation(frame, detections, inference_ms, health, lanes))
         if self.samples:
-            self.samples.offer(frame, detections)
+            self.samples.offer(frame, detections, estimator, lanes)
 
     async def run(self, stop: asyncio.Event) -> None:
         worker = asyncio.create_task(self.inference.run(), name="inference")

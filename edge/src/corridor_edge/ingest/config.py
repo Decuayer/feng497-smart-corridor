@@ -16,6 +16,7 @@ from corridor_edge.cameras.models import Camera, LocalStreams, Registry
 from corridor_edge.cameras.registry import unique_streams
 from corridor_edge.detect.detector import ModelSettings
 from corridor_edge.health.machine import HealthSettings
+from corridor_edge.roi.queue import QueueSettings
 from corridor_edge.stream.reader import StreamSettings
 
 from .gate import GateSettings
@@ -96,6 +97,7 @@ class LiveSettings(Section):
     model: ModelSettings = Field(default_factory=ModelSettings)
     sinks: SinkSettings = Field(default_factory=SinkSettings)
     reconnect: Reconnect = Field(default_factory=Reconnect)
+    queue: QueueSettings = Field(default_factory=QueueSettings)
 
     @classmethod
     def load(cls, path: Path, environ: Mapping[str, str] = os.environ) -> "LiveSettings":
