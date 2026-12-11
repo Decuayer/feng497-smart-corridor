@@ -18,6 +18,7 @@ Student project "Izmir Smart Corridor" (FENG 497, Izmir University of Economics)
 - With up to 4 connections, all our running streams stopped together about 5 times in these 6 minutes. New connections got no picture for roughly 30 to 45 seconds each time. A first round at 19:50 showed the same.
 - With one connection (20:06 to 20:14), there was no drop in 8 minutes.
 - At 21:00 we tried again with one connection at a time. TEKEL MEYDANI worked for 10 seconds. After a 5 second pause, ALSANCAK GAR did not answer within 20 seconds, so we stopped. We do not know whether the camera or the server was the reason.
+- At 22:02 we kept one connection open to TEKEL MEYDANI. The server closed it after about 3 minutes, and closed our next connection 5 seconds later. We stopped there.
 - Our connections may have caused the drops. We have not proved it, and we do not know whether other users were affected. If they were, we apologise.
 - We received no HTTP 403 or 429 reply.
 - The server does not send its intermediate TLS certificate (RapidSSL TLS RSA CA G1), so some programs cannot verify it.

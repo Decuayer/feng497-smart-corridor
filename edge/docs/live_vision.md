@@ -28,6 +28,16 @@ flowchart LR
 - **The pilot intersections are poorly covered.** Only Alsancak Station has a working camera within 60 m (TEKEL MEYDANI). Live cameras cannot be the only state source for the six MARL agents. They can validate the vision stack, help to calibrate SUMO demand, and feed a demo. All mappings still need a manual check.
 - **The server does not tolerate our parallel connections well**, see [the summary for IzBB](../reports/probe/izbb_summary_2026-12-11.md).
 
+## Live check, 2026-12-11 22:02 (Izmir time)
+
+One stream on `tekel-meydani`, YOLOv8n on MPS, 2 Torch threads, machine load 18 to 22 (MARL training running).
+
+- Stopped by the guard after 2.8 of 10 minutes: the server closed the stream at 22:05:17, and closed the reconnection 2 s later without a picture.
+- 288 pictures analysed, 1.72 per second (target 2). Inference p50 19 ms, p95 64 ms.
+- Detections: 309 car, 1 light_commercial, no bus or motorcycle; about 1 car per picture. Night and haze, light traffic: near cars are found, far cars with only headlights are missed.
+- 297 MQTT messages reached the local broker (288 observations, 9 health); all messages were schema-valid.
+- So even a single connection gets dropped. An 8-minute single stream at 20:06 was not.
+
 ## Live mode (decided 2026-12-11)
 
 - **One persistent stream on `tekel-meydani`**, Alsancak Station's own camera. It sends about 12 pictures per second; 2 per second are analysed.
