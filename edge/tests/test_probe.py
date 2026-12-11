@@ -10,7 +10,7 @@ from corridor_edge.cameras.registry import load_registry
 from corridor_edge.cli import parse_duration
 from corridor_edge.probe.camera import Attempt
 from corridor_edge.probe.models import ProbeRecord, ProbeSettings, Result
-from corridor_edge.probe.runner import RateLimited, is_conclusive, run_probe
+from corridor_edge.probe.runner import RateLimited, ServerOutage, is_conclusive, run_probe
 from corridor_edge.probe.store import AlreadyRunning, RunMeta, RunStore, single_instance
 from corridor_edge.probe.summary import write_summary
 from corridor_edge.probe.thumbnails import contact_sheet, save_thumbnail
@@ -22,6 +22,7 @@ FAST = ProbeSettings.model_validate(
         "freeze_static_s": 0.4,
         "min_fps": 10,
         "retry_pause_s": 0,
+        "stop_after_cut_streams": 100,
         "outage_margin_s": 0.1,
         "stream": {"response_timeout_s": 0.5, "first_frame_timeout_s": 0.5},
     }
@@ -105,6 +106,15 @@ def test_empty_reply_at_the_start_of_an_outage_is_inconclusive():
     still_running = attempt(None, 5, 16, 6, 16)
     assert not is_conclusive(empty, [stopped], 1.0)
     assert is_conclusive(empty, [stopped, still_running], 1.0)
+
+
+async def test_run_stops_when_the_server_closes_streams(server, tmp_path):
+    modes = [("drop_after_n", str(i), [str(i)]) for i in range(20)]
+    settings = FAST.model_copy(update={"stop_after_cut_streams": 2, "concurrency": 2})
+    with pytest.raises(ServerOutage):
+        await run(server, tmp_path, modes, rounds=5, settings=settings)
+    assert server.requests.total() <= 3
+    assert len(RunStore(tmp_path / "t").load().rounds) == 1
 
 
 async def test_retries_keep_the_concurrency_cap(server, tmp_path):

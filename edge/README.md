@@ -73,7 +73,8 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 ### How the probe judges a camera
 
 - It watches each stream for 10 s, with at most 4 connections. Cameras that share a stream are probed once.
-- **The whole camera server goes down now and then.** A failure counts only if another stream was delivering frames at that moment. Otherwise the stream is tried again, and stays *inconclusive* if that does not help.
+- **Our probe may overload the camera server. Do not start long runs until Demir approves gentler settings.** On 2026-12-11 the server dropped every stream about 5 times in 6 minutes while we probed with 4 connections, and not once in 8 minutes with a single connection. The trigger is not known. The probe therefore stops the whole run when the server closes two streams in one round.
+- A failure counts only if another stream was delivering frames at that moment. Otherwise the stream is tried again, and stays *inconclusive* if that does not help.
 - `FROZEN` needs a still picture in two rounds in a row.
 - After HTTP 403 or 429 a camera is not asked again in that run. 429 on three cameras stops the run.
 - The first frame of a stream is a small preview (240×135) and is not used for the resolution.

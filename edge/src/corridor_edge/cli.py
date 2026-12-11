@@ -91,7 +91,7 @@ def probe(
     from .cameras.mapping import PilotArea
     from .cameras.registry import load_registry, load_streams, unique_streams
     from .probe.models import ProbeSettings
-    from .probe.runner import RateLimited, run_probe
+    from .probe.runner import RateLimited, ServerOutage, run_probe
     from .probe.store import AlreadyRunning, RunMeta, RunStore, single_instance
     from .probe.summary import write_summary
     from .probe.thumbnails import contact_sheet, save_thumbnail
@@ -140,7 +140,7 @@ def probe(
     except KeyboardInterrupt:
         typer.echo(f"stopped; continue with the same command and --run-id {run_id}")
         raise typer.Exit(130) from None
-    except (OSError, ValueError, AlreadyRunning, RateLimited) as exc:
+    except (OSError, ValueError, AlreadyRunning, RateLimited, ServerOutage) as exc:
         raise _fail(exc) from exc
 
 

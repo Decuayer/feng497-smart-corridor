@@ -34,6 +34,9 @@ class ProbeSettings(BaseModel):
     min_height: int = Field(240, ge=0)
     max_decode_error_ratio: float = Field(0.2, ge=0, le=1)
     stop_after_rate_limited: int = Field(3, ge=1, description="429s on this many cameras")
+    stop_after_cut_streams: int = Field(
+        2, ge=1, description="streams that the server closed in one round = it is in trouble"
+    )
     stream: StreamSettings = Field(default_factory=StreamSettings)
 
     @classmethod

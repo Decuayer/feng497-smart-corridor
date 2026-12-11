@@ -34,6 +34,10 @@ def confirm_frozen(record: ProbeRecord, previous: ProbeRecord | None, max_age_s:
         record.result, record.reason = Result.FROZEN, None
 
 
+class ServerOutage(RuntimeError):
+    """The server closed several streams: stop, because our own load may be the reason."""
+
+
 def suspect_window(a: Attempt, margin_s: float) -> tuple[float, float] | None:
     """When this attempt went wrong in a way that a server outage also explains, else None."""
     r = a.record
@@ -90,13 +94,22 @@ async def probe_round(
     limited = {i for r in store.records if r.http_status == 429 for i in r.camera_ids[:1]}
 
     inconclusive: list[str] = []
+    cut: set[str] = set()
+
+    def halted() -> bool:
+        return (
+            len(limited) >= settings.stop_after_rate_limited
+            or len(cut) >= settings.stop_after_cut_streams
+        )
 
     async with make_client(settings.stream, settings.concurrency) as client:
 
         async def watch(url: str, ids: list[str]) -> Attempt | None:
-            if len(limited) >= settings.stop_after_rate_limited:
+            if halted():
                 return None
             attempt = await probe_stream(client, url, ids, round_no, settings)
+            if attempt.record.reason == "closed_by_server":
+                cut.add(ids[0])
             if (status := attempt.record.http_status) in BLOCKED_STATUS:
                 log.warning("%s: HTTP %s, not asked again", ids[0], status)
                 # Saved at once: a restart must not ask this camera again either.
@@ -142,7 +155,7 @@ async def probe_round(
                 record.conclusive = is_conclusive(attempt, seen, settings.outage_margin_s)
                 if record.http_status in BLOCKED_STATUS:
                     continue  # already saved
-                if not record.conclusive and number < settings.attempts:
+                if not record.conclusive and number < settings.attempts and not halted():
                     pending.append((urls[tuple(record.camera_ids)], record.camera_ids))
                     continue
                 confirm_frozen(
@@ -155,7 +168,7 @@ async def probe_round(
                     await asyncio.to_thread(on_picture, record, attempt.picture)
             for attempt in batch:
                 attempt.picture = None
-            if not pending or len(limited) >= settings.stop_after_rate_limited:
+            if not pending or halted():
                 break
             log.info("server outage suspected: %d streams will be tried again", len(pending))
             await asyncio.sleep(settings.retry_pause_s)
@@ -172,6 +185,11 @@ async def probe_round(
         skipped_blocked=sorted(blocked),
     )
     store.append(summary)
+    if len(cut) >= settings.stop_after_cut_streams:
+        raise ServerOutage(
+            f"the server closed {len(cut)} streams in round {round_no}: run stopped, because our "
+            "load may be the reason. Results so far: probe-summary"
+        )
     return summary
 
 

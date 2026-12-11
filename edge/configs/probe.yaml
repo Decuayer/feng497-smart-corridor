@@ -13,6 +13,7 @@ min_fps: 2                # slower = DEGRADED
 min_height: 240           # smaller = DEGRADED
 max_decode_error_ratio: 0.2
 stop_after_rate_limited: 3  # HTTP 429 on this many cameras stops the whole run
+stop_after_cut_streams: 2   # streams closed by the server in one round: stop the whole run
 stream:
   connect_timeout_s: 5
   response_timeout_s: 8
