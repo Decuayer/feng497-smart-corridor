@@ -14,7 +14,8 @@ flowchart LR
   HEALTH --> HMSG["camera_health"]
   MSG --> SINKS["JSONL + MQTT"]
   HMSG --> SINKS
-  SLOT -.-> ROI["ROI and queues<br/>(milestone 4)"]
+  YOLO --> ROI["Lanes and queues<br/>configs/roi/"]
+  ROI --> MSG
 ```
 
 - One asyncio loop for the network. JPEG decoding runs in worker threads, inference in one dedicated thread, so Torch and MPS always stay on the same thread.
@@ -40,8 +41,17 @@ One stream on `tekel-meydani`, YOLOv8n on MPS, 2 Torch threads, machine load 18 
 
 ## Live mode (decided 2026-12-11)
 
+- **After any server-side drop, wait at least 60 s plus up to 30 s** before connecting again, so a quick retry never looks like a second drop. Every drop goes to `data/raw/edge_telemetry/drops.jsonl` (time, stream age, pictures, wait) to show whether the server resets streams on a schedule.
+
 - **One persistent stream on `tekel-meydani`**, Alsancak Station's own camera. It sends about 12 pictures per second; 2 per second are analysed.
 - **No round robin.** All other cameras are off. If selected, each takes at most one snapshot per 15 minutes, and they need a second connection, which is not allowed by default.
 - **When everything stops:** server-type failures (stream cut, instant empty reply, no answer, HTTP 5xx) on 2 different cameras, or twice on the persistent stream, within 5 minutes. Only a person restarts it.
 - **One camera failing** only marks that camera: "Channel is disabled", or no answer twice in a row, puts it on the local disabled list for a day. The probe then checks `tekel-meydani` right away, to tell a broken camera from a broken server.
 - So live data cover one approach area of one pilot intersection. The other five need the simulation or other sources.
+
+## Lanes and queues (approximate)
+
+- Lanes are polygons drawn with `roi-tool` on a **daytime** picture; a vehicle belongs to the lane that contains the bottom centre of its box.
+- **Stopped** = a box of the same class overlapped it (IoU 0.6) in the previous analysed picture, at most 3 s earlier. At 2 pictures per second this is not tracking: slow traffic can look stopped, and hidden vehicles are missed.
+- **queue_m** = with a homography and a stop line, the ground distance from the stop line to the farthest stopped vehicle; otherwise stopped vehicles x 7.5 m (ASSUMPTION).
+- No camera has lanes yet. `tekel-meydani` gets them from the daytime snapshot; its approach stays TBD until then.

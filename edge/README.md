@@ -45,7 +45,7 @@ python edge/prototypes/izum_live_detection.py
 
 ## Live vision (`corridor_edge`)
 
-*Started by Demir Cücü for handoff to Nihat.* A package that reads the public IZUM camera streams. Camera registry, probe, live ingestion, YOLOv8n detection and DRAFT camera telemetry (JSONL, MQTT) exist; ROI, queue estimation and preview follow. Findings and design: [docs/live_vision.md](docs/live_vision.md).
+*Started by Demir Cücü for handoff to Nihat.* A package that reads the public IZUM camera streams. Camera registry, probe, live ingestion, YOLOv8n detection, lane areas with queue estimates and DRAFT camera telemetry (JSONL, MQTT) exist; the preview and the recorder follow. Findings and design: [docs/live_vision.md](docs/live_vision.md).
 
 ### Setup
 
@@ -71,6 +71,9 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge probe --save-thumbnails` | One round over every camera with a URL, plus local thumbnails and a contact sheet in `data/raw/izum_thumbnails/<run-id>/` |
 | `scripts/probe_night.sh <run-id>` | 6 hours, one round per hour. The same command continues a stopped run. **Not approved yet: ask Demir** |
 | `.venv/bin/python -m corridor_edge run` | Checks `configs/live.yaml` and lists the cameras (default: one stream on `tekel-meydani`, 2 pictures/s to YOLO). Only `--live` connects. `--minutes 10` stops on its own; `--samples-every 30` saves annotated pictures to `data/raw/izum_annotated/` (local only) |
+| `.venv/bin/python -m corridor_edge roi-tool <camera_id> --image <picture> --drawn-on "<which>"` | Draw lanes, stop line and homography points on a local picture; writes `configs/roi/<camera_id>.yaml` ([help](configs/roi/README.md)) |
+| `.venv/bin/python -m corridor_edge snapshot <camera_id>` | One full-size picture to `data/raw/izum_snapshots/` (local only). Only `--live` connects |
+| `scripts/daytime_session.sh` | By hand, in daylight: snapshot of `tekel-meydani`, 90 s pause, 10-minute check with about 20 annotated pictures |
 | `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
 | `.venv/bin/python scripts/soak_offline.py --minutes 10` | Long run of the live supervisor against a fake server: memory, recovery, clean shutdown |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
