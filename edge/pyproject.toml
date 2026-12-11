@@ -13,13 +13,20 @@ requires-python = ">=3.10"
 # next to it: both install the same `cv2` folder. ultralytics needs opencv-python as well.
 dependencies = [
   "httpx>=0.28",
+  "jsonschema>=4.23",
   "numpy>=2.0",
   "opencv-python>=4.10",
   "openpyxl>=3.1",
+  "paho-mqtt>=2.1",
   "pydantic>=2.9",
   "pyyaml>=6.0",
   "typer>=0.15",
 ]
+
+[project.optional-dependencies]
+# Real detection. Ultralytics is AGPL-3.0 and pulls in Torch (large): not in CI, not required
+# for the stub detector. It depends on opencv-python, never add the headless build.
+yolo = ["ultralytics>=8.3"]
 
 [project.scripts]
 corridor-edge = "corridor_edge.cli:app"

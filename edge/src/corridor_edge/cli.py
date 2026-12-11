@@ -1,10 +1,11 @@
 """Command line: python -m corridor_edge <command>"""
 
 import asyncio
+import json
 import logging
 import re
 import signal
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
 
@@ -173,51 +174,90 @@ def run(
     live: bool = typer.Option(
         False, "--live", help="Really connect to the municipal servers (ask Demir first)."
     ),
+    minutes: float = typer.Option(0, help="Stop after this long; 0 = until Ctrl+C."),
+    samples_every: float = typer.Option(
+        0, help="Save an annotated picture per camera this often, in seconds (local only)."
+    ),
     json_logs: bool = typer.Option(False, help="One JSON object per log line."),
     config: Path = paths.LIVE_CONFIG,
 ) -> None:
-    """Live ingestion of the selected cameras until Ctrl+C or a server-side problem."""
+    """Live ingestion, detection and telemetry until Ctrl+C or a server-side problem."""
     from .cameras.registry import load_registry, load_streams
     from .cameras.state import CameraStates
+    from .detect.classes import ClassMap
+    from .detect.detector import make_detector
     from .ingest.config import LiveSettings, select_sources
-    from .ingest.supervisor import Supervisor
+    from .pipeline import Pipeline, Samples
     from .probe.store import AlreadyRunning, single_instance
+    from .telemetry.sinks import JsonlSink, MqttSettings, MqttSink, Sinks, StdoutSink
 
     if json_logs:
         use_json_logs()
     try:
         settings = LiveSettings.load(config)
-        sources = select_sources(
-            load_registry(paths.REGISTRY), load_streams(paths.STREAMS_LOCAL), settings
-        )
+        registry = load_registry(paths.REGISTRY)
+        sources = select_sources(registry, load_streams(paths.STREAMS_LOCAL), settings)
+        mqtt = MqttSettings.from_env() if settings.sinks.mqtt else None
         for s in sources:
-            typer.echo(f"{s.mode:8} {s.hz} Hz  {', '.join(s.camera_ids)}")
+            typer.echo(f"{s.mode:8} {s.hz:g} Hz  {', '.join(s.camera_ids)}")
+        typer.echo(
+            f"model {settings.model.kind} {settings.model.weights} on {settings.model.device}"
+        )
+        if mqtt:
+            typer.echo(f"mqtt {mqtt.host}:{mqtt.port} prefix {mqtt.topic_prefix}")
         if not live:
             typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
             return
+        classes = ClassMap.load(paths.CLASS_MAP)
+        detector = make_detector(settings.model, classes, paths.MODELS)
+        sinks = [
+            *([JsonlSink(paths.TELEMETRY)] if settings.sinks.jsonl else []),
+            *([StdoutSink()] if settings.sinks.stdout else []),
+            *([MqttSink(mqtt)] if mqtt else []),
+        ]
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        samples = Samples(paths.ANNOTATED / today, samples_every) if samples_every else None
         # The probe's lock: both together would open more connections than allowed.
         with single_instance(paths.PROBE_RAW / ".lock"):
-            supervisor = Supervisor(
+            pipeline = Pipeline(
                 sources,
                 settings,
+                registry,
+                classes,
+                detector,
+                Sinks(sinks),
                 states=CameraStates.load(paths.CAMERA_STATE),
                 on_state=lambda states: states.save(paths.CAMERA_STATE),
+                samples=samples,
             )
-            asyncio.run(_until_signal(supervisor))
-        if supervisor.gate.trip_reason:
-            raise RuntimeError(f"stopped: {supervisor.gate.trip_reason}")
+            asyncio.run(_until_signal(pipeline, minutes * 60))
+        summary = pipeline.summary()
+        stamp = pipeline.started_at.strftime("%Y%m%dT%H%M%SZ")
+        out = paths.TELEMETRY / f"run_{stamp}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+        typer.echo(json.dumps(summary, indent=2, ensure_ascii=False))
+        typer.echo(f"wrote {out}")
+        if samples:
+            typer.echo(f"{len(samples.saved)} annotated pictures in {samples.directory}")
+        if summary["stopped_by_guard"]:
+            raise RuntimeError(f"stopped: {summary['stopped_by_guard']}")
     except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
         raise _fail(exc) from exc
 
 
-async def _until_signal(supervisor) -> None:
+async def _until_signal(runner, seconds: float = 0) -> None:
+    """runner.run(stop) until SIGINT/SIGTERM or, if given, `seconds`."""
     stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
     for number in (signal.SIGINT, signal.SIGTERM):
         try:
-            asyncio.get_running_loop().add_signal_handler(number, stop.set)
+            loop.add_signal_handler(number, stop.set)
         except NotImplementedError:  # Windows: Ctrl+C raises KeyboardInterrupt instead
             pass
-    await supervisor.run(stop)
+    if seconds:
+        loop.call_later(seconds, stop.set)
+    await runner.run(stop)
 
 
 @app.command("probe-summary")

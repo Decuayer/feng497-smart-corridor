@@ -1,5 +1,11 @@
-"""configs/live.yaml"""
+"""configs/live.yaml, with overrides from the environment.
 
+EDGE_LIVE__<SECTION>__<KEY>=<YAML value> overrides one key, e.g.
+EDGE_LIVE__GATE__STOP_WINDOW_S=600 or EDGE_LIVE__SELECTION__IDS='["tekel-meydani"]'.
+"""
+
+import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
@@ -8,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from corridor_edge.cameras.models import Camera, LocalStreams, Registry
 from corridor_edge.cameras.registry import unique_streams
+from corridor_edge.detect.detector import ModelSettings
 from corridor_edge.health.machine import HealthSettings
 from corridor_edge.stream.reader import StreamSettings
 
@@ -39,6 +46,32 @@ class Freeze(Section):
     eps: float = Field(0.5, ge=0)
 
 
+class SinkSettings(Section):
+    jsonl: bool = True  # data/raw/edge_telemetry/<date>.jsonl (gitignored)
+    stdout: bool = False
+    # Broker from EDGE_MQTT_*. The edge/cameras/... topics are not in the broker ACL yet.
+    mqtt: bool = False
+    validate_messages: bool = True
+
+
+ENV_PREFIX = "EDGE_LIVE__"
+
+
+def env_overrides(data: dict, environ: Mapping[str, str]) -> dict:
+    for key in sorted(k for k in environ if k.startswith(ENV_PREFIX)):
+        *parents, leaf = key[len(ENV_PREFIX) :].lower().split("__")
+        node = data
+        for name in parents:
+            node = node.setdefault(name, {})
+            if not isinstance(node, dict):
+                raise ValueError(f"{key}: {name} is not a section")
+        try:
+            node[leaf] = yaml.safe_load(environ[key])
+        except yaml.YAMLError as exc:
+            raise ValueError(f"{key}: {exc}") from exc
+    return data
+
+
 class LiveSettings(Section):
     selection: Selection = Field(default_factory=Selection)
     stream_ids: list[str] = Field(
@@ -53,11 +86,14 @@ class LiveSettings(Section):
     stream: StreamSettings = Field(default_factory=StreamSettings)
     freeze: Freeze = Field(default_factory=Freeze)
     health: HealthSettings = Field(default_factory=HealthSettings)
+    model: ModelSettings = Field(default_factory=ModelSettings)
+    sinks: SinkSettings = Field(default_factory=SinkSettings)
 
     @classmethod
-    def load(cls, path: Path) -> "LiveSettings":
+    def load(cls, path: Path, environ: Mapping[str, str] = os.environ) -> "LiveSettings":
         try:
-            return cls.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            return cls.model_validate(env_overrides(data, environ))
         except (OSError, yaml.YAMLError, ValidationError) as exc:
             raise ValueError(f"{path}: {exc}") from exc
 

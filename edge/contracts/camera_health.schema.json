@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:edge:camera_health:0.1.0-draft",
+  "title": "camera_health",
+  "description": "DRAFT, edge-internal (edge/contracts/README.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message_id",
+    "schema_version",
+    "type",
+    "source",
+    "timestamp",
+    "correlation_id",
+    "payload"
+  ],
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "schema_version": {
+      "const": "0.1.0-draft"
+    },
+    "type": {
+      "const": "camera_health"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "camera_id",
+        "camera_ids",
+        "intersection",
+        "state",
+        "previous",
+        "reason",
+        "availability",
+        "frame_age_s"
+      ],
+      "properties": {
+        "source": {
+          "const": "live_izum"
+        },
+        "camera_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "camera_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "minItems": 1,
+          "description": "all cameras that share this stream"
+        },
+        "intersection": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "relation",
+                "distance_m",
+                "needs_manual_verification"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "relation": {
+                  "enum": [
+                    "own",
+                    "proxy"
+                  ]
+                },
+                "distance_m": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "needs_manual_verification": {
+                  "type": "boolean"
+                }
+              }
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "STARTING",
+            "ONLINE",
+            "DEGRADED",
+            "FROZEN",
+            "OFFLINE",
+            "BACKOFF"
+          ]
+        },
+        "previous": {
+          "enum": [
+            "STARTING",
+            "ONLINE",
+            "DEGRADED",
+            "FROZEN",
+            "OFFLINE",
+            "BACKOFF"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "availability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "frame_age_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

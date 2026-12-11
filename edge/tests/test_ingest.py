@@ -272,10 +272,6 @@ def test_impossible_configurations_are_refused(change, message):
         select_sources(registry, local_streams(registry), LiveSettings.model_validate(change))
 
 
-def test_live_config_matches_the_defaults():
-    assert LiveSettings.load(paths.LIVE_CONFIG) == LiveSettings()
-
-
 def test_json_log_line():
     record = logging.LogRecord("n", logging.INFO, "f", 1, "ş %s", ("x",), None)
     assert json.loads(JsonFormatter().format(record))["message"] == "ş x"

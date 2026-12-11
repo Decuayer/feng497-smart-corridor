@@ -4,12 +4,22 @@ Work in progress. Ingestion is tested **only offline**, against a fake camera se
 
 ```mermaid
 flowchart LR
-  IZUM["IZUM MJPEG"] --> GATE["ServerGate<br/>1 connection, 5 s pause"]
+  IZUM["IZUM MJPEG"] --> GATE["ServerGate<br/>1 connection"]
   GATE --> READ["Reader + frozen detector"]
   READ --> HEALTH["Health machine<br/>backoff, circuit breaker"]
   READ --> SLOT["Latest-frame slot<br/>one per camera"]
-  SLOT -.-> NEXT["YOLO, ROI, telemetry<br/>(next milestones)"]
+  SLOT --> LOOP["Inference loop<br/>newest picture, max age 2 s"]
+  LOOP --> YOLO["YOLOv8n<br/>own thread, MPS/CUDA/CPU"]
+  YOLO --> MSG["camera_observation<br/>(DRAFT, validated)"]
+  HEALTH --> HMSG["camera_health"]
+  MSG --> SINKS["JSONL + MQTT"]
+  HMSG --> SINKS
+  SLOT -.-> ROI["ROI and queues<br/>(milestone 4)"]
 ```
+
+- One asyncio loop for the network. JPEG decoding runs in worker threads, inference in one dedicated thread, so Torch and MPS always stay on the same thread.
+- No queues anywhere: each camera has one slot. A slow detector means pictures are overwritten (counted), never a growing delay.
+- Telemetry is checked against its schema before it is sent. An invalid message is logged and dropped.
 
 ## Findings
 

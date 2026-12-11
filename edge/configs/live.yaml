@@ -33,3 +33,18 @@ health:
   circuit_failures: 5     # failures in a row, then wait circuit_retry_s
   circuit_retry_s: 300
   stable_s: 30
+model:
+  kind: yolo              # or stub (no model, for tests and dry runs)
+  weights: yolov8n.pt     # looked for in edge/models/ (gitignored), downloaded if missing
+  device: auto            # cuda, then mps, then cpu
+  threads: 2              # MARL training shares the machine
+  imgsz: 640
+  conf: 0.25
+  batch_size: 4
+  max_frame_age_s: 2      # older pictures are skipped, never queued
+  stub_delay_s: 0
+sinks:
+  jsonl: true             # data/raw/edge_telemetry/<date>.jsonl (gitignored)
+  stdout: false
+  mqtt: false             # broker from EDGE_MQTT_*; topics not in the broker ACL yet
+  validate_messages: true

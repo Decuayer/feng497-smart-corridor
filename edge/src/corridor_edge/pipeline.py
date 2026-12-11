@@ -1,0 +1,142 @@
+"""Ingestion, inference and telemetry together: what `corridor_edge run` runs."""
+
+import asyncio
+import logging
+import os
+import time
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from corridor_edge.cameras.models import Registry
+from corridor_edge.cameras.state import CameraStates
+from corridor_edge.detect.classes import ClassMap
+from corridor_edge.detect.detector import Detection, Detector
+from corridor_edge.detect.loop import InferenceLoop
+from corridor_edge.health.machine import Change
+from corridor_edge.ingest.config import LiveSettings, Source
+from corridor_edge.ingest.slots import Frame
+from corridor_edge.ingest.supervisor import Supervisor
+from corridor_edge.telemetry.messages import Messages, validate
+from corridor_edge.telemetry.sinks import Sinks
+
+log = logging.getLogger("corridor_edge.live")
+
+COLOURS = {"car": (0, 200, 0), "bus": (0, 140, 255), "light_commercial": (255, 120, 0)}
+
+
+def annotate(image: np.ndarray, detections: list[Detection], title: str) -> np.ndarray:
+    out = image.copy()
+    for d in detections:
+        x1, y1, x2, y2 = map(int, d.xyxy)
+        colour = COLOURS.get(d.cls, (0, 0, 255))
+        cv2.rectangle(out, (x1, y1), (x2, y2), colour, 2)
+        cv2.putText(out, f"{d.cls} {d.conf:.2f}", (x1, max(12, y1 - 4)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.45, colour, 1, cv2.LINE_AA)  # fmt: skip
+    cv2.putText(
+        out, title, (8, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2, cv2.LINE_AA
+    )
+    return out
+
+
+class Samples:
+    """Annotated pictures every `every_s` seconds per camera, for checking by eye. Local only:
+    they show people and number plates."""
+
+    def __init__(self, directory: Path, every_s: float) -> None:
+        self.directory, self.every_s = directory, every_s
+        self._last: dict[str, float] = {}
+        self.saved: list[Path] = []
+
+    def offer(self, frame: Frame, detections: list[Detection]) -> None:
+        now = time.monotonic()
+        if now - self._last.get(frame.camera_id, -1e9) < self.every_s:
+            return
+        self._last[frame.camera_id] = now
+        stamp = frame.captured_at.strftime("%Y%m%dT%H%M%SZ")
+        path = self.directory / f"{frame.camera_id}_{stamp}_{frame.seq:06d}.jpg"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        cv2.imwrite(str(path), annotate(frame.image, detections, f"{frame.camera_id} {stamp}"))
+        self.saved.append(path)
+
+
+class Pipeline:
+    def __init__(
+        self,
+        sources: list[Source],
+        settings: LiveSettings,
+        registry: Registry,
+        classes: ClassMap,
+        detector: Detector,
+        sinks: Sinks,
+        states: CameraStates | None = None,
+        on_state=lambda states: None,
+        samples: Samples | None = None,
+    ) -> None:
+        self.settings, self.sinks, self.samples = settings, sinks, samples
+        self.supervisor = Supervisor(
+            sources, settings, states=states, on_state=on_state, on_health=self._health
+        )
+        self.health = {c.source.id: c.health for c in self.supervisor.cameras}
+        self.messages = Messages(
+            registry.by_id(),
+            {s.id: s.camera_ids for s in sources},
+            classes,
+            detector,
+            settings.model,
+        )
+        self.inference = InferenceLoop(
+            self.supervisor.frames, [s.id for s in sources], detector, settings.model, self._result
+        )
+        self.counts: Counter[str] = Counter()
+        self.invalid = 0
+        self.started_at = datetime.now(timezone.utc)
+
+    def _send(self, message: dict) -> None:
+        if self.settings.sinks.validate_messages:
+            try:
+                validate(message)
+            except ValueError as exc:
+                self.invalid += 1
+                log.error("invalid %s, not sent: %s", message["type"], exc)
+                return
+        self.sinks.send(message)
+
+    def _health(self, change: Change) -> None:
+        self._send(self.messages.health(change, self.health[change.camera_id]))
+
+    def _result(self, frame: Frame, detections: list[Detection], inference_ms: float) -> None:
+        self.counts.update(d.cls for d in detections)
+        health = self.health[frame.camera_id]
+        self._send(self.messages.observation(frame, detections, inference_ms, health))
+        if self.samples:
+            self.samples.offer(frame, detections)
+
+    async def run(self, stop: asyncio.Event) -> None:
+        worker = asyncio.create_task(self.inference.run(), name="inference")
+        try:
+            await self.supervisor.run(stop)
+        finally:
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
+            self.sinks.close()
+
+    def summary(self) -> dict:
+        analysed = self.inference.stats()
+        frames = analysed["analysed"] or 1
+        return {
+            "started_at": self.started_at.isoformat(timespec="seconds"),
+            "minutes": round((datetime.now(timezone.utc) - self.started_at).seconds / 60, 1),
+            **analysed,
+            "detections_by_class": dict(self.counts),
+            "per_picture_mean": {c: round(n / frames, 2) for c, n in self.counts.items()},
+            "model": self.messages.model,
+            "invalid_messages": self.invalid,
+            "sink_failures": self.sinks.failures,
+            "stopped_by_guard": self.supervisor.gate.trip_reason,
+            "load_avg_1m": round(os.getloadavg()[0], 2),
+            **{f"ingest_{k}": v for k, v in self.supervisor.stats().items()},
+        }

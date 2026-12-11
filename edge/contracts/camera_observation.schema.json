@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:edge:camera_observation:0.1.0-draft",
+  "title": "camera_observation",
+  "description": "DRAFT, edge-internal (edge/contracts/README.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "message_id",
+    "schema_version",
+    "type",
+    "source",
+    "timestamp",
+    "correlation_id",
+    "payload"
+  ],
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "schema_version": {
+      "const": "0.1.0-draft"
+    },
+    "type": {
+      "const": "camera_observation"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "camera_id",
+        "camera_ids",
+        "intersection",
+        "frame_captured_at",
+        "frame_age_ms",
+        "health",
+        "counts_by_class",
+        "detections",
+        "lanes",
+        "model",
+        "timing"
+      ],
+      "properties": {
+        "source": {
+          "const": "live_izum"
+        },
+        "camera_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "camera_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "minItems": 1,
+          "description": "all cameras that share this stream"
+        },
+        "intersection": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "relation",
+                "distance_m",
+                "needs_manual_verification"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "relation": {
+                  "enum": [
+                    "own",
+                    "proxy"
+                  ]
+                },
+                "distance_m": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "needs_manual_verification": {
+                  "type": "boolean"
+                }
+              }
+            }
+          ]
+        },
+        "frame_captured_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "arrival at the edge (the camera clock is about 50 s behind)"
+        },
+        "frame_age_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "arrival to end of inference"
+        },
+        "health": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "fps",
+            "availability"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "STARTING",
+                "ONLINE",
+                "DEGRADED",
+                "FROZEN",
+                "OFFLINE",
+                "BACKOFF"
+              ]
+            },
+            "fps": {
+              "type": "number",
+              "minimum": 0
+            },
+            "availability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "counts_by_class": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "car",
+            "bus",
+            "light_commercial",
+            "motorcycle",
+            "ambulance",
+            "fire_truck"
+          ],
+          "properties": {
+            "car": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "bus": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "light_commercial": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "motorcycle": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "ambulance": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "fire_truck": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          },
+          "description": "null = the model cannot detect this class, not zero"
+        },
+        "detections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cls",
+              "conf",
+              "xyxy"
+            ],
+            "properties": {
+              "cls": {
+                "enum": [
+                  "car",
+                  "bus",
+                  "light_commercial",
+                  "motorcycle",
+                  "ambulance",
+                  "fire_truck"
+                ]
+              },
+              "conf": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "xyxy": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          }
+        },
+        "lanes": {
+          "type": "array",
+          "maxItems": 0,
+          "description": "ROI lanes: milestone 4"
+        },
+        "model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "weights_hash",
+            "supports",
+            "device",
+            "imgsz",
+            "conf"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "weights_hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "supports": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "car",
+                  "bus",
+                  "light_commercial",
+                  "motorcycle",
+                  "ambulance",
+                  "fire_truck"
+                ]
+              }
+            },
+            "device": {
+              "type": "string"
+            },
+            "imgsz": {
+              "type": "integer"
+            },
+            "conf": {
+              "type": "number"
+            }
+          }
+        },
+        "timing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "inference_ms"
+          ],
+          "properties": {
+            "inference_ms": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

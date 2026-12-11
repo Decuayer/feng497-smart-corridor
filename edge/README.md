@@ -45,7 +45,7 @@ python edge/prototypes/izum_live_detection.py
 
 ## Live vision (`corridor_edge`)
 
-*Started by Demir Cücü for handoff to Nihat.* A package that reads the public IZUM camera streams. Camera registry, probe and live ingestion (offline-tested only) exist; YOLO, telemetry, ROI and preview follow. Findings and design: [docs/live_vision.md](docs/live_vision.md).
+*Started by Demir Cücü for handoff to Nihat.* A package that reads the public IZUM camera streams. Camera registry, probe, live ingestion, YOLOv8n detection and DRAFT camera telemetry (JSONL, MQTT) exist; ROI, queue estimation and preview follow. Findings and design: [docs/live_vision.md](docs/live_vision.md).
 
 ### Setup
 
@@ -54,7 +54,10 @@ cd edge
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pip install -e . --no-deps
+.venv/bin/pip install -e ".[yolo]"   # real detection: Ultralytics + Torch (AGPL-3.0, large)
 ```
+
+Without the `yolo` extra, use `model.kind: stub` (a fake detector for tests and dry runs). Weights go to `edge/models/` (gitignored) and are downloaded on first use.
 
 **OpenCV:** use `opencv-python` only (one virtualenv for everything; `roi-tool` needs its windows and ultralytics depends on it). Never install `opencv-python-headless` next to it: both write the same `cv2` folder. The package refuses to start when it finds it.
 
@@ -67,10 +70,26 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge import-cameras` | Writes `configs/cameras.yaml` (committed) and `configs/cameras.local.yaml` (stream URLs, gitignored) |
 | `.venv/bin/python -m corridor_edge probe --save-thumbnails` | One round over every camera with a URL, plus local thumbnails and a contact sheet in `data/raw/izum_thumbnails/<run-id>/` |
 | `scripts/probe_night.sh <run-id>` | 6 hours, one round per hour. The same command continues a stopped run. **Not approved yet: ask Demir** |
-| `.venv/bin/python -m corridor_edge run` | Checks `configs/live.yaml` and lists the cameras (default: one stream on `tekel-meydani`). Only `--live` connects |
+| `.venv/bin/python -m corridor_edge run` | Checks `configs/live.yaml` and lists the cameras (default: one stream on `tekel-meydani`, 2 pictures/s to YOLO). Only `--live` connects. `--minutes 10` stops on its own; `--samples-every 30` saves annotated pictures to `data/raw/izum_annotated/` (local only) |
 | `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
 | `.venv/bin/python scripts/soak_offline.py --minutes 10` | Long run of the live supervisor against a fake server: memory, recovery, clean shutdown |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
+
+### Configuration and telemetry
+
+- `configs/live.yaml` holds every setting. Any key can be overridden from the environment: `EDGE_LIVE__<SECTION>__<KEY>`, e.g. `EDGE_LIVE__MODEL__DEVICE=mps`.
+- Messages are DRAFT `camera_observation` and `camera_health` ([contracts/](contracts/README.md)), with `source: live_izum`. They go to `data/raw/edge_telemetry/<date>.jsonl` (gitignored) and, with `sinks.mqtt: true`, to `izmir/corridor/v1/edge/cameras/{camera_id}/observation` and `.../health`. Nothing is ever sent to `edge/{intersection_id}/queue`.
+- `ambulance` and `fire_truck` are always `null` (unknown) with the COCO weights, never 0. COCO `truck` counts as `light_commercial` (ASSUMPTION).
+- Broker settings come from `EDGE_MQTT_*` (see `.env.example`). A local broker for testing, bound to this machine only:
+
+```bash
+printf 'listener 1883 127.0.0.1\nallow_anonymous true\n' > /tmp/mosquitto.conf
+mosquitto -c /tmp/mosquitto.conf            # or: docker run -p 127.0.0.1:1883:1883 -v /tmp/mosquitto.conf:/mosquitto/config/mosquitto.conf eclipse-mosquitto
+mosquitto_sub -h 127.0.0.1 -t 'izmir/corridor/v1/edge/cameras/#' -v
+EDGE_LIVE__SINKS__MQTT=true .venv/bin/python -m corridor_edge run --live
+```
+
+If the broker is away, the run goes on: observations are dropped and counted, JSONL keeps working, and the client reconnects by itself.
 
 ### How the probe judges a camera
 
@@ -101,7 +120,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 
 ## Interfaces
 
-- **Produces:** [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json) on MQTT `izmir/corridor/v1/edge/{intersection_id}/queue` (DRAFT).
+- **Produces:** [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json) on MQTT `izmir/corridor/v1/edge/{intersection_id}/queue` (DRAFT; not yet from the live cameras). The live cameras produce the edge-only DRAFT messages in [contracts/](contracts/README.md).
 - **Open questions:** see [`docs/interfaces.md`](../docs/interfaces.md#open-questions-by-owner) (questions 4, 6 and 7), and where inference runs (edge vs. central; see [`docs/architecture/`](../docs/architecture/README.md#open-questions-on-the-architecture)).
 
 ## Setup, run, test
