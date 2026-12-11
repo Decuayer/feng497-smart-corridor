@@ -1,0 +1,7 @@
+# LLM briefings: template vs qwen3:4b-instruct vs qwen3:8b on 20 synthetic scenarios. Relative results on placeholder fixtures, not the real digital twin.
+Log set,Provider,inc,inc_n,ev,ev_n,sf,sf_n,fa,fa_n,False incident alerts,Ungrounded items,first,Retries,Fallbacks,mean_s,median_s,accepted,inc_r,ev_r,group
+synthetic_v1,template (no model),32,32,17,17,5,5,,,0,0,,,,0,0,True,1,1,synthetic_v1
+synthetic_v1,qwen3:4b-instruct,32,32,15,17,5,5,,,0,0,18,2,0,13.4605,10.66,True,1,0.882353,synthetic_v1
+synthetic_v1,qwen3:8b,31,32,13,17,5,5,,,0,0,14,6,1,23.6395,16.77,True,0.96875,0.764706,synthetic_v1
+synthetic_v2,template (no model),32,32,17,17,5,5,63,66,0,0,,,,0,0,True,1,1,synthetic_v2
+synthetic_v2,qwen3:4b-instruct,31,32,14,17,5,5,46,66,0,0,18,2,2,19.273,17.255,True,0.96875,0.823529,synthetic_v2

@@ -28,6 +28,7 @@ COLORS = {
     "ippo301b_mean": "#0072B2",
     "ippo1h_mean": "#56B4E9",
     "dqn_s0": "#009E73",
+    "dqn_mean": "#009E73",
     "actuated": "#CC79A7",
 }
 PRE = "#D55E00"  # preemption
@@ -55,7 +56,7 @@ def _save(fig, path: Path, foot: str = FOOT) -> Path:
 # Short tick labels for bar charts (full names are in the captions and tables).
 SHORT = {"fixed_time": "Fixed", "webster": "Webster", "actuated": "Actuated", "ppo": "IPPO",
          "ippo_mean": "IPPO", "ippo301b_mean": "IPPO-30m", "ippo1h_mean": "IPPO-1h",
-         "dqn_s0": "DQN"}  # fmt: skip
+         "dqn_s0": "DQN", "dqn_mean": "DQN"}  # fmt: skip
 
 
 def short(c: str) -> str:
@@ -67,7 +68,7 @@ TICK_NAMES = {"snaive_day": "Same time\nyesterday", "snaive_week": "Same time\nl
 
 def waiting_bars(df: pd.DataFrame, controllers: list[str], path: Path, title: str) -> Path:
     """Mean waiting ± 95 % CI per controller; panels = fixture × demand scale."""
-    fixtures = [f for f in ("toy_corridor", "osm_corridor") if f in set(df.fixture)]
+    fixtures = [f for f in FIX_SHORT if f in set(df.fixture)]
     scales = sorted(set(df.scale))
     fig, axes = plt.subplots(len(fixtures), len(scales), figsize=SIZE, squeeze=False)
     for i, fx in enumerate(fixtures):
@@ -101,13 +102,14 @@ def waiting_bars(df: pd.DataFrame, controllers: list[str], path: Path, title: st
     if {"ippo301b_mean", "ippo1h_mean"} & set(controllers):
         key = "\nIPPO-30m / IPPO-1h = IPPO trained on 30-min / 1-h episodes (mean of 3 seeds)."
     elif "ippo_mean" in controllers:
-        key = "  IPPO = mean of 3 seeds."
+        both = "IPPO and DQN" if "dqn_mean" in controllers else "IPPO"
+        key = f"  {both} = mean of 3 seeds."
     return _save(fig, path, FOOT + "  Error bars: 95 % CI over 10 seeds." + key)
 
 
 def improvement_heatmap(df: pd.DataFrame, controllers: list[str], path: Path) -> Path:
     """% change of mean waiting vs fixed-time and vs Webster, with Wilcoxon significance."""
-    fixtures = [f for f in ("toy_corridor", "osm_corridor") if f in set(df.fixture)]
+    fixtures = [f for f in FIX_SHORT if f in set(df.fixture)]
     scales = sorted(set(df.scale))
     fig, axes = plt.subplots(1, 2, figsize=SIZE)
     for ax, base in zip(axes, ("fixed_time", "webster"), strict=True):
@@ -187,7 +189,8 @@ def learning_curves(curves: dict[str, list[pd.DataFrame]], path: Path, title: st
 
 def kl_vs_scale(series: dict[str, pd.DataFrame], path: Path, title: str) -> Path:
     fig, axes = plt.subplots(1, 2, figsize=SIZE)
-    cols = {"30-min-trained (301b)": "#0072B2", "1-h-trained": "#56B4E9"}
+    cols = {"30-min-trained (301b)": "#0072B2", "1-h-trained": "#56B4E9",
+            "osm_corridor (v0)": "#D55E00", "osm_corridor_v1": "#0072B2"}  # fmt: skip
     for label, ep in series.items():
         c = cols.get(label, "#333")
         axes[0].scatter(ep.scale, ep.approx_kl.clip(lower=1e-6), s=10, alpha=0.5, color=c,

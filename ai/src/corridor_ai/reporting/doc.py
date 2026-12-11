@@ -65,6 +65,9 @@ TR_COLS = {
     "Ceiling vs fixed-time base (%)": "Sabit süreye göre tavan (%)",
     "Guard": "Koruma", "Debug seeds": "Hata ayıklama tohumları", "Phase mismatches": "Faz uyumsuzluğu",
     "Checks": "Kontrol", "Layer": "Katman", "Yellow / all-red": "Sarı / tümü kırmızı",
+    "Network": "Ağ", "Fixed-time waiting (s)": "Sabit süreli bekleme (sn)",
+    "IPPO waiting (s)": "IPPO bekleme (sn)", "Teleports, fixed-time": "Işınlanma, sabit süreli",
+    "Teleports, IPPO": "Işınlanma, IPPO",
     "Version": "Sürüm", "Task": "Görev", "Iteration": "Yineleme", "Horizon (s)": "Ufuk (sn)",
 }  # fmt: skip
 

@@ -3,8 +3,8 @@
     python -m corridor_ai.reporting.build_report [--skip-tests] [--skip-history]
 
 Reads only ai/runs/ (and git history for the test counts); starts no training or evaluation.
-Writes ai/reports/results_v0.1/{REPORT.md, figures/*.png, tables/*.csv} and the Turkish
-version to _local/reports/REPORT_tr.md (gitignored). Every number is a relative result on a
+Writes ai/reports/results_v0.2/{REPORT.md, figures/*.png, tables/*.csv} and the Turkish
+version to _local/reports/REPORT_v0.2_tr.md (gitignored). results_v0.1 is kept as published. Every number is a relative result on a
 placeholder fixture, not the real digital twin.
 """
 
@@ -43,23 +43,13 @@ from corridor_ai.reporting.data import (
     tb_scalars,
 )
 from corridor_ai.reporting.doc import Col, Doc, Table, fmt_p
+from corridor_ai.reporting.tables import PH, SIG_COLS, metric_cols, metric_rows, sig_rows
+from corridor_ai.reporting.v1 import FIXTURE_V1, add_v1_appendix, load_v1, sec_v1, v1_scorecard
 
-OUT_DIR = AI_DIR / "reports" / "results_v0.1"
-TR_PATH = REPO_ROOT / "_local" / "reports" / "REPORT_tr.md"
+OUT_DIR = AI_DIR / "reports" / "results_v0.2"
+TR_PATH = REPO_ROOT / "_local" / "reports" / "REPORT_v0.2_tr.md"
 EVAL = RUNS_DIR / "eval"
-PH = ("Relative result on a placeholder fixture, not the real digital twin.",
-      "Yer tutucu (placeholder) fikstürde göreli sonuç; gerçek dijital ikiz değildir.")  # fmt: skip
 MAIN = ["fixed_time", "webster", "ippo_mean", "dqn_s0"]
-METRICS = [  # key, header, fmt, best
-    ("mean_waiting_time_s", "Mean waiting (s/veh)", "{:.1f}", "min"),
-    ("mean_travel_time_s", "Travel time (s/veh)", "{:.1f}", "min"),
-    ("mean_time_loss_s", "Time loss (s/veh)", "{:.1f}", "min"),
-    ("mean_stops", "Stops (per veh)", "{:.2f}", "min"),
-    ("co2_g_per_km", "CO₂ (g/km)", "{:.1f}", "min"),
-    ("arrived", "Completed trips (veh)", "{:.0f}", "max"),
-    ("unfinished", "Unfinished (veh)", "{:.0f}", "min"),
-    ("teleports", "Teleports (veh)", "{:.1f}", "min"),
-]
 
 
 def yn(b: bool) -> str:
@@ -92,7 +82,10 @@ class Runs:
         self.fc = forecast_metrics()
         self.alerts = json.loads((RUNS_DIR / "forecasting/toy_28d/alerts/alerts.json")
                                  .read_text("utf-8"))  # fmt: skip
-        self.train_runs = self._train_runs()
+        runs = self._train_runs()
+        self.train_runs = [r for r in runs if r["fixture"] in FIXTURES]
+        self.v1_train = [r for r in runs if r["fixture"] == FIXTURE_V1]
+        self.v1 = load_v1()
 
     @staticmethod
     def _train_runs() -> list[dict]:
@@ -120,11 +113,11 @@ def sec_setup(doc: Doc, R: Runs) -> None:
     doc.h(2, "2. Experimental setup", "2. Deney düzeni")
     doc.p(
         "All experiments run in SUMO 1.28 with the `corridor_ai` package. Nothing was tested on "
-        "live municipal controllers. **The two networks are placeholders**: the team's real "
+        "live municipal controllers. **All three networks are placeholders**: the team's real "
         "digital twin (network, calibrated demand) is not delivered yet, so every number below "
         "is a *relative* comparison between controllers on the same placeholder network.",
         "Tüm deneyler SUMO 1.28 ve `corridor_ai` paketiyle yapıldı; gerçek belediye "
-        "kontrolcülerinde hiçbir test yapılmadı. **İki ağ da yer tutucudur (placeholder)**: "
+        "kontrolcülerinde hiçbir test yapılmadı. **Üç ağ da yer tutucudur (placeholder)**: "
         "ekibin gerçek dijital ikizi (ağ ve kalibre edilmiş talep) henüz teslim edilmedi. Bu "
         "yüzden aşağıdaki her sayı, aynı yer tutucu ağ üzerinde kontrolcüler arasındaki *göreli* "
         "bir karşılaştırmadır.")  # fmt: skip
@@ -147,7 +140,13 @@ def sec_setup(doc: Doc, R: Runs) -> None:
           "29 lights, 6 agents (3 TLS ids are DRAFT candidates), corridor 2.04 km / 3.18 km",
           "Demand": "PLACEHOLDER corridor-focused random trips (not calibrated to IZUM)",
           "Why placeholder": "TLS ids unconfirmed by the simulation owner; demand uncalibrated; "
-          "4 non-agent lights on the EV route"}],
+          "4 non-agent lights on the EV route"},
+         {"Fixture": "osm_corridor_v1", "Network": "rebuilt OSM network of the same area (new in "
+          "v0.2): 24 lights, 6 agents, squares joined into one junction each, corridor 3.54 km "
+          "(Konak → Alsancak)",
+          "Demand": "same placeholder rates as osm_corridor (not calibrated to IZUM)",
+          "Why placeholder": "signal plans synthesized (equal split, 90 s), not the "
+          "municipality's; pilot mapping is DRAFT; demand uncalibrated"}],
         [Col("Fixture", "Fixture"), Col("Network", "Network"), Col("Demand", "Demand"),
          Col("Why placeholder", "Why placeholder")]))  # fmt: skip
     doc.table(Table(
@@ -169,7 +168,7 @@ def sec_setup(doc: Doc, R: Runs) -> None:
           "the 6 intersections). Trained 3 times with different random seeds; 'mean of 3' "
           "averages them."},
          {"Controller": "DQN", "Plain description": "Learned policy (Double DQN, shared network). "
-          "Trained once (seed 0)."},
+          "Trained once (seed 0) on toy and osm_corridor, 3 times on osm_corridor_v1."},
          {"Controller": "SUMO actuated (reference)", "Plain description": "SUMO's built-in "
           "programs; shown once as a reference only, because they do not respect the safety "
           "limits."}],
@@ -262,7 +261,7 @@ def sec_setup(doc: Doc, R: Runs) -> None:
         )
     )
     doc.p(
-        "**Seeds and demand.** Learned controllers were trained on seeds 0–2 (DQN: 0) with "
+        "**Seeds and demand.** Learned controllers were trained on seeds 0–2 (DQN on toy and osm_corridor: 0 only) with "
         "random demand scales 0.8–1.3 per episode, and evaluated on 10 held-out seeds "
         "(1000–1009) at demand scales 0.7 (light), 1.0 (normal) and 1.5 (peak). Signal-control "
         "runs last 1800 s (30 min) after a 300 s warm-up unless stated otherwise; emergency "
@@ -272,7 +271,7 @@ def sec_setup(doc: Doc, R: Runs) -> None:
         "evidence). 'Seeds won' = in how many of the 10 seeds the controller had the lower "
         "value. **Signal safety limits** for every controller: min green 10 s, max green 60 s, "
         "yellow 3 s, all-red 1 s.",
-        "**Tohumlar ve talep.** Öğrenen kontrolcüler 0–2 tohumlarıyla (DQN: 0) ve her bölümde "
+        "**Tohumlar ve talep.** Öğrenen kontrolcüler 0–2 tohumlarıyla (DQN, toy ve osm_corridor'da yalnız 0) ve her bölümde "
         "0.8–1.3 arası rastgele talep ölçeğiyle eğitildi; eğitimde görülmemiş 10 tohumda "
         "(1000–1009) 0.7 (hafif), 1.0 (normal) ve 1.5 (zirve) talep ölçeklerinde değerlendirildi. "
         "Aksi belirtilmedikçe sinyal kontrol koşuları 300 sn ısınmadan sonra 1800 sn (30 dk) "
@@ -383,6 +382,18 @@ def safety_families(R: Runs) -> list[dict]:
             R.ippo1h,
             "ai/runs/eval/*/ippo1h_final",
         )
+    tr_fam(
+        "v1 training, IPPO 3 runs + DQN 3 runs (episodes)",
+        "v1 eğitimi, IPPO 3 + DQN 3 koşu (bölüm)",
+        R.v1_train,
+        "ai/runs/{ppo_ippo,dqn}/osm_corridor_v1/v1six_*",
+    )
+    ev_fam(
+        "v1 evaluation, 1-h horizon (3 demands × 8 controllers × 10 seeds)",
+        "v1 değerlendirme, 1 sa ufuk (3 talep × 8 kontrolcü × 10 tohum)",
+        R.v1,
+        "ai/runs/eval/osm_corridor_v1/v1six_final",
+    )
     E = RUNS_DIR / "emergency"
     em_fam(
         "302 acceptance (first run, no hold budget)",
@@ -551,72 +562,14 @@ def sec_safety(doc: Doc, R: Runs, args, facts: dict) -> None:
 
 
 # --------------------------------------------------------------------- B 301
-def metric_rows(df: pd.DataFrame, controllers: list[str], scales=None) -> list[dict]:
-    rows = []
-    for fx in [f for f in FIXTURES if f in set(df.fixture)]:
-        for sc in scales or sorted(set(df.scale)):
-            for c in controllers:
-                s = df[(df.fixture == fx) & np.isclose(df.scale, sc) & (df.controller == c)]
-                if s.empty:
-                    continue
-                r = {"fixture": fx, "scale": sc, "controller": c, "Controller": name(c),
-                     "group": f"{fx}@{sc}", "n": len(s)}  # fmt: skip
-                for k, *_ in METRICS:
-                    if k in s:
-                        r[k], r[k + "_ci"] = float(s[k].mean()), ci95(s[k])
-                rows.append(r)
-    return rows
-
-
-def metric_cols(with_fixture=True, keys=None) -> list[Col]:
-    cols = [Col("fixture", "Fixture", lambda r: FIX_SHORT[r["fixture"]])] if with_fixture else []
-    cols += [Col("scale", "Demand", "{:.1f}"), Col("Controller", "Controller")]
-    for k, h, f, b in METRICS:
-        if keys is None or k in keys:
-            cols.append(Col(k, h, f, b, ci=k + "_ci"))
-    return cols
-
-
-def sig_rows(df: pd.DataFrame, ctrls: list[str], bases: list[str]) -> list[dict]:
-    rows = []
-    for fx in [f for f in FIXTURES if f in set(df.fixture)]:
-        for sc in sorted(set(df.scale)):
-            s = df[(df.fixture == fx) & np.isclose(df.scale, sc)]
-            for base in bases:
-                for c in ctrls:
-                    if c == base or c not in set(s.controller) or base not in set(s.controller):
-                        continue
-                    w = compare(s, c, base, "mean_waiting_time_s")
-                    t = compare(s, c, base, "mean_travel_time_s")
-                    rows.append({"fixture": fx, "scale": sc, "controller": c,
-                                 "Controller": name(c), "vs": name(base),
-                                 "dw": w["delta_pct"], "pw": w["p"], "ww": w["wins"],
-                                 "dt": t["delta_pct"], "pt": t["p"], "wt": t["wins"],
-                                 "n": w["n"]})  # fmt: skip
-    return rows
-
-
-SIG_COLS = [
-    Col("fixture", "Fixture", lambda r: FIX_SHORT[r["fixture"]]),
-    Col("scale", "Demand", "{:.1f}"),
-    Col("Controller", "Controller"),
-    Col("vs", "vs"),
-    Col("dw", "Δ waiting (%)", lambda r: f"{r['dw']:+.1f}" + ("*" if r["pw"] < 0.05 else "")),
-    Col("pw", "p (waiting)", lambda r: fmt_p(r["pw"])),
-    Col("ww", "Seeds won (waiting)", lambda r: f"{r['ww']}/{r['n']}"),
-    Col("dt", "Δ travel (%)", lambda r: f"{r['dt']:+.1f}" + ("*" if r["pt"] < 0.05 else "")),
-    Col("pt", "p (travel)", lambda r: fmt_p(r["pt"])),
-    Col("wt", "Seeds won (travel)", lambda r: f"{r['wt']}/{r['n']}"),
-]
-
-
 def sec_301(doc: Doc, R: Runs, facts: dict, figdir: Path) -> None:
     doc.h(2, "4. TASK-301: adaptive signal control", "4. TASK-301: uyarlanabilir sinyal kontrolü")
+    sec_v1(doc, R, facts, figdir)
     # ---- 301a
     doc.h(
         3,
-        "4.1 301a smoke run (toy, 20 training episodes)",
-        "4.1 301a deneme koşusu (toy, 20 eğitim bölümü)",
+        "4.2 301a smoke run (toy, 20 training episodes)",
+        "4.2 301a deneme koşusu (toy, 20 eğitim bölümü)",
     )
     d = R.b301a
     rows = metric_rows(d, ["fixed_time", "webster", "ppo", "actuated"])
@@ -648,8 +601,8 @@ def sec_301(doc: Doc, R: Runs, facts: dict, figdir: Path) -> None:
     # ---- 301b
     doc.h(
         3,
-        "4.2 301b full comparison (both fixtures × demand 0.7 / 1.0 / 1.5)",
-        "4.2 301b tam karşılaştırma (iki fikstür × talep 0.7 / 1.0 / 1.5)",
+        "4.3 301b full comparison (both fixtures × demand 0.7 / 1.0 / 1.5)",
+        "4.3 301b tam karşılaştırma (iki fikstür × talep 0.7 / 1.0 / 1.5)",
     )
     b = R.b301b
     doc.p(
@@ -739,7 +692,7 @@ def sec_301(doc: Doc, R: Runs, facts: dict, figdir: Path) -> None:
 
 
 def sec_learning(doc: Doc, R: Runs, facts: dict, figdir: Path) -> None:
-    doc.h(3, "4.3 Learning curves (every training run)", "4.3 Öğrenme eğrileri (her eğitim koşusu)")
+    doc.h(3, "4.4 Learning curves (every training run)", "4.4 Öğrenme eğrileri (her eğitim koşusu)")
     rows, curves = [], {}
     for r in R.train_runs:
         tb = tb_scalars(r["dir"])
@@ -862,8 +815,8 @@ def kl_rows(R: Runs) -> tuple[list[dict], dict]:
 def sec_horizon(doc: Doc, R: Runs, facts: dict, figdir: Path) -> None:
     doc.h(
         3,
-        "4.4 1-hour horizon: 30-min-trained vs 1-h-trained IPPO",
-        "4.4 1 saatlik ufuk: 30 dk ile eğitilmiş ve 1 sa ile eğitilmiş IPPO",
+        "4.5 1-hour horizon: 30-min-trained vs 1-h-trained IPPO",
+        "4.5 1 saatlik ufuk: 30 dk ile eğitilmiş ve 1 sa ile eğitilmiş IPPO",
     )
     h = R.h3600
     rows = metric_rows(h, ["fixed_time", "ippo_s0", "ippo_s1", "ippo_s2", "dqn_s0"])
@@ -1016,8 +969,8 @@ def sec_horizon(doc: Doc, R: Runs, facts: dict, figdir: Path) -> None:
 def sec_webster(doc: Doc, R: Runs, facts: dict, figdir: Path) -> None:
     doc.h(
         3,
-        "4.5 Webster saturation-flow sweep (1500–1900 veh/h/lane)",
-        "4.5 Webster doygunluk akımı taraması (1500–1900 araç/sa/şerit)",
+        "4.6 Webster saturation-flow sweep (1500–1900 veh/h/lane)",
+        "4.6 Webster doygunluk akımı taraması (1500–1900 araç/sa/şerit)",
     )
     sw = R.sweep
     b = R.b301b
@@ -1799,19 +1752,19 @@ def _adv_count(adv: list[dict]) -> str:
 def scorecard(R: Runs, facts: dict) -> list[dict]:
     S = []
     b = R.b301b
-    n_train = sum(1 for r in R.train_runs)
+    n_train = len(R.train_runs) + len(R.v1_train)
     tot_runs = sum(f["Runs"] for f in facts["safety"])
     viol = sum(f["Safety violations"] for f in facts["safety"])
     drift = sum(f["Drift (mismatches)"] for f in facts["safety"])
     S.append({"Task": "301", "Criterion": "MARL state/action/reward modelled and trained in "
               "PyTorch", "Target": "working training on the corridor",
-              "Measured result": f"{n_train} training runs (IPPO and DQN), both fixtures; every run "
-              f"ends better than its first evaluation (Table B4)", "Condition": "toy + OSM placeholders",
+              "Measured result": f"{n_train} training runs (IPPO and DQN), three networks; every run "
+              f"ends better than its first evaluation (Tables B4, V5)", "Condition": "toy + OSM placeholders",
               "Status": "✅ met", "Explanation": "Policies train and beat fixed-time in "
               "most conditions."})  # fmt: skip
     S.append({"Task": "301", "Criterion": "Loss and cumulative-reward curves documented in "
               "TensorBoard", "Target": "plots exist", "Measured result":
-              f"TensorBoard logs for all {n_train} runs; Figures F03–F05",
+              f"TensorBoard logs for all {n_train} runs; Figures F03–F05, F16",
               "Condition": "–", "Status": "✅ met", "Explanation": "Curves reproduced in this "
               "report from the TensorBoard files."})  # fmt: skip
 
@@ -1960,6 +1913,7 @@ def scorecard(R: Runs, facts: dict) -> list[dict]:
               "Target": "< 85 ms / < 35 ms", "Measured result": "not measured",
               "Condition": "–", "Status": "⏳ not yet measurable", "Explanation": "Belongs to the "
               "edge and hardware modules, not the AI module."})  # fmt: skip
+    v1_scorecard(S, R, facts)
     return S
 
 
@@ -1974,22 +1928,21 @@ SC_TR = {  # Turkish explanations for the scorecard, keyed by criterion prefix
     ),
     "KPI intersection": (
         "KPI kavşak bekleme 85 → 55 sn",
-        "Toy'da karşılandı (ama sabit süreli planı ayarsız); daha gerçekçi OSM "
-        "yapısında −%15, −%35'in altında.",
+        "v1 ve toy'da sayıya ulaşılıyor, ama ikisinin de sabit süreli planı ayarsız; "
+        "doğrulamak için gerçek planlar gerekli.",
     ),
     "KPI peak": (
         "KPI zirve yolculuk süresi 24.5 → 17.0 dk",
-        "Toy'da karşılandı; OSM'de zirve her kontrolcü için aşırı doygun.",
+        "Toy'da karşılandı; v1'de belirgin ama daha küçük bir kazanç.",
     ),
     "KPI CO₂": (
         "KPI CO₂ 185 → 148 g/km",
-        "Toy'da büyük düşüş, OSM'de yaklaşık sıfır (azalan duruşlar başka sürüşle "
-        "dengeleniyor).",
+        "Toy'da büyük, v1'de küçük bir düşüş.",
     ),
     "Open item: IPPO": (
         "Açık madde: IPPO 1 saatlik ufukta dayanıyor mu",
-        "1 sa bölümlerle yeniden eğitim IPPO'yu düzeltmedi; DQN ana öğrenen "
-        "kontrolcü olarak kalıyor.",
+        "v1'de dayanıyor, eski ağda başarısızdı. Algoritma aynı; kilitlenen bir "
+        "ağda yine başarısız olabilir.",
     ),
     "Signal safety": (
         "Sinyal güvenlik sınırları, çakışan yeşil yok",
@@ -2043,11 +1996,11 @@ def add_scorecard(doc: Doc, S: list[dict]) -> None:
          "placeholder networks do not reproduce the absolute baseline values (e.g. 24.5 min).",
          "Her satır bir kriter; yer tutucu ağlar mutlak temel değerleri (ör. 24.5 dk) "
          "üretmediği için KPI hedefleri göreli değişime çevrildi."),
-        ("Safety, training, forecasting and the LLM meet their criteria; signal-control KPIs "
-         "are met on toy only; the emergency corridor meets ≥ 50 % only against fixed-time at "
+        ("Safety, training, forecasting and the LLM meet their criteria; the waiting KPI "
+         "is reached on toy and v1, against untuned fixed-time plans; the emergency corridor meets ≥ 50 % only against fixed-time at "
          "peak; nothing is validated on the real twin yet.",
-         "Güvenlik, eğitim, tahmin ve LLM kriterlerini karşılıyor; sinyal kontrol KPI'ları "
-         "yalnız toy'da karşılanıyor; acil koridor ≥ %50'yi yalnız zirvede sabit süreliye karşı "
+         "Güvenlik, eğitim, tahmin ve LLM kriterlerini karşılıyor; bekleme KPI'ına "
+         "toy ve v1'de, ayarsız sabit süreli planlara karşı ulaşılıyor; acil koridor ≥ %50'yi yalnız zirvede sabit süreliye karşı "
          "karşılıyor; gerçek ikizde henüz hiçbir şey doğrulanmadı."),
         ["sections 3–6 of this report", "ai/docs/tasks_tr.md", "README.md (KPI targets)"], S,
         [Col("Task", "Task"), Col("Criterion", "Criterion"), Col("Target", "Target"),
@@ -2246,11 +2199,11 @@ def sec_limits(doc: Doc, facts: dict) -> None:
     doc.h(2, "7. Limitations and open issues", "7. Sınırlamalar ve açık konular")
     items = [
         (
-            "**Placeholder networks.** Every number is a relative comparison on toy_corridor or "
-            "osm_corridor. The real network, confirmed TLS ids and calibrated O/D demand are pending "
+            "**Placeholder networks.** Every number is a relative comparison on toy_corridor, "
+            "osm_corridor or osm_corridor_v1. The real network, confirmed TLS ids and calibrated O/D demand are pending "
             "from the simulation module; the onboarding kit (`python -m corridor_ai.onboarding`) is "
             "ready to convert them.",
-            "**Yer tutucu ağlar.** Her sayı toy_corridor veya osm_corridor üzerinde göreli bir "
+            "**Yer tutucu ağlar.** Her sayı toy_corridor, osm_corridor veya osm_corridor_v1 üzerinde göreli bir "
             "karşılaştırmadır. Gerçek ağ, onaylı TLS kimlikleri ve kalibre O/D talebi simülasyon "
             "modülünden bekleniyor; uyum kiti (`python -m corridor_ai.onboarding`) bunları "
             "dönüştürmeye hazır.",
@@ -2274,12 +2227,15 @@ def sec_limits(doc: Doc, facts: dict) -> None:
             "B10). Yaklaşım başına ölçülmüş değerler analiz modülünden istendi.",
         ),
         (
-            "**IPPO.** The 30-min-trained IPPO gridlocks OSM over 1 h, and retraining on 1-h "
+            "**IPPO.** On osm_corridor_v1 the problem did not occur (Tables V3, V4), but the algorithm "
+            "is unchanged, so it may return on a network that jams. On the old osm_corridor, the "
+            "30-min-trained IPPO gridlocks OSM over 1 h, and retraining on 1-h "
             "episodes did not fix it (Tables B6–B8): under high demand the PPO updates vanish while "
             "value error and teleports explode. DQN remains the main learned controller. Next "
             "levers: reward shaping that penalises spillback, a centralised critic (MAPPO), "
             "curriculum on demand.",
-            "**IPPO.** 30 dk ile eğitilmiş IPPO OSM'yi 1 saatte kilitliyor ve 1 sa bölümlerle "
+            "**IPPO.** osm_corridor_v1'de sorun görülmedi (Tablo V3, V4), ancak algoritma değişmedi; "
+            "kilitlenen bir ağda geri gelebilir. Eski osm_corridor'da 30 dk ile eğitilmiş IPPO OSM'yi 1 saatte kilitliyor ve 1 sa bölümlerle "
             "yeniden eğitim bunu düzeltmedi (Tablo B6–B8): yüksek talepte PPO güncellemeleri "
             "kayboluyor, değer hatası ve ışınlanma patlıyor. DQN ana öğrenen kontrolcü olarak "
             "kalıyor. Sonraki adımlar: geri taşmayı cezalandıran ödül, merkezi eleştirmen (MAPPO), "
@@ -2295,9 +2251,9 @@ def sec_limits(doc: Doc, facts: dict) -> None:
         ),
         (
             "**Statistics.** 10 seeds per condition; Wilcoxon tests are not corrected for multiple "
-            "comparisons; DQN has one training seed only, so its seed-to-seed spread is unknown.",
+            "comparisons. On toy and osm_corridor DQN has one training seed only; on osm_corridor_v1 it has three.",
             "**İstatistik.** Koşul başına 10 tohum; Wilcoxon testleri çoklu karşılaştırma için "
-            "düzeltilmedi; DQN'in yalnız bir eğitim tohumu var, tohumlar arası yayılımı bilinmiyor.",
+            "düzeltilmedi. DQN'in toy ve osm_corridor'da yalnız bir, osm_corridor_v1'de üç eğitim tohumu var.",
         ),
         (
             "**LLM.** Evaluated on synthetic logs only; the grounding validator is lexical.",
@@ -2335,15 +2291,15 @@ def build(args) -> Path:
     doc = Doc(out, Path(args.tr_out))
     doc.h(
         1,
-        "Izmir Smart Corridor: AI module results report v0.1 (TASK-301, 302, 303)",
-        "İzmir Akıllı Koridor: yapay zekâ modülü sonuç raporu v0.1 (TASK-301, 302, 303)",
+        "Izmir Smart Corridor: AI module results report v0.2 (TASK-301, 302, 303)",
+        "İzmir Akıllı Koridor: yapay zekâ modülü sonuç raporu v0.2 (TASK-301, 302, 303)",
     )
     doc.p(
         f"> **All results are relative improvements on placeholder simulation networks "
-        f"(toy_corridor, osm_corridor), not the real digital twin.** Built "
+        f"(toy_corridor, osm_corridor, osm_corridor_v1), not the real digital twin.** Built "
         f"{datetime.now():%Y-%m-%d} by `python -m corridor_ai.reporting.build_report` from the "
         f"measured outputs in `ai/runs/` only; no number is estimated. Decimal separator: point.",
-        f"> **Tüm sonuçlar yer tutucu simülasyon ağlarında (toy_corridor, osm_corridor) göreli "
+        f"> **Tüm sonuçlar yer tutucu simülasyon ağlarında (toy_corridor, osm_corridor, osm_corridor_v1) göreli "
         f"iyileşmelerdir; gerçek dijital ikiz değildir.** {datetime.now():%Y-%m-%d} tarihinde "
         f"`python -m corridor_ai.reporting.build_report` ile yalnız `ai/runs/` içindeki ölçülmüş "
         f"çıktılardan üretildi; hiçbir sayı tahmin edilmedi. Ondalık ayırıcı: nokta.",
@@ -2374,6 +2330,7 @@ def build(args) -> Path:
         [Col("Where", "Where"), Col("Stated", "Stated"), Col("Raw data", "Raw data"),
          Col("Resolution", "Resolution")]))  # fmt: skip
     sec_appendix(doc, R)
+    add_v1_appendix(doc, R)
     # executive summary at the top
     S = scorecard(R, facts)
     tail = doc.blocks[sc_at:]
@@ -2385,16 +2342,15 @@ def build(args) -> Path:
     doc.p(
         f"Of {len(S)} criteria and KPIs, **{n_ok} are met, {n_part} partially met, {n_no} not "
         f"met and {n_wait} not yet measurable**. In one sentence each: the safety layer works "
-        f"(0 violations in every run); learned signal control beats today's fixed-time plan in "
-        f"most conditions but only DQN does so robustly on the more realistic OSM layout; the "
+        f"(0 violations in every run); on the rebuilt OSM network (v1, new in this version) "
+        f"DQN and IPPO beat fixed-time and Webster on every seed at every demand; the "
         f"emergency corridor halves EV transit only against fixed-time and is physically capped "
         f"near 30 % against a learned controller; forecasting and the LLM briefings meet their "
         f"criteria on simulated and synthetic data.",
         f"{len(S)} kriter ve KPI'nın durumu: **karşılanan {n_ok}, kısmen karşılanan {n_part}, "
         f"karşılanmayan {n_no}, henüz ölçülemeyen {n_wait}**. Her biri tek cümleyle: güvenlik "
-        f"katmanı çalışıyor (her koşuda 0 ihlal); öğrenen sinyal kontrolü çoğu koşulda bugünkü "
-        f"sabit süreli planı geçiyor ama daha gerçekçi OSM yapısında bunu sağlam biçimde yalnız "
-        f"DQN yapıyor; acil koridor AA geçişini yalnız sabit süreliye karşı yarıya indiriyor ve "
+        f"katmanı çalışıyor (her koşuda 0 ihlal); yeniden kurulan OSM ağında (v1, bu sürümde yeni) "
+        f"DQN ve IPPO her talepte, her tohumda sabit süreliyi ve Webster'ı geçiyor; acil koridor AA geçişini yalnız sabit süreliye karşı yarıya indiriyor ve "
         f"öğrenen kontrolcüye karşı fiziksel olarak %30 civarında sınırlı; tahmin ve LLM "
         f"brifingleri simüle ve sentetik veride kriterlerini karşılıyor.",
     )
@@ -2407,6 +2363,10 @@ def build(args) -> Path:
 
 
 _SC_PHRASES = [  # applied in order, only to the Turkish scorecard cells
+    ("DQN on OSM v1", "DQN, OSM v1'de"),
+    ("Earlier:", "Önceki:"),
+    ("three networks", "üç ağ"),
+    ("(Tables B4, V5)", "(Tablo B4, V5)"),
     (
         "every run ends better than its first evaluation",
         "her koşu ilk değerlendirmesinden daha iyi bitiyor",
