@@ -92,9 +92,21 @@ class RunStore:
 
     def complete_records(self) -> list[ProbeRecord]:
         """Last result per stream and complete round. Interrupted rounds are left out."""
-        done = {r.round for r in self.rounds}
-        latest = {(r.round, tuple(r.camera_ids)): r for r in self.records if r.round in done}
-        return list(latest.values())
+        doubtful = {(r.round, c) for r in self.rounds for c in r.inconclusive}
+        latest = {
+            (r.round, tuple(r.camera_ids)): r
+            for r in self.records
+            if r.round in {r.round for r in self.rounds}
+        }
+        # Failures that led to a stop may have been the server's: they say nothing about a camera.
+        return [
+            (
+                r.model_copy(update={"conclusive": False})
+                if r.conclusive and doubtful & {(r.round, c) for c in r.camera_ids}
+                else r
+            )
+            for r in latest.values()
+        ]
 
     def blocked(self) -> set[str]:
         """Cameras that answered 403 or 429 at any time in this run, interrupted rounds too."""

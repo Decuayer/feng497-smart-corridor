@@ -21,17 +21,17 @@ class Section(BaseModel):
 class Selection(Section):
     """A camera is selected by tag or by id, unless it is excluded."""
 
-    tags: list[str] = Field(default_factory=lambda: ["pilot", "corridor_bbox"])
-    ids: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    ids: list[str] = Field(default_factory=lambda: ["tekel-meydani"])
     exclude: list[str] = Field(default_factory=list)
 
 
 class Rates(Section):
-    """Wanted pictures per second. ASSUMPTION: no camera needs more than 5. With few connections
-    the real rate of snapshot cameras is lower, see edge/docs/live_vision.md."""
+    """ASSUMPTION: no camera needs more than 5 pictures per second."""
 
-    pilot_hz: float = Field(2.0, gt=0, le=5)
-    default_hz: float = Field(0.2, gt=0, le=5)
+    stream_hz: float = Field(2.0, gt=0, le=5, description="pictures analysed per second")
+    # Decided by Demir on 2026-12-11, to spare the municipal server: never more often.
+    snapshot_every_s: float = Field(900.0, ge=900)
 
 
 class Freeze(Section):
@@ -42,7 +42,8 @@ class Freeze(Section):
 class LiveSettings(Section):
     selection: Selection = Field(default_factory=Selection)
     stream_ids: list[str] = Field(
-        default_factory=list, description="keep these connected; all others take snapshots"
+        default_factory=lambda: ["tekel-meydani"],
+        description="keep these connected; every other selected camera takes snapshots",
     )
     min_height: int = Field(200, ge=0, description="smaller first pictures are previews")
     min_fps: float = Field(2.0, ge=0, description="slower streams are DEGRADED")
@@ -79,8 +80,7 @@ def select_sources(
 ) -> list[Source]:
     """Raises ValueError when the selection cannot work with the allowed connections."""
     chosen = settings.selection
-    known = registry.by_id()
-    if unknown := {*chosen.ids, *chosen.exclude, *settings.stream_ids} - set(known):
+    if unknown := {*chosen.ids, *chosen.exclude, *settings.stream_ids} - set(registry.by_id()):
         raise ValueError(f"unknown camera ids in the live config: {sorted(unknown)}")
 
     def wanted(c: Camera) -> bool:
@@ -89,13 +89,13 @@ def select_sources(
 
     sources = []
     for url, ids in unique_streams([c for c in registry.cameras if wanted(c)], streams):
-        pilot = any(known[i].intersection for i in ids)
+        stream = bool(set(ids) & set(settings.stream_ids))
         sources.append(
             Source(
                 url=url,
                 camera_ids=ids,
-                mode="stream" if set(ids) & set(settings.stream_ids) else "snapshot",
-                hz=settings.rates.pilot_hz if pilot else settings.rates.default_hz,
+                mode="stream" if stream else "snapshot",
+                hz=settings.rates.stream_hz if stream else 1 / settings.rates.snapshot_every_s,
             )
         )
     if not sources:

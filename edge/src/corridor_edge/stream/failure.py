@@ -3,6 +3,7 @@
 Shared by the probe and the live supervisor, so both stop for the same reasons.
 """
 
+from collections import Counter, deque
 from dataclasses import dataclass
 
 import httpx
@@ -56,3 +57,31 @@ def judge(
     if frames == 0 and waited_s >= slow_reply_s:
         return Failure(NO_REPLY, outcome=Outcome.NO_REPLY)
     return Failure(CLOSED, server_drop=True)
+
+
+class DropWatch:
+    """When failures that a server outage would explain are enough to stop everything.
+
+    One camera failing says little: that camera may be broken. Stop when `cameras` different
+    cameras failed within `window_s`, or one camera failed `same_camera` times in that window.
+    """
+
+    def __init__(self, window_s: float = 300.0, cameras: int = 2, same_camera: int = 2) -> None:
+        self.window_s, self.cameras, self.same_camera = window_s, cameras, same_camera
+        self._seen: deque[tuple[float, str]] = deque()
+
+    def add(self, now: float, camera_id: str) -> str | None:
+        """Records a failure. Returns why everything should stop, or None."""
+        self._seen.append((now, camera_id))
+        while self._seen[0][0] < now - self.window_s:
+            self._seen.popleft()
+        names = Counter(c for _, c in self._seen)
+        minutes = f"{self.window_s / 60:g} min"
+        if len(names) >= self.cameras:
+            return f"failures on {len(names)} cameras within {minutes} ({', '.join(sorted(names))})"
+        if names[camera_id] >= self.same_camera:
+            return f"{names[camera_id]} failures of {camera_id} within {minutes}"
+        return None
+
+    def recent(self) -> list[str]:
+        return sorted({c for _, c in self._seen})

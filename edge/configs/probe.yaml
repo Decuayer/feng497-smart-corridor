@@ -11,6 +11,9 @@ confirm_max_age_s: 9000   # a flag from an older round confirms nothing
 min_fps: 2                # slower = DEGRADED
 min_height: 240           # smaller = DEGRADED
 max_decode_error_ratio: 0.2
+reference_id: tekel-meydani   # checked right after a camera fails, to tell camera from server
+stop_cameras: 2             # server-type failures on this many cameras ...
+stop_window_s: 300          # ... within this time stop the run
 stop_after_rate_limited: 3  # HTTP 429 on this many cameras stops the whole run
 stream:
   connect_timeout_s: 5

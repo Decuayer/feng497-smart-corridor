@@ -17,6 +17,7 @@ from corridor_edge.ingest.gate import GateSettings, ServerGate
 from corridor_edge.ingest.slots import LatestFrames
 from corridor_edge.ingest.supervisor import Supervisor
 from corridor_edge.logs import JsonFormatter
+from corridor_edge.stream.failure import DropWatch
 
 
 def fast(**gate) -> LiveSettings:
@@ -24,7 +25,7 @@ def fast(**gate) -> LiveSettings:
         {
             "min_fps": 1,
             "stats_every_s": 0.2,
-            "gate": {"connect_gap_s": 0, "drop_limit": 100, **gate},
+            "gate": {"connect_gap_s": 0, "stop_cameras": 100, "stop_same_camera": 100, **gate},
             "freeze": {"window_s": 0.4},
             "stream": {
                 "slow_reply_s": 0.2,
@@ -115,11 +116,11 @@ async def test_recovers_when_the_server_comes_back(server):
 
 async def test_two_server_drops_stop_all_live_connections(server):
     modes = [("normal", "a"), ("normal", "b"), ("drop_after_n", "c"), ("drop_after_n", "d")]
-    live = Live(server, modes, fast(max_connections=4, drop_limit=2), mode="stream")
+    live = Live(server, modes, fast(max_connections=4, stop_cameras=2), mode="stream")
     started = time.monotonic()
     supervisor = await live.run(10)
     assert time.monotonic() - started < 3  # did not wait for the normal end
-    assert "server-side drops" in supervisor.gate.trip_reason
+    assert "failures on 2 cameras" in supervisor.gate.trip_reason
     assert supervisor.gate.open_now == 0
     assert all(c.health.state is State.OFFLINE for c in supervisor.cameras)
     before = server.requests.total()
@@ -189,16 +190,30 @@ async def test_gate_keeps_the_pause_between_connections():
     assert gate.open_max == 1
 
 
-async def test_old_drops_are_forgotten():
-    now = [0.0]
-    gate = ServerGate(GateSettings(drop_limit=2, drop_window_s=10), clock=lambda: now[0])
-    gate.report_drop("a", "x")
-    now[0] = 11
-    gate.report_drop("a", "x")
-    assert not gate.tripped.is_set()
-    now[0] = 12
-    gate.report_drop("b", "x")
-    assert gate.tripped.is_set()
+def test_stop_rule():
+    watch = DropWatch(window_s=10, cameras=2, same_camera=2)
+    assert watch.add(0, "a") is None
+    assert watch.add(11, "b") is None  # "a" is out of the window
+    assert "2 cameras" in watch.add(12, "c")
+    watch = DropWatch(window_s=10, cameras=2, same_camera=2)
+    assert watch.add(0, "a") is None
+    assert "2 failures of a" in watch.add(5, "a")
+
+
+async def test_one_silent_snapshot_camera_stops_nothing(server):
+    settings = fast(stop_cameras=2, stop_same_camera=5)
+    live = Live(server, [("hang", "x"), ("normal", "a")], settings)
+    supervisor = await live.run(1.5)
+    assert not supervisor.gate.tripped.is_set()
+    assert supervisor.frames.peek("a").seq >= 2
+    assert live.supervisor.states.cameras["x"].reason is Outcome.NO_REPLY
+
+
+async def test_persistent_stream_dropping_twice_stops_everything(server):
+    live = Live(server, [("drop_after_n", "a")], fast(stop_same_camera=2), mode="stream")
+    supervisor = await live.run(5)
+    assert "2 failures of a" in supervisor.gate.trip_reason
+    assert server.requests["/drop_after_n/a"] == 2
 
 
 def test_latest_frame_slots():
@@ -223,40 +238,38 @@ def local_streams(registry) -> LocalStreams:
     return LocalStreams(streams=streams)
 
 
-def test_default_selection():
+def test_default_is_one_stream_on_tekel():
     registry = load_registry(paths.REGISTRY)
-    sources = select_sources(
+    (source,) = select_sources(
         registry, local_streams(registry), LiveSettings.load(paths.LIVE_CONFIG)
     )
-    ids = [i for s in sources for i in s.camera_ids]
-    assert (len(sources), len(ids)) == (13, 14)
-    assert {s.mode for s in sources} == {"snapshot"}
-    assert next(s.hz for s in sources if s.id == "tekel-meydani") == 2
-    assert next(s.hz for s in sources if s.id == "2-kordon") == 0.2
-    assert "http" not in repr(sources)
+    assert (source.camera_ids, source.mode, source.hz) == (["tekel-meydani"], "stream", 2)
+    assert "http" not in repr(source)
+
+
+def test_other_cameras_take_at_most_one_snapshot_per_15_minutes():
+    registry = load_registry(paths.REGISTRY)
+    settings = LiveSettings.model_validate(
+        {"selection": {"tags": ["pilot"]}, "gate": {"max_connections": 2}}
+    )
+    sources = select_sources(registry, local_streams(registry), settings)
+    assert {s.hz for s in sources if s.mode == "snapshot"} == {1 / 900}
+    with pytest.raises(ValueError, match="900"):
+        LiveSettings.model_validate({"rates": {"snapshot_every_s": 60}})
 
 
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"stream_ids": ["tekel-meydani"]}, "would block the others"),
+        ({"selection": {"tags": ["pilot"]}}, "would block the others"),
         ({"selection": {"ids": ["nope"]}}, "unknown camera ids"),
-        ({"selection": {"tags": [], "ids": ["konak-pier"]}}, "selects no camera"),
+        ({"selection": {"ids": ["konak-pier"]}, "stream_ids": []}, "selects no camera"),
     ],
 )
 def test_impossible_configurations_are_refused(change, message):
     registry = load_registry(paths.REGISTRY)
     with pytest.raises(ValueError, match=message):
         select_sources(registry, local_streams(registry), LiveSettings.model_validate(change))
-
-
-def test_one_camera_may_stay_connected():
-    registry = load_registry(paths.REGISTRY)
-    settings = LiveSettings.model_validate(
-        {"selection": {"tags": [], "ids": ["tekel-meydani"]}, "stream_ids": ["tekel-meydani"]}
-    )
-    (source,) = select_sources(registry, local_streams(registry), settings)
-    assert source.mode == "stream"
 
 
 def test_live_config_matches_the_defaults():

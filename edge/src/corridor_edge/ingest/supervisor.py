@@ -61,7 +61,8 @@ class CameraTask:
                 self.live.gate.report_drop(self.source.id, failure.reason)
             if failure.reason == "status_429":
                 self.live.gate.report_rate_limit(self.source.id)
-            self._note(failure.outcome)
+            silent = failure.server_drop and not self.health.last_frame_at
+            self._note(Outcome.NO_REPLY if silent else failure.outcome)
             self.live.frames.drop(self.source.id)
             if failure.blocked:
                 self.health.stop(failure.reason)

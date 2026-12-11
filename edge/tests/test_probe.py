@@ -22,6 +22,7 @@ FAST = ProbeSettings.model_validate(
         "freeze_static_s": 0.4,
         "min_fps": 10,
         "pause_s": 0,
+        "reference_id": "ref",
         "stream": {"slow_reply_s": 0.2, "response_timeout_s": 0.5, "first_frame_timeout_s": 0.5},
     }
 )
@@ -38,35 +39,60 @@ async def run(server, tmp_path, modes, rounds=1, settings=FAST, run_id="t", drop
 
 
 @pytest.mark.parametrize(
-    ("mode", "result", "reason", "drop"),
+    ("mode", "result", "reason"),
     [
-        ("normal", Result.ONLINE, None, False),
-        ("frozen", Result.DEGRADED, "frozen_unconfirmed", False),
-        ("stall", Result.DEGRADED, "frozen_unconfirmed", False),
-        ("slow", Result.DEGRADED, "low_fps", False),
-        ("drop_after_n", Result.DEGRADED, "closed_by_server", True),
-        ("silent", Result.NO_FRAMES, None, True),
-        ("hang", Result.TIMEOUT, None, True),
-        ("garbage", Result.DECODE_ERROR, None, False),
-        ("no_reply", Result.NO_FRAMES, "no_reply", False),
-        ("empty", Result.NO_FRAMES, "closed_by_server", True),
-        ("disabled", Result.NO_FRAMES, "channel_disabled", False),
-        ("http_500", Result.HTTP_ERROR, "status_500", True),
+        ("normal", Result.ONLINE, None),
+        ("frozen", Result.DEGRADED, "frozen_unconfirmed"),
+        ("stall", Result.DEGRADED, "frozen_unconfirmed"),
+        ("slow", Result.DEGRADED, "low_fps"),
+        ("drop_after_n", Result.DEGRADED, "closed_by_server"),
+        ("silent", Result.NO_FRAMES, None),
+        ("hang", Result.TIMEOUT, None),
+        ("garbage", Result.DECODE_ERROR, None),
+        ("no_reply", Result.NO_FRAMES, "no_reply"),
+        ("empty", Result.NO_FRAMES, "closed_by_server"),
+        ("disabled", Result.NO_FRAMES, "channel_disabled"),
+        ("http_500", Result.HTTP_ERROR, "status_500"),
     ],
 )
-async def test_each_failure_gets_its_own_result(server, tmp_path, mode, result, reason, drop):
-    store = await run(server, tmp_path, [(mode, "a", ["a"])], drop=drop)
+async def test_each_failure_gets_its_own_result(server, tmp_path, mode, result, reason):
+    store = await run(server, tmp_path, [(mode, "a", ["a"])])
     (record,) = store.complete_records()
     assert (record.result, record.reason) == (result, reason)
-    assert record.conclusive is not drop
+    assert record.conclusive
 
 
 @pytest.mark.parametrize("mode", ["drop_after_n", "empty", "hang", "http_500"])
-async def test_first_server_drop_stops_the_whole_run(server, tmp_path, mode):
+async def test_one_failing_camera_only_marks_that_camera(server, tmp_path, mode):
+    states = CameraStates()
     modes = [("normal", "a", ["a"]), (mode, "b", ["b"]), ("normal", "c", ["c"])]
-    store = await run(server, tmp_path, modes, rounds=5, drop=True)
-    assert set(server.requests) == {"/normal/a", f"/{mode}/b"}
-    assert store.rounds[0].inconclusive == ["b"]
+    store = await run(server, tmp_path, modes, states=states)
+    assert [r.camera_ids[0] for r in store.complete_records()] == ["a", "b", "c"]
+    assert all(r.conclusive for r in store.complete_records())
+    if mode != "drop_after_n":
+        assert states.cameras["b"].reason is Outcome.NO_REPLY
+
+
+async def test_reference_camera_is_checked_right_after_a_failure(server, tmp_path):
+    modes = [("normal", "a", ["a"]), ("hang", "b", ["b"]), ("normal", "ref", ["ref"])]
+    store = await run(server, tmp_path, modes)
+    assert [r.camera_ids[0] for r in store.records] == ["a", "b", "ref"]
+    assert server.requests["/normal/ref"] == 1  # not asked twice in one round
+
+
+async def test_reference_failing_too_stops_the_run(server, tmp_path):
+    modes = [("hang", "b", ["b"]), ("normal", "c", ["c"]), ("hang", "ref", ["ref"])]
+    store = await run(server, tmp_path, modes, rounds=3, drop=True)
+    assert [r.camera_ids[0] for r in store.records] == ["b", "ref"]
+    assert sorted(store.rounds[0].inconclusive) == ["b", "ref"]
+    assert not any(r.conclusive for r in store.complete_records())
+
+
+async def test_two_failing_cameras_stop_the_run(server, tmp_path):
+    settings = FAST.model_copy(update={"reference_id": None})
+    modes = [("empty", "a", ["a"]), ("http_500", "b", ["b"]), ("normal", "c", ["c"])]
+    await run(server, tmp_path, modes, settings=settings, drop=True)
+    assert "/normal/c" not in server.requests
 
 
 async def test_one_connection_at_a_time_with_pauses(server, tmp_path):
@@ -115,7 +141,7 @@ async def test_round_gap_holds_over_different_runs(server, tmp_path):
 
 async def test_connection_refused(server, tmp_path):
     await server.stop()
-    store = await run(server, tmp_path, [("normal", "a", ["a"])], drop=True)
+    store = await run(server, tmp_path, [("normal", "a", ["a"])])
     assert store.records[0].result is Result.HTTP_ERROR
     assert store.records[0].error_class == "ConnectError"
 
@@ -145,7 +171,7 @@ async def test_blocked_camera_is_never_asked_again(server, tmp_path, status):
 
 
 async def test_run_stops_when_several_cameras_are_rate_limited(server, tmp_path):
-    modes = [("http_429", str(i), [str(i)]) for i in range(20)]
+    modes = [("http_429", str(i), [str(i)]) for i in range(20)]  # 429 is no server failure
     for _ in range(2):  # a restart must not ask again either
         with pytest.raises(RateLimited):
             await run(server, tmp_path, modes)
@@ -166,7 +192,7 @@ async def test_resume_continues_and_repeats_the_interrupted_round(server, tmp_pa
 
 
 async def test_raw_results_hold_no_url(server, tmp_path):
-    await run(server, tmp_path, [("normal", "a", ["a"]), ("hang", "b", ["b"])], drop=True)
+    await run(server, tmp_path, [("normal", "a", ["a"]), ("hang", "b", ["b"])])
     assert "127.0.0.1" not in (tmp_path / "t" / "rounds.jsonl").read_text()
 
 

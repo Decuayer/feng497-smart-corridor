@@ -17,10 +17,10 @@ from pathlib import Path
 import numpy as np
 
 from corridor_edge.cameras.state import CameraStates, Outcome
-from corridor_edge.stream.failure import BLOCKED_STATUS, CHANNEL_DISABLED, NO_REPLY
+from corridor_edge.stream.failure import BLOCKED_STATUS, CHANNEL_DISABLED, NO_REPLY, DropWatch
 from corridor_edge.stream.reader import make_client
 
-from .camera import Attempt, probe_stream
+from .camera import probe_stream
 from .models import ProbeRecord, ProbeSettings, Result, RoundRecord
 from .store import RunMeta, RunStore
 
@@ -101,35 +101,43 @@ async def probe_round(
     states = states or CameraStates()
     skipped = sorted(i for _, ids in streams for i in ids if states.skip(i, started))
     todo = [s for s in streams if not blocked.intersection(s[1]) and not set(skipped) & set(s[1])]
-    dropped: Attempt | None = None
+    watch = DropWatch(settings.stop_window_s, settings.stop_cameras, same_camera=10**9)
+    stop_reason: str | None = None
+    reference = next((s for s in streams if settings.reference_id in s[1]), None)
+    queue = list(todo)
 
     async with make_client(settings.stream, max_connections=1) as client:
-        for number, (url, ids) in enumerate(todo):
+        number = 0
+        while queue and stop_reason is None:
             if len(limited) >= settings.stop_after_rate_limited:
                 break
+            url, ids = queue.pop(0)
             if number:
                 await asyncio.sleep(settings.pause_s)
+            number += 1
             attempt = await probe_stream(client, url, ids, round_no, settings)
             record = attempt.record
-            if attempt.server_drop:
-                record.conclusive = False
-                dropped = attempt
             confirm_frozen(record, previous.get(tuple(ids)), settings.confirm_max_age_s)
             store.append(record)
             log.info("%s: %s %s", ids[0], record.result.value, record.reason or "")
+            if attempt.server_drop:
+                stop_reason = watch.add(time.monotonic(), ids[0])
+                if reference and reference[1] != ids and stop_reason is None:
+                    queue = [reference, *[s for s in queue if s != reference]]
             if record.http_status in BLOCKED_STATUS:
                 log.warning("%s: HTTP %s, not asked again", ids[0], record.http_status)
                 if record.http_status == 429:
                     limited.add(ids[0])
-            if outcome := outcome_of(record):
+            outcome = outcome_of(record)
+            if attempt.server_drop and not record.frames:
+                outcome = Outcome.NO_REPLY  # this camera alone: marked failed, not the server
+            if outcome:
                 for camera_id in ids:
                     states.note(camera_id, outcome, record.started_at)
                 if on_state:
                     on_state(states)
             if attempt.picture is not None and on_picture:
                 await asyncio.to_thread(on_picture, record, attempt.picture)
-            if dropped:
-                break
 
     if len(limited) >= settings.stop_after_rate_limited:
         raise RateLimited(f"HTTP 429 on {len(limited)} cameras: run stopped, do not restart it now")
@@ -139,17 +147,13 @@ async def probe_round(
         finished_at=datetime.now(timezone.utc),
         load_avg_1m=load_average(),
         streams=len(todo),
-        inconclusive=dropped.record.camera_ids if dropped else [],
+        inconclusive=watch.recent() if stop_reason else [],
         skipped_blocked=sorted(blocked),
         skipped_disabled=skipped,
     )
     store.append(summary)
-    if dropped:
-        record = dropped.record
-        raise ServerDrop(
-            f"server-side drop at {record.camera_ids[0]} "
-            f"({record.reason or record.error_class or record.result.value}): run stopped"
-        )
+    if stop_reason:
+        raise ServerDrop(f"{stop_reason}: run stopped, the server may be in trouble")
     return summary
 
 

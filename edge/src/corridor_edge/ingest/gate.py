@@ -3,11 +3,12 @@
 import asyncio
 import logging
 import time
-from collections import deque
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from corridor_edge.stream.failure import DropWatch
 
 log = logging.getLogger("corridor_edge.gate")
 
@@ -18,8 +19,11 @@ class GateSettings(BaseModel):
     # One connection is the only setting that has run without a server-side drop.
     max_connections: int = Field(1, ge=1, le=16)
     connect_gap_s: float = Field(5.0, ge=0, description="closed (or opened) to next open")
-    drop_limit: int = Field(2, ge=1)
-    drop_window_s: float = Field(300.0, gt=0)  # ASSUMPTION: "a short window"
+    # Stop all live connections after server-type failures on this many different cameras ...
+    stop_cameras: int = Field(2, ge=1)
+    # ... or this many of one camera (the persistent stream), within stop_window_s.
+    stop_same_camera: int = Field(2, ge=1)
+    stop_window_s: float = Field(300.0, gt=0)
     rate_limit_cameras: int = Field(3, ge=1, description="429 on this many cameras = stop")
 
 
@@ -34,7 +38,9 @@ class ServerGate:
         self._slots = asyncio.Semaphore(settings.max_connections)
         self._turn = asyncio.Lock()
         self._last_activity: float | None = None
-        self._drops: deque[tuple[float, str]] = deque()
+        self._watch = DropWatch(
+            settings.stop_window_s, settings.stop_cameras, settings.stop_same_camera
+        )
         self._limited: set[str] = set()
 
     @asynccontextmanager
@@ -60,14 +66,9 @@ class ServerGate:
         return self._last_activity + self.settings.connect_gap_s - self.clock()
 
     def report_drop(self, camera_id: str, reason: str) -> None:
-        now = self.clock()
-        self._drops.append((now, camera_id))
-        while self._drops[0][0] < now - self.settings.drop_window_s:
-            self._drops.popleft()
-        log.warning("server-side drop at %s (%s)", camera_id, reason)
-        if len(self._drops) >= self.settings.drop_limit:
-            names = ", ".join(sorted({c for _, c in self._drops}))
-            self._trip(f"{len(self._drops)} server-side drops within the window ({names})")
+        log.warning("server-type failure at %s (%s)", camera_id, reason)
+        if why := self._watch.add(self.clock(), camera_id):
+            self._trip(why)
 
     def report_rate_limit(self, camera_id: str) -> None:
         self._limited.add(camera_id)

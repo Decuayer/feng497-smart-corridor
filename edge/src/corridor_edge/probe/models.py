@@ -31,6 +31,12 @@ class ProbeSettings(BaseModel):
     min_fps: float = Field(2.0, ge=0)
     min_height: int = Field(240, ge=0)
     max_decode_error_ratio: float = Field(0.2, ge=0, le=1)
+    # One camera failing only marks that camera. Everything stops after server-type failures on
+    # stop_cameras different cameras within stop_window_s. After such a failure the reference
+    # camera, known to work, is checked at once to tell a broken camera from a broken server.
+    reference_id: str | None = "tekel-meydani"
+    stop_cameras: int = Field(2, ge=1)
+    stop_window_s: float = Field(300.0, gt=0)
     stop_after_rate_limited: int = Field(3, ge=1, description="429s on this many cameras")
     stream: StreamSettings = Field(default_factory=StreamSettings)
 

@@ -63,7 +63,12 @@ def memory_mb() -> float:
 async def soak(port: int, minutes: float) -> bool:
     settings = LiveSettings.model_validate(
         {
-            "gate": {"max_connections": 6, "connect_gap_s": 0, "drop_limit": 10**9},
+            "gate": {
+                "max_connections": 6,
+                "connect_gap_s": 0,
+                "stop_cameras": 10**9,
+                "stop_same_camera": 10**9,
+            },
             "freeze": {"window_s": 5},
             "health": {"backoff_cap_s": 10, "circuit_retry_s": 20},
         }
