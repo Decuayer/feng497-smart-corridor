@@ -46,6 +46,13 @@ class Freeze(Section):
     eps: float = Field(0.5, ge=0)
 
 
+class Reconnect(Section):
+    """After a server-side drop (stream cut, empty reply, no answer, 5xx)."""
+
+    after_drop_s: float = Field(60.0, ge=0, description="never reconnect sooner")
+    after_drop_jitter_s: float = Field(30.0, ge=0, description="plus up to this much")
+
+
 class SinkSettings(Section):
     jsonl: bool = True  # data/raw/edge_telemetry/<date>.jsonl (gitignored)
     stdout: bool = False
@@ -88,6 +95,7 @@ class LiveSettings(Section):
     health: HealthSettings = Field(default_factory=HealthSettings)
     model: ModelSettings = Field(default_factory=ModelSettings)
     sinks: SinkSettings = Field(default_factory=SinkSettings)
+    reconnect: Reconnect = Field(default_factory=Reconnect)
 
     @classmethod
     def load(cls, path: Path, environ: Mapping[str, str] = os.environ) -> "LiveSettings":

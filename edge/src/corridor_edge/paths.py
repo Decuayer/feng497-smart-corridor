@@ -22,5 +22,6 @@ EDGE_CONTRACTS = EDGE / "contracts"  # DRAFT, edge-internal schemas
 CLASS_MAP = EDGE / "configs" / "class_map.yaml"
 MODELS = EDGE / "models"  # weights; *.pt is gitignored
 TELEMETRY = REPO / "data" / "raw" / "edge_telemetry"  # gitignored
+DROP_LOG = TELEMETRY / "drops.jsonl"  # gitignored: every server-side drop of a live run
 ANNOTATED = REPO / "data" / "raw" / "izum_annotated"  # gitignored: people, plates
 THUMBNAILS = REPO / "data" / "raw" / "izum_thumbnails"  # gitignored

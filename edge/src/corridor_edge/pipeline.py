@@ -75,10 +75,16 @@ class Pipeline:
         states: CameraStates | None = None,
         on_state=lambda states: None,
         samples: Samples | None = None,
+        drop_log: Path | None = None,
     ) -> None:
         self.settings, self.sinks, self.samples = settings, sinks, samples
         self.supervisor = Supervisor(
-            sources, settings, states=states, on_state=on_state, on_health=self._health
+            sources,
+            settings,
+            states=states,
+            on_state=on_state,
+            on_health=self._health,
+            drop_log=drop_log,
         )
         self.health = {c.source.id: c.health for c in self.supervisor.cameras}
         self.messages = Messages(

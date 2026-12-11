@@ -71,6 +71,7 @@ async def soak(port: int, minutes: float) -> bool:
             },
             "freeze": {"window_s": 5},
             "health": {"backoff_cap_s": 10, "circuit_retry_s": 20},
+            "reconnect": {"after_drop_s": 2, "after_drop_jitter_s": 1},
         }
     )
     sources = [

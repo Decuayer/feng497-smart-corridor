@@ -20,6 +20,7 @@ class State(str, Enum):
 
 
 UP = (State.ONLINE, State.DEGRADED)
+FPS_MIN_PICTURES = 3
 
 
 class HealthSettings(BaseModel):
@@ -118,6 +119,11 @@ class HealthMachine:
     @property
     def frame_age_s(self) -> float | None:
         return None if self.last_frame_at is None else self.clock() - self.last_frame_at
+
+    @property
+    def fps_known(self) -> bool:
+        """A rate from fewer pictures says nothing: the first two of a stream always look slow."""
+        return len(self._arrivals) >= FPS_MIN_PICTURES
 
     @property
     def fps(self) -> float:

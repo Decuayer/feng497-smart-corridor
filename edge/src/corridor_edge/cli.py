@@ -235,6 +235,7 @@ def run(
                 states=CameraStates.load(paths.CAMERA_STATE),
                 on_state=lambda states: states.save(paths.CAMERA_STATE),
                 samples=samples,
+                drop_log=paths.DROP_LOG,
             )
             asyncio.run(_until_signal(pipeline, minutes * 60))
         summary = pipeline.summary()

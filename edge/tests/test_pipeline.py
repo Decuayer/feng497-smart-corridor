@@ -26,6 +26,7 @@ def settings(**model) -> LiveSettings:
             "stream": {"slow_reply_s": 0.2, "response_timeout_s": 0.5,
                        "first_frame_timeout_s": 0.5, "inter_frame_timeout_s": 0.6},
             "health": {"backoff_initial_s": 0.05, "backoff_cap_s": 0.1},
+            "reconnect": {"after_drop_s": 0, "after_drop_jitter_s": 0},
             "model": {"kind": "stub", **model},
         }
     )  # fmt: skip

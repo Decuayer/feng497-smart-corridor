@@ -5,11 +5,14 @@ health machine and writes to its own latest-frame slot.
 """
 
 import asyncio
+import json
 import logging
+import random
 import time
 from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timezone
+from pathlib import Path
 
 import cv2
 import httpx
@@ -41,6 +44,9 @@ class CameraTask:
         self.health = HealthMachine(source.id, s.health, on_change=live.changed)
         self.frozen = FrozenDetector(window_s=s.freeze.window_s, eps=s.freeze.eps)
         self.decode_errors = 0
+        self.connections = 0
+        self.opened_at: float | None = None  # monotonic, when the current reply started
+        self.frames_in_connection = 0
 
     async def run(self) -> None:
         period = 1 / self.source.hz
@@ -57,8 +63,11 @@ class CameraTask:
             if failure is None:
                 await asyncio.sleep(max(0.0, begin + period - time.monotonic()))
                 continue
+            drop_wait = 0.0
             if failure.server_drop:
                 self.live.gate.report_drop(self.source.id, failure.reason)
+                drop_wait = self.live.drop_wait()
+                self.live.log_drop(self, failure, drop_wait)
             if failure.reason == "status_429":
                 self.live.gate.report_rate_limit(self.source.id)
             silent = failure.server_drop and not self.health.last_frame_at
@@ -70,7 +79,8 @@ class CameraTask:
                 return
             frozen = failure.reason in ("frozen", "timeout_inter_frame")
             delay = self.health.fail(failure.reason, frozen=frozen)
-            await asyncio.sleep(delay)
+            # After a server-side drop never retry fast: a quick retry looked like a second drop.
+            await asyncio.sleep(max(delay, drop_wait))
 
     def _note(self, outcome: Outcome | None) -> None:
         if outcome:
@@ -93,12 +103,15 @@ class CameraTask:
         began = time.monotonic()
         status, head, frames, error = None, b"", 0, None
         try:
+            self.connections += 1
+            self.opened_at, self.frames_in_connection = time.monotonic(), 0
             async with open_stream(self.live.client, self.source.url, s.stream) as stream:
                 status = stream.status_code
                 if status == 200:
                     try:
                         async for part in stream.parts():
                             frames += 1
+                            self.frames_in_connection = frames
                             verdict = await self._part(part.jpeg, frames)
                             if verdict == "done":
                                 return None
@@ -135,7 +148,7 @@ class CameraTask:
             return "frozen"
         self.live.frames.put(self.source.id, datetime.now(timezone.utc), now, image)
         first = self.health.last_frame_at is None or self.health.state.value == "STARTING"
-        slow = not snapshot and not first and self.health.fps < self._min_fps()
+        slow = not snapshot and self.health.fps_known and self.health.fps < self._min_fps()
         self.health.frame("low_fps" if slow else None)
         if first:
             self._note(Outcome.WORKS)
@@ -154,8 +167,12 @@ class Supervisor:
         states: CameraStates | None = None,
         on_state: Callable[[CameraStates], None] = lambda states: None,
         on_health: Callable[[Change], None] = lambda change: None,
+        drop_log: Path | None = None,
+        rng: random.Random | None = None,
     ) -> None:
         self.settings = settings
+        self.drop_log, self.rng = drop_log, rng or random.Random()
+        self.drops = 0
         self.states, self.on_state, self.on_health = states or CameraStates(), on_state, on_health
         self.frames = LatestFrames()
         self.gate = ServerGate(settings.gate)
@@ -187,6 +204,34 @@ class Supervisor:
                 await asyncio.gather(*tasks, *waiters, return_exceptions=True)
                 for camera in self.cameras:
                     camera.health.stop("server_guard" if self.gate.tripped.is_set() else "shutdown")
+
+    def drop_wait(self) -> float:
+        r = self.settings.reconnect
+        return r.after_drop_s + r.after_drop_jitter_s * self.rng.random()
+
+    def log_drop(self, camera: CameraTask, failure: Failure, wait_s: float) -> None:
+        """One JSON line per server-side drop, to see whether the server resets on a schedule."""
+        self.drops += 1
+        if self.drop_log is None:
+            return
+        now = time.monotonic()
+        line = {
+            "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+            "camera_id": camera.source.id,
+            "mode": camera.source.mode,
+            "reason": failure.reason,
+            "stream_age_s": round(now - camera.opened_at, 2) if camera.opened_at else None,
+            "pictures": camera.frames_in_connection,
+            "connection": camera.connections,
+            "wait_s": round(wait_s, 1),
+            "stopping": self.gate.tripped.is_set(),
+        }
+        try:
+            self.drop_log.parent.mkdir(parents=True, exist_ok=True)
+            with self.drop_log.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(line) + "\n")
+        except OSError:
+            log.exception("could not write %s", self.drop_log.name)
 
     def stats(self) -> dict:
         return {

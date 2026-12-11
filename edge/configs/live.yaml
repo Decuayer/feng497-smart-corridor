@@ -26,6 +26,9 @@ stats_every_s: 30
 freeze:                   # uncalibrated: no real frozen picture seen so far
   window_s: 15
   eps: 0.5
+reconnect:              # after a server-side drop
+  after_drop_s: 60        # never reconnect sooner ...
+  after_drop_jitter_s: 30 # ... plus up to this much
 health:
   backoff_initial_s: 1
   backoff_cap_s: 60

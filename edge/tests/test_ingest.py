@@ -33,6 +33,7 @@ def fast(**gate) -> LiveSettings:
                 "first_frame_timeout_s": 0.5,
                 "inter_frame_timeout_s": 0.6,
             },
+            "reconnect": {"after_drop_s": 0, "after_drop_jitter_s": 0},
             "health": {"backoff_initial_s": 0.05, "backoff_cap_s": 0.1, "circuit_failures": 50},
         }
     )
@@ -41,11 +42,17 @@ def fast(**gate) -> LiveSettings:
 class Live:
     """A supervisor on the fake server, stopped after `seconds`."""
 
-    def __init__(self, server, modes, settings=None, mode="snapshot", hz=5.0, states=None):
+    def __init__(
+        self, server, modes, settings=None, mode="snapshot", hz=5.0, states=None, drop_log=None
+    ):
         sources = [Source(url=server.url(m, n), camera_ids=[n], mode=mode, hz=hz) for m, n in modes]
         self.changes = []
         self.supervisor = Supervisor(
-            sources, settings or fast(), states=states, on_health=self.changes.append
+            sources,
+            settings or fast(),
+            states=states,
+            on_health=self.changes.append,
+            drop_log=drop_log,
         )
         self.stop = asyncio.Event()
 
@@ -73,7 +80,8 @@ async def test_permanent_stream_is_thinned_out_to_the_wanted_rate(server):
     supervisor = await live.run(2)
     assert server.requests["/normal/a"] == 1
     assert 7 <= supervisor.frames.peek("a").seq <= 10
-    assert live.seen("a")[0] is State.ONLINE
+    states = live.seen("a")
+    assert states[0] is State.ONLINE and State.DEGRADED not in states  # not slow at the start
 
 
 async def test_slow_stream_is_degraded(server):
@@ -82,7 +90,7 @@ async def test_slow_stream_is_degraded(server):
     settings.stream.inter_frame_timeout_s = 5
     settings.freeze.window_s = 30
     live = Live(server, [("normal", "a")], settings, mode="stream")
-    supervisor = await live.run(3.8)
+    supervisor = await live.run(5.5)  # the rate is judged from the 4th picture on
     assert State.DEGRADED in live.seen("a")
     assert supervisor.cameras[0].health.total_failures == 0
 
@@ -275,3 +283,23 @@ def test_impossible_configurations_are_refused(change, message):
 def test_json_log_line():
     record = logging.LogRecord("n", logging.INFO, "f", 1, "ş %s", ("x",), None)
     assert json.loads(JsonFormatter().format(record))["message"] == "ş x"
+
+
+async def test_no_fast_retry_after_a_drop_and_every_drop_is_logged(server, tmp_path):
+    settings = fast(stop_same_camera=10)
+    settings.reconnect.after_drop_s, settings.reconnect.after_drop_jitter_s = 0.8, 0.2
+    log = tmp_path / "drops.jsonl"
+    live = Live(server, [("drop_after_n", "a")], settings, mode="stream", drop_log=log)
+    await live.run(1.5)
+    lines = [json.loads(x) for x in log.read_text().splitlines()]
+    assert len(lines) == server.requests["/drop_after_n/a"] == 2  # not 3 or more
+    first, second = lines
+    assert (first["camera_id"], first["reason"], first["connection"]) == (
+        "a",
+        "closed_by_server",
+        1,
+    )
+    assert first["pictures"] >= 3 and 0 < first["stream_age_s"] < 1
+    assert 0.8 <= first["wait_s"] <= 1.0
+    gap = datetime.fromisoformat(second["ts"]) - datetime.fromisoformat(first["ts"])
+    assert gap.total_seconds() >= 0.8
