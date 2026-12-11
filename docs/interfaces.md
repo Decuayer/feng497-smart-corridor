@@ -50,6 +50,9 @@ These are defaults that Demir chose so that the integration could continue. Each
 | `phase_id` format | `P1`...`Pn` from the phase-plan registry. The relay-channel mapping per phase is still missing | `registry/phase_plans.json` |
 | Extra lights | The 18 lights beyond the pilots are `sim_only`: they have no controller and never receive `control/...` messages | `intersections.yaml` |
 | Controller heartbeat | `control/{id}/status`, same schema as the edge heartbeat | `device_status` |
+| Conflict matrix | Two lanes may be green together only if some phase of the plan does it. A real matrix per intersection replaces this | `integration/testbench/contracts.py` |
+| End of a command | The controller keeps a green up to 5 s longer than requested (never beyond 60 s), then runs its local plan. `valid_for_ms` limits how long a command may wait for the minimum green | `integration/testbench/controller.py` |
+| After a fault | Watchdog: flashing yellow, then all-red and the local plan. Interlock: locked out until somebody resets the board | `integration/testbench/controller.py` |
 
 ### Nihat Efe Kargı (edge)
 

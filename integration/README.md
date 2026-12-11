@@ -1,0 +1,49 @@
+# integration/: Simulators, end-to-end tests and demo stack
+
+- **Owner:** Demir Cücü
+- **Status:** in progress (simulators)
+
+## Purpose
+
+Runs the whole system on one computer, without cameras, radios or ESP32 boards.
+
+**Belongs here:** software stand-ins for the hardware, end-to-end tests, demo configuration.
+
+**Does not belong here:** firmware (`hardware/`), camera code (`edge/`), signal decisions (`ai/`).
+
+## Simulators
+
+| Simulator | Stands in for | Account | Where |
+|---|---|---|---|
+| `testbench.fake_esp32` | The six ESP32 controllers (Tolga) | `controller` | here |
+| `testbench.fake_v2i` | Transponder and V2I gateway (Tolga) | `v2i` | here |
+| `fake_edge.py` | Cameras with random queues (Nihat) | `simulator` | [`backend/simulator/`](../backend/simulator/) |
+| `corridor_ai.bridge` | Cameras and transponders that see SUMO | `edge`, `v2i` | [`ai/`](../ai/README.md#live-bridge) |
+
+Do not run `fake_edge.py` and the bridge's cameras together: both would report queues for the same lights.
+
+```bash
+python3 -m venv integration/.venv && source integration/.venv/bin/activate
+pip install -r integration/requirements-dev.txt
+cd integration
+
+python -m testbench.fake_esp32 --env-file ../.env              # --speed N as for the bridge
+python -m testbench.fake_esp32 --env-file ../.env --fault stuck:lozan@30 --fault hang:montro@30
+python -m testbench.fake_v2i --env-file ../.env --duration 90  # one ambulance trip
+python -m testbench.fake_v2i --env-file ../.env --attack replay
+
+python -m pytest tests -q                                      # no broker, no SUMO
+```
+
+PowerShell: activate with `integration\.venv\Scripts\Activate.ps1`; the other commands are the same.
+
+### What the fake ESP32 does
+
+- **Commands:** follows the commands that the backend forwards. It checks limits, phase and sequence again, waits for the 10 s minimum green, then shows 3 s yellow and 1 s all-red.
+- **Local plan:** used when the backend is offline or silent for 25 s, when the broker is gone, or when no new command follows a green.
+- **Watchdog:** flashing yellow when the firmware stops for 1000 ms, then all-red and the local plan.
+- **Interlock:** sits between the firmware and the lamps. Conflicting greens lock the light out until a restart.
+
+**Limits.** It shows the logic, not the electronics: the 35 ms reaction time of the interlock can only be measured on the real board. The conflict matrix is derived from the phase plans, and the local plan has fixed greens instead of adaptive Webster (both **ASSUMPTION**, Tolga decides). A hanging board still reports its state, which a real one may not.
+
+`fake_v2i` is a radio only. The AI gives a green wave to vehicles that exist in SUMO, so a trip from `fake_v2i` is verified and shown on the dashboard, but does not change the signals yet.

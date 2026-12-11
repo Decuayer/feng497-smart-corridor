@@ -89,6 +89,7 @@ Message formats are defined in [`shared/contracts/`](shared/contracts/) and summ
 ├── dashboard/     React/Next.js operator dashboard (Ario)
 ├── edge/          Camera data pipeline, YOLOv8-nano/TensorRT, ROI queue estimation (Nihat)
 ├── hardware/      V2I radio + auth, ESP32 relay board, fail-safe interlock, watchdog (Tolga)
+├── integration/   Hardware simulators, end-to-end tests, demo stack (Demir)
 ├── simulation/    OSM→SUMO network, TraCI integration, O/D matrices, scenarios (Öykü)
 ├── shared/contracts/  Cross-team interfaces: intersection ids, MQTT topics, JSON Schemas (DRAFT)
 ├── data/          Data source documentation; raw/ and processed/ are gitignored

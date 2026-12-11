@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [ai, simulation, backend, edge, hardware, analysis]
+        module: [ai, simulation, backend, edge, hardware, analysis, integration]
         # ASSUMPTION: 3.10 is the repo-wide minimum; 3.14 is the tested dev version.
         python: ["3.10", "3.14"]
         exclude:
