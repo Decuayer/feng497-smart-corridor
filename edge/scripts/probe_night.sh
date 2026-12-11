@@ -9,7 +9,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 run_id="${1:-$(date +%Y-%m-%d)_6h}"
 duration="${2:-6h}"
-every="${3:-10m}"
+every="${3:-1h}"
 log="reports/probe/raw/${run_id}.log"
 mkdir -p reports/probe/raw
 

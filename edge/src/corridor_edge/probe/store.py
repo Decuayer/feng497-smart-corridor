@@ -8,7 +8,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from .camera import BLOCKED_STATUS
+from corridor_edge.stream.failure import BLOCKED_STATUS
+
 from .models import ProbeRecord, RoundRecord
 
 

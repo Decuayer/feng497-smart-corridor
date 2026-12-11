@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import re
+import signal
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
@@ -10,6 +11,7 @@ from typing import Annotated
 import typer
 
 from . import check_opencv_install, paths
+from .logs import use_json_logs
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
 
@@ -80,18 +82,21 @@ def import_cameras_command(
 
 @app.command()
 def probe(
-    repeat_every: str = typer.Option("", help="Repeat, e.g. 10m. Needs --duration."),
+    repeat_every: str = typer.Option("", help="Repeat, 1h or more. Needs --duration."),
     duration: str = typer.Option("", help="Total time, e.g. 6h."),
     run_id: str = typer.Option("", help="Same id again = continue that run. Default: the time."),
-    camera: Annotated[list[str] | None, typer.Option(help="Only these camera ids.")] = None,
+    camera: Annotated[
+        list[str] | None, typer.Option(help="Only these camera ids, in this order.")
+    ] = None,
     save_thumbnails: bool = typer.Option(False, help="Local pictures and a contact sheet."),
     config: Path = paths.PROBE_CONFIG,
 ) -> None:
     """Test every camera that has a stream URL, whatever its manual status says."""
     from .cameras.mapping import PilotArea
     from .cameras.registry import load_registry, load_streams, unique_streams
+    from .cameras.state import CameraStates
     from .probe.models import ProbeSettings
-    from .probe.runner import RateLimited, ServerOutage, run_probe
+    from .probe.runner import RateLimited, RoundGap, ServerDrop, run_probe
     from .probe.store import AlreadyRunning, RunMeta, RunStore, single_instance
     from .probe.summary import write_summary
     from .probe.thumbnails import contact_sheet, save_thumbnail
@@ -108,12 +113,14 @@ def probe(
 
     try:
         settings = ProbeSettings.load(config)
+        if every and every < settings.min_round_gap_s:
+            raise ValueError(f"--repeat-every: at least {settings.min_round_gap_s / 60:.0f}m")
         registry = load_registry(paths.REGISTRY)
         cameras = registry.cameras
         if camera:
             if unknown := set(camera) - set(registry.by_id()):
                 raise ValueError(f"unknown camera ids: {sorted(unknown)}")
-            cameras = [c for c in cameras if c.id in camera]
+            cameras = [registry.by_id()[i] for i in dict.fromkeys(camera)]
         streams = unique_streams(cameras, load_streams(paths.STREAMS_LOCAL))
         if not streams:
             raise ValueError("none of the selected cameras has a stream URL")
@@ -129,9 +136,26 @@ def probe(
                 def on_picture(record, image) -> None:
                     save_thumbnail(image, pictures / f"{record.camera_ids[0]}.jpg")
 
-            asyncio.run(run_probe(streams, meta, store, settings, on_picture))
+            job = run_probe(
+                streams,
+                meta,
+                store,
+                settings,
+                on_picture,
+                states=CameraStates.load(paths.CAMERA_STATE),
+                on_state=lambda states: states.save(paths.CAMERA_STATE),
+                gap=RoundGap(paths.LAST_ROUND, settings.min_round_gap_s),
+                keep_order=bool(camera),
+            )
+            stopped = None
+            try:
+                asyncio.run(job)
+            except ServerDrop as exc:  # the results so far are still worth a summary
+                stopped = exc
             for path in write_summary(registry, store, paths.PROBE_REPORTS):
                 typer.echo(f"wrote {path}")
+            if stopped:
+                raise stopped
             if save_thumbnails:
                 sheet = pictures / "contact_sheet.jpg"
                 area = PilotArea.load(paths.INTERSECTIONS)
@@ -140,8 +164,60 @@ def probe(
     except KeyboardInterrupt:
         typer.echo(f"stopped; continue with the same command and --run-id {run_id}")
         raise typer.Exit(130) from None
-    except (OSError, ValueError, AlreadyRunning, RateLimited, ServerOutage) as exc:
+    except (OSError, ValueError, AlreadyRunning, RateLimited, ServerDrop) as exc:
         raise _fail(exc) from exc
+
+
+@app.command()
+def run(
+    live: bool = typer.Option(
+        False, "--live", help="Really connect to the municipal servers (ask Demir first)."
+    ),
+    json_logs: bool = typer.Option(False, help="One JSON object per log line."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Live ingestion of the selected cameras until Ctrl+C or a server-side problem."""
+    from .cameras.registry import load_registry, load_streams
+    from .cameras.state import CameraStates
+    from .ingest.config import LiveSettings, select_sources
+    from .ingest.supervisor import Supervisor
+    from .probe.store import AlreadyRunning, single_instance
+
+    if json_logs:
+        use_json_logs()
+    try:
+        settings = LiveSettings.load(config)
+        sources = select_sources(
+            load_registry(paths.REGISTRY), load_streams(paths.STREAMS_LOCAL), settings
+        )
+        for s in sources:
+            typer.echo(f"{s.mode:8} {s.hz} Hz  {', '.join(s.camera_ids)}")
+        if not live:
+            typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
+            return
+        # The probe's lock: both together would open more connections than allowed.
+        with single_instance(paths.PROBE_RAW / ".lock"):
+            supervisor = Supervisor(
+                sources,
+                settings,
+                states=CameraStates.load(paths.CAMERA_STATE),
+                on_state=lambda states: states.save(paths.CAMERA_STATE),
+            )
+            asyncio.run(_until_signal(supervisor))
+        if supervisor.gate.trip_reason:
+            raise RuntimeError(f"stopped: {supervisor.gate.trip_reason}")
+    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+        raise _fail(exc) from exc
+
+
+async def _until_signal(supervisor) -> None:
+    stop = asyncio.Event()
+    for number in (signal.SIGINT, signal.SIGTERM):
+        try:
+            asyncio.get_running_loop().add_signal_handler(number, stop.set)
+        except NotImplementedError:  # Windows: Ctrl+C raises KeyboardInterrupt instead
+            pass
+    await supervisor.run(stop)
 
 
 @app.command("probe-summary")

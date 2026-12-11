@@ -1,22 +1,21 @@
 # Settings of `python -m corridor_edge probe`. Missing keys use the defaults in
 # src/corridor_edge/probe/models.py.
-concurrency: 4            # open connections to the municipal server, at most 6
-attempts: 3               # per round, for streams that failed while the whole server was down
-outage_margin_s: 1        # added around a failed attempt when looking for other live streams
-retry_pause_s: 30         # wait before such a retry
-budget_s: 20              # hard limit per camera
+# The probe always uses ONE connection: with four, the camera server dropped every stream.
+pause_s: 5                # between two cameras
+min_round_gap_s: 3600     # at most one round per hour, over all runs
+budget_s: 40              # hard limit per camera
 observe_s: 10             # watch time after the first frame
 freeze_static_s: 8        # no change for this long = suspected freeze
-freeze_eps: 0.5           # mean grey-level difference (0..255) that counts as a change
-confirm_max_age_s: 3600   # a flag from an older round confirms nothing
+freeze_eps: 0.5           # mean grey-level difference (0..255) that counts as a change; uncalibrated
+confirm_max_age_s: 9000   # a flag from an older round confirms nothing
 min_fps: 2                # slower = DEGRADED
 min_height: 240           # smaller = DEGRADED
 max_decode_error_ratio: 0.2
 stop_after_rate_limited: 3  # HTTP 429 on this many cameras stops the whole run
-stop_after_cut_streams: 2   # streams closed by the server in one round: stop the whole run
 stream:
   connect_timeout_s: 5
-  response_timeout_s: 8
+  response_timeout_s: 20
+  slow_reply_s: 10        # empty reply after this long = camera unreachable, sooner = server trouble
   first_frame_timeout_s: 8
   inter_frame_timeout_s: 10
   max_part_bytes: 5000000

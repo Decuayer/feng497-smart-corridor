@@ -25,7 +25,10 @@ class StreamSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     connect_timeout_s: float = Field(5.0, gt=0)
-    response_timeout_s: float = Field(8.0, gt=0, description="until the response headers")
+    # An unreachable camera gets an empty reply after about 15 s (seen on one camera); a server in
+    # trouble closes at once. Wait for the former instead of hanging up on the server.
+    response_timeout_s: float = Field(20.0, gt=0, description="until the response headers")
+    slow_reply_s: float = Field(10.0, gt=0, description="empty reply after this = camera's fault")
     first_frame_timeout_s: float = Field(8.0, gt=0, description="headers until first frame")
     inter_frame_timeout_s: float = Field(10.0, gt=0)
     max_part_bytes: int = Field(5_000_000, gt=0)

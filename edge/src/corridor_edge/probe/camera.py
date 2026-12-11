@@ -11,28 +11,19 @@ import cv2
 import httpx
 import numpy as np
 
+from corridor_edge.stream.failure import CLOSED, error_name, judge
 from corridor_edge.stream.frozen import FrozenDetector
 from corridor_edge.stream.mjpeg import Part
 from corridor_edge.stream.reader import OpenStream, StreamTimeout, open_stream
 
 from .models import ProbeRecord, ProbeSettings, Result
 
-BLOCKED_STATUS = (403, 429)
-
 
 @dataclass
 class Attempt:
-    """One record plus what the runner needs to judge it (monotonic times)."""
-
     record: ProbeRecord
-    picture: np.ndarray | None
-    began: float
-    ended: float
-    first_at: float | None = None
-    last_at: float | None = None
-
-
-CHANNEL_DISABLED = "channel_disabled"  # the server's own message for this camera
+    picture: np.ndarray | None = None
+    server_drop: bool = False  # the server, not the camera, seems to have failed
 
 
 def decode(jpeg: bytes) -> np.ndarray | None:
@@ -59,7 +50,6 @@ class Observation:
     decode_errors: int = 0
     last_part: Part | None = None
     last_image: np.ndarray | None = None
-    last_at: float | None = None
     lag_s: float | None = None
 
     def __post_init__(self) -> None:
@@ -72,7 +62,6 @@ class Observation:
             return
         if self.first_at is None:
             self.first_at = now
-        self.last_at = now
         self.sizes.append(len(part.jpeg))
         self.shapes[image.shape[:2]] += 1
         self.detector.update(now, part.jpeg, image)
@@ -100,7 +89,7 @@ async def _watch(stream: OpenStream, obs: Observation) -> str | None:
             return None
         error = task.exception()
         if error is None:
-            return "closed_by_server"
+            return CLOSED
         if isinstance(error, StreamTimeout) and error.stage == "inter_frame":
             return "no_new_parts"
         raise error
@@ -134,7 +123,7 @@ def classify(record: ProbeRecord, obs: Observation, ended: str | None, now: floa
     total = len(obs.sizes) + obs.decode_errors
     if record.frozen_suspected:  # the runner makes it FROZEN if the previous round agrees
         record.result, record.reason = Result.DEGRADED, "frozen_unconfirmed"
-    elif ended == "closed_by_server":
+    elif ended == CLOSED:
         record.result, record.reason = Result.DEGRADED, ended
     elif obs.decode_errors / total > s.max_decode_error_ratio:
         record.result, record.reason = Result.DEGRADED, "decode_errors"
@@ -179,30 +168,41 @@ async def probe_stream(
                 record.boundary_scan = stream.parser.scanning
                 head = stream.head
 
+    error: StreamTimeout | httpx.HTTPError | None = None
+    out_of_time = False
     try:
         await asyncio.wait_for(run(), settings.budget_s)
-    except StreamTimeout as exc:
-        record.error_class = f"timeout_{exc.stage}"
+    except (StreamTimeout, httpx.HTTPError) as exc:
+        error = exc
+        record.error_class = error_name(exc)
     except asyncio.TimeoutError:
+        out_of_time = True
         record.error_class = "timeout_budget"
-    except httpx.HTTPError as exc:  # only the class: the message may contain the URL
-        tls = "CERTIFICATE_VERIFY_FAILED" in str(exc)
-        record.error_class = "TlsCertificateError" if tls else type(exc).__name__
 
-    if record.http_status not in (None, 200):
-        record.result, record.reason = Result.HTTP_ERROR, f"status_{record.http_status}"
-        return Attempt(record, None, began, time.monotonic())
     now = time.monotonic()
     classify(record, obs, ended, now)
-    if obs.first_at is None and record.error_class and not obs.decode_errors:
-        if record.error_class == "timeout_first_frame":
-            record.result = Result.NO_FRAMES
-        elif record.error_class.startswith("timeout_"):
-            record.result = Result.TIMEOUT
-        else:
-            record.result = Result.HTTP_ERROR
-    elif record.result is Result.ONLINE and record.error_class not in (None, "timeout_budget"):
-        record.result, record.reason = Result.DEGRADED, "connection_lost"
-    if obs.first_at is None and b"Channel is disabled" in head:
-        record.reason = CHANNEL_DISABLED
-    return Attempt(record, obs.last_image, began, now, obs.first_at, obs.last_at)
+    completed = record.http_status == 200 and error is None and ended != CLOSED
+    if obs.first_at is not None and (completed or out_of_time):
+        return Attempt(record, obs.last_image)
+    if obs.decode_errors and obs.first_at is None and error is None:
+        return Attempt(record)
+    failure = judge(
+        status=record.http_status,
+        frames=len(obs.sizes),
+        head=head,
+        waited_s=now - began,
+        slow_reply_s=settings.stream.slow_reply_s,
+        error=StreamTimeout("budget") if out_of_time else error,
+    )
+    if record.http_status not in (None, 200):
+        record.result, record.reason = Result.HTTP_ERROR, failure.reason
+    elif obs.first_at is not None:
+        if record.result is Result.ONLINE:
+            record.result, record.reason = Result.DEGRADED, "connection_lost"
+    elif error is None:
+        record.reason = failure.reason
+    elif isinstance(error, StreamTimeout) and error.stage != "first_frame":
+        record.result = Result.TIMEOUT
+    elif not isinstance(error, StreamTimeout):
+        record.result = Result.HTTP_ERROR
+    return Attempt(record, obs.last_image, failure.server_drop)

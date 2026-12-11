@@ -128,8 +128,8 @@ desktop.ini
 # --- edge (live vision) ---
 # Stream URLs: the stream licence is unconfirmed (see edge/README.md)
 edge/configs/cameras.local.yaml
-# Second virtualenv with GUI OpenCV, for roi-tool only
-edge/.venv-tools/
+# Cameras this machine found disabled or silent
+edge/configs/camera_state.local.yaml
 # Raw probe results stay local; only the small summaries are committed
 edge/reports/probe/raw/
 !edge/reports/probe/summary_*.csv

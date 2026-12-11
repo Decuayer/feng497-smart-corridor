@@ -1,18 +1,26 @@
-"""Probe rounds: capped concurrency, one connection per unique stream, resumable."""
+"""Probe rounds: one connection at a time, with pauses, resumable.
+
+The limits are strict on purpose: with four connections the camera server dropped every stream
+several times (reports/probe/izbb_summary_2026-12-11.md).
+"""
 
 import asyncio
 import logging
 import os
 import random
 import time
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 
+from corridor_edge.cameras.state import CameraStates, Outcome
+from corridor_edge.stream.failure import BLOCKED_STATUS, CHANNEL_DISABLED, NO_REPLY
 from corridor_edge.stream.reader import make_client
 
-from .camera import BLOCKED_STATUS, CHANNEL_DISABLED, Attempt, probe_stream
+from .camera import Attempt, probe_stream
 from .models import ProbeRecord, ProbeSettings, Result, RoundRecord
 from .store import RunMeta, RunStore
 
@@ -25,6 +33,10 @@ class RateLimited(RuntimeError):
     """The server answered 429 on several cameras: stop the whole run."""
 
 
+class ServerDrop(RuntimeError):
+    """The server dropped a stream or did not answer: stop, our load may be the reason."""
+
+
 def confirm_frozen(record: ProbeRecord, previous: ProbeRecord | None, max_age_s: float) -> None:
     if not (record.frozen_suspected and previous and previous.frozen_suspected):
         return
@@ -34,47 +46,43 @@ def confirm_frozen(record: ProbeRecord, previous: ProbeRecord | None, max_age_s:
         record.result, record.reason = Result.FROZEN, None
 
 
-class ServerOutage(RuntimeError):
-    """The server closed several streams: stop, because our own load may be the reason."""
-
-
-def suspect_window(a: Attempt, margin_s: float) -> tuple[float, float] | None:
-    """When this attempt went wrong in a way that a server outage also explains, else None."""
-    r = a.record
-    if r.reason == CHANNEL_DISABLED or (r.http_status or 200) not in (200, 500, 502, 503, 504):
-        return None  # the server answered about this very camera
-    if r.result is Result.DECODE_ERROR:
-        return None
-    if r.reason in ("closed_by_server", "connection_lost"):
-        # An outage starts by closing every stream, so only what happens afterwards counts.
-        return a.ended, a.ended + 2 * margin_s
-    if a.first_at is None:
-        return a.began - margin_s, a.ended + margin_s
-    if a.ended - a.last_at > 2 * margin_s:  # went silent
-        return a.last_at, a.ended
-    return None
-
-
-def is_conclusive(a: Attempt, others: list[Attempt], margin_s: float) -> bool:
-    """True if other streams delivered frames during at least half of the suspect time."""
-    if (window := suspect_window(a, margin_s)) is None:
-        return True
-    start, end = window
-    spans = sorted(
-        (max(start, o.first_at), min(end, o.last_at))
-        for o in others
-        if o is not a and o.first_at is not None
-    )
-    covered, upto = 0.0, start
-    for lo, hi in spans:
-        if hi > max(lo, upto):
-            covered += hi - max(lo, upto)
-            upto = hi
-    return covered >= 0.5 * (end - start)
+def outcome_of(record: ProbeRecord) -> Outcome | None:
+    """What the attempt says about the camera itself, or None."""
+    if record.reason == CHANNEL_DISABLED:
+        return Outcome.CHANNEL_DISABLED
+    if record.reason == NO_REPLY:
+        return Outcome.NO_REPLY
+    return Outcome.WORKS if record.frames and record.conclusive else None
 
 
 def load_average() -> float | None:
     return round(os.getloadavg()[0], 1) if hasattr(os, "getloadavg") else None
+
+
+class RoundGap:
+    """At most one round per `gap_s`, over all runs. Wall clock: it must survive sleep."""
+
+    def __init__(self, path: Path, gap_s: float) -> None:
+        self.path, self.gap_s = path, gap_s
+
+    async def wait(self) -> None:
+        announced = False
+        while (left := self._left()) > 0:
+            if not announced:
+                log.info(
+                    "at most one round per %.0f min: waiting %.0f min", self.gap_s / 60, left / 60
+                )
+                announced = True
+            await asyncio.sleep(min(left, 30))
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(str(time.time()), encoding="utf-8")
+
+    def _left(self) -> float:
+        try:
+            last = float(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return 0.0
+        return min(last + self.gap_s - time.time(), self.gap_s)
 
 
 async def probe_round(
@@ -83,95 +91,45 @@ async def probe_round(
     store: RunStore,
     settings: ProbeSettings,
     on_picture: OnPicture | None = None,
+    states: CameraStates | None = None,
+    on_state: Callable[[CameraStates], None] | None = None,
 ) -> RoundRecord:
     started = datetime.now(timezone.utc)
     previous = {tuple(r.camera_ids): r for r in store.complete_records() if r.round == round_no - 1}
     blocked = store.blocked()
-    todo = [s for s in streams if not blocked.intersection(s[1])]
-    # Another order every round, so that a server outage does not always hit the same cameras.
-    random.Random(round_no).shuffle(todo)
-    slots = asyncio.Semaphore(settings.concurrency)
-    limited = {i for r in store.records if r.http_status == 429 for i in r.camera_ids[:1]}
+    limited = {r.camera_ids[0] for r in store.records if r.http_status == 429}
+    states = states or CameraStates()
+    skipped = sorted(i for _, ids in streams for i in ids if states.skip(i, started))
+    todo = [s for s in streams if not blocked.intersection(s[1]) and not set(skipped) & set(s[1])]
+    dropped: Attempt | None = None
 
-    inconclusive: list[str] = []
-    cut: set[str] = set()
-
-    def halted() -> bool:
-        return (
-            len(limited) >= settings.stop_after_rate_limited
-            or len(cut) >= settings.stop_after_cut_streams
-        )
-
-    async with make_client(settings.stream, settings.concurrency) as client:
-
-        async def watch(url: str, ids: list[str]) -> Attempt | None:
-            if halted():
-                return None
-            attempt = await probe_stream(client, url, ids, round_no, settings)
-            if attempt.record.reason == "closed_by_server":
-                cut.add(ids[0])
-            if (status := attempt.record.http_status) in BLOCKED_STATUS:
-                log.warning("%s: HTTP %s, not asked again", ids[0], status)
-                # Saved at once: a restart must not ask this camera again either.
-                store.append(attempt.record)
-                if status == 429:
-                    limited.add(ids[0])
-            return attempt
-
-        async def one(url: str, ids: list[str]) -> Attempt | None:
-            async with slots:
-                return await watch(url, ids)
-
-        async def reference(url: str, ids: list[str], stop: asyncio.Event) -> None:
-            """Keeps a known-good stream running (in one of the slots) while others are retried."""
-            async with slots:
-                while not stop.is_set():
-                    attempt = await watch(url, ids)
-                    if attempt is None or attempt.record.http_status in BLOCKED_STATUS:
-                        return
-                    attempt.picture = None
-                    seen.append(attempt)
-                    await asyncio.sleep(0.2)
-
-        seen: list[Attempt] = []  # every attempt of this round, as evidence for the others
-        urls = {tuple(ids): url for url, ids in todo}
-        pending = todo
-        for number in range(1, settings.attempts + 1):
-            good = next((a.record.camera_ids for a in seen if a.record.result is Result.ONLINE), [])
-            stop = asyncio.Event()
-            keeper = [asyncio.create_task(reference(urls[tuple(good)], good, stop))] if good else []
-            try:
-                batch = [a for a in await asyncio.gather(*(one(*s) for s in pending)) if a]
-                stop.set()
-                await asyncio.gather(*keeper)
-            finally:
-                for task in keeper:
-                    task.cancel()
-            seen += batch
-            pending = []
-            for attempt in batch:
-                record = attempt.record
-                record.attempt = number
-                record.conclusive = is_conclusive(attempt, seen, settings.outage_margin_s)
-                if record.http_status in BLOCKED_STATUS:
-                    continue  # already saved
-                if not record.conclusive and number < settings.attempts and not halted():
-                    pending.append((urls[tuple(record.camera_ids)], record.camera_ids))
-                    continue
-                confirm_frozen(
-                    record, previous.get(tuple(record.camera_ids)), settings.confirm_max_age_s
-                )
-                if not record.conclusive:
-                    inconclusive.extend(record.camera_ids)
-                store.append(record)
-                if attempt.picture is not None and on_picture:
-                    await asyncio.to_thread(on_picture, record, attempt.picture)
-            for attempt in batch:
-                attempt.picture = None
-            if not pending or halted():
+    async with make_client(settings.stream, max_connections=1) as client:
+        for number, (url, ids) in enumerate(todo):
+            if len(limited) >= settings.stop_after_rate_limited:
                 break
-            log.info("server outage suspected: %d streams will be tried again", len(pending))
-            await asyncio.sleep(settings.retry_pause_s)
+            if number:
+                await asyncio.sleep(settings.pause_s)
+            attempt = await probe_stream(client, url, ids, round_no, settings)
+            record = attempt.record
+            if attempt.server_drop:
+                record.conclusive = False
+                dropped = attempt
+            confirm_frozen(record, previous.get(tuple(ids)), settings.confirm_max_age_s)
+            store.append(record)
+            log.info("%s: %s %s", ids[0], record.result.value, record.reason or "")
+            if record.http_status in BLOCKED_STATUS:
+                log.warning("%s: HTTP %s, not asked again", ids[0], record.http_status)
+                if record.http_status == 429:
+                    limited.add(ids[0])
+            if outcome := outcome_of(record):
+                for camera_id in ids:
+                    states.note(camera_id, outcome, record.started_at)
+                if on_state:
+                    on_state(states)
+            if attempt.picture is not None and on_picture:
+                await asyncio.to_thread(on_picture, record, attempt.picture)
+            if dropped:
+                break
 
     if len(limited) >= settings.stop_after_rate_limited:
         raise RateLimited(f"HTTP 429 on {len(limited)} cameras: run stopped, do not restart it now")
@@ -181,14 +139,16 @@ async def probe_round(
         finished_at=datetime.now(timezone.utc),
         load_avg_1m=load_average(),
         streams=len(todo),
-        inconclusive=sorted(inconclusive),
+        inconclusive=dropped.record.camera_ids if dropped else [],
         skipped_blocked=sorted(blocked),
+        skipped_disabled=skipped,
     )
     store.append(summary)
-    if len(cut) >= settings.stop_after_cut_streams:
-        raise ServerOutage(
-            f"the server closed {len(cut)} streams in round {round_no}: run stopped, because our "
-            "load may be the reason. Results so far: probe-summary"
+    if dropped:
+        record = dropped.record
+        raise ServerDrop(
+            f"server-side drop at {record.camera_ids[0]} "
+            f"({record.reason or record.error_class or record.result.value}): run stopped"
         )
     return summary
 
@@ -199,6 +159,10 @@ async def run_probe(
     store: RunStore,
     settings: ProbeSettings,
     on_picture: OnPicture | None = None,
+    states: CameraStates | None = None,
+    on_state: Callable[[CameraStates], None] | None = None,
+    gap: RoundGap | None = None,
+    keep_order: bool = True,
 ) -> None:
     """Runs the rounds that are still missing. A round that was interrupted starts again."""
     first = max((r.round for r in store.rounds), default=0) + 1
@@ -208,21 +172,24 @@ async def run_probe(
     if first > 1:
         log.info("run %s continues with round %d of %d", meta.run_id, first, meta.rounds)
     for round_no in range(first, meta.rounds + 1):
+        if gap:
+            await gap.wait()
         # Wall clock on purpose: the monotonic clock stops while a Mac sleeps.
         begin = time.time()
-        done = await probe_round(streams, round_no, store, settings, on_picture)
-        took = (done.finished_at - done.started_at).total_seconds()
-        counts: dict[str, int] = {}
-        for r in store.complete_records():
-            if r.round == round_no:
-                key = r.result.value if r.conclusive else "inconclusive"
-                counts[key] = counts.get(key, 0) + 1
+        order = list(streams)
+        if not keep_order:  # so that a stopped round does not always miss the same cameras
+            random.Random(round_no).shuffle(order)
+        done = await probe_round(
+            order, round_no, store, settings, on_picture, states=states, on_state=on_state
+        )
+        counts = Counter(r.result.value for r in store.complete_records() if r.round == round_no)
         log.info(
-            "round %d/%d: %s (%.0f s, load %s)",
+            "round %d/%d: %s (%.0f s, %d disabled cameras skipped, load %s)",
             round_no,
             meta.rounds,
             ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "nothing probed",
-            took,
+            (done.finished_at - done.started_at).total_seconds(),
+            len(done.skipped_disabled),
             done.load_avg_1m,
         )
         if round_no < meta.rounds and meta.repeat_every_s:

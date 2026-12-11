@@ -110,8 +110,7 @@ def markdown(rows: list[CameraSummary], store: RunStore, meta: RunMeta) -> str:
         f"{states[FROZEN]} frozen, {states[DOWN]} down",
         f"- **Inconclusive probes:** {len(lost)} of {len(everything)} (left out below)",
         "",
-        "A failure is *inconclusive* when no other stream was running at that moment: the whole "
-        "server may have been down.",
+        "A probe is *inconclusive* when the whole server may have been down at that moment.",
         "",
         "`usable` = a moving picture arrived. `FROZEN` needs two rounds in a row; until then a "
         "still picture is `DEGRADED (frozen_unconfirmed)` and counts as frozen here.",
@@ -121,6 +120,8 @@ def markdown(rows: list[CameraSummary], store: RunStore, meta: RunMeta) -> str:
         out += ["**One round only: this is a snapshot, not an availability figure.**", ""]
     if unknown:
         out += [f"**No conclusive result:** {', '.join(f'`{i}`' for i in unknown)}", ""]
+    if skipped := sorted({i for r in rounds for i in r.skipped_disabled}):
+        out += [f"**Skipped, known as disabled or silent:** {', '.join(skipped)}", ""]
     if blocked := sorted(store.blocked()):
         out += [f"**Stopped after HTTP 403/429:** {', '.join(blocked)}", ""]
 

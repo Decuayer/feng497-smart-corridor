@@ -6,16 +6,12 @@ __version__ = "0.1.0"
 
 
 def check_opencv_install() -> None:
-    """Both OpenCV wheels write the same `cv2` folder, so having both breaks one of them."""
-    found = []
-    for name in ("opencv-python", "opencv-python-headless"):
-        try:
-            metadata.version(name)
-        except metadata.PackageNotFoundError:
-            continue
-        found.append(name)
-    if len(found) > 1:
-        raise SystemExit(
-            "opencv-python and opencv-python-headless are both installed in this virtualenv. "
-            "Recreate it with only one of them (see edge/README.md)."
-        )
+    """Both OpenCV wheels write the same `cv2` folder; this project uses opencv-python only."""
+    try:
+        metadata.version("opencv-python-headless")
+    except metadata.PackageNotFoundError:
+        return
+    raise SystemExit(
+        "opencv-python-headless is installed in this virtualenv and breaks opencv-python. "
+        "Delete edge/.venv and create it again (see edge/README.md)."
+    )

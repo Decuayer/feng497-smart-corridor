@@ -1,0 +1,30 @@
+# Settings of `python -m corridor_edge run`. Defaults: src/corridor_edge/ingest/config.py.
+selection:
+  tags: [pilot, corridor_bbox]   # never all cameras by default
+  ids: []
+  exclude: []
+# Cameras that stay connected. All others take turns with single snapshots. With one connection
+# allowed, this works only when exactly one camera is selected.
+stream_ids: []
+rates:                  # wanted pictures per second; few connections mean fewer (live_vision.md)
+  pilot_hz: 2
+  default_hz: 0.2
+gate:
+  max_connections: 1    # the only setting that ran without a server-side drop; do not raise
+  connect_gap_s: 5      # pause between two connections
+  drop_limit: 2         # this many server-side drops ...
+  drop_window_s: 300    # ... within this time stop all live connections for good
+  rate_limit_cameras: 3 # HTTP 429 on this many cameras does the same
+min_height: 200         # the servers send a small preview first
+min_fps: 2
+stats_every_s: 30
+freeze:                 # uncalibrated: no real frozen picture seen so far
+  window_s: 15
+  eps: 0.5
+health:
+  backoff_initial_s: 1
+  backoff_cap_s: 60
+  backoff_jitter: 0.5
+  circuit_failures: 5   # failures in a row, then wait circuit_retry_s
+  circuit_retry_s: 300
+  stable_s: 30

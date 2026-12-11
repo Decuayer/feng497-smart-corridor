@@ -1,16 +1,16 @@
-import asyncio
 import json
-from datetime import datetime, timezone
+from contextlib import nullcontext
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from corridor_edge import paths
 from corridor_edge.cameras.mapping import PilotArea
 from corridor_edge.cameras.registry import load_registry
+from corridor_edge.cameras.state import CameraStates, Outcome
 from corridor_edge.cli import parse_duration
-from corridor_edge.probe.camera import Attempt
-from corridor_edge.probe.models import ProbeRecord, ProbeSettings, Result
-from corridor_edge.probe.runner import RateLimited, ServerOutage, is_conclusive, run_probe
+from corridor_edge.probe.models import ProbeSettings, Result
+from corridor_edge.probe.runner import RateLimited, RoundGap, ServerDrop, run_probe
 from corridor_edge.probe.store import AlreadyRunning, RunMeta, RunStore, single_instance
 from corridor_edge.probe.summary import write_summary
 from corridor_edge.probe.thumbnails import contact_sheet, save_thumbnail
@@ -21,112 +21,101 @@ FAST = ProbeSettings.model_validate(
         "observe_s": 0.6,
         "freeze_static_s": 0.4,
         "min_fps": 10,
-        "retry_pause_s": 0,
-        "stop_after_cut_streams": 100,
-        "outage_margin_s": 0.1,
-        "stream": {"response_timeout_s": 0.5, "first_frame_timeout_s": 0.5},
+        "pause_s": 0,
+        "stream": {"slow_reply_s": 0.2, "response_timeout_s": 0.5, "first_frame_timeout_s": 0.5},
     }
 )
 
 
-async def run(server, tmp_path, modes, rounds=1, settings=FAST, on_picture=None, run_id="t"):
+async def run(server, tmp_path, modes, rounds=1, settings=FAST, run_id="t", drop=False, **kwargs):
     store = RunStore(tmp_path / run_id).load()
     meta = RunMeta(run_id=run_id, rounds=rounds)
     store.start(meta)
     streams = [(server.url(mode, name), ids) for mode, name, ids in modes]
-    await run_probe(streams, meta, store, settings, on_picture)
+    with pytest.raises(ServerDrop) if drop else nullcontext():
+        await run_probe(streams, meta, store, settings, **kwargs)
     return store
 
 
 @pytest.mark.parametrize(
-    ("mode", "result", "reason"),
+    ("mode", "result", "reason", "drop"),
     [
-        ("normal", Result.ONLINE, None),
-        ("frozen", Result.DEGRADED, "frozen_unconfirmed"),
-        ("stall", Result.DEGRADED, "frozen_unconfirmed"),
-        ("slow", Result.DEGRADED, "low_fps"),
-        ("drop_after_n", Result.DEGRADED, "closed_by_server"),
-        ("silent", Result.NO_FRAMES, None),
-        ("hang", Result.TIMEOUT, None),
-        ("garbage", Result.DECODE_ERROR, None),
-        ("disabled", Result.NO_FRAMES, "channel_disabled"),
-        ("http_500", Result.HTTP_ERROR, "status_500"),
+        ("normal", Result.ONLINE, None, False),
+        ("frozen", Result.DEGRADED, "frozen_unconfirmed", False),
+        ("stall", Result.DEGRADED, "frozen_unconfirmed", False),
+        ("slow", Result.DEGRADED, "low_fps", False),
+        ("drop_after_n", Result.DEGRADED, "closed_by_server", True),
+        ("silent", Result.NO_FRAMES, None, True),
+        ("hang", Result.TIMEOUT, None, True),
+        ("garbage", Result.DECODE_ERROR, None, False),
+        ("no_reply", Result.NO_FRAMES, "no_reply", False),
+        ("empty", Result.NO_FRAMES, "closed_by_server", True),
+        ("disabled", Result.NO_FRAMES, "channel_disabled", False),
+        ("http_500", Result.HTTP_ERROR, "status_500", True),
     ],
 )
-async def test_each_failure_gets_its_own_result(server, tmp_path, mode, result, reason):
-    store = await run(server, tmp_path, [(mode, "a", ["a"])])
+async def test_each_failure_gets_its_own_result(server, tmp_path, mode, result, reason, drop):
+    store = await run(server, tmp_path, [(mode, "a", ["a"])], drop=drop)
     (record,) = store.complete_records()
     assert (record.result, record.reason) == (result, reason)
+    assert record.conclusive is not drop
 
 
-async def test_failures_count_while_another_stream_runs(server, tmp_path):
-    modes = [("normal", "a", ["a"]), ("silent", "b", ["b"]), ("hang", "c", ["c"])]
-    store = await run(server, tmp_path, modes)
-    assert all(r.conclusive for r in store.records)
-    assert store.rounds[0].inconclusive == []
+@pytest.mark.parametrize("mode", ["drop_after_n", "empty", "hang", "http_500"])
+async def test_first_server_drop_stops_the_whole_run(server, tmp_path, mode):
+    modes = [("normal", "a", ["a"]), (mode, "b", ["b"]), ("normal", "c", ["c"])]
+    store = await run(server, tmp_path, modes, rounds=5, drop=True)
+    assert set(server.requests) == {"/normal/a", f"/{mode}/b"}
+    assert store.rounds[0].inconclusive == ["b"]
 
 
-async def test_server_outage_is_not_blamed_on_the_cameras(server, tmp_path):
-    server.down = True
-    store = await run(server, tmp_path, [("normal", i, [i]) for i in "abc"])
-    assert not any(r.conclusive for r in store.records)
-    assert store.rounds[0].inconclusive == ["a", "b", "c"]
-    assert server.requests["/normal/a"] == FAST.attempts
+async def test_one_connection_at_a_time_with_pauses(server, tmp_path):
+    settings = FAST.model_copy(update={"pause_s": 0.2})
+    modes = [("normal", str(i), [str(i)]) for i in range(4)]
+    store = await run(server, tmp_path, modes, settings=settings)
+    assert server.open_max == 1
+    starts = [r.started_at for r in store.records]
+    gaps = [(b - a).total_seconds() for a, b in zip(starts, starts[1:], strict=False)]
+    assert min(gaps) >= FAST.observe_s + 0.2
+    assert [r.camera_ids[0] for r in store.records] == ["0", "1", "2", "3"]
+    assert all("izmir-smart-corridor-edge" in agent for agent in server.user_agents)
 
 
-async def test_short_outage_is_retried_in_the_same_round(server, tmp_path):
-    async def outage():
-        await asyncio.sleep(0.3)  # in the middle of the first attempts
-        server.down = True
-        await asyncio.sleep(0.5)
-        server.down = False
-
-    settings = FAST.model_copy(update={"retry_pause_s": 0.6})
-    modes = [("normal", i, [i]) for i in "abcde"] + [("hang", "x", ["x"])]
-    store, _ = await asyncio.gather(run(server, tmp_path, modes, settings=settings), outage())
-    got = {r.camera_ids[0]: r for r in store.records}
-    assert {i: got[i].result for i in "abcde"} == dict.fromkeys("abcde", Result.ONLINE)
-    assert got["x"].result is Result.TIMEOUT
-    assert all(r.conclusive for r in got.values())
+async def test_disabled_and_silent_cameras_are_skipped(server, tmp_path):
+    states = CameraStates()
+    modes = [("disabled", "a", ["a"]), ("no_reply", "b", ["b"]), ("normal", "c", ["c"])]
+    await run(server, tmp_path, modes, rounds=4, states=states)
+    assert server.requests == {"/disabled/a": 1, "/no_reply/b": 2, "/normal/c": 4}
+    assert not states.cameras["c"].disabled
 
 
-def test_empty_reply_at_the_start_of_an_outage_is_inconclusive():
-    def attempt(reason, began, ended, first=None, last=None):
-        record = ProbeRecord(
-            round=1,
-            camera_ids=["a"],
-            started_at=datetime.now(timezone.utc),
-            result=Result.NO_FRAMES if first is None else Result.ONLINE,
-            reason=reason,
-        )
-        return Attempt(record, None, began, ended, first, last)
-
-    empty = attempt("closed_by_server", 10, 10.2)
-    stopped = attempt(None, 0, 10.3, 1, 10.1)
-    still_running = attempt(None, 5, 16, 6, 16)
-    assert not is_conclusive(empty, [stopped], 1.0)
-    assert is_conclusive(empty, [stopped, still_running], 1.0)
+def test_camera_state_is_rechecked_after_a_day(tmp_path):
+    now = datetime.now(timezone.utc)
+    states = CameraStates()
+    states.note("a", Outcome.NO_REPLY, now)
+    assert not states.skip("a", now)
+    states.note("a", Outcome.NO_REPLY, now)
+    states.save(tmp_path / "state.yaml")
+    states = CameraStates.load(tmp_path / "state.yaml")
+    assert states.skip("a", now + timedelta(hours=23))
+    assert not states.skip("a", now + timedelta(hours=24))
+    states.note("a", Outcome.WORKS, now)
+    states.note("a", Outcome.NO_REPLY, now)  # only replies missed in a row count
+    assert not states.skip("a", now)
 
 
-async def test_run_stops_when_the_server_closes_streams(server, tmp_path):
-    modes = [("drop_after_n", str(i), [str(i)]) for i in range(20)]
-    settings = FAST.model_copy(update={"stop_after_cut_streams": 2, "concurrency": 2})
-    with pytest.raises(ServerOutage):
-        await run(server, tmp_path, modes, rounds=5, settings=settings)
-    assert server.requests.total() <= 3
-    assert len(RunStore(tmp_path / "t").load().rounds) == 1
-
-
-async def test_retries_keep_the_concurrency_cap(server, tmp_path):
-    modes = [("normal", "a", ["a"])] + [("hang", str(i), [str(i)]) for i in range(8)]
-    store = await run(server, tmp_path, modes)
-    assert server.open_max <= FAST.concurrency
-    assert all(r.conclusive for r in store.records)
+async def test_round_gap_holds_over_different_runs(server, tmp_path):
+    starts = []
+    for run_id in ("one", "two"):
+        gap = RoundGap(tmp_path / "last", 1.5)
+        store = await run(server, tmp_path, [("normal", "a", ["a"])], run_id=run_id, gap=gap)
+        starts.append(store.records[0].started_at)
+    assert (starts[1] - starts[0]).total_seconds() >= 1.4
 
 
 async def test_connection_refused(server, tmp_path):
     await server.stop()
-    store = await run(server, tmp_path, [("normal", "a", ["a"])])
+    store = await run(server, tmp_path, [("normal", "a", ["a"])], drop=True)
     assert store.records[0].result is Result.HTTP_ERROR
     assert store.records[0].error_class == "ConnectError"
 
@@ -157,17 +146,10 @@ async def test_blocked_camera_is_never_asked_again(server, tmp_path, status):
 
 async def test_run_stops_when_several_cameras_are_rate_limited(server, tmp_path):
     modes = [("http_429", str(i), [str(i)]) for i in range(20)]
-    settings = FAST.model_copy(update={"concurrency": 1})
     for _ in range(2):  # a restart must not ask again either
         with pytest.raises(RateLimited):
-            await run(server, tmp_path, modes, settings=settings)
+            await run(server, tmp_path, modes)
     assert server.requests.total() == 3
-
-
-async def test_concurrency_cap_and_user_agent(server, tmp_path):
-    await run(server, tmp_path, [("normal", str(i), [str(i)]) for i in range(10)])
-    assert server.open_max == 4
-    assert all("izmir-smart-corridor-edge" in agent for agent in server.user_agents)
 
 
 async def test_resume_continues_and_repeats_the_interrupted_round(server, tmp_path):
@@ -184,7 +166,7 @@ async def test_resume_continues_and_repeats_the_interrupted_round(server, tmp_pa
 
 
 async def test_raw_results_hold_no_url(server, tmp_path):
-    await run(server, tmp_path, [("normal", "a", ["a"]), ("hang", "b", ["b"])])
+    await run(server, tmp_path, [("normal", "a", ["a"]), ("hang", "b", ["b"])], drop=True)
     assert "127.0.0.1" not in (tmp_path / "t" / "rounds.jsonl").read_text()
 
 
@@ -219,9 +201,9 @@ async def test_summary_and_contact_sheet(server, tmp_path):
 
 
 def test_settings_file_is_valid_and_typos_are_refused(tmp_path):
-    assert ProbeSettings.load(paths.PROBE_CONFIG).concurrency == 4
-    (tmp_path / "bad.yaml").write_text(json.dumps({"concurency": 4}))
-    with pytest.raises(ValueError, match="concurency"):
+    assert ProbeSettings.load(paths.PROBE_CONFIG) == ProbeSettings()
+    (tmp_path / "bad.yaml").write_text(json.dumps({"pause": 4}))
+    with pytest.raises(ValueError, match="pause"):
         ProbeSettings.load(tmp_path / "bad.yaml")
 
 

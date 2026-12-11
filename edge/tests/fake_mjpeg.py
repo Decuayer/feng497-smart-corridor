@@ -13,6 +13,7 @@ class FakeMjpegServer:
         self.requests: Counter = Counter()
         self.user_agents: set[str] = set()
         self.open_max = 0
+        self._next = itertools.count()  # a new connection must not show old pictures again
         self.down = False  # True = the whole server is out: no frames for anybody
         self._readers: list[asyncio.StreamReader] = []
 
@@ -54,6 +55,12 @@ class FakeMjpegServer:
             text = b"Channel is disabled. Check your configuration"
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\n" + text)
             return await writer.drain()
+        if mode in ("empty", "no_reply"):  # 200 without a body, at once or after a wait
+            await asyncio.sleep(0.3 if mode == "no_reply" else 0)
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=x\r\n\r\n"
+            )
+            return await writer.drain()
         if mode == "hang":
             return await asyncio.sleep(30)
         writer.write(
@@ -74,7 +81,9 @@ class FakeMjpegServer:
         for n in itertools.count():
             if self.down:
                 return
-            frame = self.frames[0 if mode in ("frozen", "stall") else n % len(self.frames)]
+            frame = self.frames[
+                0 if mode in ("frozen", "stall") else next(self._next) % len(self.frames)
+            ]
             writer.write(self.part(frame))
             await writer.drain()
             if mode == "stall":
