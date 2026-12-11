@@ -13,6 +13,8 @@ Topic prefix: `izmir/corridor/v1` (`MQTT_TOPIC_PREFIX`). The `v1` is the major v
 |---|---|---|---|---|
 | `edge/{intersection_id}/queue` | [`queue_telemetry`](schemas/v0.2/queue_telemetry.schema.json), 1 Hz | edge (Nihat) → backend, ai | 0 | no |
 | `edge/{intersection_id}/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | edge (Nihat) → backend | 1 | yes, last will |
+| `edge/cameras/{camera_id}/observation` | **DRAFT** [`camera_observation`](../../edge/contracts/camera_observation.schema.json), live IZUM cameras, about 2 Hz | edge → backend | 0 | no |
+| `edge/cameras/{camera_id}/health` | **DRAFT** [`camera_health`](../../edge/contracts/camera_health.schema.json), on every state change | edge → backend | 1 | yes |
 | `v2i/emergency/raw` | [`v2i_emergency_raw`](schemas/v0.2/v2i_emergency_raw.schema.json), signed | V2I gateway (Tolga) → backend | 1 | no |
 | `v2i/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | V2I gateway (Tolga) → backend | 1 | yes, last will |
 | `emergency/request` | [`emergency_request`](schemas/v0.2/emergency_request.schema.json) | **backend only** → ai | 1 | no |
