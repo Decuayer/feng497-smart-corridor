@@ -124,3 +124,13 @@ desktop.ini
 /prompts/
 # Archived, superseded or local-only artefacts
 /_local/
+
+# --- edge (live vision) ---
+# Stream URLs: the stream licence is unconfirmed (see edge/README.md)
+edge/configs/cameras.local.yaml
+# Second virtualenv with GUI OpenCV, for roi-tool only
+edge/.venv-tools/
+# Raw probe results stay local; only the small summaries are committed
+edge/reports/probe/raw/
+!edge/reports/probe/summary_*.csv
+# --- end edge (live vision) ---
