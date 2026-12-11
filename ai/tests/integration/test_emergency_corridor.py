@@ -185,3 +185,69 @@ def test_env_larger_modes_zero_drift(mode, tmp_path):
     ep = env.last_episode_metrics
     assert ep["drift_mismatches"] == 0 and ep["safety_violations"] == 0
     assert ep["illegal_actions"] == 0
+
+
+def test_webster_base_runs_its_own_plan(tmp_path, monkeypatch):
+    """302 on v1: Webster as base controller. Its baseline run must be the plain Webster run
+    (marl/evaluate.py): the fixed-time background may not shorten Webster's greens."""
+    from corridor_ai.emergency import evaluate as ev
+    from corridor_ai.marl.evaluate import run_plan_controller
+
+    # a short calibration is enough here
+    from_config = ev.WebsterParams(calibration_duration_s=600)
+    monkeypatch.setattr(ev.WebsterParams, "from_config", classmethod(lambda cls: from_config))
+    fx = load_fixture("osm_corridor_v1")
+    cfg = _cfg(**{"emergency.ev_count": 0, "sim.horizon_s": 900})
+    ev._webster_flows.cache_clear()
+    base = ev.run_plan(fx, cfg, "webster", 2002, 1.0, False, tmp_path / "b")
+    plain = run_plan_controller(fx, cfg, "webster", 2002, 1.0, tmp_path / "plain")
+    for k in ("trips", "mean_travel_time_s", "mean_waiting_time_s"):
+        assert base["non_ev"][k] == pytest.approx(plain[k])
+    fixed = run_fixed_time(fx, cfg, 2002, 1.0, False, tmp_path / "f")
+    assert fixed["non_ev"]["mean_waiting_time_s"] != pytest.approx(plain["mean_waiting_time_s"])
+
+
+def test_webster_preemption_commands_are_contract_valid(tmp_path, monkeypatch):
+    from corridor_ai.emergency import evaluate as ev
+
+    monkeypatch.setattr(ev, "measure_lane_flows", lambda *a: {})  # equal splits are enough here
+    ev._webster_flows.cache_clear()
+    log = tmp_path / "commands.jsonl"
+    r = ev.run_plan(load_fixture("osm_corridor_v1"), _cfg(), "webster", 2002, 1.0, True,
+                    tmp_path / "p", log)  # fmt: skip
+    ev._webster_flows.cache_clear()
+    assert r["activations"] and r["safety_violations"] == 0 and r["drift_mismatches"] == 0
+    cmds = [json.loads(x) for x in log.read_text().splitlines()]
+    assert {"adaptive", "preemption", "recovery"} <= {c["mode"] for c in cmds}
+    assert {c["issuer"] for c in cmds} == {"webster", "emergency_preemption"}
+    for c in cmds:
+        validate("signal_command", c)
+
+
+def test_six_light_policy_with_corridor_green_wave(tmp_path):
+    """A policy trained on the six lights keeps them while the green wave uses all 11 lights on
+    the route. Releases outside the six have a queue series, so recovery can be measured."""
+    import torch
+
+    from corridor_ai.emergency.evaluate import run_policy
+    from corridor_ai.emergency.recovery import recoveries
+    from corridor_ai.marl.agents.dqn import DQNAgent
+
+    fx = load_fixture("osm_corridor_v1")
+    cfg = _cfg(**{"emergency.preempt_lights": "corridor", "emergency.ev_count": 2})
+    env = CorridorParallelEnv(fx, cfg)
+    assert len(env.possible_agents) == 6 and env.obs_dim == 24
+    torch.manual_seed(0)
+    agent = DQNAgent(env.obs_dim, env.k_max + 1, cfg.dqn)
+    env.close()
+    agent.save(tmp_path / "dqn.pt")
+    base, pre = (
+        run_policy(fx, cfg, tmp_path / "dqn.pt", 2002, 1.0, p, tmp_path / str(p), label="dqn")
+        for p in (False, True)
+    )
+    for r in (base, pre):
+        assert r["safety_violations"] == 0 and r["drift_mismatches"] == 0
+    assert len({a["tls_id"] for a in pre["activations"]}) > 6
+    rec = recoveries(pre["times"], pre["series"], base["series"], pre["releases"],
+                     pre["activations"], cfg.emergency)  # fmt: skip
+    assert {r["intersection_id"] for r in rec} - set(fx.agents)

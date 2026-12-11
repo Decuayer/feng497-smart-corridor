@@ -87,7 +87,8 @@ Because downstream intersections have longer ETAs, they are triggered when *thei
   - fixed-time and Webster plans are simply overridden;
   - in the MARL environment, the agent's action mask becomes KEEP-only and `infos[agent]["preempted"] = True`. TASK-301b excludes these transitions from the PPO update.
 - Lights that are not on the EV's route keep their normal control.
-- Only the six pilot (agent) intersections are preempted. On the OSM corridor the route also crosses four background lights. They keep their fixed-time plan in both runs (with and without preemption) and limit the achievable improvement there.
+- By default the green wave uses the lights the base controller drives (`env.control_mode`; `emergency.preempt_lights: controlled`). With `preempt_lights: corridor` the base controller keeps its six lights, and every light on the EV route can be pre-cleared; the lights outside the six run their fixed-time plan between preemptions. The matched baseline is then the same as in `six`, so the difference between the two is the effect of the longer green wave alone.
+- In the v0 results only the six pilot (agent) intersections are preempted. On the OSM corridor the route also crosses four background lights. They keep their fixed-time plan in both runs (with and without preemption) and limit the achievable improvement there.
 
 ### 2.5 Phase scheduling under the safety limits
 

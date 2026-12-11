@@ -148,12 +148,15 @@ class CorridorSim:
     def close(self, min_depart_s: float = 0.0) -> dict[str, float]:
         """Close SUMO and return episode metrics."""
         self.monitor.finalize(self.time_s)
+        not_inserted = len(self.session.api.simulation.getPendingVehicles())
         self.session.close()
         self.started = False
         metrics: dict[str, float] = {
             "sim_time_s": self.time_s,
             "arrived_cumulative": float(self.arrived),
             "teleports": float(self.teleports),
+            # vehicles still queueing outside a full entry: tripinfo (travel, waiting) misses them
+            "not_inserted": float(not_inserted),
             "safety_violations": float(self.monitor.count),
             "drift_mismatches": float(self.drift_mismatches),
         }
