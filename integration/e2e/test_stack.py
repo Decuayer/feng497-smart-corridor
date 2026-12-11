@@ -1,6 +1,7 @@
 """One test per promise of the integrated system."""
 
 import json
+import time
 import urllib.request
 import uuid
 
@@ -172,6 +173,7 @@ def test_outage_of_the_backend_means_local_control(api, mqtt):
     compose("stop", "backend")
     try:
         wait_for(lambda: modes("local_webster"), 40, "local control on every controller")
+        time.sleep(5)  # the AI ignores interruptions of less than 2 s
     finally:
         compose("start", "backend")
     wait_for(backend_ready, 60, "the backend")
