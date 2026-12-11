@@ -1,6 +1,11 @@
 # Live bridge and briefing service. Build context: the repository root (docker-compose.yml).
 FROM python:3.13-slim
 WORKDIR /app
+# System libraries that the SUMO wheels load but do not bundle, also without the GUI.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      libatomic1 libexpat1 libgl1 libx11-6 libxext6 libxrender1 \
+ && rm -rf /var/lib/apt/lists/*
 COPY ai/requirements.txt ai/
 # The bridge needs only these packages; the versions come from requirements.txt.
 RUN grep -E '^(eclipse-sumo|traci|sumolib|libsumo|numpy|PyYAML|jsonschema|paho-mqtt)==' \
