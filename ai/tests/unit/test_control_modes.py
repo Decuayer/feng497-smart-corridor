@@ -2,8 +2,9 @@
 
 import pytest
 
-from corridor_ai.common.config import EnvConfig, load_experiment_config
+from corridor_ai.common.config import EmergencyConfig, EnvConfig, load_experiment_config
 from corridor_ai.common.registry import controlled_lights, lights_on_routes, load_fixture
+from corridor_ai.emergency.preemption import PreemptionManager
 
 
 def test_default_mode_is_six():
@@ -20,6 +21,23 @@ def test_default_mode_is_six():
 def test_agent_counts_per_mode(fixture, counts):
     fx = load_fixture(fixture)
     assert {m: len(controlled_lights(fx, m)) for m in counts} == counts
+
+
+def test_green_wave_lights_follow_control_mode_unless_set():
+    """emergency.preempt_lights widens the green wave without changing the controlled lights."""
+    fx = load_fixture("osm_corridor_v1")
+
+    def wave(**over):
+        cfg = load_experiment_config("ai/configs/emergency.yaml", overrides=over)
+        return set(PreemptionManager(fx, cfg, enabled=True).agent_by_tls)
+
+    six = set(fx.agents.values())
+    corridor = set(controlled_lights(fx, "corridor").values())
+    assert wave() == six
+    assert wave(**{"env.control_mode": "corridor"}) == corridor
+    assert wave(**{"emergency.preempt_lights": "corridor"}) == corridor
+    with pytest.raises(ValueError):
+        EmergencyConfig(preempt_lights="eleven")
 
 
 def test_named_intersections_first_and_kept_in_every_mode():

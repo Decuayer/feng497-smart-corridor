@@ -160,6 +160,11 @@ class EmergencyConfig:
     """Proactive emergency green corridor (TASK-302); see ai/docs/emergency_corridor.md."""
 
     enabled: bool = False  # False = observe emergency vehicles only (baseline runs)
+    # lights the green wave may pre-clear on the EV route: "controlled" = the lights the base
+    # controller drives (env.control_mode), or an explicit set: "six" | "corridor" | "network".
+    # With "corridor" a six-light policy keeps its six lights while every light on the route
+    # (the others run their fixed-time plan) can be pre-cleared.
+    preempt_lights: str = "controlled"
     lookahead: int = 2  # pre-clear the current + next `lookahead` agent intersections
     startup_lost_s: float = 2.0  # queue-flush model: startup + n_queued * headway
     saturation_headway_s: float = 2.0
@@ -211,6 +216,8 @@ class EmergencyConfig:
     recovery_bound_s: int = 180
 
     def __post_init__(self) -> None:
+        if self.preempt_lights not in ("controlled", "six", "corridor", "network"):
+            raise ValueError("preempt_lights must be controlled, six, corridor or network")
         if self.lookahead < 0:
             raise ValueError("lookahead must be >= 0")
         if self.spillback_exit not in ("lookahead", "all", "none"):

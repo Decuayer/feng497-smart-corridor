@@ -52,13 +52,14 @@ METRICS = (
     "co2_g_per_km",
     "arrived",
     "unfinished",
+    "not_inserted",
     "teleports",
     "safety_violations",
     "drift_mismatches",
 )
 SUMMARY_METRICS = (
     "mean_travel_time_s", "mean_waiting_time_s", "mean_stops", "co2_g_per_km",
-    "arrived", "safety_violations",
+    "arrived", "not_inserted", "teleports", "safety_violations",
 )  # fmt: skip
 
 
@@ -207,7 +208,8 @@ def write_summary(rows: list[dict], fixture: Fixture, cfg: ExperimentConfig, pat
         "",
         f"Horizon {cfg.sim.horizon_s} s after a {cfg.sim.warmup_s} s fixed-time warm-up; "
         "metrics over vehicles departing after the warm-up (unfinished vehicles included in "
-        "means). Values: mean ± 95 % CI over seeds; Δ = relative change vs fixed-time "
+        "means; `not_inserted` = vehicles still waiting outside a full entry at the end, which the "
+        "means miss). Values: mean ± 95 % CI over seeds; Δ = relative change vs fixed-time "
         "(negative = better for times, stops and CO₂).",
         "",
     ]
