@@ -15,7 +15,6 @@ x-mqtt: &mqtt
   MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
 
 x-ai: &ai
-  image: smart-corridor-ai
   build:
     context: .
     dockerfile: ai/Dockerfile
@@ -28,7 +27,6 @@ x-ai: &ai
   restart: on-failure
 
 x-testbench: &testbench
-  image: smart-corridor-testbench
   build:
     context: .
     dockerfile: integration/Dockerfile
