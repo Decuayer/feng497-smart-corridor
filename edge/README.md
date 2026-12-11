@@ -78,6 +78,44 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python scripts/soak_offline.py --minutes 10` | Long run of the live supervisor against a fake server: memory, recovery, clean shutdown |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
 
+### Drawing lanes with roi-tool
+
+1. **Get a daytime picture.** Either run `scripts/daytime_session.sh` (09:00 to 16:00). At the end it prints the snapshot path and the exact `roi-tool` command. Or use your own portal screenshot. Do not use the round-1 thumbnails: they were taken after sunset.
+2. **Open the tool** in `edge/` (the session prints this line with the real path):
+
+   ```bash
+   .venv/bin/python -m corridor_edge roi-tool tekel-meydani --image <snapshot.jpg> --drawn-on "snapshot 2026-12-12 11:40"
+   ```
+
+   The terminal prints the controls and the lane ids that `lane_map.json` already has for the camera's intersection (for Alsancak Station: `north_east_1`, `south_west_1`, `west_1`, ...). Then a window opens. **Click into the window once** so it gets the keys.
+3. **Draw in the window:**
+
+   | Action | What it does |
+   |---|---|
+   | left click | add a corner to the current lane; go round the lane, 3 or more corners |
+   | right click, or `n` | close the current lane and start the next one (lanes are numbered 1, 2, ... in the window) |
+   | `u` | undo the last corner; with no open lane, reopen the last lane |
+   | `s`, then 2 clicks | stop line: left end, then right end |
+   | `h`, then 4 clicks | measuring points (optional): 4 road points whose ground positions you know, e.g. lane-marking corners |
+   | `Enter` or `w` | save and quit; an open lane with 3 or more corners is closed first |
+   | `Esc` or `q` | quit without saving |
+
+   Draw each lane from the stop line back along the queue. A vehicle belongs to a lane when the bottom centre of its box is inside, so include the whole width of the lane.
+4. **Answer in the terminal**, per lane in window order:
+   - `approach`: the side of the intersection the traffic comes from, 8-point compass: `north`, `north_east`, `east`, `south_east`, `south`, `south_west`, `west`, `north_west`. A second arm on the same side gets `_2` (`north_east_2`). `TBD` if unsure.
+   - `lane id`: Enter takes the proposal `{approach}_{n}`, with n = 1 at the kerb. Type another id to match `lane_map.json` (e.g. `north_east_2_1`).
+   - `direction`: `straight`, `left`, `right`, `straight_left`, `straight_right` or `TBD`.
+   - `description`: free text, e.g. "Gazi Bulvari towards the station".
+   - With measuring points: each point's ground position in metres as `x y` (any origin, e.g. `0 0`, `3.5 0`, `3.5 20`, `0 20`).
+5. **Check it:** draw the saved lanes over the picture to a PNG and open it:
+
+   ```bash
+   .venv/bin/python -m corridor_edge roi-render tekel-meydani --image <snapshot.jpg>   # writes <snapshot>_roi.png
+   open <snapshot>_roi.png
+   ```
+
+   To fix something, run `roi-tool` again; it overwrites `configs/roi/tekel-meydani.yaml`. The YAML holds only coordinates and may be committed; the pictures stay local.
+
 ### Configuration and telemetry
 
 - `configs/live.yaml` holds every setting. Any key can be overridden from the environment: `EDGE_LIVE__<SECTION>__<KEY>`, e.g. `EDGE_LIVE__MODEL__DEVICE=mps`.

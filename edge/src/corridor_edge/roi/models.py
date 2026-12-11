@@ -18,11 +18,19 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# As in shared/contracts queue_telemetry: the side the traffic comes from; _2 = second arm.
+COMPASS = ("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west")
+APPROACH = rf"^(TBD|({'|'.join(COMPASS)})(_[2-9])?)$"
+
+
 class Lane(Strict):
+    # Default {approach}_{n}, n = 1 at the kerb, as in shared/contracts/registry/lane_map.json.
     id: str = Field(pattern=r"^[A-Za-z0-9_-]+$")
-    # Free text, mapped to SUMO lane ids later by Öykü. TBD until a daytime check.
-    approach: str = "TBD"
-    direction: str = "TBD"
+    approach: str = Field("TBD", pattern=APPROACH)
+    direction: Literal["straight", "left", "right", "straight_left", "straight_right", "TBD"] = (
+        "TBD"
+    )
+    description: str = ""  # free text, e.g. "Gazi Bulvari towards the station"
     polygon: list[Point] = Field(min_length=3)
 
 

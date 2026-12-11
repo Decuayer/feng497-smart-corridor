@@ -26,7 +26,7 @@ def roi(**extra) -> Roi:
         drawn_on="synthetic",
         drawn_by="test",
         drawn_at=date(2026, 12, 11),
-        lanes=[Lane(id="L1", polygon=L_SHAPE), Lane(id="L2", approach="north", polygon=RIGHT)],
+        lanes=[Lane(id="L1", polygon=L_SHAPE), Lane(id="north_1", approach="north", polygon=RIGHT)],
         **extra,
     )
 
@@ -40,7 +40,7 @@ def test_lanes_by_bottom_centre_on_a_smaller_picture():
     # 800 x 480 picture = half size: L1 inner corner at (200, 200)
     found = [car(100, 100), car(100, 400), car(300, 400), car(600, 300), car(450, 100)]
     out = lanes.estimate(found, 800, 480, at=0.0)
-    assert [(lane["id"], lane["count"]) for lane in out] == [("L1", 2), ("L2", 1)]
+    assert [(lane["id"], lane["count"]) for lane in out] == [("L1", 2), ("north_1", 1)]
     assert out[1]["approach"] == "north" and out[0]["approach"] == "TBD"
     assert lanes.lane_of(car(300, 400)) is None  # in the notch of the L
 
@@ -124,12 +124,21 @@ def test_roi_tool_command(tmp_path, monkeypatch):
     result = CliRunner().invoke(
         cli.app,
         ["roi-tool", "tekel-meydani", "--image", str(picture), "--drawn-on", "test picture"],
-        input="from Gazi Bulvari\nstraight\n\n\n",
+        input="north-east\nnorth_east\n\nstraight\nGazi Bulvari\n\n\nsideways\n\n\n\n\n",
     )
     assert result.exit_code == 0, result.output
     saved = Roi.load(tmp_path / "roi" / "tekel-meydani.yaml")
     assert saved.image_size == (1600, 960)
-    assert (saved.lanes[0].approach, saved.lanes[1].approach) == ("from Gazi Bulvari", "TBD")
+    first, second = saved.lanes
+    assert (first.id, first.approach, first.direction) == ("north_east_1", "north_east", "straight")
+    assert first.description == "Gazi Bulvari"
+    assert (second.id, second.approach, second.direction) == ("L2", "TBD", "TBD")
+    assert "not a compass approach" in result.output and "direction" in result.output
+    assert "right click" in result.output  # the controls are printed
+    rendered = CliRunner().invoke(cli.app, ["roi-render", "tekel-meydani", "--image", str(picture)])
+    assert rendered.exit_code == 0, rendered.output
+    png = cv2.imread(str(tmp_path / "day_roi.png"))
+    assert png.shape == (960, 1600, 3) and png.any()
     assert saved.homography is None and saved.stop_line is not None
     bad = CliRunner().invoke(
         cli.app, ["roi-tool", "nope", "--image", str(picture), "--drawn-on", "x"]

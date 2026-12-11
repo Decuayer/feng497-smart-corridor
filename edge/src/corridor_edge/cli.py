@@ -305,7 +305,8 @@ def snapshot(
         out = paths.SNAPSHOTS / camera_id / f"{stamp}.jpg"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(jpeg)
-        typer.echo(f"{image.shape[1]}x{image.shape[0]} picture: {out}")
+        typer.echo(f"{image.shape[1]}x{image.shape[0]} picture")
+        typer.echo(f"saved: {out}")
     except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
         raise _fail(exc) from exc
 
@@ -313,57 +314,123 @@ def snapshot(
 @app.command("roi-tool")
 def roi_tool(
     camera_id: str,
-    image: str = typer.Option(..., help="A picture of this camera, e.g. a portal screenshot."),
-    drawn_on: str = typer.Option(..., help="Which picture, e.g. 'portal screenshot 12 Dec 10:30'."),
+    image: str = typer.Option(..., help="A picture of this camera, e.g. a daytime snapshot."),
+    drawn_on: str = typer.Option(..., help="Which picture, e.g. 'snapshot 2026-12-12 11:40'."),
     drawn_by: str = typer.Option("Demir"),
 ) -> None:
-    """Draw lanes, stop line and homography points; writes configs/roi/<camera_id>.yaml."""
+    """Draw lanes, stop line and measuring points; writes configs/roi/<camera_id>.yaml."""
     from datetime import date
 
     import cv2
+    from pydantic import ValidationError
 
     from .cameras.registry import load_registry
-    from .roi.models import Homography, Lane, Roi
-    from .roi.tool import __doc__ as tool_help
-    from .roi.tool import edit
+    from .roi.models import APPROACH, Homography, Lane, Roi
+    from .roi.tool import HELP, edit
 
-    if camera_id not in load_registry(paths.REGISTRY).by_id():
+    camera = load_registry(paths.REGISTRY).by_id().get(camera_id)
+    if camera is None:
         raise _fail(ValueError(f"unknown camera id {camera_id}"))
-    picture = cv2.imread(str(image))
+    picture = cv2.imread(image)
     if picture is None:
         raise _fail(ValueError(f"cannot read {image}"))
-    typer.echo(tool_help)
+    typer.echo(HELP)
+    known = _lane_map_ids(camera.intersection.id if camera.intersection else None)
+    if known:
+        typer.echo(f"lane ids in lane_map.json for {camera.intersection.id}: {', '.join(known)}")
     editor = edit(picture, f"roi-tool {camera_id}")
     if editor is None:
         typer.echo("nothing saved")
         return
-    lanes = []
+    lanes: list[Lane] = []
     for k, polygon in enumerate(editor.lanes, 1):
-        typer.echo(f"lane L{k}:")
-        approach = typer.prompt("  approach (free text, e.g. 'from Gazi Bulvari')", default="TBD")
-        direction = typer.prompt("  direction (e.g. straight, left)", default="TBD")
-        lanes.append(Lane(id=f"L{k}", approach=approach, direction=direction, polygon=polygon))
+        typer.echo(f"lane {k} of {len(editor.lanes)} (its number is drawn in the window):")
+        while True:
+            approach = typer.prompt(
+                "  approach: side the traffic comes from (north, north_east, ..., north_west; "
+                "_2 for a second arm; TBD)",
+                default="TBD",
+            ).strip()
+            if re.match(APPROACH, approach):
+                break
+            typer.echo("  not a compass approach")
+        n = 1 + sum(lane.approach == approach for lane in lanes)
+        default_id = f"{approach}_{n}" if approach != "TBD" else f"L{k}"
+        while True:
+            try:
+                lane = Lane(
+                    id=typer.prompt("  lane id (n = 1 at the kerb)", default=default_id).strip(),
+                    approach=approach,
+                    direction=typer.prompt(
+                        "  direction (straight, left, right, straight_left, straight_right, TBD)",
+                        default="TBD",
+                    ).strip(),
+                    description=typer.prompt("  description (free text)", default="").strip(),
+                    polygon=polygon,
+                )
+                break
+            except ValidationError as exc:
+                typer.echo(f"  {exc.errors()[0]['loc'][0]}: {exc.errors()[0]['msg']}")
+        lanes.append(lane)
     homography = None
     if len(editor.homography) == 4:
-        typer.echo("ground position of each homography point, in metres ('x y'):")
+        typer.echo("ground position of each measuring point in metres, as 'x y' (any origin):")
         ground = []
         for k, point in enumerate(editor.homography, 1):
-            x, y = typer.prompt(f"  point {k} at pixel {tuple(map(int, point))}").split()
+            x, y = typer.prompt(f"  point M{k} at pixel {tuple(map(int, point))}").split()
             ground.append((float(x), float(y)))
         homography = Homography(image=editor.homography, ground_m=ground)
-    roi = Roi(
-        camera_id=camera_id,
-        image_size=(picture.shape[1], picture.shape[0]),
-        drawn_on=drawn_on,
-        drawn_by=drawn_by,
-        drawn_at=date.today(),
-        lanes=lanes,
-        stop_line=editor.stop_line if len(editor.stop_line) == 2 else None,
-        homography=homography,
-    )
+    try:
+        roi = Roi(
+            camera_id=camera_id,
+            image_size=(picture.shape[1], picture.shape[0]),
+            drawn_on=drawn_on,
+            drawn_by=drawn_by,
+            drawn_at=date.today(),
+            lanes=lanes,
+            stop_line=editor.stop_line if len(editor.stop_line) == 2 else None,
+            homography=homography,
+        )
+    except ValidationError as exc:
+        raise _fail(ValueError(str(exc))) from exc
     path = paths.ROI / f"{camera_id}.yaml"
     roi.save(path)
     typer.echo(f"wrote {path}")
+    typer.echo(
+        f"check it: .venv/bin/python -m corridor_edge roi-render {camera_id} --image {image!r}"
+    )
+
+
+def _lane_map_ids(intersection_id: str | None) -> list[str]:
+    path = paths.REPO / "shared" / "contracts" / "registry" / "lane_map.json"
+    if not intersection_id or not path.exists():
+        return []
+    return sorted(json.loads(path.read_text("utf-8"))["intersections"].get(intersection_id, {}))
+
+
+@app.command("roi-render")
+def roi_render(
+    camera_id: str,
+    image: str = typer.Option(..., help="The picture to draw on, e.g. the snapshot."),
+    out: str = typer.Option("", help="PNG to write; default: next to the picture, *_roi.png."),
+) -> None:
+    """Draw configs/roi/<camera_id>.yaml over a picture and save it as PNG, to check it."""
+    import cv2
+
+    from .roi.models import Roi
+    from .roi.render import render
+
+    try:
+        roi = Roi.load(paths.ROI / f"{camera_id}.yaml")
+        picture = cv2.imread(image)
+        if picture is None:
+            raise ValueError(f"cannot read {image}")
+        target = Path(out) if out else Path(image).with_name(Path(image).stem + "_roi.png")
+        if not cv2.imwrite(str(target), render(picture, roi)):
+            raise OSError(f"cannot write {target}")
+    except (OSError, ValueError) as exc:
+        raise _fail(exc) from exc
+    typer.echo(f"wrote {target}")
 
 
 @app.command("probe-summary")

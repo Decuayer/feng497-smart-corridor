@@ -1,13 +1,4 @@
-"""roi-tool: draw lanes, a stop line and (optionally) 4 homography points on one picture.
-
-Keys in the window:
-  click       add a point to the current shape
-  n           finish the current lane (3 or more points) and start the next one
-  s           draw the stop line (2 clicks)
-  h           draw the 4 homography points (their ground positions are asked in the terminal)
-  u           undo the last point
-  Enter / w   save and quit          Esc / q   quit without saving
-"""
+"""roi-tool: draw lanes, a stop line and (optionally) 4 measuring points on one picture."""
 
 from dataclasses import dataclass, field
 
@@ -15,6 +6,17 @@ import cv2
 import numpy as np
 
 from .models import Point
+
+HELP = """\
+roi-tool controls (click into the picture window first, so it gets the keys):
+  left click     add a corner to the current lane (go round the lane, 3 or more corners)
+  right click/n  close the current lane and start the next one
+  u              undo the last corner (or reopen the last lane)
+  s              stop line: then click its 2 ends (left end first)
+  h              measuring points: then click 4 points whose ground position you know
+  Enter or w     save and quit (an open lane with 3+ corners is closed first)
+  Esc or q       quit without saving
+After saving, the terminal asks for each lane: approach, lane id, direction, description."""
 
 LANE, STOP, HOMOGRAPHY = "lane", "stop_line", "homography"
 NEEDED = {STOP: 2, HOMOGRAPHY: 4}
@@ -30,7 +32,7 @@ class Editor:
     homography: list[Point] = field(default_factory=list)
     mode: str = LANE
     current: list[Point] = field(default_factory=list)
-    message: str = "click lane corners, n = next lane"
+    message: str = "left click: lane corners | right click: close lane | Enter: save | Esc: quit"
 
     def click(self, x: float, y: float) -> None:
         if self.mode == LANE:
@@ -113,9 +115,14 @@ def edit(image: np.ndarray, title: str, editor: Editor | None = None) -> Editor 
     """Opens the window. Returns the editor on save, None on quit."""
     editor = editor or Editor()
     cv2.namedWindow(title, cv2.WINDOW_AUTOSIZE)
-    cv2.setMouseCallback(
-        title, lambda event, x, y, *_: event == cv2.EVENT_LBUTTONDOWN and editor.click(x, y)
-    )
+
+    def mouse(event: int, x: int, y: int, *_) -> None:
+        if event == cv2.EVENT_LBUTTONDOWN:
+            editor.click(x, y)
+        elif event == cv2.EVENT_RBUTTONDOWN:
+            editor.key("n")
+
+    cv2.setMouseCallback(title, mouse)
     try:
         while True:
             cv2.imshow(title, editor.draw(image))
