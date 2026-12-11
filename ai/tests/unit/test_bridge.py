@@ -14,8 +14,11 @@ from corridor_ai.bridge.messages import (
     parse,
     request_to_v01,
 )
-from corridor_ai.common.config import SignalLimits
+from corridor_ai.bridge.runner import Bridge
+from corridor_ai.bridge.world import Transponders
+from corridor_ai.common.config import SignalLimits, load_experiment_config
 from corridor_ai.common.log_events import build_log_event
+from corridor_ai.common.registry import load_fixture
 from corridor_ai.emergency.intake import parse_request
 from corridor_ai.sim.phase_machine import PhaseMachine
 
@@ -149,6 +152,76 @@ def test_new_session_after_a_link_loss():
     assert light.run(10) == []  # silent until the next change
     new = light.run(10, request=2)[0][1]
     assert new["session_id"] != old["session_id"] and new["sequence"] == 1
+
+
+# ---- emergency vehicles on demand --------------------------------------------------------------
+class FakeSumo:
+    """The few SUMO calls that emergency vehicles need."""
+
+    def __init__(self):
+        self.added, self.departed = [], []
+        self.time_s = 10.0
+        self.api = SimpleNamespace(
+            vehicle=SimpleNamespace(
+                add=lambda vid, route, **kw: self.added.append((vid, route, kw["typeID"])),
+                getTypeID=lambda vid: next(t for v, _, t in self.added if v == vid),
+                getIDList=lambda: self.departed,
+                getPosition=lambda _v: (0, 0),
+                getNextTLS=lambda _v: [],
+                getSpeed=lambda _v: 10.0,
+                getAngle=lambda _v: 0.0,
+            ),
+            simulation=SimpleNamespace(
+                getDepartedIDList=lambda: self.departed, convertGeo=lambda *_: (27.14, 38.42)
+            ),
+        )
+
+
+@pytest.fixture()
+def demand_bridge():
+    b = Bridge(load_fixture("osm_corridor_v1"), load_experiment_config(), "webster")
+    b.sim, b._requests, b._own_events = FakeSumo(), set(), []
+    b.submitted = []
+    b.manager = SimpleNamespace(
+        pending_messages={}, submit_message=lambda msg, _sim: b.submitted.append(msg)
+    )
+    b.transponders = Transponders({"ambulance-sim-01": bytes(32)}, b.lights)
+    return b
+
+
+def verified(kind, vehicle_type="ambulance"):
+    body = {
+        "request_id": RID,
+        "vehicle_id": "ambulance-35-01",
+        "vehicle_type": vehicle_type,
+        "request_type": kind,
+        "priority": 1,
+        "channel": "v2i_lora",
+        "auth": {"verified": True, "method": "hmac_sha256", "verified_by": "backend"},
+    }
+    return build("emergency_request", body, correlation_id=RID)
+
+
+def test_outside_transponder_gets_one_vehicle_in_sumo(demand_bridge):
+    b = demand_bridge
+    for kind in ("request", "update", "update"):
+        b.emergency(verified(kind, "fire_truck"))
+    assert b.sim.added == [("demand1", "ev_corridor", "firebrigade")]
+    assert [m["sim"]["sumo_vehicle_id"] for m in b.submitted] == ["demand1"]
+    b.sim.departed = ["demand1"]
+    assert b.transponders.collect(b.sim) == []  # no second transponder for the same vehicle
+    b.manager.pending_messages["demand1"] = {}
+    b.emergency(verified("cancel", "fire_truck"))
+    assert b.submitted[-1]["request_type"] == "cancel" and not b.manager.pending_messages
+
+
+def test_ambulance_on_demand_uses_a_simulated_transponder(demand_bridge):
+    b = demand_bridge
+    assert b.add_emergency() == "demand1"
+    b.sim.departed = ["demand1"]
+    ((rid, frame),) = b.transponders.collect(b.sim)
+    assert frame["key_id"] == "ambulance-sim-01"
+    assert b.transponders.sumo_vehicle(rid) == "demand1"
 
 
 # ---- link ------------------------------------------------------------------------------------

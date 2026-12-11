@@ -46,4 +46,4 @@ PowerShell: activate with `integration\.venv\Scripts\Activate.ps1`; the other co
 
 **Limits.** It shows the logic, not the electronics: the 35 ms reaction time of the interlock can only be measured on the real board. The conflict matrix is derived from the phase plans, and the local plan has fixed greens instead of adaptive Webster (both **ASSUMPTION**, Tolga decides). A hanging board still reports its state, which a real one may not.
 
-`fake_v2i` is a radio only. The AI gives a green wave to vehicles that exist in SUMO, so a trip from `fake_v2i` is verified and shown on the dashboard, but does not change the signals yet.
+`fake_v2i` is a radio only. For each trip the bridge adds a vehicle to SUMO, which gets the green wave. That vehicle drives at SUMO's speed, so the position on the dashboard (from the radio) and the green lights can differ. For a synchronised demo, let the bridge send its own ambulance: `kill -USR1 <pid>`.
