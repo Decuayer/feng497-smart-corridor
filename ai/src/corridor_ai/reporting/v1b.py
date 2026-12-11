@@ -179,14 +179,17 @@ def load_peaks() -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ IPPO stall probe
+def probe_dirs() -> list[Path]:
+    return sorted((RUNS_DIR / "ppo_ippo" / f"{FX}_am_peak_stress").glob(f"{TAG}_probe_ppo_seed*"))
+
+
 def probe_rows() -> list[dict]:
     """Share of PPO updates that vanished (KL < 1e-4): v0 and v1 training vs the stress probe."""
     base = RUNS_DIR / "ppo_ippo"
     sets = {
         "osm_corridor (v0), first 60 episodes": sorted((base / "osm_corridor").glob("ippo1h_seed*")),
         "osm_corridor_v1, first 60 episodes": sorted((base / FX).glob("v1six_ppo_seed*")),
-        "am_peak_stress probe, 60 episodes": sorted(
-            (base / f"{FX}_am_peak_stress").glob(f"{TAG}_probe_ppo_seed*")),
+        "am_peak_stress probe, 60 episodes": probe_dirs(),
     }  # fmt: skip
     out = []
     for label, dirs in sets.items():

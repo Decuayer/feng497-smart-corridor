@@ -16,7 +16,7 @@ Of 15 criteria and KPIs, **5 are met, 7 partially met, 1 not met and 2 not yet m
 | 301 | KPI peak travel time 24.5 → 17.0 min | −31 % vs fixed-time at peak | DQN on OSM v1 -18 %. Earlier: DQN at peak: toy -38 %, OSM +7 % (not significant) | demand 1.5, 10 seeds; v1: 1 h | 🟡 partially met | Met on toy; a clear but smaller gain on v1. |
 | 301 | KPI CO₂ 185 → 148 g/km | −20 % vs fixed-time | DQN on OSM v1 -6.6 %. Earlier: DQN: toy -31 %, OSM -0.8 % | demand 1.0, 10 seeds; v1: 1 h | 🟡 partially met | Large cut on toy, a small one on v1. |
 | 301 | Open item: IPPO holds up over a 1-h horizon | no worse than fixed-time over 1 h | stress peak: training stalled in 0 % of episodes; evaluation travel +1.4 % vs fixed-time. OSM v1, 1.0: IPPO 29 s vs fixed-time 46 s (-37 %, 10/10 seeds). Earlier: OSM 1.0: IPPO 1-h-trained 112 s vs fixed-time 83 s (+34 %, 3/10 seeds); DQN 63 s | 1-h horizon, 10 seeds | 🟡 partially met | The training stall did not return under heavy jams on v1; IPPO is still slightly worse than fixed-time in the saturated peaks, and DQN stays the main learned controller. |
-| 301/302 | Signal safety limits, no conflicting greens | 0 violations | 0 violations, 0 drift in 8,074 runs/episodes | all families (Table A2) | ✅ met | Independent monitor; hardware interlock remains authoritative. |
+| 301/302 | Signal safety limits, no conflicting greens | 0 violations | 0 violations, 0 drift in 9,664 runs/episodes | all families (Table A2) | ✅ met | Independent monitor; hardware interlock remains authoritative. |
 | 302 | EV transit ≥ 50 % shorter than baseline on the 3 km corridor | ≥ 50 % | OSM v1, 11-light green wave: vs fixed-time 34 % / 38 % (demand 1.0 / 1.5), vs DQN 23 % / 27 %; 6 lights vs fixed-time 17 % / 18 %. Earlier: vs fixed-time: toy 50.7 % (peak), 48.8 % (normal); vs DQN ≤ 15.4 %; OSM vs DQN 14.6 % | 10 seeds × 10 EVs, 1 h; v1: 10 seeds, yield and no-yield | 🟡 partially met | Not reached on v1 in any of 32 conditions; met only on toy at peak against fixed-time. |
 | 302 | KPI EV transit 12.0 → 4.5 min over 3 km | −62.5 % | best valid on OSM v1: 38.3 %; best valid: 53.0 % | toy, fixed-time base | ❌ not met | Even the best case is about 53 %; absolute minutes are not comparable on placeholder networks. |
 | 302 | Safe, smooth hand-back to MARL after the EV | 0 violations; queues recover | OSM v1: 0 violations, 0 induced gridlocks in 1,250 runs; recovered ≤ 180 s: 57–98 %. Earlier: 0 violations; recovered ≤ 180 s: 81–99 % (toy, learned base), 49–65 % (OSM, fixed-time and DQN base); 4 preemption-induced gridlocks with the guard on, 3 with it off (OSM, fixed-time base) | 302 rerun | 🟡 partially met | Safe everywhere and no induced gridlock on v1; recovery within 180 s is not reached for every release, least at demand 1.5. |
@@ -95,7 +95,7 @@ All experiments run in SUMO 1.28 with the `corridor_ai` package. Nothing was tes
 |---|---|---|---|---|
 | Legacy prototype (setPhase, not pinned) | 360 | 239 | 66 | 6 s / none |
 | New signal layer (phase machine), drift regression test | 3600 s × 2 fixtures × 5 modes | 0 | 0 | 3 s / 1 s |
-| New signal layer, every evaluation and training run in this report | 8074 runs/episodes | 0 | 0 | 3 s / 1 s |
+| New signal layer, every evaluation and training run in this report | 9664 runs/episodes | 0 | 0 | 3 s / 1 s |
 | SUMO actuated programs (reference, 301a) | 10 runs | n/a (SUMO drives the lights) | – | 276 violations per run |
 
 *How to read:* A phase mismatch is a moment when the light SUMO shows differs from what the controller believes it set.  
@@ -118,6 +118,9 @@ All experiments run in SUMO 1.28 with the `corridor_ai` package. Nothing was tes
 | IPPO 1-h evaluation (1-h horizon) | 540 | 0 | 0 | ai/runs/eval/*/ippo1h_final |
 | v1 training, IPPO 3 runs + DQN 3 runs (episodes) | 1,350 | 0 | 0 | ai/runs/{ppo_ippo,dqn}/osm_corridor_v1/v1six_* |
 | v1 evaluation, 1-h horizon (3 demands × 8 controllers × 10 seeds) | 240 | 0 | 0 | ai/runs/eval/osm_corridor_v1/v1six_final |
+| v1 morning peaks, 1-h horizon (2 peaks × 8 controllers × 10 seeds) | 160 | 0 | 0 | ai/runs/eval/osm_corridor_v1_{am_peak,am_peak_stress}/v1b_final/results.csv |
+| IPPO stall probe on am_peak_stress, 3 runs (episodes) | 180 | 0 | 0 | ai/runs/ppo_ippo/osm_corridor_v1_am_peak_stress/v1b_probe_ppo_seed* |
+| 302 on v1 (4 bases × 2 demands × yield/no-yield × 6/11 lights) | 1,250 | 0 | 0 | ai/runs/emergency/osm_corridor_v1/v1b_302_noyield_corridor, ai/runs/emergency/osm_corridor_v1/v1b_302_noyield_six, ai/runs/emergency/osm_corridor_v1/v1b_302_yield_corridor, ai/runs/emergency/osm_corridor_v1/v1b_302_yield_six |
 | 302 acceptance (first run, no hold budget) | 120 | 0 | 0 | ai/runs/emergency/osm_corridor, ai/runs/emergency/toy_corridor |
 | 302 acceptance | 120 | 0 | 0 | ai/runs/emergency/osm_corridor, ai/runs/emergency/toy_corridor |
 | 302 rerun matrix (guard on) | 596 | 0 | 0 | ai/runs/emergency/osm_corridor/302r_noyield, ai/runs/emergency/osm_corridor/302r_yield, ai/runs/emergency/toy_corridor/302r_noyield, ai/runs/emergency/toy_corridor/302r_yield |
@@ -127,10 +130,10 @@ All experiments run in SUMO 1.28 with the `corridor_ai` package. Nothing was tes
 | 303 simulated detector days | 28 | 0 | 0 | ai/runs/forecasting/toy_28d/manifest_day*.json |
 | 303 synthetic log scenarios (synthetic_v1) | 20 | 0 | 0 | ai/runs/decision_support/synthetic_v1/scenario_*/manifest.json |
 | 303 synthetic log scenarios (synthetic_v2) | 20 | 0 | 0 | ai/runs/decision_support/synthetic_v2/scenario_*/manifest.json |
-| Total | 8,074 | 0 | 0 |  |
+| Total | 9,664 | 0 | 0 |  |
 
 *How to read:* One row per family; 'Runs' counts simulation runs (or training episodes where stated). SUMO's actuated reference is excluded (see A1).  
-*What it shows:* Across 8074 runs and training episodes, the independent monitor counted 0 safety violations and 0 drift mismatches.  
+*What it shows:* Across 9664 runs and training episodes, the independent monitor counted 0 safety violations and 0 drift mismatches.  
 *Source:* `see 'Source' column` · *CSV:* `tables/A2_safety_by_family.csv`
 
 **Table 7 (A3_tests_history). Size of the ai test suite after each merged PR**
@@ -176,8 +179,8 @@ All experiments run in SUMO 1.28 with the `corridor_ai` package. Nothing was tes
 
 | Suite | Total | Passed | Failed | Skipped | Time (s) |
 |---|---|---|---|---|---|
-| unit | 210 | 210 | 0 | 0 | 13 |
-| sumo | 46 | 46 | 0 | 0 | 111 |
+| unit | 210 | 210 | 0 | 0 | 11 |
+| sumo | 46 | 46 | 0 | 0 | 107 |
 
 *How to read:* 'unit' runs without SUMO (also in CI); 'sumo' needs SUMO and includes the drift regression test.  
 *What it shows:* 256 of 256 tests pass (0 failed).  

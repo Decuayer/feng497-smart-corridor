@@ -394,6 +394,24 @@ def safety_families(R: Runs) -> list[dict]:
         R.v1,
         "ai/runs/eval/osm_corridor_v1/v1six_final",
     )
+    # v0.3: morning peaks, IPPO stall probe and the 302 rerun on v1
+    ev_fam(
+        "v1 morning peaks, 1-h horizon (2 peaks × 8 controllers × 10 seeds)",
+        "v1 sabah zirveleri, 1 sa ufuk (2 zirve × 8 kontrolcü × 10 tohum)",
+        v1b.load_peaks(),
+        v1b.SRC_PEAK,
+    )
+    tr_fam(
+        "IPPO stall probe on am_peak_stress, 3 runs (episodes)",
+        "am_peak_stress'te IPPO durma denemesi, 3 koşu (bölüm)",
+        [{"dir": d} for d in v1b.probe_dirs()],
+        f"ai/runs/ppo_ippo/{v1b.FX}_am_peak_stress/{v1b.TAG}_probe_ppo_seed*",
+    )
+    em_fam(
+        "302 on v1 (4 bases × 2 demands × yield/no-yield × 6/11 lights)",
+        "v1'de 302 (4 temel × 2 talep × yol veren/vermeyen × 6/11 ışık)",
+        [v1b.run_dir(v, li) for v in v1b.VARIANTS for li in v1b.LIGHTS],
+    )
     E = RUNS_DIR / "emergency"
     em_fam(
         "302 acceptance (first run, no hold budget)",
