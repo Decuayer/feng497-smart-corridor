@@ -179,8 +179,8 @@ All experiments run in SUMO 1.28 with the `corridor_ai` package. Nothing was tes
 
 | Suite | Total | Passed | Failed | Skipped | Time (s) |
 |---|---|---|---|---|---|
-| unit | 210 | 210 | 0 | 0 | 11 |
-| sumo | 46 | 46 | 0 | 0 | 107 |
+| unit | 210 | 210 | 0 | 0 | 10 |
+| sumo | 46 | 46 | 0 | 0 | 106 |
 
 *How to read:* 'unit' runs without SUMO (also in CI); 'sumo' needs SUMO and includes the drift regression test.  
 *What it shows:* 256 of 256 tests pass (0 failed).  
@@ -633,7 +633,7 @@ Training: IPPO 3 seeds × 300 episodes, DQN 1 seed × 150 episodes, all on 30-mi
 
 The two calibrated scenarios add an IZUM-based top-up on Fevzi Paşa Blv. and Cumhuriyet Blv.: `am_peak` = 07:30–08:30, `am_peak_stress` = the busiest hour, 08:30–09:30. Same trained v1 policies (trained on the placeholder demand only), demand 1.0, 10 held-out seeds, 1 h after warm-up. **The boundary entries are the bottleneck**: about 1,704 (am_peak) and 2,351 (stress) vehicles are still waiting to enter after 1 h under every controller, and the means below do not include them. No signal plan inside the corridor can change that, so the controllers differ by only a few per cent.
 
-**Table 25 (V5_peak_metrics). Morning peaks: traffic per controller (10 seeds, 1 h, demand 1.0)**
+**Table 25 (V6_peak_metrics). Morning peaks: traffic per controller (10 seeds, 1 h, demand 1.0)**
 
 | Fixture | Demand | Controller | Mean waiting (s/veh) | Travel time (s/veh) | Completed trips (veh) | Not inserted at end (veh) | Teleports (veh) |
 |---|---|---|---|---|---|---|---|
@@ -648,9 +648,9 @@ The two calibrated scenarios add an IZUM-based top-up on Fevzi Paşa Blv. and Cu
 
 *How to read:* IPPO and DQN = per-seed mean of the 3 v1 policies; mean ± 95 % CI; 'not inserted' = vehicles still queueing outside a full entry at the end of the hour.  
 *What it shows:* DQN waits less than fixed-time (-6.3 % in am_peak, -5.1 % in the stress hour, where Webster does as well); IPPO is no better than fixed-time (+1.6 %, +0.8 %). Teleports stay near 1 per run: the network does not gridlock.  
-*Source:* `ai/runs/eval/osm_corridor_v1_{am_peak,am_peak_stress}/v1b_final/results.csv` · *CSV:* `tables/V5_peak_metrics.csv`
+*Source:* `ai/runs/eval/osm_corridor_v1_{am_peak,am_peak_stress}/v1b_final/results.csv` · *CSV:* `tables/V6_peak_metrics.csv`
 
-**Table 26 (V6_peak_significance). Morning peaks: paired comparison vs fixed-time and Webster**
+**Table 26 (V7_peak_significance). Morning peaks: paired comparison vs fixed-time and Webster**
 
 | Fixture | Demand | Controller | vs | Δ waiting (%) | p (waiting) | Seeds won (waiting) | Δ travel (%) | p (travel) | Seeds won (travel) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -667,7 +667,7 @@ The two calibrated scenarios add an IZUM-based top-up on Fevzi Paşa Blv. and Cu
 
 *How to read:* Δ = change of the mean (negative = better); * = Wilcoxon p < 0.05 over 10 seeds; not corrected for multiple comparisons.  
 *What it shows:* DQN is significantly better than fixed-time in travel time in both hours, but not better than Webster. IPPO is significantly worse than fixed-time and Webster in travel time: a small loss (about 1.5–3 %), not a collapse.  
-*Source:* `ai/runs/eval/osm_corridor_v1_{am_peak,am_peak_stress}/v1b_final/results.csv` · *CSV:* `tables/V6_peak_significance.csv`
+*Source:* `ai/runs/eval/osm_corridor_v1_{am_peak,am_peak_stress}/v1b_final/results.csv` · *CSV:* `tables/V7_peak_significance.csv`
 
 ![F21_peak_waiting](figures/F21_peak_waiting.png)
 
@@ -677,7 +677,7 @@ The two calibrated scenarios add an IZUM-based top-up on Fevzi Paşa Blv. and Cu
 
 On the old network IPPO's updates vanished (KL < 1e-4) once the network jammed. To test whether this returns on v1 under heavy demand, IPPO was trained from scratch on `am_peak_stress` with the v1 settings: 3 seeds × 60 episodes of 1 h (demand fixed at 1.0). On the old network the problem showed within the first 60 episodes, so they are compared like for like. These probe policies are not evaluated or used further.
 
-**Table 27 (V7_ippo_stress_probe). IPPO training: old network vs v1 vs the stress peak**
+**Table 27 (V8_ippo_stress_probe). IPPO training: old network vs v1 vs the stress peak**
 
 | Training | Run | Demand | Share KL < 1e-4 (%) | Median KL | Mean teleports | Entropy, first → last 5 | Return, first → last 10 | Waiting (s), first → last 10 |
 |---|---|---|---|---|---|---|---|---|
@@ -693,7 +693,7 @@ On the old network IPPO's updates vanished (KL < 1e-4) once the network jammed. 
 
 *How to read:* First 60 training episodes of each run; 'Share KL < 1e-4' = episodes in which the policy practically did not change.  
 *What it shows:* Stress-peak episodes that stalled: 0 of 180 (old network, first 60 episodes: 27–35 %), with about 1 teleport per episode instead of about 90. The return improves as on normal v1 training, but the waiting time does not fall: under this demand there is little for the signals to win.  
-*Source:* `ai/runs/ppo_ippo/{osm_corridor/ippo1h,osm_corridor_v1/v1six_ppo,osm_corridor_v1_am_peak_stress/v1b_probe_ppo}_seed*/episodes.csv` · *CSV:* `tables/V7_ippo_stress_probe.csv`
+*Source:* `ai/runs/ppo_ippo/{osm_corridor/ippo1h,osm_corridor_v1/v1six_ppo,osm_corridor_v1_am_peak_stress/v1b_probe_ppo}_seed*/episodes.csv` · *CSV:* `tables/V8_ippo_stress_probe.csv`
 
 ## 5. TASK-302: emergency green corridor
 
@@ -1071,7 +1071,7 @@ Data: 28 simulated days on toy_corridor, calibrated from real IZUM counts (day-o
 
 - **Webster saturation flow.** 1800 veh/h/lane is an ASSUMPTION; the best value lies at the edge of the swept range in 3 of 4 cases and the toy DQN-vs-Webster ranking depends on it (Table B10). Measured values per approach are requested from the analysis module.
 
-- **IPPO.** On osm_corridor_v1 the training stall did not occur, not even in the saturated stress peak (Tables V3, V4, V7), but IPPO is slightly worse than fixed-time there (Table V6). On the old osm_corridor, the 30-min-trained IPPO gridlocks OSM over 1 h, and retraining on 1-h episodes did not fix it (Tables B6–B8): under high demand the PPO updates vanish while value error and teleports explode. DQN remains the main learned controller. Next levers: reward shaping that penalises spillback, a centralised critic (MAPPO), curriculum on demand.
+- **IPPO.** On osm_corridor_v1 the training stall did not occur, not even in the saturated stress peak (Tables V3, V4, V8), but IPPO is slightly worse than fixed-time there (Table V7). On the old osm_corridor, the 30-min-trained IPPO gridlocks OSM over 1 h, and retraining on 1-h episodes did not fix it (Tables B6–B8): under high demand the PPO updates vanish while value error and teleports explode. DQN remains the main learned controller. Next levers: reward shaping that penalises spillback, a centralised critic (MAPPO), curriculum on demand.
 
 - **IZUM data gaps.** IZUM has no consecutive 15-min windows, so the 15-min forecast is validated on simulated detectors (IZUM-calibrated) and only a day-ahead check runs on real counts. Accident-aware alerts need accident training data.
 

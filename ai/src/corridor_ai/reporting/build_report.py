@@ -2249,14 +2249,14 @@ def sec_limits(doc: Doc, facts: dict) -> None:
         ),
         (
             "**IPPO.** On osm_corridor_v1 the training stall did not occur, not even in the saturated "
-            "stress peak (Tables V3, V4, V7), but IPPO is slightly worse than fixed-time there (Table V6). On the old osm_corridor, the "
+            "stress peak (Tables V3, V4, V8), but IPPO is slightly worse than fixed-time there (Table V7). On the old osm_corridor, the "
             "30-min-trained IPPO gridlocks OSM over 1 h, and retraining on 1-h "
             "episodes did not fix it (Tables B6–B8): under high demand the PPO updates vanish while "
             "value error and teleports explode. DQN remains the main learned controller. Next "
             "levers: reward shaping that penalises spillback, a centralised critic (MAPPO), "
             "curriculum on demand.",
-            "**IPPO.** osm_corridor_v1'de eğitim durması doygun stres zirvesinde bile görülmedi (Tablo V3, V4, V7), "
-            "ancak IPPO orada sabit süreliden biraz kötü (Tablo V6). Eski osm_corridor'da 30 dk ile eğitilmiş IPPO OSM'yi 1 saatte kilitliyor ve 1 sa bölümlerle "
+            "**IPPO.** osm_corridor_v1'de eğitim durması doygun stres zirvesinde bile görülmedi (Tablo V3, V4, V8), "
+            "ancak IPPO orada sabit süreliden biraz kötü (Tablo V7). Eski osm_corridor'da 30 dk ile eğitilmiş IPPO OSM'yi 1 saatte kilitliyor ve 1 sa bölümlerle "
             "yeniden eğitim bunu düzeltmedi (Tablo B6–B8): yüksek talepte PPO güncellemeleri "
             "kayboluyor, değer hatası ve ışınlanma patlıyor. DQN ana öğrenen kontrolcü olarak "
             "kalıyor. Sonraki adımlar: geri taşmayı cezalandıran ödül, merkezi eleştirmen (MAPPO), "

@@ -264,7 +264,7 @@ def sec_peaks(doc: Doc, facts: dict, figdir: Path) -> None:
                               "teleports"])  # fmt: skip
     cols.insert(-1, Col("not_inserted", "Not inserted at end (veh)", "{:.0f}", "min"))
     doc.table(Table(
-        "V5_peak_metrics", ("Morning peaks: traffic per controller (10 seeds, 1 h, demand 1.0)",
+        "V6_peak_metrics", ("Morning peaks: traffic per controller (10 seeds, 1 h, demand 1.0)",
                             "Sabah zirveleri: kontrolcüye göre trafik (10 tohum, 1 sa, talep 1.0)"),
         ("IPPO and DQN = per-seed mean of the 3 v1 policies; mean ± 95 % CI; 'not inserted' = "
          "vehicles still queueing outside a full entry at the end of the hour.",
@@ -278,7 +278,7 @@ def sec_peaks(doc: Doc, facts: dict, figdir: Path) -> None:
          f"%{i2['dw']:+.1f}). Işınlanma koşu başına 1 civarında kalıyor: ağ kilitlenmiyor."),
         [SRC_PEAK], rows, cols, group="group"))  # fmt: skip
     doc.table(Table(
-        "V6_peak_significance", ("Morning peaks: paired comparison vs fixed-time and Webster",
+        "V7_peak_significance", ("Morning peaks: paired comparison vs fixed-time and Webster",
                                  "Sabah zirveleri: sabit süreli ve Webster'a karşı eşleştirilmiş "
                                  "karşılaştırma"),
         ("Δ = change of the mean (negative = better); * = Wilcoxon p < 0.05 over 10 seeds; "
@@ -325,7 +325,7 @@ def sec_probe(doc: Doc, facts: dict) -> None:
         "sorun ilk 60 bölümde görülüyordu; bu yüzden aynı aralık karşılaştırılıyor. Bu deneme "
         "politikaları değerlendirilmedi ve başka yerde kullanılmıyor.")  # fmt: skip
     doc.table(Table(
-        "V7_ippo_stress_probe", ("IPPO training: old network vs v1 vs the stress peak",
+        "V8_ippo_stress_probe", ("IPPO training: old network vs v1 vs the stress peak",
                                  "IPPO eğitimi: eski ağ, v1 ve stres zirvesi"),
         ("First 60 training episodes of each run; 'Share KL < 1e-4' = episodes in which the "
          "policy practically did not change.",
