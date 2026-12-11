@@ -12,6 +12,8 @@ Human-readable summary of [`shared/contracts/`](../shared/contracts/). **All int
 | `corridor` | 6 | `sim_only` | Other lights on an emergency-corridor route |
 | `network` | 12 | `sim_only` | The remaining lights of `osm_alsancak_v1` |
 
+Who talks to whom, as diagrams: [architecture](architecture/README.md#3-software-as-built). Why: [decisions](decisions/).
+
 ## Message flows
 
 Topics are relative to the prefix `izmir/corridor/v1`. Full list: [`mqtt_topics.md`](../shared/contracts/mqtt_topics.md).

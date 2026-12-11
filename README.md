@@ -104,7 +104,8 @@ Message formats are defined in [`shared/contracts/`](shared/contracts/) and summ
 |---|---|---|
 | Python | 3.10+ (**ASSUMPTION**: minimum not yet tested) | Tested with **Python 3.14.4** on macOS |
 | SUMO | ≥ 1.18; tested with **1.28.0** | Supported install: the pip package **`eclipse-sumo`** (bundles `sumo`, `sumo-gui`, `netconvert`, `netgenerate`, and `tools/`), plus `traci` and `sumolib` |
-| Node.js | current LTS | Dashboard only |
+| Node.js | 22.12+ | Dashboard only, without Docker |
+| Docker | with Compose 2.24+ | Only for the whole system |
 
 ### Clone
 
@@ -127,20 +128,32 @@ sumo --version
 
 With the pip package, `SUMO_HOME` is `<venv>/lib/python<X.Y>/site-packages/sumo`. Activating the venv puts the `sumo` binaries on `PATH`. Do **not** point `SUMO_HOME` at a Homebrew or system SUMO path unless that install actually exists. To make this permanent, add the `export` line to `.venv/bin/activate` or to your shell profile.
 
+## Run the whole system
+
+Needs Docker. SUMO, cameras, radios and controllers are simulated:
+
+```bash
+python3 scripts/init_env.py                     # once: random secrets in .env
+docker compose --profile demo up --build -d     # dashboard: http://localhost:3000
+```
+
+Logins, demo steps, Windows commands and troubleshooting: [`docs/runbook.md`](docs/runbook.md).
+
 ## Quick start per module
 
 | Module | Quick start | Status |
 |---|---|---|
 | `ai/` | `pip install -r ai/requirements-dev.txt && pip install -e ai --no-deps`, then the one-line experiments in [ai/README.md](ai/README.md#experiments-one-line-each) | in progress |
 | `simulation/` | see [simulation/README.md](simulation/README.md) | planned |
-| `backend/` | see [backend/README.md](backend/README.md) | planned |
-| `dashboard/` | see [dashboard/README.md](dashboard/README.md) | planned |
+| `backend/` | see [backend/README.md](backend/README.md) | in progress |
+| `dashboard/` | see [dashboard/README.md](dashboard/README.md) | in progress |
+| `integration/` | see [integration/README.md](integration/README.md) | in progress |
 | `edge/` | `python edge/prototypes/izum_live_detection.py` (optional AGPL dependency; see [edge/README.md](edge/README.md)) | in progress |
 | `hardware/` | see [hardware/README.md](hardware/README.md) | planned |
 | `analysis/` | see [analysis/README.md](analysis/README.md) | planned |
 | contracts | `pip install -r scripts/requirements-contracts.txt && python scripts/validate_contracts.py` | draft |
 
-Configuration is read from environment variables. Copy [`.env.example`](.env.example) to `.env` and fill it in locally. `.env` is gitignored.
+Configuration is read from environment variables. `python3 scripts/init_env.py` creates `.env` from [`.env.example`](.env.example) and fills in random secrets. `.env` is gitignored.
 
 ## Team and ownership
 
