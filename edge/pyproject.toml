@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "corridor-edge"
+version = "0.1.0"
+description = "Izmir Smart Corridor - live vision pipeline on the public IZUM traffic-camera streams"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+# Exact versions are pinned in requirements.txt. OpenCV is NOT listed here on purpose:
+# opencv-python-headless and opencv-python both install the `cv2` folder and break each other,
+# and pip extras can only add packages, never replace one. Pick exactly one:
+#   pip install -r requirements.txt && pip install -e . --no-deps   (headless, the default)
+#   pip install -e ".[tools]"    in a SECOND virtualenv              (GUI, for roi-tool only)
+# `corridor_edge` refuses to start when it finds both.
+dependencies = [
+  "httpx>=0.28",
+  "numpy>=2.0",
+  "openpyxl>=3.1",
+  "pydantic>=2.9",
+  "pyyaml>=6.0",
+  "typer>=0.15",
+]
+
+[project.optional-dependencies]
+headless = ["opencv-python-headless>=4.10"]
+tools = ["opencv-python>=4.10"]
+
+[project.scripts]
+corridor-edge = "corridor_edge.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+corridor_edge = ["stream/certs/*.crt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "live: contacts the real municipal camera servers (needs --run-live or EDGE_RUN_LIVE=1)",
+]
+addopts = "-ra"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+# Lint/format settings mirror the repository root (black has no "extend").
+[tool.ruff]
+extend = "../pyproject.toml"
+extend-exclude = ["prototypes"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+extend-exclude = "^/prototypes/"
