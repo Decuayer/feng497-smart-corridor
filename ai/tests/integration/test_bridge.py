@@ -86,6 +86,37 @@ def test_emergency_chain_and_safety(bridge):
     assert metrics["safety_violations"] == 0 and metrics["drift_mismatches"] == 0
 
 
+def test_outside_request_gets_a_green_wave(bridge):
+    """A transponder outside SUMO (hardware or integration/testbench/fake_v2i.py)."""
+    b = bridge(**{"emergency.ev_count": 0})
+    run(b, 30)
+    rid = "0b7d3f52-1e44-4b8a-a1c9-5d2e7f9a1b30"
+    body = {
+        "request_id": rid,
+        "vehicle_id": "ambulance-35-01",
+        "vehicle_type": "ambulance",
+        "request_type": "request",
+        "priority": 1,
+        "channel": "v2i_lora",
+        "auth": {"verified": True, "method": "hmac_sha256", "verified_by": "backend"},
+    }
+    b.emergency(build("emergency_request", body, correlation_id=rid))
+    out = run(b)
+    assert not out["frames"]
+    assert rid in {c.get("emergency_request_id") for c in out["commands"]}
+    metrics = b.close()
+    assert metrics["safety_violations"] == 0 and metrics["drift_mismatches"] == 0
+
+
+def test_ambulance_on_demand(bridge):
+    b = bridge(**{"emergency.ev_count": 0})
+    run(b, 30)
+    b.add_emergency()
+    out = run(b)
+    assert len({rid for rid, _ in out["frames"]}) == 1
+    assert any(c["mode"] == "preemption" for c in out["commands"])
+
+
 def test_without_a_verified_request_there_is_no_preemption(bridge):
     out = run(bridge(), answer=False)
     assert out["frames"] and all(c["mode"] == "adaptive" for c in out["commands"])

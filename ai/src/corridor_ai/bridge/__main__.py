@@ -7,6 +7,10 @@ Needs a running broker and backend (backend/README.md). SUMO stands in for the s
 bridge also plays the cameras and the emergency transponders, each with its own broker account.
 ``--no-cameras`` turns the cameras off when real or fake edge devices send the telemetry.
 
+Send the process SIGUSR1 for an extra ambulance: ``kill -USR1 <pid>``, or with Docker
+``docker compose kill -s SIGUSR1 ai-bridge``. Verified requests of transponders outside the
+simulation also add a vehicle.
+
 With ``--speed`` above 1 the simulation runs faster than real time. Controllers on the bench
 follow real time, so keep 1 when hardware is connected.
 """
@@ -103,6 +107,9 @@ def main(argv: list[str] | None = None) -> int:
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
+    ambulance = threading.Event()
+    if hasattr(signal, "SIGUSR1"):  # not on Windows
+        signal.signal(signal.SIGUSR1, lambda *_: ambulance.set())
     for c in clients:
         c.start()
     monitor = LinkMonitor()
@@ -114,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
                 "starting SUMO: %s, seed %d (warm-up first)", args.fixture, args.seed + episode
             )
             bridge.start(args.seed + episode)
-            run(bridge, args.speed, stop, monitor, ai, v2i, cameras)
+            run(bridge, args.speed, stop, monitor, ai, v2i, cameras, ambulance)
             log.info("simulation ended: %s", bridge.close())
             episode += 1
     finally:
@@ -145,7 +152,9 @@ def wait_for_backend(monitor: LinkMonitor, ai: Client, stop, timeout_s: float = 
         log.warning("no backend yet: starting with local Webster control")
 
 
-def run(bridge: Bridge, speed: float, stop, monitor: LinkMonitor, ai, v2i, cameras) -> None:
+def run(
+    bridge: Bridge, speed: float, stop, monitor: LinkMonitor, ai, v2i, cameras, ambulance
+) -> None:
     sim, clients = bridge.sim, [ai, v2i, *cameras.values()]
     next_step = time.monotonic()
     last_tick = last_camera = 0.0
@@ -156,6 +165,9 @@ def run(bridge: Bridge, speed: float, stop, monitor: LinkMonitor, ai, v2i, camer
             log.warning("backend link %s", "up" if change else "lost: local Webster control")
         ai.hold = not monitor.up
         bridge.set_link(monitor.up)
+        if ambulance.is_set():
+            ambulance.clear()
+            log.info("ambulance on demand: %s", bridge.add_emergency())
 
         out, t = bridge.step(), sim.time_s
         for body in out.commands:

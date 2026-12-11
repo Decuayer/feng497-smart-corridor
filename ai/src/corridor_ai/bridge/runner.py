@@ -14,7 +14,7 @@ from typing import Any
 from corridor_ai.bridge.commands import CommandStream
 from corridor_ai.bridge.messages import Light, load_lights, log_event_payload, request_to_v01
 from corridor_ai.bridge.policy import MarlController, PolicyError
-from corridor_ai.bridge.world import Transponders, camera_payload
+from corridor_ai.bridge.world import Transponders, camera_payload, insert_vehicle
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.log_events import build_log_event
 from corridor_ai.common.registry import Fixture, controlled_lights
@@ -79,6 +79,7 @@ class Bridge:
         self.link_up = True
         self.policy: MarlController | None = None
         self.policy_failed = False
+        self._inserted = 0  # emergency vehicles added on demand
 
     # ---- life cycle ----------------------------------------------------------------------
     def start(self, seed: int) -> None:
@@ -86,7 +87,7 @@ class Bridge:
         cfg = self.cfg
         end_s = cfg.sim.warmup_s + cfg.sim.horizon_s
         extra = []
-        if cfg.emergency.ev_count and self.fixture.corridor_edges:
+        if self.fixture.corridor_edges:  # also without scheduled vehicles: they may come on demand
             extra.append(write_ev_routes(self.fixture, cfg, seed, end_s))
         sim = CorridorSim(self.fixture, cfg, seed=seed, extra_route_files=extra)
         sim.start()
@@ -107,7 +108,7 @@ class Bridge:
         self._seen_events = {id(self.manager): 0, id(self.queues): 0}
         self._requests: set[str] = set()  # request ids given to the manager
         self._own_events: list[dict[str, Any]] = []
-        self.transponders.trips.clear()
+        self.transponders.reset()
         sim.second_hooks += [self.webster.count, self.queues]
         warmup = fixed_time_controller(sim.models, cfg.limits)
         sim.run_controllers([warmup], cfg.sim.warmup_s)
@@ -164,12 +165,32 @@ class Bridge:
         if cancel != (rid in self._requests):
             return  # an update of a known trip, or the end of an unknown one
         vehicle = self.transponders.sumo_vehicle(rid)
+        if cancel and vehicle:
+            self.manager.pending_messages.pop(vehicle, None)  # it may still wait to enter SUMO
+        if vehicle is None and not cancel:
+            vehicle = self.add_emergency(msg["payload"]["vehicle_type"], rid)
         if vehicle is None and not cancel:
             self._requests.add(rid)  # report once
-            self._event("warning", "other", "Emergency request for a vehicle that is not in SUMO.")
+            self._event("warning", "other", "Emergency request, but there is no corridor route.")
             return
         self.manager.submit_message(request_to_v01(msg, vehicle or "gone"), self.sim)
         (self._requests.discard if cancel else self._requests.add)(rid)
+
+    def add_emergency(self, kind: str = "ambulance", request_id: str | None = None) -> str | None:
+        """Put an emergency vehicle on the corridor route now. Returns its SUMO id.
+
+        With ``request_id`` it stands in for a vehicle with its own transponder (a verified request
+        from outside), otherwise it gets one of the simulated transponders. It always drives the
+        fixture's KPI route at SUMO's speed, so its position can differ from the reported one.
+        """
+        if not self.fixture.corridor_edges:
+            return None
+        self._inserted += 1
+        vehicle = f"demand{self._inserted}"
+        if request_id is not None:
+            self.transponders.external[request_id] = vehicle
+        insert_vehicle(self.sim, vehicle, kind)
+        return vehicle
 
     # ---- one second ----------------------------------------------------------------------
     def step(self) -> Outbox:

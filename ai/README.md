@@ -88,6 +88,8 @@ python -m corridor_ai.bridge --env-file .env --policy <model_final.pt> --control
 | `link.py` | Connections, heartbeat, last will, link monitor |
 | `briefing.py` | Separate service, see below |
 
+**Ambulance on demand.** `kill -USR1 <pid>` (Docker: `docker compose kill -s SIGUSR1 ai-bridge`) sends an extra ambulance over the corridor. A verified request from a transponder outside SUMO, e.g. real hardware or [`fake_v2i`](../integration/README.md), also adds a vehicle. It drives the KPI route at SUMO's speed, so it can be ahead of or behind the position that the transponder reports.
+
 **Operator briefing.** `python -m corridor_ai.bridge.briefing --env-file .env --interval 300` reads the logs of all modules, builds a fact sheet of the last 30 min and publishes a briefing (`ai/briefing`) for the dashboard. The provider comes from `configs/llm.yaml` / `LLM_PROVIDER`; `--provider template` needs no model. Only text that passes the grounding check is published.
 
 **Fallback.** If the broker or the backend is gone for 2 s, or the policy gives an illegal action or fails, every controlled light runs a local adaptive Webster plan (flows of the last 5 min). Without the link no command is sent and no emergency green is held; log events are kept and sent later.

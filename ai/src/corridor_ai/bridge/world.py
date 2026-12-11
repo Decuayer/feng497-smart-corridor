@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from corridor_ai.sim.core import CorridorSim
 
 VEHICLE_LENGTH_M = 7.5  # ASSUMPTION: queued vehicle including the gap
+SUMO_TYPE = {v: k for k, v in VTYPE_TO_VEHICLE_TYPE.items()}
 _CLASS = {"bus": "bus", "coach": "bus", "delivery": "light_commercial", "truck": "light_commercial"}
 
 
@@ -53,6 +54,18 @@ def camera_payload(sim: CorridorSim, light: Light) -> dict[str, Any]:
     return {"intersection_id": light.id, "model": {"name": "sumo-camera"}, "lanes": lanes}
 
 
+def insert_vehicle(sim: CorridorSim, vehicle_id: str, vehicle_type: str) -> None:
+    """Let an emergency vehicle start on the corridor route now (route and types come from
+    ``write_ev_routes``). SUMO inserts it as soon as there is room."""
+    sim.api.vehicle.add(
+        vehicle_id,
+        "ev_corridor",
+        typeID=SUMO_TYPE[vehicle_type],
+        departLane="best",
+        departSpeed="max",
+    )
+
+
 class Transponders:
     """On-board units of SUMO's emergency vehicles.
 
@@ -63,6 +76,8 @@ class Transponders:
     def __init__(self, keys: dict[str, bytes], lights: dict[str, Light]) -> None:
         self.keys, self.lights = keys, lights
         self.trips: dict[str, dict[str, Any]] = {}  # SUMO vehicle -> trip
+        # Trips of real (or fake) transponders outside: request id -> SUMO vehicle that plays them.
+        self.external: dict[str, str] = {}
         self._counter = 0
 
     @staticmethod
@@ -73,13 +88,20 @@ class Transponders:
             out[vehicle] = bytes.fromhex(key)
         return out
 
+    def reset(self) -> None:
+        self.trips.clear()
+        self.external.clear()
+
     def sumo_vehicle(self, request_id: str) -> str | None:
-        return next((v for v, t in self.trips.items() if t["request_id"] == request_id), None)
+        own = (v for v, t in self.trips.items() if t["request_id"] == request_id)
+        return next(own, self.external.get(request_id))
 
     def collect(self, sim: CorridorSim) -> list[tuple[str, dict[str, Any]]]:
         """(request id, v2i_emergency_raw payload) for the second that was just simulated."""
         api, out = sim.api, []
         for vid in api.simulation.getDepartedIDList():
+            if vid in self.external.values():
+                continue  # it has a transponder outside
             kind = VTYPE_TO_VEHICLE_TYPE.get(api.vehicle.getTypeID(vid))
             busy = {t["vehicle_id"] for t in self.trips.values()}
             prefix = "fire" if kind == "fire_truck" else "ambulance"
