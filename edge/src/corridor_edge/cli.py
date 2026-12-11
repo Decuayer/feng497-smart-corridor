@@ -184,6 +184,7 @@ def run(
     samples_every: float = typer.Option(
         0, help="Save an annotated picture per camera this often, in seconds (local only)."
     ),
+    preview: bool = typer.Option(False, help="Serve http://127.0.0.1:8090 (port in live.yaml)."),
     json_logs: bool = typer.Option(False, help="One JSON object per log line."),
     config: Path = paths.LIVE_CONFIG,
 ) -> None:
@@ -244,7 +245,7 @@ def run(
                 drop_log=paths.DROP_LOG,
                 rois=rois,
             )
-            asyncio.run(_until_signal(pipeline, minutes * 60))
+            asyncio.run(_until_signal(pipeline, minutes * 60, preview=preview))
         summary = pipeline.summary()
         stamp = pipeline.started_at.strftime("%Y%m%dT%H%M%SZ")
         out = paths.TELEMETRY / f"run_{stamp}.json"
@@ -260,8 +261,15 @@ def run(
         raise _fail(exc) from exc
 
 
-async def _until_signal(runner, seconds: float = 0) -> None:
+async def _until_signal(runner, seconds: float = 0, preview: bool = False) -> None:
     """runner.run(stop) until SIGINT/SIGTERM or, if given, `seconds`."""
+    server = None
+    if preview:
+        from .preview.server import Preview
+
+        server = Preview(runner, runner.settings.preview)
+        await server.start()
+        typer.echo(f"preview: http://127.0.0.1:{server.port}")
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for number in (signal.SIGINT, signal.SIGTERM):
@@ -271,7 +279,74 @@ async def _until_signal(runner, seconds: float = 0) -> None:
             pass
     if seconds:
         loop.call_later(seconds, stop.set)
-    await runner.run(stop)
+    try:
+        await runner.run(stop)
+    finally:
+        if server:
+            await server.stop()
+
+
+@app.command()
+def record(
+    live: bool = typer.Option(False, "--live", help="Really connect to the municipal servers."),
+    every: float = typer.Option(30, help="Seconds between two saved pictures of one camera."),
+    minutes: float = typer.Option(0, help="Stop after this long; 0 = until Ctrl+C."),
+    blur_plates_faces: bool = typer.Option(
+        False, help="Blur number plates and faces before saving (interface only so far)."
+    ),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Save pictures of the selected cameras at a low rate, for a fine-tuning dataset."""
+    from .cameras.registry import load_registry, load_streams
+    from .cameras.state import CameraStates
+    from .ingest.config import LiveSettings, select_sources
+    from .ingest.supervisor import Supervisor
+    from .probe.store import AlreadyRunning, single_instance
+    from .record.recorder import Recorder, make_anonymizer
+
+    try:
+        if every < 5:
+            raise ValueError("--every must be at least 5 s: this is a dataset, not a video")
+        settings = LiveSettings.load(config)
+        sources = select_sources(
+            load_registry(paths.REGISTRY), load_streams(paths.STREAMS_LOCAL), settings
+        )
+        anonymizer = make_anonymizer(blur_plates_faces)
+        for s in sources:
+            typer.echo(f"{s.mode:8} every {every:g} s  {', '.join(s.camera_ids)}")
+        typer.echo(f"to {paths.FRAMES} (local only), blur: {anonymizer.name}")
+        if not live:
+            typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
+            return
+        with single_instance(paths.PROBE_RAW / ".lock"):
+            supervisor = Supervisor(
+                sources,
+                settings,
+                states=CameraStates.load(paths.CAMERA_STATE),
+                on_state=lambda states: states.save(paths.CAMERA_STATE),
+                drop_log=paths.DROP_LOG,
+            )
+            recorder = Recorder(supervisor.frames, sources, paths.FRAMES, every, anonymizer)
+            asyncio.run(_until_signal(_Recording(supervisor, recorder), minutes * 60))
+        typer.echo(f"saved {recorder.saved} pictures")
+        if supervisor.gate.trip_reason:
+            raise RuntimeError(f"stopped: {supervisor.gate.trip_reason}")
+    except (OSError, ValueError, AlreadyRunning, RuntimeError, NotImplementedError) as exc:
+        raise _fail(exc) from exc
+
+
+class _Recording:
+    def __init__(self, supervisor, recorder) -> None:
+        self.supervisor, self.recorder = supervisor, recorder
+        self.settings = supervisor.settings
+
+    async def run(self, stop: asyncio.Event) -> None:
+        task = asyncio.create_task(self.recorder.run())
+        try:
+            await self.supervisor.run(stop)
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 @app.command()

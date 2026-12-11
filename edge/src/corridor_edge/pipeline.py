@@ -128,6 +128,7 @@ class Pipeline:
             for camera_id, roi in (rois or {}).items()
             if camera_id in self.health
         }
+        self.latest: dict[str, tuple[Frame, list[Detection], list[dict] | None]] = {}
         self.counts: Counter[str] = Counter()
         self.invalid = 0
         self.started_at = datetime.now(timezone.utc)
@@ -154,6 +155,7 @@ class Pipeline:
             height, width = frame.image.shape[:2]
             lanes = estimator.estimate(detections, width, height, frame.received)
         self._send(self.messages.observation(frame, detections, inference_ms, health, lanes))
+        self.latest[frame.camera_id] = (frame, detections, lanes)
         if self.samples:
             self.samples.offer(frame, detections, estimator, lanes)
 
@@ -165,6 +167,49 @@ class Pipeline:
             worker.cancel()
             await asyncio.gather(worker, return_exceptions=True)
             self.sinks.close()
+
+    def annotated_latest(self) -> list[np.ndarray]:
+        """Newest analysed picture per camera, with boxes and lanes (for the preview)."""
+        tiles = []
+        for camera_id, (frame, detections, lanes) in sorted(self.latest.items()):
+            estimator = self.lanes.get(camera_id)
+            age = (datetime.now(timezone.utc) - frame.captured_at).total_seconds()
+            title = f"{camera_id} {self.health[camera_id].state.value} {age:.0f}s ago"
+            polygons = estimator.polygons if estimator else None
+            tiles.append(annotate(frame.image, detections, title, polygons, lanes))
+        return tiles
+
+    def health_report(self) -> dict:
+        analysed = self.inference.stats()
+        cameras = []
+        for camera_id, health in self.health.items():
+            age = health.frame_age_s
+            latest = self.latest.get(camera_id)
+            lanes = latest[2] if latest else None
+            cameras.append(
+                {
+                    "camera_id": camera_id,
+                    "state": health.state.value,
+                    "reason": health.reason,
+                    "fps": round(health.fps, 2),
+                    "frame_age_s": None if age is None else round(age, 1),
+                    "availability": round(health.availability, 3),
+                    "analysed": self.inference.done[camera_id],
+                    "lanes": (
+                        " ".join(f"{x['id']}:{x['count']}/{x['queue_m']:g}m" for x in lanes)
+                        if lanes
+                        else ""
+                    ),
+                }
+            )
+        return {
+            "cameras": cameras,
+            "analysed": analysed["analysed"],
+            "inference_ms_p50": analysed["inference_ms_p50"],
+            "inference_ms_p95": analysed["inference_ms_p95"],
+            "stopped_by_guard": self.supervisor.gate.trip_reason,
+            "connections": self.supervisor.gate.open_now,
+        }
 
     def summary(self) -> dict:
         analysed = self.inference.stats()
