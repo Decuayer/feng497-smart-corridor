@@ -1,0 +1,121 @@
+# The whole system on one computer. Guide: docs/runbook.md
+#
+#   python scripts/init_env.py                        # once: random secrets in .env
+#   docker compose --profile demo up --build          # everything, with SUMO as the streets
+#   docker compose --profile bench up --build         # no SUMO: random queues, fake controllers
+#   docker compose --profile "*" down -v              # stop and remove
+#
+# Without a profile: broker, backend and dashboard only (e.g. to run the bridge on the host).
+# Broker and backend are defined once, in backend/docker-compose.yml.
+name: smart-corridor
+
+x-mqtt: &mqtt
+  MQTT_HOST: mosquitto
+  MQTT_PORT: "1883"
+  MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
+
+x-ai: &ai
+  image: smart-corridor-ai
+  build:
+    context: .
+    dockerfile: ai/Dockerfile
+    args:
+      WITH_TORCH: ${AI_WITH_TORCH:-false}
+  profiles: [demo]
+  depends_on:
+    backend:
+      condition: service_healthy
+  restart: on-failure
+
+x-testbench: &testbench
+  image: smart-corridor-testbench
+  build:
+    context: .
+    dockerfile: integration/Dockerfile
+  depends_on:
+    backend:
+      condition: service_healthy
+
+services:
+  mosquitto:
+    extends:
+      file: backend/docker-compose.yml
+      service: mosquitto
+
+  backend:
+    extends:
+      file: backend/docker-compose.yml
+      service: backend
+
+  dashboard:
+    build:
+      context: dashboard
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # SUMO, signal control, virtual cameras and transponders.
+  # Extra ambulance: docker compose kill -s SIGUSR1 ai-bridge
+  ai-bridge:
+    <<: *ai
+    command:
+      - python
+      - -m
+      - corridor_ai.bridge
+      - --speed=${DEMO_SPEED:-1}
+      - --policy=${BRIDGE_POLICY:-webster}
+    environment:
+      <<: *mqtt
+      MQTT_AI_PASSWORD: ${MQTT_AI_PASSWORD:?missing - run scripts/init_env.py}
+      MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:?missing - run scripts/init_env.py}
+      MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:?missing - run scripts/init_env.py}
+      V2I_KEYS: ${V2I_KEYS:-}
+    volumes:
+      - ./ai/checkpoints:/app/ai/checkpoints:ro
+
+  briefing:
+    <<: *ai
+    command: [python, -m, corridor_ai.bridge.briefing, "--interval=${BRIEFING_INTERVAL_S:-60}"]
+    environment:
+      <<: *mqtt
+      MQTT_AI_PASSWORD: ${MQTT_AI_PASSWORD:?missing - run scripts/init_env.py}
+      LLM_PROVIDER: ${LLM_PROVIDER:-template}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  # Fake ESP32 controllers of the six pilots.
+  controllers:
+    <<: *testbench
+    profiles: [demo, bench]
+    command: [python, -m, testbench.fake_esp32, "--speed=${DEMO_SPEED:-1}"]
+    environment:
+      <<: *mqtt
+      MQTT_CONTROLLER_PASSWORD: ${MQTT_CONTROLLER_PASSWORD:?missing - run scripts/init_env.py}
+    restart: on-failure
+
+  # One trip or attack: docker compose run --rm fake-v2i --attack replay
+  fake-v2i:
+    <<: *testbench
+    profiles: [tools]
+    entrypoint: [python, -m, testbench.fake_v2i]
+    environment:
+      <<: *mqtt
+      MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:?missing - run scripts/init_env.py}
+      V2I_KEYS: ${V2I_KEYS:-}
+
+  # Random queues instead of SUMO. Never together with ai-bridge: same lights.
+  fake-edge:
+    extends:
+      file: backend/docker-compose.yml
+      service: simulator
+    profiles: !override [bench]
+    command: [python, /sim/fake_edge.py, --host, mosquitto]
