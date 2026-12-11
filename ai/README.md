@@ -126,7 +126,7 @@ All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard
 | 303 synthetic system logs (20 SUMO scenarios, ~7 s with 10 jobs) | `python -m corridor_ai.decision_support.synthetic_logs --name synthetic_v1 --jobs 10` |
 | 303 LLM acceptance, template provider (no model) | `python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider template` |
 | 303 LLM acceptance, local Ollama model | `LLM_MODEL=<model> python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider ollama` |
-| Results report v0.1 (reads `ai/runs/` only; ~2 min incl. the full test suite, ~5 s with `--skip-tests --skip-history`) | `python -m corridor_ai.reporting.build_report` → `ai/reports/results_v0.1/` |
+| Results report v0.2 (reads `ai/runs/` only; ~2 min incl. the full test suite, ~5 s with `--skip-tests --skip-history`) | `python -m corridor_ai.reporting.build_report` → `ai/reports/results_v0.2/` |
 | Re-measure the legacy prototype's phase drift (~3 s) | `python -m corridor_ai.reporting.prototype_drift` |
 | Rebuild the toy fixture / OSM corridor routes | `python ai/scripts/make_toy_corridor.py` · `python ai/scripts/build_osm_corridor.py` |
 
@@ -134,7 +134,33 @@ Any config value can be overridden with `--set key=value`, e.g. `--set env.rewar
 
 ## Results
 
-> The consolidated results report for the supervisor, with the scorecard, every experiment family, figures, per-seed tables and the inconsistencies found between the PRs and the raw data, is [`reports/results_v0.1/REPORT.md`](reports/results_v0.1/REPORT.md). Where it differs from this README, the report follows the raw data.
+> The consolidated results report for the supervisor, with the scorecard, every experiment family, figures, per-seed tables and the inconsistencies found between the PRs and the raw data, is [`reports/results_v0.2/REPORT.md`](reports/results_v0.2/REPORT.md). v0.2 adds the results on `osm_corridor_v1`; [v0.1](reports/results_v0.1/REPORT.md) is kept for comparison. Where it differs from this README, the report follows the raw data.
+
+### 301 on osm_corridor_v1: main result (2026-12-11)
+
+> **Fixture: osm_corridor_v1. Relative improvement on a placeholder fixture, not the real digital twin.**
+
+IPPO (3 seeds × 300 episodes of 1 h) and DQN (3 seeds × 150 episodes of 30 min), trained from scratch on the rebuilt OSM network, control mode `six`. Evaluation: 10 held-out seeds (1000–1009), 1 h after a 300 s warm-up. IPPO and DQN are the per-seed mean of their 3 policies. Values are mean ± 95 % CI.
+
+| Demand | Controller | Waiting (s) | vs fixed-time | vs Webster | Travel time (s) | vs fixed-time | vs Webster |
+|---|---|---|---|---|---|---|---|
+| 0.7 | fixed-time | 40.5 ± 0.9 | – | – | 213.8 ± 1.8 | – | – |
+| 0.7 | Webster | 27.8 ± 0.7 | −31.3 % | – | 200.5 ± 1.7 | −6.2 % | – |
+| 0.7 | IPPO | 25.5 ± 0.6 | −37.0 % | −8.3 % | 197.5 ± 1.5 | −7.6 % | −1.5 % |
+| 0.7 | **DQN** | **24.8 ± 0.5** | −38.8 % | −10.8 % | **196.4 ± 1.4** | −8.2 % | −2.1 % |
+| 1.0 | fixed-time | 46.2 ± 1.4 | – | – | 222.9 ± 2.5 | – | – |
+| 1.0 | Webster | 33.9 ± 1.5 | −26.6 % | – | 209.9 ± 2.6 | −5.8 % | – |
+| 1.0 | IPPO | 29.2 ± 0.6 | −36.8 % | −13.9 % | 203.8 ± 1.7 | −8.6 % | −2.9 % |
+| 1.0 | **DQN** | **28.2 ± 0.6** | −38.8 % | −16.7 % | **202.3 ± 1.6** | −9.2 % | −3.6 % |
+| 1.5 | fixed-time | 85.4 ± 7.6 | – | – | 275.8 ± 8.2 | – | – |
+| 1.5 | Webster | 93.5 ± 8.6 | +9.5 % | – | 284.3 ± 10.5 | +3.1 % | – |
+| 1.5 | IPPO | 47.1 ± 1.5 | −44.8 % | −49.6 % | 231.3 ± 2.7 | −16.2 % | −18.6 % |
+| 1.5 | **DQN** | **44.2 ± 1.2** | −48.2 % | −52.7 % | **226.4 ± 2.0** | −17.9 % | −20.4 % |
+
+- Every difference in the table has p = 0.0020 (paired Wilcoxon, the smallest p possible with 10 seeds). IPPO and DQN win 10/10 seeds against both baselines at every demand, and so does each single training seed. 0 safety violations and 0 drift.
+- **IPPO's 1-h problem does not appear on v1.** On the old `osm_corridor` it was worse than fixed-time over 1 h at demand 1.0 and 1.5 and stopped learning in 54 % of the high-demand training episodes; on v1 in 0 %. The settings were the same, only the network changed: v1 hardly jams. The algorithm was not improved, so the problem may return on a network that does.
+- **DQN stays the main learned controller**: less waiting than IPPO on every seed (2.8–6.1 % less).
+- **Limits.** v1's fixed-time plan is a synthesized equal split and Webster's saturation flow was not swept on v1. The saturated `osm_corridor_v1_am_peak`, the emergency corridor and the forecast have not been evaluated with these policies.
 
 ### 301a: PPO smoke run vs baselines
 
@@ -155,7 +181,7 @@ How to read this:
 - Learning is visible on the fixed evaluation seed (TensorBoard `eval/*`): return −56.6 → −25.2 and waiting 24.0 → 17.3 s between episodes 5 and 20. Value loss fell 8.1 → 0.13.
 - Every run of every safety-enforcing controller had **0 safety violations and 0 drift**.
 
-### 301b: full IPPO and DQN training vs baselines
+### 301b: full IPPO and DQN training vs baselines (older networks)
 
 > **Fixtures: toy_corridor and osm_corridor. Relative improvement on a placeholder fixture, not the real digital twin.**
 

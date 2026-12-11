@@ -79,6 +79,19 @@ Message formats are defined in [`shared/contracts/`](shared/contracts/) and summ
 | Edge inference latency | — | under 85 ms |
 | Fail-safe response | — | under 35 ms |
 
+### Measured so far
+
+On `osm_corridor_v1`, our rebuilt OpenStreetMap network of the pilot area, at normal demand (1-hour runs, 10 test seeds):
+
+| Controller | Mean waiting time | vs fixed-time |
+|---|---|---|
+| Fixed-time | 46.2 s | – |
+| Webster | 33.9 s | −26.6 % |
+| IPPO (learned) | 29.2 s | −36.8 % |
+| DQN (learned) | 28.2 s | −38.8 % |
+
+**These are relative results on a placeholder network** with uncalibrated demand and synthesized signal plans, not results for Izmir and not proof that a KPI target is met. All criteria, other demand levels and negative results: [results report v0.2](ai/reports/results_v0.2/REPORT.md).
+
 ## Repository layout
 
 ```

@@ -1,0 +1,6 @@
+# Best possible EV improvement: EV time on a nearly empty network with preemption vs the real baselines at demand 1.0. Relative results on placeholder fixtures, not the real digital twin.
+Variant,fixture,empty_base,empty_pre,cft,cdqn,cippo,dqn_meas
+no-yield,toy_corridor,273.5,173,61.2975,30.6613,31.0757,12.2244
+no-yield,osm_corridor,330,254.5,43.5698,42.2247,,14.6425
+yield,toy_corridor,172,172,60.5052,28.4823,28.3333,8.52391
+yield,osm_corridor,214,215,46.7162,50.289,,17.2254

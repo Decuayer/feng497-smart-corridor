@@ -18,6 +18,7 @@ from corridor_ai.reporting.data import (
     wilcoxon_p,
 )
 from corridor_ai.reporting.doc import Col, Doc, Table, fmt_p
+from corridor_ai.reporting.v1 import ippo_rows, stall_rows
 
 
 def test_pct_and_ci95():
@@ -130,6 +131,27 @@ def test_write_csv_drops_private_keys_and_writes_both_languages(tmp_path):
     assert csv.startswith("# Title. Relative results on placeholder fixtures")
     assert "_nobold" not in csv
     assert (tmp_path / "out" / "REPORT.md").exists() and (tmp_path / "tr" / "R.md").exists()
+
+
+def test_stall_rows_share_of_stopped_updates_per_demand_bin():
+    ep = pd.DataFrame({"scale": [0.9, 1.0, 1.1, 1.15, 1.2]})
+    ep["approx_kl"] = [1e-3, 1e-5, 1e-3, 0.0, 1e-3]
+    ep["value_loss"], ep["sim_teleports"] = 1.0, [0, 2, 4, 10, 20]
+    rows = {r["Demand bin"]: r for r in stall_rows({"net": ep})}
+    assert [r["Episodes"] for r in rows.values()] == [1, 2, 2]
+    assert [r["kl"] for r in rows.values()] == [0.0, 50.0, 50.0]
+    assert rows["> 1.15"]["tp"] == 15.0
+
+
+def test_ippo_rows_use_the_policy_of_each_network():
+    def results(ippo, wait):
+        rows = [(c, s, w + s) for s in range(10) for c, w in (("fixed_time", 50.0), (ippo, wait))]
+        df = pd.DataFrame(rows, columns=["controller", "seed", "mean_waiting_time_s"])
+        return df.assign(scale=1.0, teleports=0)
+
+    old, new = ippo_rows(results("ippo1h_mean", 60.0), results("ippo_mean", 40.0))
+    assert (old["ww"], new["ww"]) == (0, 10)
+    assert old["dw"] > 0 > new["dw"]
 
 
 def test_fmt_p():
