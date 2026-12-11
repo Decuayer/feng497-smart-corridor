@@ -19,6 +19,7 @@ See [README.md](README.md) for the architecture and KPIs, and [shared/contracts/
 | `edge/` | Nihat Efe Kargı | Camera pipeline, YOLOv8-nano/TensorRT, ROI queue estimation |
 | `hardware/` | Tolga Uçar | V2I (RF/LoRa/BLE, HMAC/AES), ESP32 relay board, interlock, watchdog |
 | `analysis/` | Ayça Avcı | Queueing, Webster baseline, BPR/DTA, CO₂, CAPEX/OPEX |
+| `integration/` | Demir Cücü | Hardware simulators, end-to-end tests, demo stack |
 | `shared/contracts/` | all (DRAFT) | Intersection ids, MQTT topics, JSON Schemas |
 
 ## Rules

@@ -1,0 +1,4 @@
+-r requirements.txt
+# The tests check the simulators against the real backend code.
+-r ../backend/requirements.txt
+pytest>=8
