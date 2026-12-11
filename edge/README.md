@@ -69,6 +69,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `scripts/probe_night.sh <run-id>` | 6 hours, one round per hour. The same command continues a stopped run. **Not approved yet: ask Demir** |
 | `.venv/bin/python -m corridor_edge run` | Checks `configs/live.yaml` and lists the cameras. Only `--live` connects (ask Demir first) |
 | `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
+| `.venv/bin/python scripts/soak_offline.py --minutes 10` | Long run of the live supervisor against a fake server: memory, recovery, clean shutdown |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
 
 ### How the probe judges a camera
