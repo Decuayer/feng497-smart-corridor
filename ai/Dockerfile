@@ -15,7 +15,8 @@ RUN grep -E '^(eclipse-sumo|traci|sumolib|libsumo|numpy|PyYAML|jsonschema|paho-m
 ARG WITH_TORCH=false
 RUN if [ "$WITH_TORCH" = "true" ]; then \
       pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu \
-        "$(grep '^torch==' ai/requirements.txt)"; \
+        "$(grep '^torch==' ai/requirements.txt)" \
+      && pip install --no-cache-dir "$(grep '^scipy==' ai/requirements.txt)"; \
     fi
 COPY shared/contracts shared/contracts
 COPY ai/configs ai/configs
