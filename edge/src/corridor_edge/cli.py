@@ -274,6 +274,42 @@ async def _until_signal(runner, seconds: float = 0) -> None:
     await runner.run(stop)
 
 
+@app.command()
+def snapshot(
+    camera_id: str,
+    live: bool = typer.Option(
+        False, "--live", help="Really connect (one connection, one picture)."
+    ),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Save one full-size picture of a camera to data/raw/izum_snapshots/ (local only)."""
+    from .cameras.registry import load_registry, load_streams, unique_streams
+    from .ingest.config import LiveSettings
+    from .ingest.snapshot import grab
+    from .probe.store import AlreadyRunning, single_instance
+
+    try:
+        settings = LiveSettings.load(config)
+        cameras = [c for c in load_registry(paths.REGISTRY).cameras if c.id == camera_id]
+        if not cameras:
+            raise ValueError(f"unknown camera id {camera_id}")
+        found = unique_streams(cameras, load_streams(paths.STREAMS_LOCAL))
+        if not found:
+            raise ValueError(f"{camera_id} has no stream URL")
+        if not live:
+            typer.echo("nothing was contacted (add --live to connect)")
+            return
+        with single_instance(paths.PROBE_RAW / ".lock"):
+            jpeg, image = asyncio.run(grab(found[0][0], settings.stream, settings.min_height))
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        out = paths.SNAPSHOTS / camera_id / f"{stamp}.jpg"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(jpeg)
+        typer.echo(f"{image.shape[1]}x{image.shape[0]} picture: {out}")
+    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+        raise _fail(exc) from exc
+
+
 @app.command("roi-tool")
 def roi_tool(
     camera_id: str,

@@ -303,3 +303,15 @@ async def test_no_fast_retry_after_a_drop_and_every_drop_is_logged(server, tmp_p
     assert 0.8 <= first["wait_s"] <= 1.0
     gap = datetime.fromisoformat(second["ts"]) - datetime.fromisoformat(first["ts"])
     assert gap.total_seconds() >= 0.8
+
+
+async def test_snapshot_skips_the_preview_and_uses_one_connection(server):
+    from corridor_edge.ingest.snapshot import grab
+
+    settings = fast().stream
+    jpeg, image = await grab(server.url("normal", "a"), settings, min_height=200)
+    assert image.shape == (240, 320, 3) and jpeg[:2] == b"\xff\xd8"
+    assert server.requests["/normal/a"] == 1 and server.open_max == 1
+    for mode in ("http_500", "garbage"):
+        with pytest.raises(RuntimeError):
+            await grab(server.url(mode, "b"), settings, min_height=200)
