@@ -116,7 +116,7 @@ If the broker is away, the run goes on: observations are dropped and counted, JS
 
 ## Licensing
 
-**Ultralytics YOLOv8 is AGPL-3.0.** It is an **optional** dependency of `edge/` only. Never vendor or bundle Ultralytics code or weights into this repository. Distributing a product that includes it requires AGPL-3.0 compliance or an Ultralytics enterprise licence.
+**Ultralytics YOLOv8 is AGPL-3.0; this repository is MIT.** That is fine for an open academic project. Ultralytics stays an **optional** extra of `edge/` (`.[yolo]`): never vendor or bundle its code or weights here. A commercial product would need an Ultralytics enterprise licence or an Apache-licensed detector; see [ADR 0001](docs/decisions/0001-virtual-edge-from-izum-streams.md).
 
 ## Interfaces
 
