@@ -66,7 +66,8 @@ class HealthMachine:
         if new is old:
             return
         if old in UP and new not in UP:
-            self._up_s += now - self._up_since
+            # Up until the last picture: waiting for one that never came does not count.
+            self._up_s += max(0.0, self.last_frame_at - self._up_since)
             self._up_since = None
         elif new in UP and old not in UP:
             self._up_since = now

@@ -83,5 +83,5 @@ def test_availability_and_fps(clock):
     assert m.fps == pytest.approx(10 / 11)
     m.fail("x")
     clock.now += 19
-    assert m.availability == pytest.approx(11 / 40)
+    assert m.availability == pytest.approx(10 / 40)  # up until the last picture
     assert m.frame_age_s == 20

@@ -12,6 +12,7 @@ import asyncio
 import logging
 import multiprocessing
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -49,7 +50,12 @@ def serve(pipe) -> None:
     asyncio.run(main())
 
 
-def rss_mb() -> float:
+def memory_mb() -> float:
+    """On macOS the footprint: under load, RSS shrinks because memory gets compressed."""
+    if sys.platform == "darwin":
+        out = subprocess.run(["footprint", str(os.getpid())], capture_output=True, text=True)
+        value, unit = re.search(r"Footprint: ([\d.]+) (KB|MB|GB)", out.stdout).groups()
+        return float(value) * {"KB": 1 / 1024, "MB": 1, "GB": 1024}[unit]
     out = subprocess.run(["ps", "-o", "rss=", "-p", str(os.getpid())], capture_output=True)
     return int(out.stdout) / 1024
 
@@ -76,11 +82,11 @@ async def soak(port: int, minutes: float) -> bool:
         end = time.monotonic() + minutes * 60
         while (left := end - time.monotonic()) > 0:
             await asyncio.sleep(min(30, left))
-            samples.append(await asyncio.to_thread(rss_mb))
-            print(f"rss {samples[-1]:.1f} MB  tasks {len(asyncio.all_tasks())}  {live.stats()}")
+            samples.append(await asyncio.to_thread(memory_mb))
+            print(f"memory {samples[-1]:.1f} MB  tasks {len(asyncio.all_tasks())}  {live.stats()}")
         os.kill(os.getpid(), signal.SIGTERM)
 
-    start = rss_mb()
+    start = memory_mb()
     sampler = asyncio.create_task(sample())
     await _until_signal(live)
     await sampler
