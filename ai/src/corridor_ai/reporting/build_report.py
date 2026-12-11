@@ -3,8 +3,8 @@
     python -m corridor_ai.reporting.build_report [--skip-tests] [--skip-history]
 
 Reads only ai/runs/ (and git history for the test counts); starts no training or evaluation.
-Writes ai/reports/results_v0.2/{REPORT.md, figures/*.png, tables/*.csv} and the Turkish
-version to _local/reports/REPORT_v0.2_tr.md (gitignored). results_v0.1 is kept as published. Every number is a relative result on a
+Writes ai/reports/results_v0.3/{REPORT.md, figures/*.png, tables/*.csv} and the Turkish
+version to _local/reports/REPORT_v0.3_tr.md (gitignored). results_v0.1 and v0.2 are kept as published. Every number is a relative result on a
 placeholder fixture, not the real digital twin.
 """
 
@@ -23,7 +23,7 @@ import pandas as pd
 
 from corridor_ai.common.paths import AI_DIR, REPO_ROOT, RUNS_DIR
 from corridor_ai.reporting import figures as F
-from corridor_ai.reporting import tests_history
+from corridor_ai.reporting import tests_history, v1b
 from corridor_ai.reporting.data import (
     FIX_SHORT,
     FIXTURES,
@@ -46,8 +46,8 @@ from corridor_ai.reporting.doc import Col, Doc, Table, fmt_p
 from corridor_ai.reporting.tables import PH, SIG_COLS, metric_cols, metric_rows, sig_rows
 from corridor_ai.reporting.v1 import FIXTURE_V1, add_v1_appendix, load_v1, sec_v1, v1_scorecard
 
-OUT_DIR = AI_DIR / "reports" / "results_v0.2"
-TR_PATH = REPO_ROOT / "_local" / "reports" / "REPORT_v0.2_tr.md"
+OUT_DIR = AI_DIR / "reports" / "results_v0.3"
+TR_PATH = REPO_ROOT / "_local" / "reports" / "REPORT_v0.3_tr.md"
 EVAL = RUNS_DIR / "eval"
 MAIN = ["fixed_time", "webster", "ippo_mean", "dqn_s0"]
 
@@ -1914,6 +1914,7 @@ def scorecard(R: Runs, facts: dict) -> list[dict]:
               "Condition": "–", "Status": "⏳ not yet measurable", "Explanation": "Belongs to the "
               "edge and hardware modules, not the AI module."})  # fmt: skip
     v1_scorecard(S, R, facts)
+    v1b.update_scorecard(S, facts)
     return S
 
 
@@ -2211,12 +2212,14 @@ def sec_limits(doc: Doc, facts: dict) -> None:
         (
             "**Issue #4 (spillback-aware preemption), open.** With fixed-time base control on OSM, "
             "preemption caused gridlock in 2 of 10 held-out seeds. The experimental guard helped on "
-            "debug seeds but not on held-out seeds (Table C4), so it ships off. Must be solved before "
-            "any real-network claim.",
+            "debug seeds but not on held-out seeds (Table C4), so it ships off. On osm_corridor_v1 "
+            "preemption caused no gridlock in any run (Table E5), without the guard. Must still be "
+            "checked on the real network.",
             "**#4 (geri taşmaya duyarlı öncelik), açık.** OSM'de sabit süreli temel kontrolle öncelik "
             "10 görülmemiş tohumun 2'sinde kilitlenmeye yol açtı. Deneysel koruma hata ayıklama "
             "tohumlarında yardımcı oldu ama görülmemiş tohumlarda olmadı (Tablo C4); bu yüzden kapalı "
-            "geliyor. Gerçek ağ iddiasından önce çözülmeli.",
+            "geliyor. osm_corridor_v1'de koruma olmadan hiçbir koşuda öncelik kilitlenmeye yol açmadı "
+            "(Tablo E5). Gerçek ağda yine kontrol edilmeli.",
         ),
         (
             "**Webster saturation flow.** 1800 veh/h/lane is an ASSUMPTION; the best value lies at "
@@ -2227,15 +2230,15 @@ def sec_limits(doc: Doc, facts: dict) -> None:
             "B10). Yaklaşım başına ölçülmüş değerler analiz modülünden istendi.",
         ),
         (
-            "**IPPO.** On osm_corridor_v1 the problem did not occur (Tables V3, V4), but the algorithm "
-            "is unchanged, so it may return on a network that jams. On the old osm_corridor, the "
+            "**IPPO.** On osm_corridor_v1 the training stall did not occur, not even in the saturated "
+            "stress peak (Tables V3, V4, V7), but IPPO is slightly worse than fixed-time there (Table V6). On the old osm_corridor, the "
             "30-min-trained IPPO gridlocks OSM over 1 h, and retraining on 1-h "
             "episodes did not fix it (Tables B6–B8): under high demand the PPO updates vanish while "
             "value error and teleports explode. DQN remains the main learned controller. Next "
             "levers: reward shaping that penalises spillback, a centralised critic (MAPPO), "
             "curriculum on demand.",
-            "**IPPO.** osm_corridor_v1'de sorun görülmedi (Tablo V3, V4), ancak algoritma değişmedi; "
-            "kilitlenen bir ağda geri gelebilir. Eski osm_corridor'da 30 dk ile eğitilmiş IPPO OSM'yi 1 saatte kilitliyor ve 1 sa bölümlerle "
+            "**IPPO.** osm_corridor_v1'de eğitim durması doygun stres zirvesinde bile görülmedi (Tablo V3, V4, V7), "
+            "ancak IPPO orada sabit süreliden biraz kötü (Tablo V6). Eski osm_corridor'da 30 dk ile eğitilmiş IPPO OSM'yi 1 saatte kilitliyor ve 1 sa bölümlerle "
             "yeniden eğitim bunu düzeltmedi (Tablo B6–B8): yüksek talepte PPO güncellemeleri "
             "kayboluyor, değer hatası ve ışınlanma patlıyor. DQN ana öğrenen kontrolcü olarak "
             "kalıyor. Sonraki adımlar: geri taşmayı cezalandıran ödül, merkezi eleştirmen (MAPPO), "
@@ -2260,6 +2263,7 @@ def sec_limits(doc: Doc, facts: dict) -> None:
             "**LLM.** Yalnız sentetik loglarda değerlendirildi; dayanak doğrulayıcı sözcük tabanlı.",
         ),
     ]
+    items[1:1] = v1b.limits(facts)
     for en, tr in items:
         doc.p("- " + en, "- " + tr)
 
@@ -2291,8 +2295,8 @@ def build(args) -> Path:
     doc = Doc(out, Path(args.tr_out))
     doc.h(
         1,
-        "Izmir Smart Corridor: AI module results report v0.2 (TASK-301, 302, 303)",
-        "İzmir Akıllı Koridor: yapay zekâ modülü sonuç raporu v0.2 (TASK-301, 302, 303)",
+        "Izmir Smart Corridor: AI module results report v0.3 (TASK-301, 302, 303)",
+        "İzmir Akıllı Koridor: yapay zekâ modülü sonuç raporu v0.3 (TASK-301, 302, 303)",
     )
     doc.p(
         f"> **All results are relative improvements on placeholder simulation networks "
@@ -2309,10 +2313,13 @@ def build(args) -> Path:
     sec_setup(doc, R)
     sec_safety(doc, R, args, facts)
     sec_301(doc, R, facts, figdir)
+    v1b.sec_peaks(doc, facts, figdir)
+    v1b.sec_probe(doc, facts)
     sec_302(doc, R, facts, figdir)
+    v1b.sec_302_v1(doc, facts, figdir)
     sec_303(doc, R, facts, figdir, junit)
     sec_limits(doc, facts)
-    inc = inconsistencies(R, facts)
+    inc = inconsistencies(R, facts) + v1b.inconsistency_rows(facts)
     doc.h(
         2,
         "8. Inconsistencies between documents and raw data",
@@ -2342,16 +2349,22 @@ def build(args) -> Path:
     doc.p(
         f"Of {len(S)} criteria and KPIs, **{n_ok} are met, {n_part} partially met, {n_no} not "
         f"met and {n_wait} not yet measurable**. In one sentence each: the safety layer works "
-        f"(0 violations in every run); on the rebuilt OSM network (v1, new in this version) "
-        f"DQN and IPPO beat fixed-time and Webster on every seed at every demand; the "
-        f"emergency corridor halves EV transit only against fixed-time and is physically capped "
-        f"near 30 % against a learned controller; forecasting and the LLM briefings meet their "
+        f"(0 violations in every run); on the rebuilt OSM network (v1) DQN and IPPO beat "
+        f"fixed-time and Webster on every seed at every demand, but in the calibrated morning "
+        f"peaks (new in v0.3) the entries saturate and the controllers differ by only a few per "
+        f"cent; the emergency green wave never reaches 50 % on v1 (best "
+        f"{facts['302v1_sum']['best']:.0f} % with all 11 lights against fixed-time), and "
+        f"extending it from the 6 pilots to all 11 lights of the route roughly doubles its gain; "
+        f"forecasting and the LLM briefings meet their "
         f"criteria on simulated and synthetic data.",
         f"{len(S)} kriter ve KPI'nın durumu: **karşılanan {n_ok}, kısmen karşılanan {n_part}, "
         f"karşılanmayan {n_no}, henüz ölçülemeyen {n_wait}**. Her biri tek cümleyle: güvenlik "
         f"katmanı çalışıyor (her koşuda 0 ihlal); yeniden kurulan OSM ağında (v1, bu sürümde yeni) "
-        f"DQN ve IPPO her talepte, her tohumda sabit süreliyi ve Webster'ı geçiyor; acil koridor AA geçişini yalnız sabit süreliye karşı yarıya indiriyor ve "
-        f"öğrenen kontrolcüye karşı fiziksel olarak %30 civarında sınırlı; tahmin ve LLM "
+        f"DQN ve IPPO her talepte, her tohumda sabit süreliyi ve Webster'ı geçiyor, ancak "
+        f"kalibre sabah zirvelerinde (v0.3'te yeni) girişler doyuyor ve kontrolcüler arasındaki "
+        f"fark yalnızca birkaç yüzde; acil yeşil dalga v1'de hiçbir koşulda %50'ye ulaşmıyor "
+        f"(en iyisi 11 ışıkla sabit süreliye karşı %{facts['302v1_sum']['best']:.0f}) ve dalgayı "
+        f"6 pilottan güzergâhtaki 11 ışığa genişletmek kazancı yaklaşık iki katına çıkarıyor; tahmin ve LLM "
         f"brifingleri simüle ve sentetik veride kriterlerini karşılıyor.",
     )
     add_scorecard(doc, S)

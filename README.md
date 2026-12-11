@@ -90,7 +90,12 @@ On `osm_corridor_v1`, our rebuilt OpenStreetMap network of the pilot area, at no
 | IPPO (learned) | 29.2 s | −36.8 % |
 | DQN (learned) | 28.2 s | −38.8 % |
 
-**These are relative results on a placeholder network** with uncalibrated demand and synthesized signal plans, not results for Izmir and not proof that a KPI target is met. All criteria, other demand levels and negative results: [results report v0.2](ai/reports/results_v0.2/REPORT.md).
+**These are relative results on a placeholder network** with uncalibrated demand and synthesized signal plans, not results for Izmir and not proof that a KPI target is met. On the same network:
+
+- **Emergency green corridor:** the green wave shortens emergency-vehicle transit by at most 38 % (against fixed-time, with all 11 lights of the route pre-cleared; 17 % with the six pilot lights only), and by 23–27 % against DQN. The ≥ 50 % target is not reached. 0 safety violations and 0 gridlocks caused by preemption.
+- **Calibrated morning peak (IZUM counts):** the network entries saturate (about 1,700–2,350 vehicles cannot enter within the hour), so the controllers differ by only a few per cent; DQN waits 5–6 % less than fixed-time.
+
+All criteria, other demand levels and negative results: [results report v0.3](ai/reports/results_v0.3/REPORT.md).
 
 ## Repository layout
 

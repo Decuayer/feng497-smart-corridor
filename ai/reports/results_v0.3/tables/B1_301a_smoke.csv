@@ -1,0 +1,6 @@
+# 301a: IPPO after only 20 training episodes vs baselines (toy, demand 1.0, 10 seeds, 30 min). Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,controller,Controller,group,n,mean_waiting_time_s,mean_waiting_time_s_ci,mean_travel_time_s,mean_travel_time_s_ci,mean_time_loss_s,mean_time_loss_s_ci,mean_stops,mean_stops_ci,co2_g_per_km,co2_g_per_km_ci,arrived,arrived_ci,unfinished,unfinished_ci,teleports,teleports_ci,safety_violations
+toy_corridor,1,fixed_time,Fixed-time,toy_corridor@1.0,10,97.808,2.12995,268.896,4.57429,136.557,3.17399,3.25885,0.0742447,294.886,1.93359,1163.4,15.31,236.2,6.35197,0,0,0
+toy_corridor,1,webster,Webster,toy_corridor@1.0,10,14.9138,0.770156,176.051,3.25625,38.2,1.95603,1.66584,0.112144,200.123,2.4923,1251.3,17.8028,148.3,6.52201,0,0,0
+toy_corridor,1,ppo,IPPO smoke,toy_corridor@1.0,10,17.4449,0.307132,179.667,2.24912,42.0324,0.776208,1.85566,0.0330283,204.618,0.831083,1246.8,17.8912,152.8,5.22205,0,0,0
+toy_corridor,1,actuated,SUMO actuated (reference),toy_corridor@1.0,10,92.3489,1.80097,263.212,4.28065,130.638,2.86461,3.16805,0.0529492,290.283,1.51551,1159.9,14.3605,239.7,6.91964,0,0,276
