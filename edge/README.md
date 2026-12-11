@@ -1,7 +1,7 @@
 # edge/: Edge vision and queue estimation
 
 - **Owner:** Nihat Efe Kargı (EEE)
-- **Status:** in progress (one prototype)
+- **Status:** in progress (one prototype; live-vision package, milestone 1)
 
 ## Purpose
 
@@ -43,6 +43,55 @@ python edge/prototypes/izum_live_detection.py
 - The inference device is hard-coded to `"mps"` (Apple Silicon). Change it for other platforms.
 - It uses COCO classes, not the project classes, and does not publish `queue_telemetry` yet.
 
+## Live vision (`corridor_edge`)
+
+*Started by Demir Cücü for handoff to Nihat.* A package that reads the public IZUM camera streams. Milestone 1 (camera registry and probe) is done; ingestion, YOLO, telemetry, ROI and preview follow.
+
+### Setup
+
+```bash
+cd edge
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pip install -e . --no-deps
+```
+
+**OpenCV:** `opencv-python-headless` (here) and `opencv-python` (with windows, for the later `roi-tool`) overwrite each other. Never install both in one virtualenv: the tools get their own, with `pip install -e ".[tools]"` in `edge/.venv-tools`. The package refuses to start when it finds both.
+
+### Commands
+
+Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_Listesi.xlsx`.
+
+| Command | What it does |
+|---|---|
+| `.venv/bin/python -m corridor_edge import-cameras` | Writes `configs/cameras.yaml` (committed) and `configs/cameras.local.yaml` (stream URLs, gitignored) |
+| `.venv/bin/python -m corridor_edge probe --save-thumbnails` | One round over every camera with a URL, plus local thumbnails and a contact sheet in `data/raw/izum_thumbnails/<run-id>/` |
+| `scripts/probe_night.sh <run-id>` | 6 hours, one round every 10 minutes. The same command continues a stopped run |
+| `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
+| `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
+
+### How the probe judges a camera
+
+- It watches each stream for 10 s, with at most 4 connections. Cameras that share a stream are probed once.
+- **The whole camera server goes down now and then.** A failure counts only if another stream was delivering frames at that moment. Otherwise the stream is tried again, and stays *inconclusive* if that does not help.
+- `FROZEN` needs a still picture in two rounds in a row.
+- After HTTP 403 or 429 a camera is not asked again in that run. 429 on three cameras stops the run.
+- The first frame of a stream is a small preview (240×135) and is not used for the resolution.
+- `TIMEOUT` (no reply within 8 s) is what an unreachable camera looks like: checked by hand on one camera, the server sent an empty reply after 15 s.
+- ASSUMPTION: the server's frame timestamps are UTC. They are about 52 s behind our clock; we do not know whether that is a delay or a wrong clock.
+
+### Camera registry
+
+- `manual_status` is Nihat's check by hand: a hint, not the truth.
+- `intersection` is a **proposal from coordinates**: `own` within 60 m of the location in `shared/contracts/intersections.yaml`, `proxy` within 400 m. `name_match` says whether the camera is named after that intersection. Everything stays `needs_manual_verification: true` until Demir confirms the view.
+
+### Data rules
+
+- **The stream licence is unconfirmed.** The open-data licence (CC BY 4.0) covers the list of camera names and coordinates; the portal says nothing about the streams. Demir will contact İzBB (acikveri@bizizmir.com). Until then, stream URLs stay out of git.
+- Camera names and coordinates: İzmir Büyükşehir Belediyesi, [Trafik Kameraları](https://acikveri.bizizmir.com/tr/dataset/trafik-kameralari), CC BY 4.0.
+- Frames, thumbnails and the contact sheet can show people and licence plates. They stay in gitignored folders; never commit or share them.
+- The camera server does not send its intermediate TLS certificate. The package ships that public certificate, so TLS verification stays on. It expires on 2027-11-02.
+
 ## Licensing
 
 **Ultralytics YOLOv8 is AGPL-3.0.** It is an **optional** dependency of `edge/` only. Never vendor or bundle Ultralytics code or weights into this repository. Distributing a product that includes it requires AGPL-3.0 compliance or an Ultralytics enterprise licence.
@@ -54,4 +103,4 @@ python edge/prototypes/izum_live_detection.py
 
 ## Setup, run, test
 
-See above for the prototype. Test commands will be added with `edge/tests/`.
+See [Live vision](#live-vision-corridor_edge) for the package and above for the prototype.
