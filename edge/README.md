@@ -67,7 +67,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge import-cameras` | Writes `configs/cameras.yaml` (committed) and `configs/cameras.local.yaml` (stream URLs, gitignored) |
 | `.venv/bin/python -m corridor_edge probe --save-thumbnails` | One round over every camera with a URL, plus local thumbnails and a contact sheet in `data/raw/izum_thumbnails/<run-id>/` |
 | `scripts/probe_night.sh <run-id>` | 6 hours, one round per hour. The same command continues a stopped run. **Not approved yet: ask Demir** |
-| `.venv/bin/python -m corridor_edge run` | Checks `configs/live.yaml` and lists the cameras. Only `--live` connects (ask Demir first) |
+| `.venv/bin/python -m corridor_edge run` | Checks `configs/live.yaml` and lists the cameras (default: one stream on `tekel-meydani`). Only `--live` connects |
 | `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
 | `.venv/bin/python scripts/soak_offline.py --minutes 10` | Long run of the live supervisor against a fake server: memory, recovery, clean shutdown |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
@@ -75,7 +75,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 ### How the probe judges a camera
 
 - **One connection at a time**, 10 s per camera, 5 s pause, at most one round per hour over all runs. With 4 connections the camera server dropped every stream about 5 times in 6 minutes on 2026-12-11; with one it did not in 8 minutes.
-- The first server-side drop (stream cut, instant empty reply, no answer, HTTP 5xx) stops the whole run. That probe is *inconclusive*.
+- One failing camera only marks that camera; the probe then checks `tekel-meydani` at once. Server-type failures on 2 cameras within 5 minutes stop the whole run, and those probes count as *inconclusive*.
 - "Channel is disabled", or no reply twice in a row, marks a camera as disabled in `configs/camera_state.local.yaml` (gitignored). It is checked again after one day.
 - `FROZEN` needs a still picture in two rounds in a row.
 - After HTTP 403 or 429 a camera is not asked again in that run. 429 on three cameras stops the run.

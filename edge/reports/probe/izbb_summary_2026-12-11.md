@@ -24,9 +24,11 @@ Student project "Izmir Smart Corridor" (FENG 497, Izmir University of Economics)
 
 ## Limits we now apply
 
-- One connection at a time, 10 seconds per camera, 5 seconds pause, at most one round per hour.
-- We stop the whole run at the first drop. Our live program stops after two drops within 5 minutes.
-- Disabled or silent cameras are skipped and checked at most once per day.
+- Day to day: **one connection, to one camera** (TEKEL MEYDANI), kept open, so no repeated connecting.
+- Other cameras: at most one picture per camera per 15 minutes, and only when we decide to check them.
+- Camera checks: one connection at a time, 10 seconds per camera, 5 seconds pause, at most one round per hour.
+- We stop everything after failures on two cameras, or two failures of our one stream, within 5 minutes.
+- Cameras that say "Channel is disabled", or do not answer twice, are left alone for a day.
 - Our requests name the project and its repository in the User-Agent header.
 - We publish no stream addresses and no pictures.
 
