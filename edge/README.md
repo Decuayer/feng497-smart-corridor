@@ -78,7 +78,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 ### Configuration and telemetry
 
 - `configs/live.yaml` holds every setting. Any key can be overridden from the environment: `EDGE_LIVE__<SECTION>__<KEY>`, e.g. `EDGE_LIVE__MODEL__DEVICE=mps`.
-- Messages are DRAFT `camera_observation` and `camera_health` ([contracts/](contracts/README.md)), with `source: live_izum`. They go to `data/raw/edge_telemetry/<date>.jsonl` (gitignored) and, with `sinks.mqtt: true`, to `izmir/corridor/v1/edge/cameras/{camera_id}/observation` and `.../health`. Nothing is ever sent to `edge/{intersection_id}/queue`.
+- Messages are DRAFT `camera_observation` and `camera_health` ([contracts/](contracts/README.md)), with `source: live_izum`. They go to `data/raw/edge_telemetry/<date>.jsonl` (gitignored) and (default `sinks.mqtt: true`) to `izmir/corridor/v1/edge/cameras/{camera_id}/observation` and `.../health`. Nothing is ever sent to `edge/{intersection_id}/queue`.
 - `ambulance` and `fire_truck` are always `null` (unknown) with the COCO weights, never 0. COCO `truck` counts as `light_commercial` (ASSUMPTION).
 - Broker settings come from `EDGE_MQTT_*` (see `.env.example`). A local broker for testing, bound to this machine only:
 
@@ -86,7 +86,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 printf 'listener 1883 127.0.0.1\nallow_anonymous true\n' > /tmp/mosquitto.conf
 mosquitto -c /tmp/mosquitto.conf            # or: docker run -p 127.0.0.1:1883:1883 -v /tmp/mosquitto.conf:/mosquitto/config/mosquitto.conf eclipse-mosquitto
 mosquitto_sub -h 127.0.0.1 -t 'izmir/corridor/v1/edge/cameras/#' -v
-EDGE_LIVE__SINKS__MQTT=true .venv/bin/python -m corridor_edge run --live
+EDGE_MQTT_PORT=1883 .venv/bin/python -m corridor_edge run --live
 ```
 
 If the broker is away, the run goes on: observations are dropped and counted, JSONL keeps working, and the client reconnects by itself.

@@ -46,5 +46,5 @@ model:
 sinks:
   jsonl: true             # data/raw/edge_telemetry/<date>.jsonl (gitignored)
   stdout: false
-  mqtt: false             # broker from EDGE_MQTT_*; topics not in the broker ACL yet
+  mqtt: true              # broker from EDGE_MQTT_*; without one, JSONL still has everything
   validate_messages: true

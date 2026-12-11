@@ -49,8 +49,8 @@ class Freeze(Section):
 class SinkSettings(Section):
     jsonl: bool = True  # data/raw/edge_telemetry/<date>.jsonl (gitignored)
     stdout: bool = False
-    # Broker from EDGE_MQTT_*. The edge/cameras/... topics are not in the broker ACL yet.
-    mqtt: bool = False
+    # Broker from EDGE_MQTT_*. Without a broker the run goes on and JSONL keeps everything.
+    mqtt: bool = True
     validate_messages: bool = True
 
 

@@ -11,4 +11,4 @@
 - `payload.source` is `live_izum`: pictures from the public IZUM cameras, not from our own edge devices.
 - These messages never go to `edge/{intersection_id}/queue`. A v0.2 `queue_telemetry` for a camera needs ROI lanes (M4) and a mapping Demir has confirmed.
 - `counts_by_class`: `null` means the model cannot detect that class (ambulance, fire_truck with COCO weights). It never means zero.
-- The broker ACL does not allow the `edge` account to write these topics yet. Request for Ario: `topic write @PREFIX@/edge/cameras/+/observation` and `.../health` for `edge`, and `read` for `backend` if wanted.
+- The broker ACL (`backend/mqtt/acl.template`) lets `edge` write and `backend` read both topics. DRAFT: Ario reviews this in the PR.
