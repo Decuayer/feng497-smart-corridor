@@ -45,14 +45,20 @@ def import_cameras_command(
     registry: Path = paths.REGISTRY,
     streams: Path = paths.STREAMS_LOCAL,
     intersections: Path = paths.INTERSECTIONS,
+    review: Path = paths.CAMERA_REVIEW,
 ) -> None:
     """Camera workbook -> cameras.yaml (committed) and cameras.local.yaml (URLs, local only)."""
     from .cameras.importer import import_cameras
     from .cameras.mapping import PilotArea
     from .cameras.registry import save_registry, save_streams
+    from .cameras.review import Reviews, apply_reviews
 
     try:
         result = import_cameras(xlsx, PilotArea.load(intersections))
+        if review.exists():
+            reviewed = Reviews.load(review)
+            result.registry = apply_reviews(result.registry, reviewed)
+            typer.echo(f"applied {len(reviewed.cameras)} reviewed cameras from {review.name}")
     except (OSError, ValueError) as exc:
         raise _fail(exc) from exc
     save_registry(result.registry, registry)

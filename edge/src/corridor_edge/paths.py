@@ -12,6 +12,7 @@ REGISTRY = EDGE / "configs" / "cameras.yaml"
 STREAMS_LOCAL = EDGE / "configs" / "cameras.local.yaml"  # gitignored: stream URLs
 CAMERA_STATE = EDGE / "configs" / "camera_state.local.yaml"  # gitignored
 LIVE_CONFIG = EDGE / "configs" / "live.yaml"
+CAMERA_REVIEW = EDGE / "configs" / "camera_review.yaml"
 PROBE_CONFIG = EDGE / "configs" / "probe.yaml"
 
 PROBE_REPORTS = EDGE / "reports" / "probe"

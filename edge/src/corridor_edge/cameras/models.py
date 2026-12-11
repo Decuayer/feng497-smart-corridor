@@ -32,6 +32,9 @@ class IntersectionLink(Strict):
     distance_m: int
     name_match: bool
     needs_manual_verification: bool = True
+    # Set from configs/camera_review.yaml: somebody looked at the picture and agrees.
+    view_verified: bool = False
+    approach: str | None = None  # which approach and lanes it shows; None = not known yet
     also_near: list[NearbyIntersection] = Field(default_factory=list)
 
 
@@ -50,6 +53,7 @@ class Camera(Strict):
     tags: list[str]
     intersection: IntersectionLink | None
     enabled: bool
+    review_note: str | None = None
 
 
 class Registry(Strict):
