@@ -1,0 +1,109 @@
+"""End-to-end tests against the running demo stack (see integration/README.md).
+
+They use the system from outside, like an operator and the devices: REST, WebSocket and MQTT with
+the logins from .env. Nothing is imported from backend/ or ai/.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "integration"))
+
+from testbench.link import Link, environment  # noqa: E402
+
+API = os.getenv("E2E_API", "http://localhost:8000")
+ENV_FILE = Path(os.getenv("E2E_ENV_FILE", ROOT / ".env"))
+
+
+def pytest_collection_modifyitems(items):
+    # The test that stops the backend goes last: its logs are in memory only.
+    items.sort(key=lambda item: "outage" in item.name)
+
+
+def wait_for(check, timeout_s, what):
+    """The first true result of ``check``."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if result := check():
+            return result
+        time.sleep(0.5)
+    pytest.fail(f"timeout after {timeout_s} s: {what}")
+
+
+def compose(*args):
+    cmd = ["docker", "compose", "--env-file", str(ENV_FILE), "--profile", "demo", *args]
+    subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True)
+
+
+class Api:
+    def __init__(self, env):
+        name, password, _role = env["AUTH_USERS"].split(";")[0].split(":")
+        self.token = None
+        self.token = self.post("/auth/login", {"username": name, "password": password})[
+            "access_token"
+        ]
+
+    def _call(self, path, body=None, method="GET"):
+        headers = {"Content-Type": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(f"{API}/api/v1{path}", data, headers, method=method)
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.load(r)
+
+    def get(self, path):
+        return self._call(path)
+
+    def post(self, path, body=None):
+        return self._call(path, body or {}, "POST")
+
+
+def backend_ready():
+    try:
+        with urllib.request.urlopen(f"{API}/ready", timeout=3) as r:
+            return r.status == 200
+    except (urllib.error.URLError, OSError):
+        return False
+
+
+@pytest.fixture(scope="session")
+def env():
+    if not ENV_FILE.exists():
+        pytest.exit(f"{ENV_FILE} is missing: run `python scripts/init_env.py`", returncode=2)
+    if not backend_ready():
+        pytest.exit("the stack is not running: docker compose --profile demo up -d", returncode=2)
+    return environment(ENV_FILE)
+
+
+@pytest.fixture(scope="session")
+def api(env):
+    api = Api(env)
+    wait_for(lambda: len(api.get("/signals")) >= 6, 120, "commands for the six pilots")
+    return api
+
+
+@pytest.fixture()
+def mqtt(env):
+    """Connect with a broker account of the stack."""
+    links = []
+
+    def connect(account, *subscriptions):
+        link = Link(env, account, subscriptions=subscriptions).start()
+        links.append(link)
+        wait_for(lambda: link.connected, 10, f"broker login as {account}")
+        time.sleep(0.5)  # subscriptions are confirmed, retained messages have arrived
+        return link
+
+    yield connect
+    for link in links:
+        link.stop()

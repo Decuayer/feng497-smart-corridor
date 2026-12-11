@@ -1,7 +1,7 @@
 # integration/: Simulators, end-to-end tests and demo stack
 
 - **Owner:** Demir Cücü
-- **Status:** in progress (simulators)
+- **Status:** in progress (simulators, demo stack, end-to-end tests)
 
 ## Purpose
 
@@ -10,6 +10,30 @@ Runs the whole system on one computer, without cameras, radios or ESP32 boards.
 **Belongs here:** software stand-ins for the hardware, end-to-end tests, demo configuration.
 
 **Does not belong here:** firmware (`hardware/`), camera code (`edge/`), signal decisions (`ai/`).
+
+## Demo stack
+
+The root [`docker-compose.yml`](../docker-compose.yml) starts everything; the [runbook](../docs/runbook.md) has the steps.
+
+| Profile | Contains |
+|---|---|
+| `demo` | Broker, backend, dashboard, AI bridge with SUMO, briefing service, fake ESP32 controllers |
+| `bench` | The same without SUMO and AI: random queues, controllers on their local plan |
+| `tools` | `fake-v2i`, for `docker compose run --rm fake-v2i` |
+
+## End-to-end tests
+
+They need the running `demo` stack and use it from outside (REST, WebSocket, MQTT).
+
+```bash
+DEMO_SPEED=2 BRIEFING_INTERVAL_S=20 docker compose --profile demo up --build -d --wait
+python -m pytest integration/e2e -q
+docker compose --profile "*" down -v
+```
+
+They check that telemetry reaches the WebSocket, controllers apply the AI's commands, an emergency keeps one `correlation_id` from the signed frame to the controller, a 6 s yellow and five forged V2I frames are rejected, the AI cannot write to `control/...`, the briefing is grounded, and a backend outage means local control.
+
+The outage test stops and restarts the backend, so its log history is lost.
 
 ## Simulators
 
