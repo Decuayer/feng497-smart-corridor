@@ -121,14 +121,19 @@ class CameraTask:
                         head = stream.head
         except (StreamTimeout, httpx.HTTPError) as exc:
             error = exc
-        return judge(
-            status=status,
-            frames=frames,
-            head=head,
-            waited_s=time.monotonic() - began,
-            slow_reply_s=s.stream.slow_reply_s,
-            error=error,
-        )
+        try:
+            return judge(
+                status=status,
+                frames=frames,
+                head=head,
+                waited_s=time.monotonic() - began,
+                slow_reply_s=s.stream.slow_reply_s,
+                error=error,
+            )
+        finally:
+            # The traceback points back to this frame, which holds `error`: without this the
+            # dead connection (response, socket, locks) waits for a full garbage collection.
+            error = None
 
     async def _part(self, jpeg: bytes, number: int) -> str | None:
         """None = keep reading, "done" = snapshot complete, anything else = failure reason."""

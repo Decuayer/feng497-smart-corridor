@@ -2,7 +2,7 @@
 # ruff: noqa: E501  (a test script: long check labels read better on one line)
 """Offline soak test of the whole live pipeline against the fake camera server. No real camera.
 
-    .venv/bin/python scripts/soak_offline.py --minutes 60 [--out DIR] [--yolo]
+    .venv/bin/python scripts/soak_offline.py --minutes 60 [--out DIR] [--yolo] [--tracemalloc]
 
 Ingestion, inference (stub detector, or real YOLOv8n with --yolo), ROI lanes, schema-checked
 telemetry to JSONL and to a private Mosquitto (if installed), the preview and the recorder,
@@ -14,6 +14,7 @@ Exit code 1 = a check failed.
 
 import argparse
 import asyncio
+import gc
 import json
 import logging
 import multiprocessing
@@ -26,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tracemalloc
 from pathlib import Path
 
 import httpx
@@ -98,7 +100,9 @@ def start_broker(directory: Path) -> tuple[subprocess.Popen | None, int]:
     return subprocess.Popen([binary, "-c", str(conf)], stderr=subprocess.DEVNULL), port
 
 
-async def soak(fake_port: int, minutes: float, out: Path, yolo: bool, broker_port: int) -> bool:
+async def soak(
+    fake_port: int, minutes: float, out: Path, yolo: bool, broker_port: int, trace: bool = False
+) -> bool:
     settings = LiveSettings.model_validate(
         {
             "gate": {"max_connections": 6, "connect_gap_s": 0,
@@ -131,6 +135,8 @@ async def soak(fake_port: int, minutes: float, out: Path, yolo: bool, broker_por
     samples: list[tuple[float, float, int]] = []
     seen_at: dict[str, float] = {}
     preview_ok: list[bool] = []
+    heap: list[tuple[float, float, float]] = []  # minute, heap MB after gc, before; --tracemalloc
+    baseline: list[tracemalloc.Snapshot] = []
 
     async def sample() -> None:
         started = time.monotonic()
@@ -147,9 +153,24 @@ async def soak(fake_port: int, minutes: float, out: Path, yolo: bool, broker_por
                     preview_ok.append(False)
                     health = {"analysed": None}
                 mem = await asyncio.to_thread(memory_mb)
+                if trace:
+                    minute = (time.monotonic() - started) / 60
+                    raw = tracemalloc.get_traced_memory()[0] / 2**20
+                    gc.collect()  # what is left after a full collection is what really stays
+                    heap.append((minute, tracemalloc.get_traced_memory()[0] / 2**20, raw))
+                    if minute >= 5 and not baseline:
+                        baseline.append(tracemalloc.take_snapshot())
                 samples.append(((time.monotonic() - started) / 60, mem, health["analysed"]))
                 print(f"{samples[-1][0]:5.1f} min  memory {mem:6.1f} MB  analysed {health['analysed']}  "
-                      f"tasks {len(asyncio.all_tasks())}  mqtt {mqtt.published}/{mqtt.dropped}", flush=True)  # fmt: skip
+                      f"tasks {len(asyncio.all_tasks())}  mqtt {mqtt.published}/{mqtt.dropped}"
+                      + (f"  heap {heap[-1][2]:.1f} MB, after gc {heap[-1][1]:.1f}" if trace else ""), flush=True)  # fmt: skip
+        if baseline:
+            growth = tracemalloc.take_snapshot().compare_to(baseline[0], "lineno")
+            print("biggest heap growth since minute 5:")
+            for stat in growth[:12]:
+                print(
+                    f"  {stat.size_diff / 1024:+9.1f} KiB  {stat.count_diff:+7d}  {stat.traceback}"
+                )
         os.kill(os.getpid(), signal.SIGTERM)
 
     original = pipeline._result
@@ -218,7 +239,12 @@ async def soak(fake_port: int, minutes: float, out: Path, yolo: bool, broker_por
         f"connections at the end: {pipeline.supervisor.gate.open_now}": pipeline.supervisor.gate.open_now == 0,
         "no task left": len(asyncio.all_tasks()) == 1,
     }  # fmt: skip
-    report = {"minutes": minutes, "samples": samples, "summary": summary,
+    if heap:
+        warm_heap = next((m for t, m, _ in heap if t >= 10), heap[-1][1])
+        checks[
+            f"python heap after gc: at 10 min {warm_heap:.1f}, end {heap[-1][1]:.1f} MB (end <= 10 min + 2 MB)"
+        ] = (heap[-1][1] <= warm_heap + 2)
+    report = {"minutes": minutes, "samples": samples, "heap_mb": heap, "summary": summary,
               "checks": {k: bool(v) for k, v in checks.items()}}  # fmt: skip
     (out / "soak_report.json").write_text(json.dumps(report, indent=2, default=str))
     print(json.dumps({k: summary[k] for k in ("analysed", "inference_ms_p50", "inference_ms_p95",
@@ -234,6 +260,8 @@ def main() -> int:
     parser.add_argument("--minutes", type=float, default=60)
     parser.add_argument("--out", type=Path, default=None, help="default: a new temporary folder")
     parser.add_argument("--yolo", action="store_true", help="real YOLOv8n on the CPU")
+    parser.add_argument("--tracemalloc", action="store_true",
+                        help="trace the Python heap; prints where it grew since minute 5")  # fmt: skip
     args = parser.parse_args()
     out = args.out or Path(tempfile.mkdtemp(prefix="edge-soak-"))
     out.mkdir(parents=True, exist_ok=True)
@@ -243,9 +271,12 @@ def main() -> int:
     ours, theirs = context.Pipe()
     server = context.Process(target=serve, args=(theirs,), daemon=True)
     server.start()
+    if args.tracemalloc:
+        tracemalloc.start()
     try:
+        port = ours.recv()
         ok = asyncio.run(
-            soak(ours.recv(), args.minutes, out, args.yolo, broker_port if broker else 0)
+            soak(port, args.minutes, out, args.yolo, broker_port if broker else 0, args.tracemalloc)
         )
         return 0 if ok else 1
     finally:
