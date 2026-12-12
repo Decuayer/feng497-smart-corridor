@@ -135,6 +135,10 @@ def test_roi_tool_command(tmp_path, monkeypatch):
     assert (second.id, second.approach, second.direction) == ("L2", "TBD", "TBD")
     assert "not a compass approach" in result.output and "direction" in result.output
     assert "right click" in result.output  # the controls are printed
+    assert "north_east_1 is the kerb lane of north_east" in result.output
+    # north_east_1 is in lane_map.json for alsancak_station, L2 is not
+    assert "! north_east_1 is not" not in result.output
+    assert "! L2 is not in lane_map.json" in result.output
     rendered = CliRunner().invoke(cli.app, ["roi-render", "tekel-meydani", "--image", str(picture)])
     assert rendered.exit_code == 0, rendered.output
     png = cv2.imread(str(tmp_path / "day_roi.png"))
@@ -164,3 +168,36 @@ async def test_lanes_reach_the_telemetry(server, tmp_path):
     assert all(lane["queue_m"] == lane["stopped"] * 7.5 for lane in rest)
     assert json.dumps(lines).count('"lanes": []') == 0
     await asyncio.sleep(0)
+
+
+def test_kerb_lanes_and_lane_warnings():
+    from corridor_edge.roi.models import Lane, kerb_lane_ids, lane_warnings
+
+    lanes = [
+        Lane(id="south_west_1", approach="south_west", polygon=L_SHAPE),
+        Lane(id="south_west_2", approach="south_west", polygon=L_SHAPE),
+        Lane(id="TBD", approach="south_west_2", polygon=L_SHAPE),
+        Lane(id="north_east_2_1", approach="north_east_2", polygon=L_SHAPE),
+    ]
+    assert kerb_lane_ids(lanes) == {"south_west_1", "north_east_2_1"}
+    warnings = lane_warnings(lanes, ["south_west_1", "south_west_2", "north_east_2_1"])
+    assert len(warnings) == 2
+    assert warnings[0].startswith("lane id TBD is not in lane_map.json")
+    assert (
+        warnings[1] == "approach south_west_2: no lane south_west_2_1, so the kerb lane is unknown"
+    )
+    assert lane_warnings(lanes[:2], []) == []  # no lane map for this intersection: no id check
+
+
+def test_saved_tekel_roi_matches_the_lane_map():
+    import json
+
+    roi = Roi.load(paths.ROI / "tekel-meydani.yaml")
+    known = json.loads((paths.REPO / "shared/contracts/registry/lane_map.json").read_text())[
+        "intersections"
+    ]["alsancak_station"]
+    by_id = {lane.id: lane for lane in roi.lanes}
+    for lane_id in ("south_west_1", "south_west_2"):
+        assert known[lane_id]["approach"] == by_id[lane_id].approach
+    assert by_id["TBD"].approach == "south_west_2"  # Ziya Gokalp Blv: not in the network yet
+    assert roi.stop_line is not None

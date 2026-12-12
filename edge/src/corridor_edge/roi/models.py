@@ -73,6 +73,28 @@ class Roi(Strict):
         path.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True), "utf-8")
 
 
+def kerb_lane_ids(lanes: list[Lane]) -> set[str]:
+    """The kerb lane of each approach: id `{approach}_1`, as in lane_map.json."""
+    return {lane.id for lane in lanes if lane.id == f"{lane.approach}_1"}
+
+
+def lane_warnings(lanes: list[Lane], known_ids: list[str]) -> list[str]:
+    """Lane ids missing from lane_map.json, and approaches without a kerb lane."""
+    out = []
+    if known_ids:
+        for lane in lanes:
+            if lane.id not in known_ids:
+                out.append(
+                    f"lane id {lane.id} is not in lane_map.json: the backend cannot match it to "
+                    "a SUMO lane (ask Öykü)"
+                )
+    kerb = kerb_lane_ids(lanes)
+    for approach in dict.fromkeys(lane.approach for lane in lanes if lane.approach != "TBD"):
+        if not any(lane.approach == approach and lane.id in kerb for lane in lanes):
+            out.append(f"approach {approach}: no lane {approach}_1, so the kerb lane is unknown")
+    return out
+
+
 def load_rois(directory: Path) -> dict[str, Roi]:
     rois = {}
     for path in sorted(directory.glob("*.yaml")):

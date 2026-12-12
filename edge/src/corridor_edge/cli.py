@@ -416,7 +416,7 @@ def roi_tool(
     from pydantic import ValidationError
 
     from .cameras.registry import load_registry
-    from .roi.models import APPROACH, Homography, Lane, Roi
+    from .roi.models import APPROACH, Homography, Lane, Roi, kerb_lane_ids, lane_warnings
     from .roi.tool import HELP, edit
 
     camera = load_registry(paths.REGISTRY).by_id().get(camera_id)
@@ -462,7 +462,17 @@ def roi_tool(
                 break
             except ValidationError as exc:
                 typer.echo(f"  {exc.errors()[0]['loc'][0]}: {exc.errors()[0]['msg']}")
+        if lane.id in kerb_lane_ids([lane]):
+            typer.echo(f"  -> {lane.id} is the kerb lane of {approach}")
+        if known and lane.id not in known:
+            typer.echo(f"  ! {lane.id} is not in lane_map.json ({', '.join(known)})")
         lanes.append(lane)
+    kerb = kerb_lane_ids(lanes)
+    typer.echo("lanes:")
+    for k, lane in enumerate(lanes, 1):
+        typer.echo(f"  {k}: {lane.id} {lane.approach}{'  kerb' if lane.id in kerb else ''}")
+    for warning in lane_warnings(lanes, known):
+        typer.echo(f"  ! {warning}")
     homography = None
     if len(editor.homography) == 4:
         typer.echo("ground position of each measuring point in metres, as 'x y' (any origin):")

@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from .models import Roi
+from .models import Roi, kerb_lane_ids
 
 COLOURS = [(0, 220, 255), (255, 160, 0), (0, 200, 0), (255, 0, 200), (0, 120, 255), (200, 200, 0)]
 
@@ -20,12 +20,14 @@ def render(image: np.ndarray, roi: Roi) -> np.ndarray:
         cv2.fillPoly(fill, [px(lane.polygon)], COLOURS[k % len(COLOURS)])
     out = cv2.addWeighted(fill, 0.25, image, 0.75, 0)
     font = cv2.FONT_HERSHEY_SIMPLEX
+    kerb = kerb_lane_ids(roi.lanes)
     for k, lane in enumerate(roi.lanes):
         pts = px(lane.polygon)
         colour = COLOURS[k % len(COLOURS)]
         cv2.polylines(out, [pts], True, colour, 2)
         x, y = pts.mean(axis=0).astype(int)
-        for text, dy in ((lane.id, 0), (f"{lane.approach} {lane.direction}", 18)):
+        name = f"{lane.id} (kerb)" if lane.id in kerb else lane.id
+        for text, dy in ((name, 0), (f"{lane.approach} {lane.direction}", 18)):
             cv2.putText(out, text, (x - 40, y + dy), font, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
             cv2.putText(out, text, (x - 40, y + dy), font, 0.5, colour, 1, cv2.LINE_AA)
     if roi.stop_line:

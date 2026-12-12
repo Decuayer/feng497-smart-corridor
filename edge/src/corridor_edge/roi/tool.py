@@ -9,6 +9,7 @@ from .models import Point
 
 HELP = """\
 roi-tool controls (click into the picture window first, so it gets the keys):
+  Draw the kerb lane of each approach first: lane ids are {approach}_1 at the kerb, _2 next.
   left click     add a corner to the current lane (go round the lane, 3 or more corners)
   right click/n  close the current lane and start the next one
   u              undo the last corner (or reopen the last lane)
