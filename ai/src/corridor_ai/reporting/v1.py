@@ -67,14 +67,16 @@ def sec_v1(doc: Doc, R: Any, facts: dict, figdir: Path) -> None:
         "one junction each, no teleports under fixed-time control at demand 1.0. Demand rates are "
         "those of the old osm_corridor. IPPO (3 seeds × 300 episodes of 1 h) and DQN (3 seeds × "
         "150 episodes of 30 min) were trained from scratch with the same settings as before. "
-        "Evaluation: 10 held-out seeds, 1 h after warm-up. **The emergency corridor (302) and the "
-        "forecast (303) were not rerun on v1**; sections 5 and 6 are unchanged from v0.1.",
+        "Evaluation: 10 held-out seeds, 1 h after warm-up. The calibrated morning peaks are in 4.7, "
+        "the IPPO stall check in 4.8 and the emergency corridor on v1 in 5.5 (all new in v0.3); "
+        "the forecast (303) was not rerun on v1.",
         "osm_corridor_v1 aynı bölgenin yeniden kurulan ağıdır: 24 ışık, meydanlar tek kavşak "
         "olarak birleştirildi, talep 1.0'da sabit süreli kontrolde ışınlanma yok. Talep oranları "
         "eski osm_corridor ile aynı. IPPO (3 tohum × 1 sa'lik 300 bölüm) ve DQN (3 tohum × 30 "
         "dk'lık 150 bölüm) öncekiyle aynı ayarlarla sıfırdan eğitildi. Değerlendirme: görülmemiş "
-        "10 tohum, ısınmadan sonra 1 sa. **Acil koridor (302) ve tahmin (303) v1'de yeniden "
-        "koşulmadı**; 5. ve 6. bölümler v0.1 ile aynıdır.")  # fmt: skip
+        "10 tohum, ısınmadan sonra 1 sa. Kalibre sabah zirveleri 4.7'de, IPPO durma kontrolü "
+        "4.8'de, v1'deki acil koridor 5.5'te (hepsi v0.3'te yeni); tahmin (303) v1'de yeniden "
+        "koşulmadı.")  # fmt: skip
     rows = metric_rows(d, MAIN_V1)
     w = {(r["scale"], r["controller"]): r[W] for r in rows}
     facts["v1_rows"] = rows
@@ -190,15 +192,13 @@ def _ippo(doc: Doc, R: Any, facts: dict, figdir: Path) -> None:
         "settings, so the network is the only difference. On v1 neither symptom appears. The "
         "likely reason is that v1 does not jam: once a network is gridlocked, every action gives "
         "a bad reward and the policy cannot learn from it. **The algorithm itself was not "
-        "improved**, so the weakness may return on a network that jams. The saturated morning "
-        "peak of v1 (osm_corridor_v1_am_peak) has not been evaluated with IPPO or DQN.",
+        "improved**; sections 4.7 and 4.8 test it in the saturated morning peaks of v1.",
         "**IPPO'nun sorunu geçti mi?** Eski osm_corridor'da IPPO 1 saatte sabit süreliden kötüydü "
         "ve yüksek talepte öğrenmeyi bırakıyordu (bölüm 4.5). İki eğitim de aynı ayarları "
         "kullandı; tek fark ağdır. v1'de iki belirti de görülmüyor. Olası neden v1'in "
         "kilitlenmemesi: ağ kilitlenince her aksiyon kötü ödül verir ve politika bundan bir şey "
-        "öğrenemez. **Algoritmanın kendisi iyileştirilmedi**; kilitlenen bir ağda zayıflık geri "
-        "gelebilir. v1'in doygun sabah zirvesi (osm_corridor_v1_am_peak) IPPO veya DQN ile "
-        "henüz değerlendirilmedi.")  # fmt: skip
+        "öğrenemez. **Algoritmanın kendisi iyileştirilmedi**; 4.7 ve 4.8 bölümleri bunu v1'in "
+        "doygun sabah zirvelerinde sınıyor.")  # fmt: skip
     doc.table(Table(
         "V3_ippo_v0_vs_v1", ("IPPO (trained on 1-h episodes) vs fixed-time over 1 h: old and new "
                              "network",

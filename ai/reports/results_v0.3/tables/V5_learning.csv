@@ -1,0 +1,8 @@
+# v1: deterministic evaluation on fixed seed 999 during training. Relative results on placeholder fixtures, not the real digital twin.
+Run,Algorithm,Episodes,Horizon (s),w0,w5,w5min,w5max,Training wall time (min)
+v1six_ppo_seed0,IPPO,300,3600,33.6071,29.1166,28.5212,29.5612,44.6587
+v1six_ppo_seed1,IPPO,300,3600,34.6154,29.1298,28.3482,29.4898,43.7475
+v1six_ppo_seed2,IPPO,300,3600,31.8038,29.4503,29.2042,29.6209,43.9117
+v1six_dqn_seed0,DQN,150,1800,28.5194,24.5309,24.1684,24.8641,17.5388
+v1six_dqn_seed1,DQN,150,1800,29.5743,24.8857,24.2282,25.384,17.1998
+v1six_dqn_seed2,DQN,150,1800,29.1699,25.3298,25.2107,25.4248,17.2885

@@ -136,10 +136,10 @@ class PreemptionManager:
         self.limits = cfg.limits
         self.enabled = enabled
         self.net = load_road_network(fixture.net)
-        # the green wave uses every controlled light on the EV route (cfg.env.control_mode)
-        self.agent_by_tls = {
-            tls: name for name, tls in controlled_lights(fixture, cfg.env.control_mode).items()
-        }
+        # lights the green wave may use on the EV route: by default every controlled light
+        mode = self.em.preempt_lights
+        mode = cfg.env.control_mode if mode == "controlled" else mode
+        self.agent_by_tls = {tls: name for name, tls in controlled_lights(fixture, mode).items()}
         self.contract_ids = set(fixture.agents)  # ids allowed in contract messages
         self.evs: dict[str, TrackedEV] = {}
         self.finished: dict[str, TrackedEV] = {}

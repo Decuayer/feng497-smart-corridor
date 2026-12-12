@@ -127,8 +127,9 @@ osm_corridor_v1_am_peak:
 osm_corridor_v1_am_peak_stress:
   description: >-
     STRESS TEST (oversaturated): as osm_corridor_v1_am_peak but with the busiest
-    hour, the IZUM 08:30-09:30 medians (3962 / 1890 veh/h). Under fixed-time and
-    Webster control this network gridlocks; use it to compare controllers under
+    hour, the IZUM 08:30-09:30 medians (3962 / 1890 veh/h). The boundary entries
+    saturate (about 2,350 vehicles cannot enter within the hour under every
+    controller; no gridlock inside); use it to compare controllers under
     saturation, not as a typical morning.
   net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
   demand:

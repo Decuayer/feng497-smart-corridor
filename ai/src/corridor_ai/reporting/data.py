@@ -14,7 +14,9 @@ from scipy import stats as sstats
 from corridor_ai.common.paths import RUNS_DIR
 
 FIXTURES = ("toy_corridor", "osm_corridor")
-FIX_SHORT = {"toy_corridor": "toy", "osm_corridor": "OSM", "osm_corridor_v1": "OSM v1"}
+FIX_SHORT = {"toy_corridor": "toy", "osm_corridor": "OSM", "osm_corridor_v1": "OSM v1",
+             "osm_corridor_v1_am_peak": "v1 am_peak",
+             "osm_corridor_v1_am_peak_stress": "v1 am_peak stress"}  # fmt: skip
 SCALES = (0.7, 1.0, 1.5)
 RECOVERY_BOUND_S = 180
 
@@ -30,6 +32,7 @@ NAMES = {
     "ippo_s1": "IPPO seed 1",
     "ippo_s2": "IPPO seed 2",
     "dqn_s0": "DQN",
+    "dqn": "DQN (3 seeds pooled)",
     "dqn_mean": "DQN (mean of 3 seeds)",
     "dqn3_s0": "DQN seed 0",
     "dqn3_s1": "DQN seed 1",

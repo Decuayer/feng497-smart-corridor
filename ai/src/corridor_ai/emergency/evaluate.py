@@ -25,10 +25,15 @@ Reported per controller and scale:
   route by the end of the horizon. "Induced" = gridlocked with preemption while
   the matched baseline run is not.
 
-Base controllers: ``fixed_time`` and trained policies (``--policy LABEL=PATH``,
+Base controllers: ``fixed_time``, ``webster`` (flows calibrated on seed + offset
+without EVs, as in marl/evaluate.py) and trained policies (``--policy LABEL=PATH``,
 IPPO or DQN read from the checkpoint; ``--checkpoint`` = label ``ppo``).
 ``--group LABEL=a,b,c`` adds a row that pools the EV trips, recoveries and
 gridlock counts of the member policies (e.g. the three IPPO training seeds).
+
+Green-wave lights: by default the lights the base controller drives
+(``env.control_mode``). ``--set emergency.preempt_lights=corridor`` lets the green
+wave pre-clear every light on the route while the base controller keeps its six.
 
 Outputs (ai/runs/emergency/<fixture>/<name>/): summary.md, ev_trips.csv,
 recoveries.csv, runs.csv, and for the first seed of each controller the
@@ -42,6 +47,7 @@ import argparse
 import csv
 import json
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -49,14 +55,17 @@ from scipy import stats as sstats
 
 from corridor_ai.common.config import ExperimentConfig, load_experiment_config
 from corridor_ai.common.paths import RUNS_DIR
-from corridor_ai.common.registry import Fixture, load_fixture
+from corridor_ai.common.registry import Fixture, controlled_lights, load_fixture
 from corridor_ai.control.command_sink import SignalCommandRecorder
 from corridor_ai.control.fixed_time import fixed_time_controller
+from corridor_ai.control.webster import WebsterParams, measure_lane_flows, webster_controller
 from corridor_ai.emergency.preemption import PreemptionManager
 from corridor_ai.emergency.recovery import QueueRecorder, recoveries
 from corridor_ai.emergency.scenario import write_ev_routes
 from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.metrics import parse_tripinfo, tripinfo_records
+
+PLAN_CONTROLLERS = ("fixed_time", "webster")
 
 
 def _collect(sim_metrics, sim, manager, recorder, cfg, controller, preempt, seed, scale):
@@ -81,30 +90,64 @@ def gridlocked(run: dict) -> bool:
     return any(not e["arrived"] for e in run["ev"]) or len(run["ev"]) == 0
 
 
-def run_fixed_time(fixture, cfg, seed, scale, preempt, out_dir, command_log=None) -> dict:
+def _recorder(manager, cfg) -> QueueRecorder:
+    """Queue series of every light the green wave may pre-clear (releases are looked up there)."""
+    lights = {name: tls for tls, name in manager.agent_by_tls.items()}
+    return QueueRecorder(lights, start_s=cfg.sim.warmup_s)
+
+
+@lru_cache(maxsize=4)
+def _webster_flows(fixture_name: str, cfg: ExperimentConfig, seed: int, scale: float) -> dict:
+    """Calibration flows (seed + offset, no EVs), shared by the baseline and preemption run."""
+    offset = WebsterParams.from_config().calibration_seed_offset
+    return measure_lane_flows(load_fixture(fixture_name), cfg, seed + offset, scale)
+
+
+def run_plan(fixture, cfg, controller, seed, scale, preempt, out_dir, command_log=None) -> dict:
+    """fixed_time or webster as base controller. Webster drives the controlled lights
+    (``env.control_mode``); the other lights, and the warm-up, run the fixed-time plan."""
+    if controller not in PLAN_CONTROLLERS:
+        raise ValueError(f"unknown plan controller '{controller}'")
+    # calibrate before starting the evaluation run (libsumo allows one simulation at a time)
+    flows = _webster_flows(fixture.name, cfg, seed, scale) if controller == "webster" else None
     end_s = cfg.sim.warmup_s + cfg.sim.horizon_s
     ev_file = write_ev_routes(fixture, cfg, seed, end_s)
     sim = CorridorSim(fixture, cfg, seed, output_dir=out_dir, scale=scale,
                       extra_route_files=[ev_file])  # fmt: skip
     sim.start()
     manager = PreemptionManager(fixture, cfg, enabled=preempt)
-    recorder = QueueRecorder(fixture.agents, start_s=cfg.sim.warmup_s)
+    recorder = _recorder(manager, cfg)
     sim.second_hooks += [manager.update, recorder]
     if command_log is not None:
+        mode = "fixed_time" if controller == "fixed_time" else "adaptive"  # contract modes
         sim.second_hooks.append(
-            SignalCommandRecorder(fixture.agents, "fixed_time", "fixed_time", path=command_log,
+            SignalCommandRecorder(fixture.agents, controller, mode, path=command_log,
                                   mode_override=manager.command_mode)  # fmt: skip
         )
-    base = fixed_time_controller(sim.models, cfg.limits)
+    fixed = fixed_time_controller(sim.models, cfg.limits)
+    bases = [fixed]
+    if flows is not None:  # fixed-time must not touch Webster's lights: it would cut their greens
+        lights = list(controlled_lights(fixture, cfg.env.control_mode).values())
+        background = [t for t in sim.models if t not in set(lights)]
+        bases = [
+            webster_controller(sim.models, flows, cfg.limits, tls_ids=lights)[0],
+            fixed_time_controller(sim.models, cfg.limits, background),
+        ]
     try:
         while not sim.done:
-            requests = base.act(sim)
+            requests: dict[str, int | None] = {}
+            for base in bases if sim.time_s >= cfg.sim.warmup_s else [fixed]:
+                requests.update(base.act(sim))
             if preempt:
                 requests.update(manager.requests(sim))
             sim.step_second(requests)
     finally:
         metrics = sim.close(min_depart_s=cfg.sim.warmup_s)
-    return _collect(metrics, sim, manager, recorder, cfg, "fixed_time", preempt, seed, scale)
+    return _collect(metrics, sim, manager, recorder, cfg, controller, preempt, seed, scale)
+
+
+def run_fixed_time(fixture, cfg, seed, scale, preempt, out_dir, command_log=None) -> dict:
+    return run_plan(fixture, cfg, "fixed_time", seed, scale, preempt, out_dir, command_log)
 
 
 def run_policy(fixture, cfg, checkpoint, seed, scale, preempt, out_dir, command_log=None,
@@ -134,7 +177,7 @@ def run_policy(fixture, cfg, checkpoint, seed, scale, preempt, out_dir, command_
     if dim != env.obs_dim:
         raise ValueError(f"checkpoint obs_dim {dim} != env obs_dim {env.obs_dim}")
     obs, infos = env.reset(seed=seed, options={"scale": scale})
-    recorder = QueueRecorder(fixture.agents, start_s=cfg.sim.warmup_s)
+    recorder = _recorder(env.manager, cfg)
     env.sim.second_hooks.append(recorder)
     sim, manager = env.sim, env.manager
     names = list(env.agents)
@@ -187,7 +230,8 @@ def summarise(
         f"horizon {cfg.sim.horizon_s} s after a {cfg.sim.warmup_s} s warm-up. "
         f"Baseline = same scenario, same seeds, same EV insertion times, no preemption "
         "(ASSUMPTION). Look-ahead: current + next "
-        f"{em.lookahead} intersections; hold budget {em.max_hold_s} s; spillback guard "
+        f"{em.lookahead} intersections; green-wave lights: {em.preempt_lights} (control mode "
+        f"{cfg.env.control_mode}); hold budget {em.max_hold_s} s; spillback guard "
         f"{guard}. Improvement = 1 − median(pre)/median(base). Pooled rows (groups) pool "
         "all member policies' EVs and runs.",
         "",
@@ -370,8 +414,9 @@ def main(argv: list[str] | None = None) -> None:
                     logs = out / "logs" / tag if (i == 0 and preempt) else None
                     cmd = logs / "signal_commands.jsonl" if logs else None
                     sumo_out = out / "sumo" / tag
-                    if controller == "fixed_time":
-                        r = run_fixed_time(fixture, cfg, seed, scale, preempt, sumo_out, cmd)
+                    if controller in PLAN_CONTROLLERS and controller not in policies:
+                        r = run_plan(fixture, cfg, controller, seed, scale, preempt, sumo_out,
+                                     cmd)  # fmt: skip
                     elif controller in policies:
                         r = run_policy(fixture, cfg, policies[controller], seed, scale, preempt,
                                        sumo_out, cmd, label=controller)  # fmt: skip

@@ -1,0 +1,6 @@
+# Prototype vs new signal layer: does the controller really control the lights?. Relative results on placeholder fixtures, not the real digital twin.
+Layer,Checks,Phase mismatches,Share (%),Yellow / all-red,Source
+"Legacy prototype (setPhase, not pinned)",360,239,66.3889,6 s / none,ai/runs/reporting/prototype_drift.json
+"New signal layer (phase machine), drift regression test",3600 s × 2 fixtures × 5 modes,0,0,3 s / 1 s,ai/tests/integration/test_no_phase_drift.py (see A4)
+"New signal layer, every evaluation and training run in this report",9664 runs/episodes,0,0,3 s / 1 s,Table A2
+"SUMO actuated programs (reference, 301a)",10 runs,n/a (SUMO drives the lights),,276 violations per run,ai/runs/eval/toy_corridor/301a_smoke
