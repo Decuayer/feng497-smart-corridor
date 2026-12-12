@@ -41,13 +41,30 @@ One stream on `tekel-meydani`, YOLOv8n on MPS, 2 Torch threads, machine load 18 
 - 297 MQTT messages reached the local broker (288 observations, 9 health); all messages were schema-valid.
 - So even a single connection gets dropped. An 8-minute single stream at 20:06 was not.
 
+## Daytime session, 2026-12-12 15:33 (Izmir time)
+
+One stream on `tekel-meydani`, YOLOv8n on MPS, run by `scripts/daytime_session.sh` (log `reports/probe/raw/daytime_2026-12-12_1531.log`, summary `data/raw/edge_telemetry/run_20261212T123326Z.json`, both local).
+
+- 551 pictures analysed in 6.6 min, 1.4 per second (the two reconnect waits included). Inference p50 17 ms, p95 25 ms.
+- Detections: 5213 car, 191 light_commercial, 7 bus, 1 motorcycle; about 9.5 cars per picture.
+- The server closed the stream twice (`drops.jsonl`):
+
+| Close | Stream age | Pictures | Then |
+|---|---|---|---|
+| 15:35:40 | 134 s | 1408 | waited 76 s, the new connection worked at once |
+| 15:39:59 | 183 s | 2169 | the guard stopped the run (2 failures within 10 min) |
+
+- With the 2026-12-11 22:05 close (about 168 s), the server seems to end healthy stream sessions after **2 to 3 minutes**. ASSUMPTION: a session limit on the server, not trouble.
+- **Session rotation** (since this session): a server close of a stream that ran at least 60 s (`reconnect.rotation_min_age_s`) and delivered pictures is logged with `"reason": "session_rotation", "counted": false`. The usual 60–90 s wait follows, and the close does not count toward the stop rule. If the next connection fails in any way, that close is counted after all (at its own time), together with the new failure, so two real failures still stop everything. Real failures are connect errors, timeouts, no first picture, and any close within 60 s of connecting. The rule only names a close within 30 s; ASSUMPTION: closes between 30 and 60 s count too, to stay on the safe side. On 2026-12-11 the reconnection was closed after 2 s without a picture: under the new rule that still counts, and that run would still have stopped.
+- Expect about a third of the time lost to the reconnect wait (60–90 s after every 2–3 min session). A shorter wait after a rotation needs a decision.
+
 ## Live mode (decided 2026-12-11)
 
 - **After any server-side drop, wait at least 60 s plus up to 30 s** before connecting again, so a quick retry never looks like a second drop. Every drop goes to `data/raw/edge_telemetry/drops.jsonl` (time, stream age, pictures, wait) to show whether the server resets streams on a schedule.
 
 - **One persistent stream on `tekel-meydani`**, Alsancak Station's own camera. It sends about 12 pictures per second; 2 per second are analysed.
 - **No round robin.** All other cameras are off. If selected, each takes at most one snapshot per 15 minutes, and they need a second connection, which is not allowed by default.
-- **When everything stops:** server-type failures (stream cut, instant empty reply, no answer, HTTP 5xx) on 2 different cameras, or twice on the persistent stream, within 5 minutes. Only a person restarts it.
+- **When everything stops:** server-type failures (stream cut, instant empty reply, no answer, HTTP 5xx) on 2 different cameras, or twice on the persistent stream, within 5 minutes (the daytime script uses 10). A session rotation (see above) is not a failure unless the reconnect fails. Only a person restarts it.
 - **One camera failing** only marks that camera: "Channel is disabled", or no answer twice in a row, puts it on the local disabled list for a day. The probe then checks `tekel-meydani` right away, to tell a broken camera from a broken server.
 - So live data cover one approach area of one pilot intersection. The other five need the simulation or other sources.
 

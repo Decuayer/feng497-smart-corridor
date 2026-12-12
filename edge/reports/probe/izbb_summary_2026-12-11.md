@@ -20,6 +20,7 @@ Student project "Izmir Smart Corridor" (FENG 497, Izmir University of Economics)
 - At 21:00 we tried again with one connection at a time. TEKEL MEYDANI worked for 10 seconds. After a 5 second pause, ALSANCAK GAR did not answer within 20 seconds, so we stopped. We do not know whether the camera or the server was the reason.
 - At 22:02 we kept one connection open to TEKEL MEYDANI. The server closed it after about 3 minutes, and closed our next connection 5 seconds later. We stopped there.
 - Our connections may have caused the drops. We have not proved it, and we do not know whether other users were affected. If they were, we apologise.
+- On 2026-12-12 from 15:33 we kept one connection to TEKEL MEYDANI open again, in daylight. The server closed it after 2 min 14 s (1408 pictures), and our next connection after 3 min 3 s (2169 pictures). Each time we waited 60 to 90 seconds and the new connection worked at once. On 2026-12-11 the stream was closed after about 3 minutes too. Our reading: the server ends each stream session after 2 to 3 minutes. We would be glad to know the actual limit.
 - We received no HTTP 403 or 429 reply.
 - The server does not send its intermediate TLS certificate (RapidSSL TLS RSA CA G1), so some programs cannot verify it.
 
@@ -28,7 +29,7 @@ Student project "Izmir Smart Corridor" (FENG 497, Izmir University of Economics)
 - Day to day: **one connection, to one camera** (TEKEL MEYDANI), kept open, so no repeated connecting.
 - Other cameras: at most one picture per camera per 15 minutes, and only when we decide to check them.
 - Camera checks: one connection at a time, 10 seconds per camera, 5 seconds pause, at most one round per hour.
-- We stop everything after failures on two cameras, or two failures of our one stream, within 5 minutes.
+- We stop everything after failures on two cameras, or two failures of our one stream, within 5 minutes. When the server ends a stream after it has worked for at least a minute, we treat that as the end of a normal session: we wait 60 to 90 seconds and connect once more, and only if that fails do we count it.
 - Cameras that say "Channel is disabled", or do not answer twice, are left alone for a day.
 - Our requests name the project and its repository in the User-Agent header.
 - We publish no stream addresses and no pictures.
@@ -36,5 +37,5 @@ Student project "Izmir Smart Corridor" (FENG 497, Izmir University of Economics)
 ## Questions
 
 1. May we use the streams for this project, and under which licence? The open data licence covers the camera list; we found nothing about the streams.
-2. How many connections, and how often, are acceptable?
+2. How many connections, and how often, are acceptable? Is there a limit on how long one stream may stay open?
 3. Is there a better way to get pictures, for example still images?
