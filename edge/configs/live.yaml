@@ -29,6 +29,7 @@ freeze:                   # uncalibrated: no real frozen picture seen so far
 reconnect:              # after a server-side drop
   after_drop_s: 60        # never reconnect sooner ...
   after_drop_jitter_s: 30 # ... plus up to this much
+  rotation_min_age_s: 60  # a server close after this long is a session rotation, see docs/live_vision.md
 queue:                    # approximate, see docs/live_vision.md
   stopped_iou: 0.6        # box overlap with the previous picture that means 'did not move'
   max_gap_s: 3            # older previous pictures say nothing

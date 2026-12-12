@@ -16,6 +16,7 @@ BLOCKED_STATUS = (403, 429)
 CHANNEL_DISABLED = "channel_disabled"  # the server's own message for one camera
 NO_REPLY = "no_reply"  # empty reply after a long wait: the server cannot reach the camera
 CLOSED = "closed_by_server"
+ROTATION = "session_rotation"  # see Reconnect.rotation_min_age_s
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,7 @@ class DropWatch:
     def add(self, now: float, camera_id: str) -> str | None:
         """Records a failure. Returns why everything should stop, or None."""
         self._seen.append((now, camera_id))
+        self._seen = deque(sorted(self._seen))  # a late report may carry an earlier time
         while self._seen[0][0] < now - self.window_s:
             self._seen.popleft()
         names = Counter(c for _, c in self._seen)

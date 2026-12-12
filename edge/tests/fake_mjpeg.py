@@ -2,6 +2,7 @@
 
 import asyncio
 import itertools
+import time
 from collections import Counter
 
 BOUNDARY = b"myboundary"
@@ -78,7 +79,16 @@ class FakeMjpegServer:
                 await asyncio.sleep(self.interval_s)
             return
         writer.write(self.part(self.preview))
+        # close_after_<s>: a healthy stream that the server closes after <s> seconds, like the
+        # session limit seen on the real server (2-3 min).
+        close_at = (
+            time.monotonic() + float(mode.removeprefix("close_after_"))
+            if mode.startswith("close_after_")
+            else None
+        )
         for n in itertools.count():
+            if close_at is not None and time.monotonic() >= close_at:
+                return
             if self.down:
                 return
             frame = self.frames[

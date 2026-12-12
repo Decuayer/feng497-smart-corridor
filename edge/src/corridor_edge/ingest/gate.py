@@ -65,9 +65,10 @@ class ServerGate:
             return 0.0
         return self._last_activity + self.settings.connect_gap_s - self.clock()
 
-    def report_drop(self, camera_id: str, reason: str) -> None:
+    def report_drop(self, camera_id: str, reason: str, at: float | None = None) -> None:
+        """`at`: when it happened (this gate's clock), if earlier than now."""
         log.warning("server-type failure at %s (%s)", camera_id, reason)
-        if why := self._watch.add(self.clock(), camera_id):
+        if why := self._watch.add(self.clock() if at is None else at, camera_id):
             self._trip(why)
 
     def report_rate_limit(self, camera_id: str) -> None:

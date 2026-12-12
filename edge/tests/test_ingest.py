@@ -315,3 +315,56 @@ async def test_snapshot_skips_the_preview_and_uses_one_connection(server):
     for mode in ("http_500", "garbage"):
         with pytest.raises(RuntimeError):
             await grab(server.url(mode, "b"), settings, min_height=200)
+
+
+def rotating(**gate) -> LiveSettings:
+    """The stop rule as live (2 failures of one camera), session rotations after 0.5 s."""
+    settings = fast(stop_same_camera=2, **gate)
+    settings.reconnect.rotation_min_age_s = 0.5
+    return settings
+
+
+async def test_session_rotation_is_logged_but_does_not_stop_the_run(server, tmp_path):
+    # The real server closes healthy streams after 2-3 min; here after 0.7 s.
+    log = tmp_path / "drops.jsonl"
+    live = Live(server, [("close_after_0.7", "a")], rotating(), mode="stream", drop_log=log)
+    supervisor = await live.run(3.5)
+    assert supervisor.gate.trip_reason is None
+    lines = [json.loads(x) for x in log.read_text().splitlines()]
+    assert len(lines) >= 3
+    assert all(x["reason"] == "session_rotation" and x["counted"] is False for x in lines)
+    assert all(x["stream_age_s"] >= 0.5 and x["pictures"] > 0 for x in lines)
+    assert server.requests["/close_after_0.7/a"] >= 4  # reconnected every time
+    assert supervisor.cameras[0].pending_rotation is None or live.seen("a")[-1] is State.OFFLINE
+
+
+async def test_an_early_close_is_still_a_real_failure(server, tmp_path):
+    log = tmp_path / "drops.jsonl"
+    live = Live(server, [("close_after_0.2", "a")], rotating(), mode="stream", drop_log=log)
+    supervisor = await live.run(5)
+    assert "2 failures of a" in supervisor.gate.trip_reason
+    lines = [json.loads(x) for x in log.read_text().splitlines()]
+    assert [x["counted"] for x in lines] == [True, True]
+    assert all(x["reason"] == "closed_by_server" for x in lines)
+
+
+async def test_a_rotation_counts_when_the_reconnect_fails(server, tmp_path):
+    log = tmp_path / "drops.jsonl"
+    settings = rotating()
+    settings.reconnect.after_drop_s = 0.5
+    live = Live(server, [("close_after_0.7", "a")], settings, mode="stream", drop_log=log)
+    # The server goes down between the first rotation and the reconnect: that times out.
+    asyncio.get_running_loop().call_later(0.85, lambda: setattr(server, "down", True))
+    started = time.monotonic()
+    supervisor = await live.run(6)
+    assert time.monotonic() - started < 4
+    assert "2 failures of a" in supervisor.gate.trip_reason
+    lines = [json.loads(x) for x in log.read_text().splitlines()]
+    assert (lines[0]["reason"], lines[0]["counted"]) == ("session_rotation", False)
+    assert lines[1]["reason"].startswith("timeout") and lines[1]["counted"] is True
+
+
+def test_late_report_keeps_the_window_in_order():
+    watch = DropWatch(window_s=10, cameras=5, same_camera=2)
+    assert watch.add(100.0, "a") is None
+    assert watch.add(95.0, "a").startswith("2 failures of a")
