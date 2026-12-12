@@ -68,6 +68,14 @@ TR_COLS = {
     "Network": "Ağ", "Fixed-time waiting (s)": "Sabit süreli bekleme (sn)",
     "IPPO waiting (s)": "IPPO bekleme (sn)", "Teleports, fixed-time": "Işınlanma, sabit süreli",
     "Teleports, IPPO": "Işınlanma, IPPO",
+    "Not inserted at end (veh)": "Sonda girmeyen (araç)", "Median KL": "Medyan KL",
+    "Entropy, first → last 5": "Entropi, ilk → son 5", "Return, first → last 10": "Ödül, ilk → son 10",
+    "Waiting (s), first → last 10": "Bekleme (sn), ilk → son 10", "Green-wave lights": "Yeşil dalga ışıkları",
+    "Pairs": "Çift", "Recovered ≤ 180 s, six pilots (%)": "≤ 180 sn'de toparlanan, altı pilot (%)",
+    "EV median, 6 lights (s)": "AA medyan, 6 ışık (sn)", "EV median, 11 lights (s)": "AA medyan, 11 ışık (sn)",
+    "Improvement, 6 lights (%)": "İyileşme, 6 ışık (%)", "Improvement, 11 lights (%)": "İyileşme, 11 ışık (%)",
+    "Gain (pp)": "Kazanç (yp)", "Seeds better": "Daha iyi tohum", "Expected": "Beklenen",
+    "Present": "Mevcut", "Missing": "Eksik", "Lost pairs (policy seed)": "Kaybedilen çiftler (politika tohum)",
     "Version": "Sürüm", "Task": "Görev", "Iteration": "Yineleme", "Horizon (s)": "Ufuk (sn)",
 }  # fmt: skip
 
@@ -231,6 +239,7 @@ _TR_VALUES = {
     "yes": "evet", "no": "hayır", "not measured": "ölçülmedi", "rejected": "reddedildi",
     "accepted (test failed)": "kabul edildi (test başarısız)", "on": "açık", "off": "kapalı",
     "no-yield": "yol vermeyen", "yield": "yol veren",
+    "6 (pilots)": "6 (pilot)", "11 (whole route)": "11 (tüm güzergâh)",
     "on (first debug run)": "açık (ilk hata ayıklama koşusu)",
     "on, exit rule 'none' (shipped guard)": "açık, çıkış kuralı 'none' (gönderilen koruma)",
     "on, exit rule 'lookahead'": "açık, çıkış kuralı 'lookahead'",

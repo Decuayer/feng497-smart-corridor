@@ -1,0 +1,11 @@
+# Pairs lost to SUMO crashes (yield variant only). Relative results on placeholder fixtures, not the real digital twin.
+variant,lights,scale,label,expected,present,missing,lost
+yield,six,1,ippo,30,28,2,"ippo_s0 1000, ippo_s1 1002"
+yield,six,1.5,fixed_time,10,9,1,fixed_time 1007
+yield,six,1.5,dqn,30,27,3,"dqn_s0 1002, dqn_s0 1003, dqn_s1 1007"
+yield,six,1.5,ippo,30,29,1,ippo_s0 1009
+yield,corridor,1,webster,10,9,1,webster 1007
+yield,corridor,1,dqn,30,29,1,dqn_s2 1005
+yield,corridor,1,ippo,30,28,2,"ippo_s0 1000, ippo_s1 1002"
+yield,corridor,1.5,dqn,30,27,3,"dqn_s0 1002, dqn_s1 1007, dqn_s2 1008"
+yield,corridor,1.5,ippo,30,29,1,ippo_s2 1004

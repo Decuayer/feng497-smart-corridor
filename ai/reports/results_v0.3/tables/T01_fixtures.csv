@@ -1,0 +1,5 @@
+# Simulation networks (fixtures) used in this report. Relative results on placeholder fixtures, not the real digital twin.
+Fixture,Network,Demand,Why placeholder
+toy_corridor,"6 signalised junctions in a line, 3.0 km, netconvert 2-phase plans (fixed-time = untuned 42 s / 42 s split)",synthetic corridor + cross flows,"not a real network; fixed-time plan is untuned, so Webster is the fair reference"
+osm_corridor,"OSM extract of the Alsancak–Konak pilot area, 29 lights, 6 agents (3 TLS ids are DRAFT candidates), corridor 2.04 km / 3.18 km",PLACEHOLDER corridor-focused random trips (not calibrated to IZUM),TLS ids unconfirmed by the simulation owner; demand uncalibrated; 4 non-agent lights on the EV route
+osm_corridor_v1,"rebuilt OSM network of the same area (new in v0.2): 24 lights, 6 agents, squares joined into one junction each, corridor 3.54 km (Konak → Alsancak)",same placeholder rates as osm_corridor (not calibrated to IZUM),"signal plans synthesized (equal split, 90 s), not the municipality's; pilot mapping is DRAFT; demand uncalibrated"
