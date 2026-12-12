@@ -38,7 +38,7 @@ Prepared 2026-12-12 for Demir, who opens the PR. Nothing was pushed, merged or r
 - `--blur-plates-faces` (interface only) and the Jetson/TensorRT path.
 - Native memory over runs longer than 2 hours, and the soak with `--yolo` or on a Jetson.
 - The session-rotation rule against the real server (tested on the fake server only), and the lane figures in a live run (so far a replay of saved detections).
-- Lane 3 of `tekel-meydani` (Ziya Gökalp Blv) has no SUMO lane: Öykü to decide.
+- The camera-to-SUMO lane mapping of `tekel-meydani` (Talatpaşa `north_east_2_1/2`, link to Ziya Gökalp `north_east_1`): checked against the network geometry, not yet by Öykü.
 
 ## Open decisions to mention
 

@@ -8,10 +8,10 @@ drawn_on: snapshot 2026-12-12 15:31
 drawn_by: Demir
 drawn_at: '2026-12-12'
 lanes:
-- id: south_west_1
-  approach: south_west
+- id: north_east_2_1
+  approach: north_east_2
   direction: TBD
-  description: Sair Esref Blv inbound, kerb lane
+  description: Talatpasa Blv inbound, kerb lane
   polygon:
   - - 87.0
     - 155.0
@@ -33,10 +33,10 @@ lanes:
     - 210.0
   - - 187.0
     - 149.0
-- id: south_west_2
-  approach: south_west
+- id: north_east_2_2
+  approach: north_east_2
   direction: TBD
-  description: Sair Esref Blv inbound, median lane
+  description: Talatpasa Blv inbound, median lane
   polygon:
   - - 187.0
     - 151.0
@@ -62,10 +62,10 @@ lanes:
     - 169.0
   - - 280.0
     - 146.0
-- id: TBD
-  approach: south_west_2
-  direction: TBD
-  description: Ziya Gokalp Blv inbound
+- id: north_east_1
+  approach: north_east
+  direction: left
+  description: Ziya Gokalp Blv link (unnamed in OSM), left turn
   polygon:
   - - 256.0
     - 75.0

@@ -197,7 +197,9 @@ def test_saved_tekel_roi_matches_the_lane_map():
         "intersections"
     ]["alsancak_station"]
     by_id = {lane.id: lane for lane in roi.lanes}
-    for lane_id in ("south_west_1", "south_west_2"):
-        assert known[lane_id]["approach"] == by_id[lane_id].approach
-    assert by_id["TBD"].approach == "south_west_2"  # Ziya Gokalp Blv: not in the network yet
+    assert set(by_id) <= set(known)  # every lane maps to a SUMO lane
+    for lane_id, lane in by_id.items():
+        assert known[lane_id]["approach"] == lane.approach
+    assert known["north_east_1"]["sumo_lane_id"] == "634192220_0"  # the link to Ziya Gokalp
+    assert by_id["north_east_1"].direction == "left"
     assert roi.stop_line is not None

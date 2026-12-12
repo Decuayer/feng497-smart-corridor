@@ -73,15 +73,15 @@ One stream on `tekel-meydani`, YOLOv8n on MPS, run by `scripts/daytime_session.s
 - Lanes are polygons drawn with `roi-tool` on a **daytime** picture; a vehicle belongs to the lane that contains the bottom centre of its box.
 - **Stopped** = a box of the same class overlapped it (IoU 0.6) in the previous analysed picture, at most 3 s earlier. At 2 pictures per second this is not tracking: slow traffic can look stopped, and hidden vehicles are missed.
 - **queue_m** = with a homography and a stop line, the ground distance from the stop line to the farthest stopped vehicle; otherwise stopped vehicles x 7.5 m (ASSUMPTION).
-- `tekel-meydani` has 3 lanes (see `configs/roi/README.md`): Şair Eşref Blv inbound (`south_west_1` kerb, `south_west_2` median) and Ziya Gökalp Blv inbound (`TBD`, not in the SUMO network). No homography yet, so queue_m is stopped x 7.5 m.
+- `tekel-meydani` has 3 lanes (see `configs/roi/README.md`), all coming from the north-east toward the camera: Talatpaşa Blv inbound (`north_east_2_1` kerb, `north_east_2_2` median) and the left-turn link to Ziya Gökalp Blv (`north_east_1`, SUMO edge `634192220`). Correction: an earlier version said the camera looks south-west and that Ziya Gökalp is not in the SUMO network; both were wrong. No homography yet, so queue_m is stopped x 7.5 m.
 
 ### First lane figures (replay of the 2026-12-12 daytime detections, 551 pictures, 0.53 s apart)
 
 | Lane | Vehicles per picture (mean / max) | Pictures with a vehicle | "Stopped" (mean / max) |
 |---|---|---|---|
-| south_west_1 | 0.65 / 4 | 42 % | 0.39 / 4 |
-| south_west_2 | 0.60 / 3 | 42 % | 0.42 / 2 |
-| TBD (Ziya Gökalp) | 3.37 / 8 | 93 % | 2.59 / 6 |
+| north_east_2_1 (Talatpaşa, kerb) | 0.65 / 4 | 42 % | 0.39 / 4 |
+| north_east_2_2 (Talatpaşa, median) | 0.60 / 3 | 42 % | 0.42 / 2 |
+| north_east_1 (link to Ziya Gökalp) | 3.37 / 8 | 93 % | 2.59 / 6 |
 | outside the lanes | 5.21 / 12 | 96 % | |
 
 - More than half of all detections are outside the lanes: the cross street at the top, parked cars along the far kerb, the far side of the junction. The camera-wide `counts_by_class` (about 9.5 cars per picture) includes all of them; only `lanes` is per approach.

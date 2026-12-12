@@ -77,6 +77,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge snapshot <camera_id>` | One full-size picture to `data/raw/izum_snapshots/` (local only). Only `--live` connects |
 | `scripts/daytime_session.sh` | By hand, in daylight: snapshot of `tekel-meydani`, 90 s pause, 10-minute check with about 20 annotated pictures |
 | `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
+| `.venv/bin/python scripts/render_junction.py alsancak_station tekel-meydani --heading 35 --out ../data/raw/edge_review/alsancak_station_sumo.png` | The SUMO junction with edge ids, lane_map ids, turn directions and the camera's position and view, to check a camera's lane mapping |
 | `.venv/bin/python scripts/soak_offline.py --minutes 60` | The whole pipeline (stub detector, lanes, JSONL, MQTT, preview, recorder) against a fake server with forced outages: memory, recovery, clean shutdown. Wall-clock length, progress in `OUT/soak.log`; `--tracemalloc` shows where the Python heap grows. Keep the lid open on long runs |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
 
