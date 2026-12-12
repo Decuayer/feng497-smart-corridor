@@ -321,6 +321,7 @@ def rotating(**gate) -> LiveSettings:
     """The stop rule as live (2 failures of one camera), session rotations after 0.5 s."""
     settings = fast(stop_same_camera=2, **gate)
     settings.reconnect.rotation_min_age_s = 0.5
+    settings.reconnect.after_rotation_s = settings.reconnect.after_rotation_jitter_s = 0
     return settings
 
 
@@ -348,10 +349,31 @@ async def test_an_early_close_is_still_a_real_failure(server, tmp_path):
     assert all(x["reason"] == "closed_by_server" for x in lines)
 
 
+async def test_short_wait_after_a_rotation_and_long_wait_after_a_failure(server, tmp_path):
+    settings = rotating()
+    r = settings.reconnect
+    r.after_rotation_s, r.after_rotation_jitter_s, r.after_drop_s, r.after_drop_jitter_s = (
+        0.3,
+        0.1,
+        5.0,
+        1.0,
+    )
+    log = tmp_path / "drops.jsonl"
+    live = Live(server, [("close_after_0.7", "a")], settings, mode="stream", drop_log=log)
+    await live.run(3)
+    lines = [json.loads(x) for x in log.read_text().splitlines()]
+    assert len(lines) >= 2 and all(0.3 <= x["wait_s"] <= 0.4 for x in lines)
+    assert all(x["counted"] is False for x in lines)
+    real = Live(server, [("close_after_0.2", "b")], settings, mode="stream", drop_log=log)
+    await real.run(1)
+    first_real = json.loads(log.read_text().splitlines()[len(lines)])
+    assert first_real["counted"] is True and 5.0 <= first_real["wait_s"] <= 6.0
+
+
 async def test_a_rotation_counts_when_the_reconnect_fails(server, tmp_path):
     log = tmp_path / "drops.jsonl"
     settings = rotating()
-    settings.reconnect.after_drop_s = 0.5
+    settings.reconnect.after_rotation_s = 0.5
     live = Live(server, [("close_after_0.7", "a")], settings, mode="stream", drop_log=log)
     # The server goes down between the first rotation and the reconnect: that times out.
     asyncio.get_running_loop().call_later(0.85, lambda: setattr(server, "down", True))

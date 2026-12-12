@@ -74,7 +74,7 @@ class CameraTask:
             if self._is_rotation(failure):
                 failure = Failure(ROTATION)
                 self.pending_rotation = (self.live.gate.clock(), CLOSED)
-                drop_wait = self.live.drop_wait()
+                drop_wait = self.live.drop_wait(rotation=True)
                 self.live.log_drop(self, failure, drop_wait, counted=False)
             elif failure.server_drop:
                 self.live.gate.report_drop(self.source.id, failure.reason)
@@ -234,8 +234,11 @@ class Supervisor:
                 for camera in self.cameras:
                     camera.health.stop("server_guard" if self.gate.tripped.is_set() else "shutdown")
 
-    def drop_wait(self) -> float:
+    def drop_wait(self, rotation: bool = False) -> float:
+        """Seconds before reconnecting: short after a session rotation, long after a failure."""
         r = self.settings.reconnect
+        if rotation:
+            return r.after_rotation_s + r.after_rotation_jitter_s * self.rng.random()
         return r.after_drop_s + r.after_drop_jitter_s * self.rng.random()
 
     def log_drop(

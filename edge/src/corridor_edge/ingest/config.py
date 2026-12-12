@@ -55,10 +55,12 @@ class Reconnect(Section):
     after_drop_jitter_s: float = Field(30.0, ge=0, description="plus up to this much")
     # The server closes healthy streams after 2-3 min (seen 2026-12-11 and 2026-12-12): a
     # session limit, not trouble. A close after at least this long, of a stream that delivered
-    # pictures, is a "session rotation": logged, waited out like any drop, and counted towards
-    # the stop rule only if the next connection fails. ASSUMPTION: closes between 30 s and this
-    # age still count, to stay on the safe side.
+    # pictures, is a "session rotation": logged, followed by a short wait (decided by Demir,
+    # 2026-12-12), and counted towards the stop rule only if the next connection fails.
+    # ASSUMPTION: closes between 30 s and this age still count, to stay on the safe side.
     rotation_min_age_s: float = Field(60.0, gt=0)
+    after_rotation_s: float = Field(10.0, ge=0, description="wait after a session rotation")
+    after_rotation_jitter_s: float = Field(5.0, ge=0, description="plus up to this much")
 
 
 class SinkSettings(Section):

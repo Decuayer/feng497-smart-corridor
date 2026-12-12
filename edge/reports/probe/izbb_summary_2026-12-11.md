@@ -29,7 +29,7 @@ Student project "Izmir Smart Corridor" (FENG 497, Izmir University of Economics)
 - Day to day: **one connection, to one camera** (TEKEL MEYDANI), kept open, so no repeated connecting.
 - Other cameras: at most one picture per camera per 15 minutes, and only when we decide to check them.
 - Camera checks: one connection at a time, 10 seconds per camera, 5 seconds pause, at most one round per hour.
-- We stop everything after failures on two cameras, or two failures of our one stream, within 5 minutes. When the server ends a stream after it has worked for at least a minute, we treat that as the end of a normal session: we wait 60 to 90 seconds and connect once more, and only if that fails do we count it.
+- We stop everything after failures on two cameras, or two failures of our one stream, within 5 minutes. When the server ends a stream after it has worked for at least a minute, we treat that as the end of a normal session: we wait 10 to 15 seconds and connect once more, and only if that fails do we count it. After any other failure we wait 60 to 90 seconds.
 - Cameras that say "Channel is disabled", or do not answer twice, are left alone for a day.
 - Our requests name the project and its repository in the User-Agent header.
 - We publish no stream addresses and no pictures.
