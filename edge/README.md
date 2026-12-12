@@ -106,6 +106,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 4. **Answer in the terminal**, per lane in window order:
    - `approach`: the side of the intersection the traffic comes from, 8-point compass: `north`, `north_east`, `east`, `south_east`, `south`, `south_west`, `west`, `north_west`. A second arm on the same side gets `_2` (`north_east_2`). `TBD` if unsure.
    - `lane id`: Enter takes the proposal `{approach}_{n}`, with n = 1 at the kerb. Type another id to match `lane_map.json` (e.g. `north_east_2_1`).
+     The proposal counts lanes in drawing order, so draw the kerb lane of each approach first. The tool says which lane is the kerb lane (`-> south_west_1 is the kerb lane of south_west`), warns with `!` if an id is not in `lane_map.json`, and ends with a lane list plus any warnings. `roi-render` labels the kerb lane `(kerb)`.
    - `direction`: `straight`, `left`, `right`, `straight_left`, `straight_right` or `TBD`.
    - `description`: free text, e.g. "Gazi Bulvari towards the station".
    - With measuring points: each point's ground position in metres as `x y` (any origin, e.g. `0 0`, `3.5 0`, `3.5 20`, `0 20`).
