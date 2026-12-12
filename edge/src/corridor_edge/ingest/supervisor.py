@@ -24,6 +24,7 @@ from corridor_edge.stream.failure import CLOSED, ROTATION, Failure, judge
 from corridor_edge.stream.frozen import FrozenDetector
 from corridor_edge.stream.reader import StreamTimeout, make_client, open_stream
 
+from ..timing import cancel_and_wait
 from .config import LiveSettings, Source
 from .gate import ServerGate
 from .slots import LatestFrames
@@ -53,7 +54,7 @@ class CameraTask:
 
     async def run(self) -> None:
         period = 1 / self.source.hz
-        while True:
+        while not self.live.stopping:
             await self._wait_while_disabled()
             begin = time.monotonic()
             try:
@@ -202,6 +203,7 @@ class Supervisor:
         self.settings = settings
         self.drop_log, self.rng = drop_log, rng or random.Random()
         self.drops = 0
+        self.stopping = False  # camera loops end at their next turn, even if a cancel is lost
         self.states, self.on_state, self.on_health = states or CameraStates(), on_state, on_health
         self.frames = LatestFrames()
         self.gate = ServerGate(settings.gate)
@@ -228,9 +230,8 @@ class Supervisor:
             try:
                 await asyncio.wait(waiters, return_when=asyncio.FIRST_COMPLETED)
             finally:
-                for task in (*tasks, *waiters):
-                    task.cancel()
-                await asyncio.gather(*tasks, *waiters, return_exceptions=True)
+                self.stopping = True
+                await cancel_and_wait([*tasks, *waiters])
                 for camera in self.cameras:
                     camera.health.stop("server_guard" if self.gate.tripped.is_set() else "shutdown")
 

@@ -15,6 +15,7 @@ from corridor_edge.stream.failure import CLOSED, error_name, judge
 from corridor_edge.stream.frozen import FrozenDetector
 from corridor_edge.stream.mjpeg import Part
 from corridor_edge.stream.reader import OpenStream, StreamTimeout, open_stream
+from corridor_edge.timing import cancel_and_wait
 
 from .models import ProbeRecord, ProbeSettings, Result
 
@@ -94,9 +95,7 @@ async def _watch(stream: OpenStream, obs: Observation) -> str | None:
             return "no_new_parts"
         raise error
     finally:
-        watching.cancel()
-        task.cancel()
-        await asyncio.gather(task, return_exceptions=True)
+        await cancel_and_wait([watching, task])
 
 
 def classify(record: ProbeRecord, obs: Observation, ended: str | None, now: float) -> None:

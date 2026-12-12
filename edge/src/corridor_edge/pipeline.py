@@ -24,6 +24,7 @@ from corridor_edge.roi.models import Roi
 from corridor_edge.roi.queue import LaneEstimator
 from corridor_edge.telemetry.messages import Messages, validate
 from corridor_edge.telemetry.sinks import Sinks
+from corridor_edge.timing import cancel_and_wait
 
 log = logging.getLogger("corridor_edge.live")
 
@@ -164,8 +165,7 @@ class Pipeline:
         try:
             await self.supervisor.run(stop)
         finally:
-            worker.cancel()
-            await asyncio.gather(worker, return_exceptions=True)
+            await cancel_and_wait([worker])
             self.sinks.close()
 
     def annotated_latest(self) -> list[np.ndarray]:

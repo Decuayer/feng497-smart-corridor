@@ -11,7 +11,7 @@ import asyncio
 import faulthandler
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import TextIO
 
 SHUTDOWN_TIMEOUT_S = 60.0
@@ -55,3 +55,17 @@ class StopWithLimit(asyncio.Event):
 
     def disarm(self) -> None:
         faulthandler.cancel_dump_traceback_later()
+
+
+async def cancel_and_wait(tasks: Iterable[asyncio.Task], retry_s: float = 0.5) -> None:
+    """Cancel `tasks` and wait until all are done, cancelling again any that keep running.
+
+    One cancel is not always enough: on Python 3.10 `asyncio.wait_for` drops a cancellation
+    that arrives just as its inner future completes (bpo-42130, fixed in 3.12), and the task
+    then carries on as if nothing happened.
+    """
+    pending = {task for task in tasks if not task.done()}
+    while pending:
+        for task in pending:
+            task.cancel()
+        _, pending = await asyncio.wait(pending, timeout=retry_s)

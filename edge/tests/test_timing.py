@@ -67,3 +67,24 @@ def test_a_clean_shutdown_is_not_killed_later():
     result = _run("clean")
     assert result.returncode == 0, result.stderr
     assert result.stdout.split() == ["stopped", "cleanly", "exited", "cleanly"]
+
+
+async def test_cancel_and_wait_survives_a_lost_cancellation():
+    # What Python 3.10's asyncio.wait_for can do (bpo-42130): the first cancel is swallowed.
+    from corridor_edge.timing import cancel_and_wait
+
+    swallowed = []
+
+    async def stubborn():
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            swallowed.append(True)
+        await asyncio.sleep(30)
+
+    task = asyncio.create_task(stubborn())
+    await asyncio.sleep(0)
+    began = time.monotonic()
+    await cancel_and_wait([task], retry_s=0.05)
+    assert task.cancelled() and swallowed == [True]
+    assert time.monotonic() - began < 1

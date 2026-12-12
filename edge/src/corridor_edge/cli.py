@@ -271,7 +271,7 @@ async def _until_signal(
     """runner.run(stop) until SIGINT/SIGTERM or, if given, `seconds` of wall-clock time.
     After the stop, shutting down may take `shutdown_s` (60 s); then the process dumps its
     stacks (to `dump_to`, default stderr) and exits with code 1."""
-    from .timing import SHUTDOWN_TIMEOUT_S, StopWithLimit, stop_after
+    from .timing import SHUTDOWN_TIMEOUT_S, StopWithLimit, cancel_and_wait, stop_after
 
     server = None
     if preview:
@@ -296,9 +296,7 @@ async def _until_signal(
         stop.set()  # an error in run() also counts as a shutdown
         if server:
             await server.stop()
-        for task in helpers:
-            task.cancel()
-        await asyncio.gather(*helpers, return_exceptions=True)
+        await cancel_and_wait(helpers)
         stop.disarm()
 
 
@@ -361,8 +359,9 @@ class _Recording:
         try:
             await self.supervisor.run(stop)
         finally:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            from .timing import cancel_and_wait
+
+            await cancel_and_wait([task])
 
 
 @app.command()
