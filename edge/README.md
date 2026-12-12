@@ -45,7 +45,7 @@ python edge/prototypes/izum_live_detection.py
 
 ## Live vision (`corridor_edge`)
 
-*Started by Demir Cücü for handoff to Nihat.* A package that reads the public IZUM camera streams. Camera registry, probe, live ingestion, YOLOv8n detection, lane areas with queue estimates and DRAFT camera telemetry (JSONL, MQTT) exist; the preview and the recorder follow. Findings and design: [docs/live_vision.md](docs/live_vision.md).
+*Started by Demir Cücü for handoff to Nihat.* A package that reads the public IZUM camera streams. Camera registry, probe, live ingestion, YOLOv8n detection, lane areas with queue estimates, DRAFT camera telemetry (JSONL, MQTT), a local preview and a frame recorder exist. Live use is limited to one camera until İzBB answers. Handoff: [For Nihat](#for-nihat-handoff). Findings and design: [docs/live_vision.md](docs/live_vision.md).
 
 ### Setup
 
@@ -71,11 +71,13 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge probe --save-thumbnails` | One round over every camera with a URL, plus local thumbnails and a contact sheet in `data/raw/izum_thumbnails/<run-id>/` |
 | `scripts/probe_night.sh <run-id>` | 6 hours, one round per hour. The same command continues a stopped run. **Not approved yet: ask Demir** |
 | `.venv/bin/python -m corridor_edge run` | Checks `configs/live.yaml` and lists the cameras (default: one stream on `tekel-meydani`, 2 pictures/s to YOLO). Only `--live` connects. `--minutes 10` stops on its own; `--samples-every 30` saves annotated pictures to `data/raw/izum_annotated/` (local only) |
+| `.venv/bin/python -m corridor_edge run --preview` | Also serves http://127.0.0.1:8090: annotated mosaic, health table, `/health` JSON (developer tool, local only) |
+| `.venv/bin/python -m corridor_edge record --every 30` | Saves one picture per camera every 30 s plus `metadata_<date>.jsonl` to `data/raw/izum_frames/` (local only). Only `--live` connects. `--blur-plates-faces` is an interface that refuses to run until implemented |
 | `.venv/bin/python -m corridor_edge roi-tool <camera_id> --image <picture> --drawn-on "<which>"` | Draw lanes, stop line and homography points on a local picture; writes `configs/roi/<camera_id>.yaml` ([help](configs/roi/README.md)) |
 | `.venv/bin/python -m corridor_edge snapshot <camera_id>` | One full-size picture to `data/raw/izum_snapshots/` (local only). Only `--live` connects |
 | `scripts/daytime_session.sh` | By hand, in daylight: snapshot of `tekel-meydani`, 90 s pause, 10-minute check with about 20 annotated pictures |
 | `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
-| `.venv/bin/python scripts/soak_offline.py --minutes 10` | Long run of the live supervisor against a fake server: memory, recovery, clean shutdown |
+| `.venv/bin/python scripts/soak_offline.py --minutes 60` | The whole pipeline (stub detector, lanes, JSONL, MQTT, preview, recorder) against a fake server with forced outages: memory, recovery, clean shutdown. Wall-clock length, progress in `OUT/soak.log`; `--tracemalloc` shows where the Python heap grows. Keep the lid open on long runs |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
 
 ### Drawing lanes with roi-tool
@@ -154,6 +156,30 @@ If the broker is away, the run goes on: observations are dropped and counted, JS
 - Camera names and coordinates: İzmir Büyükşehir Belediyesi, [Trafik Kameraları](https://acikveri.bizizmir.com/tr/dataset/trafik-kameralari), CC BY 4.0.
 - Frames, thumbnails and the contact sheet can show people and licence plates. They stay in gitignored folders; never commit or share them.
 - The camera server does not send its intermediate TLS certificate. The package ships that public certificate, so TLS verification stays on. It expires on 2027-11-02.
+
+### For Nihat (handoff)
+
+*Written by Demir, 2026-12-12.* Read [docs/live_vision.md](docs/live_vision.md) and [ADR 0001](docs/decisions/0001-virtual-edge-from-izum-streams.md) first.
+
+**Done and tested (offline, plus one short live check):**
+
+- Camera registry from your workbook (`import-cameras`), with manual decisions in `configs/camera_review.yaml`.
+- Gentle probe of the streams, and live ingestion: one connection, health states, backoff, stop on server drops, 60 s wait after a drop, drop log.
+- YOLOv8n on CPU, MPS or CUDA (`model.device`), with COCO classes mapped in `configs/class_map.yaml`.
+- Lane areas (`roi-tool`, `roi-render`), lane counts, stopped vehicles and queue length (approximate).
+- DRAFT `camera_observation` and `camera_health` messages ([contracts/](contracts/README.md)) to JSONL and MQTT; the broker ACL allows them (pending Ario's review).
+- Preview on 127.0.0.1:8090, frame recorder, offline soak test.
+- Live so far: TEKEL MEYDANI at night for 2.8 minutes (YOLOv8n on MPS: p50 19 ms, p95 64 ms). Lanes: none drawn yet; Demir draws `tekel-meydani` from a daytime snapshot.
+
+**How to run it:** [Setup](#setup), then the [Commands](#commands) table. Without `--live` nothing contacts the municipal server; ask Demir before any live run, and keep to the limits in `live_vision.md`.
+
+**Yours to continue:**
+
+1. **ambulance and fire_truck.** COCO cannot see them: they are `null` in every message. Collect pictures with `record` (once the stream licence is clear), label them, fine-tune YOLOv8n, then add the classes to `configs/class_map.yaml` (they become counted, not `null`) and point `model.weights` at the new file. Implement `PlateFaceBlur` in `src/corridor_edge/record/recorder.py` before sharing any picture.
+2. **TensorRT export.** `yolo export model=<weights> format=engine half=True` on the Jetson itself (engines are tied to the GPU and TensorRT version). `YoloDetector` passes the file to Ultralytics, which can load `.engine` files (untested here); set `model.device: cuda`. Check that p95 stays under 1/`rates.stream_hz`.
+3. **Jetson deployment.** Use `opencv-python` (or the JetPack OpenCV), never with `opencv-python-headless` next to it; Torch from NVIDIA's JetPack wheels; `model.threads` small. Run `scripts/soak_offline.py --minutes 60 --yolo` there before any live use.
+4. **ROI for the other cameras.** Daytime picture, `roi-tool`, `roi-render`, commit `configs/roi/<camera_id>.yaml`. Use the lane ids of `shared/contracts/registry/lane_map.json` where the camera's intersection has them. Only cameras with `view_verified: true` in `configs/camera_review.yaml` should get lanes.
+5. **v0.2 `queue_telemetry`.** Not produced yet. Once a camera has lanes and a confirmed approach, map its lanes to `edge/{intersection_id}/queue` (needs Demir's approval; see the decision in `contracts/README.md`).
 
 ## Licensing
 

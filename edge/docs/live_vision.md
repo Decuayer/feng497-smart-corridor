@@ -14,6 +14,8 @@ flowchart LR
   HEALTH --> HMSG["camera_health"]
   MSG --> SINKS["JSONL + MQTT"]
   HMSG --> SINKS
+  MSG --> PREV["Preview 127.0.0.1:8090<br/>mosaic, health"]
+  SLOT --> REC["Recorder<br/>data/raw/izum_frames"]
   YOLO --> ROI["Lanes and queues<br/>configs/roi/"]
   ROI --> MSG
 ```
@@ -55,3 +57,20 @@ One stream on `tekel-meydani`, YOLOv8n on MPS, 2 Torch threads, machine load 18 
 - **Stopped** = a box of the same class overlapped it (IoU 0.6) in the previous analysed picture, at most 3 s earlier. At 2 pictures per second this is not tracking: slow traffic can look stopped, and hidden vehicles are missed.
 - **queue_m** = with a homography and a stop line, the ground distance from the stop line to the farthest stopped vehicle; otherwise stopped vehicles x 7.5 m (ASSUMPTION).
 - No camera has lanes yet. `tekel-meydani` gets them from the daytime snapshot; its approach stays TBD until then.
+
+## Offline soak, 2026-12-12 (fake server, stub detector)
+
+`scripts/soak_offline.py --minutes 60`: 4 streams and 5 snapshot cameras on the fake server, which goes down for 10 s every 2 min; one stream closes after 5 pictures, one is frozen; lanes, JSONL, MQTT, preview and recorder all on; ends with SIGTERM.
+
+| | Run 1 | Run 2 (after the fix) |
+|---|---|---|
+| Analysed pictures | 13 183 | 13 191 |
+| Good cameras up | 79–80 % (the outages are 8 %, plus the reconnect wait) | 79–80 % |
+| Telemetry | 16 053 JSONL + MQTT, 0 invalid, 0 dropped | 16 006, 0 invalid, 0 dropped |
+| Preview / recorder / drops logged | 60 of 60 / 236 / 418 | 60 of 60 / 238 / 415 |
+| Clean shutdown | 0 connections, no task left | same |
+| Process memory (macOS footprint) start / 10 min / end / max | 66 / 79 / 96 / 97 MB | 66 / 78 / 95 / 109 MB |
+
+- **Leak found and fixed** (`93b7df0`). tracemalloc showed the closed connections (httpx responses, anyio protocols, asyncio locks) were freed only by full garbage collections: the kept exception's traceback pointed back to the frame that held it. After the fix the Python heap after `gc.collect()` is flat: 14.4 MB at 10 min, 14.5 MB at 25 min (`--tracemalloc`).
+- **Still open:** the process footprint still rises by about 17 MB in an hour and goes up and down (max 109, end 95). The Python heap does not explain it: it is native memory (OpenCV, the allocator) or how macOS counts it. The soak's memory check (end ≤ 10 min + 15 %) therefore still fails. Whether it levels off over longer runs is not known yet.
+- **The 2-hour run never finished.** The laptop went to sleep with its lid closed (on battery) 46 min in, and macOS's monotonic clock (`mach_absolute_time`) stops during sleep, so after 10 hours the run had counted only about 108 awake minutes. It was still working (telemetry up to the stop) and was stopped by hand. Since then the soak, `run --minutes` and `record --minutes` measure their length by the wall clock. Shutting down may take 60 s at most, after which they dump their stacks and exit with code 1. The soak also writes `OUT/soak.log` with how long the machine slept, and starts `caffeinate -i` for runs of 30 minutes or more. That stops idle sleep, not closing the lid on battery.
