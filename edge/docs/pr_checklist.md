@@ -37,6 +37,8 @@ Prepared 2026-12-12 for Demir, who opens the PR. Nothing was pushed, merged or r
 - Real detection quality in daylight, any live run longer than 8 minutes, any camera other than TEKEL MEYDANI live.
 - `--blur-plates-faces` (interface only) and the Jetson/TensorRT path.
 - Native memory over runs longer than 2 hours, and the soak with `--yolo` or on a Jetson.
+- The session-rotation rule against the real server (tested on the fake server only), and the lane figures in a live run (so far a replay of saved detections).
+- Lane 3 of `tekel-meydani` (Ziya Gökalp Blv) has no SUMO lane: Öykü to decide.
 
 ## Open decisions to mention
 
