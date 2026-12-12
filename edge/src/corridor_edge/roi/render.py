@@ -25,11 +25,16 @@ def render(image: np.ndarray, roi: Roi) -> np.ndarray:
         pts = px(lane.polygon)
         colour = COLOURS[k % len(COLOURS)]
         cv2.polylines(out, [pts], True, colour, 2)
-        x, y = pts.mean(axis=0).astype(int)
+        # Labels sit on the lower half of the lane, centred: lanes drawn in perspective are wide
+        # there, so neighbouring labels do not overlap.
+        lower = pts[pts[:, 1] >= pts[:, 1].mean()]
+        x, y = (lower if len(lower) else pts).mean(axis=0).astype(int)
         name = f"{lane.id} (kerb)" if lane.id in kerb else lane.id
         for text, dy in ((name, 0), (f"{lane.approach} {lane.direction}", 18)):
-            cv2.putText(out, text, (x - 40, y + dy), font, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
-            cv2.putText(out, text, (x - 40, y + dy), font, 0.5, colour, 1, cv2.LINE_AA)
+            (tw, _), _ = cv2.getTextSize(text, font, 0.5, 1)
+            at = (int(x - tw / 2), int(y + dy))
+            cv2.putText(out, text, at, font, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.putText(out, text, at, font, 0.5, colour, 1, cv2.LINE_AA)
     if roi.stop_line:
         a, b = px(roi.stop_line)
         cv2.line(out, tuple(a), tuple(b), (0, 0, 255), 3)
