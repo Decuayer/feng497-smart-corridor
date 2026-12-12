@@ -261,8 +261,18 @@ def run(
         raise _fail(exc) from exc
 
 
-async def _until_signal(runner, seconds: float = 0, preview: bool = False) -> None:
-    """runner.run(stop) until SIGINT/SIGTERM or, if given, `seconds`."""
+async def _until_signal(
+    runner,
+    seconds: float = 0,
+    preview: bool = False,
+    shutdown_s: float | None = None,
+    dump_to=None,
+) -> None:
+    """runner.run(stop) until SIGINT/SIGTERM or, if given, `seconds` of wall-clock time.
+    After the stop, shutting down may take `shutdown_s` (60 s); then the process dumps its
+    stacks (to `dump_to`, default stderr) and exits with code 1."""
+    from .timing import SHUTDOWN_TIMEOUT_S, StopWithLimit, stop_after
+
     server = None
     if preview:
         from .preview.server import Preview
@@ -270,20 +280,26 @@ async def _until_signal(runner, seconds: float = 0, preview: bool = False) -> No
         server = Preview(runner, runner.settings.preview)
         await server.start()
         typer.echo(f"preview: http://127.0.0.1:{server.port}")
-    stop = asyncio.Event()
+    stop = StopWithLimit(shutdown_s or SHUTDOWN_TIMEOUT_S, dump_to)
     loop = asyncio.get_running_loop()
     for number in (signal.SIGINT, signal.SIGTERM):
         try:
             loop.add_signal_handler(number, stop.set)
         except NotImplementedError:  # Windows: Ctrl+C raises KeyboardInterrupt instead
             pass
+    helpers = []
     if seconds:
-        loop.call_later(seconds, stop.set)
+        helpers.append(asyncio.create_task(stop_after(seconds, stop)))
     try:
         await runner.run(stop)
     finally:
+        stop.set()  # an error in run() also counts as a shutdown
         if server:
             await server.stop()
+        for task in helpers:
+            task.cancel()
+        await asyncio.gather(*helpers, return_exceptions=True)
+        stop.disarm()
 
 
 @app.command()

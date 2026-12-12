@@ -10,6 +10,12 @@ all at once. The fake server runs in its own process, so memory figures are the 
 Forced outages: the whole server goes down for 10 s every 2 minutes, one stream closes after
 5 pictures every time, one is frozen. The run ends with SIGTERM, like a real one.
 Exit code 1 = a check failed.
+
+The length is wall-clock time (on macOS the monotonic clock stops while the machine sleeps).
+Progress goes to stdout and to OUT/soak.log; each line says how long the machine slept so far.
+Runs of 30 minutes or more start `caffeinate -i` (macOS) for their own lifetime; it prevents
+idle sleep, not sleep from closing the lid on battery. Shutting down may take 60 s at most,
+then the stacks go to soak.log and the exit code is 1.
 """
 
 import argparse
@@ -56,6 +62,14 @@ SNAPSHOTS = [("konak-dis-hastanesi", "normal"), ("murselpasa-bulvari", "normal")
              ("tepecik-kavsagi", "garbage"), ("ikicesmelik", "http_500"),
              ("basmane-kavsagi", "stall")]  # fmt: skip
 GOOD = ["tekel-meydani", "alsancak-gar", "konak-dis-hastanesi", "murselpasa-bulvari"]
+LOG: list = []  # the open soak.log, once main() has opened it
+
+
+def say(text: str) -> None:
+    print(text, flush=True)
+    for log in LOG:
+        log.write(text + "\n")
+        log.flush()
 
 
 def serve(pipe) -> None:
@@ -139,10 +153,10 @@ async def soak(
     baseline: list[tracemalloc.Snapshot] = []
 
     async def sample() -> None:
-        started = time.monotonic()
+        started, started_mono = time.time(), time.monotonic()
         end = started + minutes * 60
         async with httpx.AsyncClient() as client:
-            while (left := end - time.monotonic()) > 0:
+            while (left := end - time.time()) > 0:
                 await asyncio.sleep(min(60, left))
                 try:
                     health = (
@@ -154,23 +168,22 @@ async def soak(
                     health = {"analysed": None}
                 mem = await asyncio.to_thread(memory_mb)
                 if trace:
-                    minute = (time.monotonic() - started) / 60
+                    minute = (time.time() - started) / 60
                     raw = tracemalloc.get_traced_memory()[0] / 2**20
                     gc.collect()  # what is left after a full collection is what really stays
                     heap.append((minute, tracemalloc.get_traced_memory()[0] / 2**20, raw))
                     if minute >= 5 and not baseline:
                         baseline.append(tracemalloc.take_snapshot())
-                samples.append(((time.monotonic() - started) / 60, mem, health["analysed"]))
-                print(f"{samples[-1][0]:5.1f} min  memory {mem:6.1f} MB  analysed {health['analysed']}  "
+                samples.append(((time.time() - started) / 60, mem, health["analysed"]))
+                slept = max(0.0, (time.time() - started) - (time.monotonic() - started_mono))
+                say(f"{time.strftime('%H:%M:%S')} {samples[-1][0]:5.1f} min  slept {slept:5.0f} s  memory {mem:6.1f} MB  analysed {health['analysed']}  "
                       f"tasks {len(asyncio.all_tasks())}  mqtt {mqtt.published}/{mqtt.dropped}"
-                      + (f"  heap {heap[-1][2]:.1f} MB, after gc {heap[-1][1]:.1f}" if trace else ""), flush=True)  # fmt: skip
+                      + (f"  heap {heap[-1][2]:.1f} MB, after gc {heap[-1][1]:.1f}" if trace else ""))  # fmt: skip
         if baseline:
             growth = tracemalloc.take_snapshot().compare_to(baseline[0], "lineno")
-            print("biggest heap growth since minute 5:")
+            say("biggest heap growth since minute 5:")
             for stat in growth[:12]:
-                print(
-                    f"  {stat.size_diff / 1024:+9.1f} KiB  {stat.count_diff:+7d}  {stat.traceback}"
-                )
+                say(f"  {stat.size_diff / 1024:+9.1f} KiB  {stat.count_diff:+7d}  {stat.traceback}")
         os.kill(os.getpid(), signal.SIGTERM)
 
     original = pipeline._result
@@ -198,7 +211,7 @@ async def soak(
 
     sampler = asyncio.create_task(sample())
     ended = time.monotonic()
-    await _until_signal(Everything(), preview=True)
+    await _until_signal(Everything(), preview=True, dump_to=LOG[0] if LOG else None)
     ended = time.monotonic()
     await sampler
     await asyncio.sleep(0.2)
@@ -247,11 +260,11 @@ async def soak(
     report = {"minutes": minutes, "samples": samples, "heap_mb": heap, "summary": summary,
               "checks": {k: bool(v) for k, v in checks.items()}}  # fmt: skip
     (out / "soak_report.json").write_text(json.dumps(report, indent=2, default=str))
-    print(json.dumps({k: summary[k] for k in ("analysed", "inference_ms_p50", "inference_ms_p95",
+    say(json.dumps({k: summary[k] for k in ("analysed", "inference_ms_p50", "inference_ms_p95",
                                                 "stale_dropped", "ingest_overwritten")}))  # fmt: skip
     for text, ok in checks.items():
-        print("ok  " if ok else "FAIL", text)
-    print(f"report: {out / 'soak_report.json'}")
+        say(("ok   " if ok else "FAIL ") + text)
+    say(f"report: {out / 'soak_report.json'}")
     return all(checks.values())
 
 
@@ -265,7 +278,12 @@ def main() -> int:
     args = parser.parse_args()
     out = args.out or Path(tempfile.mkdtemp(prefix="edge-soak-"))
     out.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(level=logging.ERROR)
+    LOG.append((out / "soak.log").open("a"))
+    logging.basicConfig(level=logging.ERROR, stream=LOG[0])
+    say(f"{time.strftime('%Y-%m-%d %H:%M:%S')} soak {args.minutes:g} min, out {out}")
+    awake = None
+    if sys.platform == "darwin" and args.minutes >= 30 and shutil.which("caffeinate"):
+        awake = subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
     broker, broker_port = start_broker(out)
     context = multiprocessing.get_context("spawn")
     ours, theirs = context.Pipe()
@@ -281,6 +299,8 @@ def main() -> int:
         return 0 if ok else 1
     finally:
         server.terminate()
+        if awake:
+            awake.terminate()
         if broker:
             broker.terminate()
             broker.wait(5)
