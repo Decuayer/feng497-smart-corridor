@@ -7,6 +7,9 @@
 user backend
 topic read @PREFIX@/edge/+/queue
 topic read @PREFIX@/edge/+/status
+# DRAFT: live IZUM camera telemetry (edge/contracts/ in the edge module)
+topic read @PREFIX@/edge/cameras/+/observation
+topic read @PREFIX@/edge/cameras/+/health
 topic read @PREFIX@/v2i/emergency/raw
 topic read @PREFIX@/v2i/status
 topic read @PREFIX@/ai/+/signal_command
@@ -36,6 +39,9 @@ topic write @PREFIX@/logs/ai
 user edge
 topic write @PREFIX@/edge/+/queue
 topic write @PREFIX@/edge/+/status
+# DRAFT: live IZUM camera telemetry; never edge/{intersection_id}/queue
+topic write @PREFIX@/edge/cameras/+/observation
+topic write @PREFIX@/edge/cameras/+/health
 topic write @PREFIX@/logs/edge
 
 user v2i

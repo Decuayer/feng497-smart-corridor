@@ -1,0 +1,24 @@
+# Decisions by hand about single cameras. `import-cameras` applies them on top of the workbook,
+# so they survive a new version of it. Every mapping not listed stays a proposal from coordinates.
+version: 1
+reviewed_by: Demir
+reviewed_at: 2026-12-11
+source: contact sheet of probe round 2026-12-11_round1 (after sunset)
+cameras:
+  tekel-meydani:
+    note: road-facing, multi-lane approach with queues; good for counting. Alsancak Station's own camera.
+    view_verified: true
+    # Approach and lanes are unknown until the ROI is drawn on a daytime picture.
+    approach: null
+  alsancak-gar:
+    note: at the station (TCDD sign visible) but mostly plaza and haze. Proxy, low priority.
+    add_tags: [poor_view, low_priority]
+  gumruk-borsa:
+    note: same picture as cumhuriyet-meydani; which place it shows is still unresolved.
+    needs_manual_verification: true
+  cumhuriyet-meydani:
+    note: same picture as gumruk-borsa; which place it shows is still unresolved.
+  gundogdu-meydani:
+    note: does not face the road; no inference.
+    add_tags: [not_road_facing]
+    enabled: false

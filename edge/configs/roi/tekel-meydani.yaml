@@ -1,0 +1,127 @@
+# Lanes of tekel-meydani. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: tekel-meydani
+image_size:
+- 800
+- 480
+drawn_on: snapshot 2026-12-12 15:31
+drawn_by: Demir
+drawn_at: '2026-12-12'
+lanes:
+- id: north_east_2_1
+  approach: north_east_2
+  direction: TBD
+  description: Talatpasa Blv inbound, kerb lane
+  polygon:
+  - - 87.0
+    - 155.0
+  - - 130.0
+    - 252.0
+  - - 171.0
+    - 335.0
+  - - 221.0
+    - 427.0
+  - - 246.0
+    - 475.0
+  - - 476.0
+    - 476.0
+  - - 400.0
+    - 396.0
+  - - 292.0
+    - 272.0
+  - - 235.0
+    - 210.0
+  - - 187.0
+    - 149.0
+- id: north_east_2_2
+  approach: north_east_2
+  direction: TBD
+  description: Talatpasa Blv inbound, median lane
+  polygon:
+  - - 187.0
+    - 151.0
+  - - 256.0
+    - 231.0
+  - - 309.0
+    - 291.0
+  - - 372.0
+    - 368.0
+  - - 444.0
+    - 441.0
+  - - 474.0
+    - 476.0
+  - - 686.0
+    - 476.0
+  - - 519.0
+    - 339.0
+  - - 425.0
+    - 264.0
+  - - 354.0
+    - 205.0
+  - - 308.0
+    - 169.0
+  - - 280.0
+    - 146.0
+- id: north_east_1
+  approach: north_east
+  direction: left
+  description: Ziya Gokalp Blv link (unnamed in OSM), left turn
+  polygon:
+  - - 256.0
+    - 75.0
+  - - 307.0
+    - 115.0
+  - - 345.0
+    - 141.0
+  - - 380.0
+    - 169.0
+  - - 430.0
+    - 203.0
+  - - 488.0
+    - 243.0
+  - - 534.0
+    - 273.0
+  - - 612.0
+    - 317.0
+  - - 671.0
+    - 343.0
+  - - 736.0
+    - 368.0
+  - - 784.0
+    - 388.0
+  - - 796.0
+    - 394.0
+  - - 795.0
+    - 268.0
+  - - 764.0
+    - 256.0
+  - - 725.0
+    - 240.0
+  - - 691.0
+    - 222.0
+  - - 651.0
+    - 205.0
+  - - 612.0
+    - 187.0
+  - - 558.0
+    - 158.0
+  - - 509.0
+    - 134.0
+  - - 469.0
+    - 117.0
+  - - 444.0
+    - 103.0
+  - - 412.0
+    - 90.0
+  - - 385.0
+    - 77.0
+  - - 358.0
+    - 69.0
+  - - 333.0
+    - 61.0
+stop_line:
+- - 246.0
+  - 475.0
+- - 686.0
+  - 476.0
+homography: null
