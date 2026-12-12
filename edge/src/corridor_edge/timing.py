@@ -32,7 +32,7 @@ async def stop_after(
             return
         try:
             await asyncio.wait_for(stop.wait(), min(left, tick_s))
-        except TimeoutError:
+        except asyncio.TimeoutError:  # not the builtin on Python 3.10
             pass
 
 
