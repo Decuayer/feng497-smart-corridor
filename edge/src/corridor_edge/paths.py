@@ -19,7 +19,8 @@ PROBE_CONFIG = EDGE / "configs" / "probe.yaml"
 PROBE_REPORTS = EDGE / "reports" / "probe"
 PROBE_RAW = PROBE_REPORTS / "raw"  # gitignored
 LAST_ROUND = PROBE_RAW / ".last_round"
-EDGE_CONTRACTS = EDGE / "contracts"  # DRAFT, edge-internal schemas
+# Message schemas (DRAFT v0.2): envelope + camera_observation / camera_health payloads.
+CONTRACT_SCHEMAS = REPO / "shared" / "contracts" / "schemas" / "v0.2"
 CLASS_MAP = EDGE / "configs" / "class_map.yaml"
 MODELS = EDGE / "models"  # weights; *.pt is gitignored
 TELEMETRY = REPO / "data" / "raw" / "edge_telemetry"  # gitignored

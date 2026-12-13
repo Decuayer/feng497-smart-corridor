@@ -127,6 +127,7 @@ async def soak(
             "reconnect": {"after_drop_s": 2, "after_drop_jitter_s": 1},
             "model": {"kind": "yolo" if yolo else "stub", "device": "cpu", "batch_size": 4},
             "preview": {"port": free_port()},
+            "synthetic": True,  # fake server: never claim live IZUM pictures
         }
     )  # fmt: skip
     sources = [

@@ -108,6 +108,11 @@ class LiveSettings(Section):
     reconnect: Reconnect = Field(default_factory=Reconnect)
     queue: QueueSettings = Field(default_factory=QueueSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+    synthetic: bool = Field(
+        False,
+        description="the pictures are not from IZUM (fake server, tests): messages say "
+        "synthetic. The stub detector always counts as synthetic.",
+    )
 
     @classmethod
     def load(cls, path: Path, environ: Mapping[str, str] = os.environ) -> "LiveSettings":

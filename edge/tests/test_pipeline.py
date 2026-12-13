@@ -58,6 +58,8 @@ async def test_stream_to_valid_jsonl(server, tmp_path):
     assert 7 <= kinds.count("camera_observation") <= 11
     for message in lines:
         validate(message)
+        # The stub detector on a fake server is not a live IZUM picture.
+        assert message["synthetic"] is True and message["payload"]["source"] == "synthetic"
     summary = pipeline.summary()
     assert summary["hz"]["tekel-meydani"] == pytest.approx(5, abs=1.5)
     assert summary["invalid_messages"] == summary["sink_failures"] == 0
