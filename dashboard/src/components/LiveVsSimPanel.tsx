@@ -2,8 +2,11 @@
 
 import { approachName } from "@/lib/approaches";
 import {
+  ageSeconds,
   cameraStatus,
   ESTIMATE,
+  formatDuration,
+  isCurrent,
   pairLiveVsSim,
   provenanceLabel,
   type CameraEntry,
@@ -16,7 +19,8 @@ const SIM_LABEL = "Simulation (SUMO / synthetic edge)";
 
 /**
  * The camera's lanes next to the simulated approach queues of the same light, paired by lane map
- * id. Two sources in two columns: nothing is averaged, merged or fed back into control.
+ * id. Two sources in two columns: nothing is averaged, merged or fed back into control. While the
+ * camera is not current, its values are marked as last known, never shown as comparable.
  */
 export function LiveVsSimPanel({
   intersectionId,
@@ -34,14 +38,28 @@ export function LiveVsSimPanel({
   const rows = pairLiveVsSim(camera.view, sim);
   const live = provenanceLabel(camera.view.provenance);
   const st = cameraStatus(camera, now);
-  const liveHead =
+  const current = isCurrent(camera, now);
+  const age = ageSeconds(camera, now);
+  const ageText = age === null ? "age unknown" : `${formatDuration(age)} old`;
+  const source =
     live === "LIVE · IZUM camera" ? live : live === "SYNTHETIC" ? "SYNTHETIC camera" : "Camera";
+  const liveHead = current ? source : `${source} · last known · ${ageText}`;
+  const estimate = rows.some((r) => r.live?.estimate);
+  const queueHead = `Longest lane queue${estimate ? ` (${ESTIMATE})` : ""}`;
+  const countHead = "Total stopped / vehicles";
+  const liveCell = current ? "num src-live" : "num src-live src-old";
   return (
-    <div className={st.tone === "muted" || st.tone === "bad" ? "cam cam-stale" : "cam"}>
+    <div className="cam">
       <p className="sub">
         {camera.view.display_name} ({st.text}) and the simulation of {prettyId(intersectionId)}
         {sim ? "" : " (no simulated data yet)"}.
       </p>
+      {!current && camera.view.observation && (
+        <p className="cam-lastknown" role="status">
+          The camera is {st.state}: its values are the last known ({ageText}) and are not comparable
+          with the current simulation.
+        </p>
+      )}
       {rows.length === 0 ? (
         <Empty>The camera has no lanes mapped to this light.</Empty>
       ) : (
@@ -55,7 +73,11 @@ export function LiveVsSimPanel({
                 <th scope="col" rowSpan={2}>
                   Approach (lane map ids)
                 </th>
-                <th scope="colgroup" colSpan={2} className="src src-live">
+                <th
+                  scope="colgroup"
+                  colSpan={2}
+                  className={current ? "src src-live" : "src src-live src-old"}
+                >
                   {liveHead}
                 </th>
                 <th scope="col" className="src src-sim">
@@ -64,10 +86,10 @@ export function LiveVsSimPanel({
               </tr>
               <tr>
                 <th scope="col" className="num src-live">
-                  Queue
+                  {queueHead}
                 </th>
                 <th scope="col" className="num src-live">
-                  Stopped / vehicles
+                  {countHead}
                 </th>
                 <th scope="col" className="num src-sim">
                   Approach queue
@@ -84,17 +106,13 @@ export function LiveVsSimPanel({
                       <code>{r.laneMapIds.join(", ")}</code>
                     </small>
                   </th>
-                  <td className="num src-live nowrap" data-label={`${liveHead} · queue`}>
-                    <span>
-                      {r.live
-                        ? `${r.live.queue_m.toFixed(1)} m${r.live.estimate ? ` ${ESTIMATE}` : ""}`
-                        : "no data"}
-                    </span>
+                  <td className={liveCell} data-label={`${liveHead} · ${queueHead}`}>
+                    <span>{r.live ? `${r.live.queue_m.toFixed(1)} m` : "no data"}</span>
                   </td>
-                  <td className="num src-live" data-label={`${liveHead} · stopped / vehicles`}>
+                  <td className={liveCell} data-label={`${liveHead} · ${countHead}`}>
                     <span>{r.live ? `${r.live.stopped} / ${r.live.vehicles}` : "-"}</span>
                   </td>
-                  <td className="num src-sim nowrap" data-label={`${SIM_LABEL} · approach queue`}>
+                  <td className="num src-sim" data-label={`${SIM_LABEL} · approach queue`}>
                     <span>{r.sim ? `${r.sim.queue_m.toFixed(1)} m` : "no simulated data"}</span>
                   </td>
                 </tr>
@@ -104,8 +122,11 @@ export function LiveVsSimPanel({
         </div>
       )}
       <p className="sub cam-foot">
-        Two different sources, shown side by side and never merged or averaged. Camera queue per
-        approach = its longest lane, as for the simulation. The camera never feeds signal control.
+        Two different sources, shown side by side and never merged or averaged. Camera: queue =
+        longest lane of the approach (as the simulation&apos;s approach queue); stopped and vehicles
+        = sum over the approach&apos;s lanes.
+        {estimate && ` ${ESTIMATE}: stopped vehicles × 7.5 m, no homography yet.`} The camera never
+        feeds signal control.
       </p>
     </div>
   );

@@ -89,7 +89,7 @@ export function Dashboard() {
       <div className="grid g-map">
         <Card
           title="Corridor map"
-          sub="Circles: simulated total queue (size and colour). Squares: IZUM cameras, coloured by health (observability only). Red dashed line = active emergency corridor."
+          sub="Circles: simulated total queue (size and colour). Camera icons: IZUM cameras, coloured by health (observability only), with a line to their true position. Red dashed line = active emergency corridor."
         >
           <MapView
             views={views}
@@ -113,7 +113,7 @@ export function Dashboard() {
       </div>
 
       <h2>Live cameras (observability only)</h2>
-      <div className="grid g-2">
+      <div className="grid g-2 g-top">
         <Card
           title="Live cameras"
           sub="Public IZUM cameras analysed at the edge: numbers only, never used for signal control."

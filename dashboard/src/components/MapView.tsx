@@ -16,18 +16,39 @@ function colour(v: IntersectionView) {
   return "#d1242f";
 }
 
-// Live IZUM camera: a square camera glyph (not a circle), coloured by health. Shapes and the
-// tooltip text carry the state too, not only the colour.
+// Live IZUM camera: an SVG camera glyph (same rendering at every size), coloured by health and
+// drawn up and to the right of its true position, which a dot and a thin leader line mark. So it
+// never hides the light's circle next to it (tekel-meydani is 12 m from Alsancak Station). The
+// tooltip text carries the state too, not only the colour.
+const CAMERA_COLOURS: Record<Tone, string> = {
+  ok: "#1a7f37",
+  warn: "#9a6700",
+  bad: "#cf222e",
+  muted: "#57606a",
+};
 const cameraIcons = new Map<string, L.DivIcon>();
 function cameraIcon(tone: Tone, selected: boolean): L.DivIcon {
   const key = `${tone}-${selected}`;
   let icon = cameraIcons.get(key);
   if (!icon) {
+    const c = CAMERA_COLOURS[tone];
+    const ring = selected
+      ? '<rect x="25" y="1" width="30" height="24" rx="5" fill="none" stroke="#2f6fdb" stroke-width="2.5"/>'
+      : "";
     icon = L.divIcon({
-      className: "",
-      html: `<span class="cam-pin cam-pin-${tone}${selected ? " cam-pin-sel" : ""}"><span class="cam-lens"></span></span>`,
-      iconSize: [26, 20],
-      iconAnchor: [13, 10],
+      className: "cam-marker",
+      html:
+        '<svg width="56" height="48" viewBox="0 0 56 48" aria-hidden="true">' +
+        '<line x1="4" y1="44" x2="30" y2="20" stroke="#1c2128" stroke-width="1.5"/>' +
+        '<circle cx="4" cy="44" r="3" fill="#1c2128" stroke="#ffffff" stroke-width="1"/>' +
+        ring +
+        `<g class="cam-glyph"><rect x="28" y="7" width="24" height="15" rx="3" fill="${c}" stroke="#ffffff" stroke-width="1.5"/>` +
+        `<rect x="32" y="3.5" width="7" height="4" rx="1" fill="${c}" stroke="#ffffff" stroke-width="1.2"/>` +
+        `<circle cx="40" cy="14.5" r="4.2" fill="#ffffff"/><circle cx="40" cy="14.5" r="2" fill="${c}"/></g>` +
+        "</svg>",
+      iconSize: [56, 48],
+      iconAnchor: [4, 44], // the true position: the dot at the end of the leader line
+      tooltipAnchor: [22, -30], // left of the glyph
     });
     cameraIcons.set(key, icon);
   }
@@ -127,7 +148,7 @@ export default function MapView({
                 },
               }}
             >
-              <Tooltip>
+              <Tooltip direction="left" className="cam-tip">
                 <strong>Camera: {name}</strong> ({provenanceLabel(c.view.provenance)})
                 <br />
                 {st.text}

@@ -74,11 +74,37 @@ export function ageSeconds(entry: CameraEntry, now: number): number | null {
   return entry.view.age_s + Math.max(0, now - entry.receivedAt) / 1000;
 }
 
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) return `${Math.round(seconds)} s`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  return `${Math.round(seconds / 3600)} h`;
+}
+
 export function formatAge(seconds: number | null): string {
-  if (seconds === null) return "never";
-  if (seconds < 60) return `${Math.round(seconds)} s ago`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`;
-  return `${Math.round(seconds / 3600)} h ago`;
+  return seconds === null ? "never" : `${formatDuration(seconds)} ago`;
+}
+
+/** HH:MM:SS in the browser's time zone. */
+export function formatClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour12: false });
+}
+
+/** True only while the numbers are current: ONLINE or DEGRADED and not stale. Anything else
+ * is shown as "last known values", never as current. */
+export function isCurrent(entry: CameraEntry, now: number): boolean {
+  const s = entry.view.state;
+  return (
+    entry.view.observation !== null && (s === "ONLINE" || s === "DEGRADED") && !isStale(entry, now)
+  );
+}
+
+/** "Last known values at 08:00:00 · 17 s old", or null while the values are current. */
+export function lastKnownText(entry: CameraEntry, now: number): string | null {
+  const obs = entry.view.observation;
+  if (!obs || isCurrent(entry, now)) return null;
+  const age = ageSeconds(entry, now);
+  const old = age === null ? "" : ` · ${formatDuration(age)} old`;
+  return `Last known values at ${formatClock(obs.ts)}${old}`;
 }
 
 export type Tone = "ok" | "warn" | "bad" | "muted";

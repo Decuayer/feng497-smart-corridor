@@ -15,15 +15,20 @@ import { axisProps, colorFor, gridProps, legendStyle, tooltipStyle } from "@/lib
 import type { CameraHistoryPoint, CameraLaneInfo } from "@/lib/types";
 import { Empty } from "./Card";
 
+const DASHES = ["0", "6 3", "2 3", "8 3 2 3"];
+
 /** Queue per camera lane over the last 10 minutes (1 Hz), one line per lane. */
 export function CameraQueueChart({
   lanes,
   history,
-  estimate,
+  title,
+  muted = false,
 }: {
   lanes: CameraLaneInfo[];
   history: Record<string, CameraHistoryPoint[]>;
-  estimate: boolean;
+  title: string;
+  /** Last known values: grey lines, told apart by their dash pattern. */
+  muted?: boolean;
 }) {
   const ids = lanes.map((l) => l.lane_id);
   const bySecond = new Map<number, Record<string, number | string>>();
@@ -42,9 +47,7 @@ export function CameraQueueChart({
   if (data.length < 2) return <Empty>Collecting camera samples...</Empty>;
   return (
     <div>
-      <div className="mini-title">
-        Queue per lane, last 10 minutes (m){estimate ? " · ≈ estimate" : ""}
-      </div>
+      <div className="mini-title">{title}</div>
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
           <CartesianGrid {...gridProps} />
@@ -57,7 +60,8 @@ export function CameraQueueChart({
               key={l.lane_id}
               dataKey={l.lane_id}
               name={laneLabel(l)}
-              stroke={colorFor(l.lane_id, ids)}
+              stroke={muted ? "var(--muted)" : colorFor(l.lane_id, ids)}
+              strokeDasharray={muted ? DASHES[ids.indexOf(l.lane_id) % DASHES.length] : undefined}
               dot={false}
               strokeWidth={2}
               connectNulls

@@ -1,0 +1,110 @@
+// WCAG AA (4.5:1) for the text of the live camera UI, in the light and the dark theme. Reads
+// the real colours from globals.css: CSS variables, hex colours and color-mix(in srgb, ...).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const CSS = readFileSync(join(__dirname, "../src/app/globals.css"), "utf8").replace(
+  /\/\*[\s\S]*?\*\//g,
+  "",
+);
+
+type RGB = [number, number, number];
+
+function vars(block: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of block.matchAll(/--([\w-]+):\s*([^;]+);/g)) out[m[1]] = m[2].trim();
+  return out;
+}
+
+const LIGHT = vars(/^:root\s*\{([^}]*)\}/m.exec(CSS)![1]);
+const DARK = {
+  ...LIGHT,
+  ...vars(/prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(CSS)![1]),
+};
+
+/** Declarations of the top-level rules (outside @media) whose selector list has `selector`. */
+function decl(selector: string, prop: string): string | undefined {
+  const top = CSS.replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, "");
+  let value: string | undefined;
+  for (const m of top.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const selectors = m[1].split(",").map((s) => s.trim());
+    if (!selectors.includes(selector)) continue;
+    const d = new RegExp(`(?:^|;|\\s)${prop}:\\s*([^;]+);`).exec(m[2]);
+    if (d) value = d[1].trim(); // the last rule wins, as in the browser
+  }
+  return value;
+}
+
+function hex(h: string): RGB {
+  const s = h.replace("#", "");
+  return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)) as RGB;
+}
+
+function resolve(expr: string, theme: Record<string, string>): RGB {
+  const e = expr.trim();
+  const v = /^var\(--([\w-]+)\)$/.exec(e);
+  if (v) return resolve(theme[v[1]], theme);
+  if (e.startsWith("#")) return hex(e);
+  const mix = /^color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)$/.exec(e);
+  if (mix) {
+    const [a, p, b] = [resolve(mix[1], theme), Number(mix[2]) / 100, resolve(mix[3], theme)];
+    return a.map((x, i) => x * p + b[i] * (1 - p)) as RGB;
+  }
+  throw new Error(`cannot resolve colour ${e}`);
+}
+
+function luminance([r, g, b]: RGB): number {
+  const ch = (x: number) => {
+    const c = x / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+
+function contrast(fg: RGB, bg: RGB): number {
+  const [a, b] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}
+
+const CARD = "var(--card)";
+// [what, text colour, background]: each taken from the CSS rule that sets it.
+const PAIRS: [string, string, string][] = [
+  ["table headers", decl(".table th", "color")!, CARD],
+  ["lane descriptions", decl(".cam-desc", "color")!, CARD],
+  ["not detectable classes", "var(--muted)", CARD],
+  ["last known values", decl(".cam-old .table td", "color")!, CARD],
+  ["last known notice", decl(".cam-lastknown", "color")!, decl(".cam-lastknown", "background")!],
+  ["LIVE badge", decl(".prov-live", "color")!, decl(".prov-live", "background")!],
+  ["SYNTHETIC badge", decl(".prov-synth", "color")!, decl(".prov-synth", "background")!],
+  ["own/proxy badge", decl(".badge-plain", "color")!, decl(".badge", "background")!],
+  ["mapping badge", decl(".badge-warn", "color")!, decl(".badge-warn", "background")!],
+  ["camera column headers", decl(".table th", "color")!, decl(".lvs .src-live", "background")!],
+  ["simulation column", decl(".table th", "color")!, decl(".lvs .src-sim", "background")!],
+  [
+    "last known camera cells",
+    decl(".lvs .src-old", "color")!,
+    decl(".lvs .src-live", "background")!,
+  ],
+];
+
+describe("contrast of the camera UI (WCAG AA, 4.5:1)", () => {
+  for (const [theme, colours] of [
+    ["light", LIGHT],
+    ["dark", DARK],
+  ] as const) {
+    it.each(PAIRS)(`${theme}: %s`, (_what, fg, bg) => {
+      expect(fg, "colour not found in globals.css").toBeTruthy();
+      expect(bg, "background not found in globals.css").toBeTruthy();
+      expect(contrast(resolve(fg, colours), resolve(bg, colours))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  it("never fades camera values with opacity (it would break the contrast)", () => {
+    const camRules = [...CSS.matchAll(/([^{}]*\.(?:cam|lvs|prov)[^{}]*)\{([^}]*)\}/g)];
+    expect(camRules.length).toBeGreaterThan(5);
+    for (const [, selector, body] of camRules) {
+      expect(body, selector.trim()).not.toMatch(/opacity\s*:/);
+    }
+  });
+});

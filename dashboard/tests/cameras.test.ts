@@ -10,7 +10,10 @@ import {
   cameraStatus,
   classMix,
   formatClassCount,
+  isCurrent,
   isStale,
+  lastKnownText,
+  formatDuration,
   laneLabel,
   mergeHistory,
   NOT_DETECTABLE,
@@ -301,5 +304,32 @@ describe("history from camera events", () => {
       { ts: "2027-01-15T08:00:00Z", count: 3, stopped: 3, queue_m: 22.5 },
     ]);
     expect(appendObservation(h1, camera({ observation: null }))).toBe(h1);
+  });
+});
+
+describe("current or last known", () => {
+  it("only ONLINE or DEGRADED and not stale counts as current", () => {
+    const at = (over: Partial<CameraView>) => ({ view: camera(over), receivedAt: T0 });
+    expect(isCurrent(at({}), T0)).toBe(true);
+    expect(isCurrent(at({ state: "DEGRADED" }), T0)).toBe(true);
+    for (const state of ["OFFLINE", "FROZEN", "BACKOFF", "STALE", "STARTING"] as const) {
+      expect(isCurrent(at({ state }), T0)).toBe(false);
+    }
+    expect(isCurrent(at({}), T0 + CAMERA_STALE_MS + 1)).toBe(false); // nothing arrived here
+    expect(isCurrent(at({ stale: true }), T0)).toBe(false);
+    expect(isCurrent(at({ observation: null }), T0)).toBe(false);
+  });
+
+  it("labels old values with their time and age, and current ones not at all", () => {
+    const entry = { view: camera({ state: "OFFLINE", age_s: 12 }), receivedAt: T0 };
+    const text = lastKnownText(entry, T0 + 5000)!;
+    expect(text).toMatch(/^Last known values at \d{2}:\d{2}:\d{2} · 17 s old$/);
+    expect(lastKnownText({ view: camera(), receivedAt: T0 }, T0)).toBeNull();
+    expect(lastKnownText({ view: camera({ observation: null }), receivedAt: T0 }, T0)).toBeNull();
+    expect([formatDuration(17), formatDuration(125), formatDuration(7300)]).toEqual([
+      "17 s",
+      "2 min",
+      "2 h",
+    ]);
   });
 });
