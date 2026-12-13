@@ -45,7 +45,7 @@ export default function MapView({
           </Polyline>
         ) : null,
       )}
-      {/* Lights without cameras: small neutral dots. */}
+      {/* Lights without edge data: small neutral dots. */}
       {lights
         .filter((l) => !reporting.has(l.id))
         .map((l) => (
@@ -58,7 +58,7 @@ export default function MapView({
             <Tooltip>
               <strong>{l.display_name}</strong>
               <br />
-              {l.class === "pilot" ? "No data yet" : "Signal only, no camera"}
+              {l.class === "pilot" ? "No data yet" : "Signal only, no edge data"}
             </Tooltip>
           </CircleMarker>
         ))}

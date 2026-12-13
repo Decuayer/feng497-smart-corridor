@@ -42,7 +42,8 @@ export function Dashboard() {
         <div>
           <h1>Traffic Control Center</h1>
           <p className="sub">
-            Izmir pilot: Alsancak - Çankaya - Konak. Live telemetry over MQTT and WebSocket.
+            Izmir pilot: Alsancak - Çankaya - Konak. Simulated traffic (SUMO / synthetic edge) over
+            MQTT and WebSocket; live IZUM cameras are shown apart, read-only.
           </p>
         </div>
         <div className="top-right">
@@ -56,14 +57,14 @@ export function Dashboard() {
             </div>
           )}
           <div className={connected ? "pill pill-ok" : "pill pill-bad"}>
-            <span className="dot" /> {connected ? "Live" : "Disconnected"}
+            <span className="dot" /> {connected ? "Connected" : "Disconnected"}
           </div>
         </div>
       </header>
 
       {!connected && (
         <div className="banner">
-          No live connection to the backend at <code>{API_URL}</code>. Start it (demo mode needs no
+          No connection to the backend at <code>{API_URL}</code>. Start it (demo mode needs no
           Docker, see README) and this page will reconnect by itself.
         </div>
       )}
@@ -73,8 +74,8 @@ export function Dashboard() {
       <h2>Network overview</h2>
       <div className="grid g-map">
         <Card
-          title="Live map"
-          sub="Marker size and colour = total queue. Red dashed line = active emergency corridor."
+          title="Corridor map"
+          sub="Circles: simulated total queue (size and colour). Red dashed line = active emergency corridor."
         >
           <MapView views={views} lights={lights} emergencies={emergencies} onSelect={setPicked} />
         </Card>
@@ -133,7 +134,7 @@ export function Dashboard() {
       <div className="grid g-3">
         <Card
           title="Vehicle mix"
-          sub="Cars, buses and emergency vehicles currently counted by the edge cameras."
+          sub="Cars, buses and emergency vehicles in the simulated edge telemetry (not the IZUM cameras)."
         >
           <VehicleMix views={views} />
         </Card>
@@ -151,12 +152,15 @@ export function Dashboard() {
       <h2>System performance</h2>
       <div className="grid g-2">
         <Card
-          title="Edge inference latency"
-          sub="From the YOLOv8-nano devices. Proposal target: under 85 ms."
+          title="Edge inference latency (simulation)"
+          sub="inference_ms of the simulated edge telemetry. Proposal target: under 85 ms."
         >
           <LatencyChart history={history} />
         </Card>
-        <Card title="Telemetry throughput" sub="Messages per second arriving at the backend.">
+        <Card
+          title="Telemetry throughput"
+          sub="Simulated queue telemetry messages per second at the backend (camera messages not included)."
+        >
           <ThroughputChart history={history} />
         </Card>
       </div>
