@@ -459,3 +459,41 @@ def test_websocket_snapshot_and_camera_events(client):
         assert data["camera_id"] == CAM and "detections" not in data
         assert data["observation"]["counts_by_class"]["ambulance"] is None
         assert data["provenance"]["label"] == "LIVE · IZUM camera"
+
+
+# ---- bench simulator -------------------------------------------------------------------------
+def _fake_camera():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "simulator" / "fake_camera.py"
+    spec = importlib.util.spec_from_file_location("fake_camera", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_fake_camera_messages_are_valid_and_synthetic(rig):
+    fake = _fake_camera()
+    hub, _, _, _, feed, _ = rig
+    cam = fake.CAMERAS[CAM]
+    for t in (0.0, 30.0, 50.0, 80.0):  # red, red, green, green
+        msg = fake.observation(cam, t)
+        assert parse(json.dumps(msg), "camera_observation").body.source == "synthetic"
+        assert msg["synthetic"] is True
+        assert msg["payload"]["counts_by_class"]["fire_truck"] is None
+        feed(topic("observation"), msg)
+    feed(topic("health"), fake.health(cam, "OFFLINE", "ONLINE", "simulated_outage"))
+    assert hub.cameras.rejected == {} and hub.state.rejected_count == 0
+
+    def queue(t):
+        return sum(x["queue_m"] for x in fake.observation(cam, t)["payload"]["lanes"])
+
+    queues = [queue(40.0), queue(85.0)]
+    assert queues[0] > queues[1]  # long queue at the end of red, discharged late in green
+
+
+def test_fake_camera_outage_schedule():
+    fake = _fake_camera()
+    down = [t for t in range(240) if fake.in_outage(t, 120, 15)]
+    assert down == [*range(105, 120), *range(225, 240)]
+    assert not any(fake.in_outage(t, 0, 15) for t in range(240))

@@ -7,7 +7,7 @@
 user backend
 topic read @PREFIX@/edge/+/queue
 topic read @PREFIX@/edge/+/status
-# DRAFT: live IZUM camera telemetry (edge/contracts/ in the edge module)
+# DRAFT: live IZUM camera telemetry, observability only (shared/contracts v0.2)
 topic read @PREFIX@/edge/cameras/+/observation
 topic read @PREFIX@/edge/cameras/+/health
 topic read @PREFIX@/v2i/emergency/raw
@@ -56,8 +56,11 @@ topic write @PREFIX@/control/+/state
 topic write @PREFIX@/control/+/status
 topic write @PREFIX@/logs/hardware
 
-# Fake edge devices and fake transponder of the `sim` profile.
+# Fake edge devices, fake transponder and fake camera of the `sim` / `bench` profiles.
 user simulator
 topic write @PREFIX@/edge/+/queue
 topic write @PREFIX@/edge/+/status
 topic write @PREFIX@/v2i/emergency/raw
+# DRAFT: synthetic camera telemetry (simulator/fake_camera.py), observability only
+topic write @PREFIX@/edge/cameras/+/observation
+topic write @PREFIX@/edge/cameras/+/health

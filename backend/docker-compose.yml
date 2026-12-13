@@ -71,3 +71,21 @@ services:
       - mosquitto
     restart: on-failure
 
+  # Fake IZUM camera: SYNTHETIC camera_observation / camera_health for the registry cameras.
+  # Start with:  docker compose --env-file ../.env --profile sim up
+  camera-simulator:
+    build: .
+    container_name: traffic-camera-sim
+    profiles: ["sim"]
+    command: ["python", "/sim/fake_camera.py", "--host", "mosquitto", "--rate", "2"]
+    healthcheck:
+      disable: true  # the image's check is for the API
+    environment:
+      MQTT_USERNAME: simulator
+      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
+    volumes:
+      - ./simulator:/sim:ro
+    depends_on:
+      - mosquitto
+    restart: on-failure
