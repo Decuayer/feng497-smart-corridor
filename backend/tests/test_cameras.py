@@ -134,7 +134,7 @@ def test_invalid_examples_are_rejected_and_counted(rig, path):
     msg = json.loads(path.read_text("utf-8"))
     kind = "observation" if msg["type"] == "camera_observation" else "health"
     feed(topic(kind), msg)
-    assert hub.cameras.rejected["invalid"] == hub.state.rejected_count == 1
+    assert hub.cameras.rejected["invalid"] == 1 and hub.state.rejected_count == 0
     assert ws.sent == [] and hub.cameras.cams == {}
 
 
@@ -155,7 +155,7 @@ def test_invalid_examples_are_rejected_and_counted(rig, path):
 def test_bad_camera_messages_are_counted_by_reason_and_dropped(rig, where, msg, reason):
     hub, ws, _, _, feed, _ = rig
     feed(where, msg)
-    assert hub.cameras.rejected == {reason: 1} and hub.state.rejected_count == 1
+    assert hub.cameras.rejected == {reason: 1} and hub.state.rejected_count == 0
     assert ws.sent == [] and hub.cameras.cams == {}
 
 
@@ -188,10 +188,12 @@ def test_camera_topics_and_intersection_topics_do_not_shadow_each_other(rig):
     for cid in ("queue", "status"):
         feed(topic("observation", cid), obs(camera_id=cid))
     assert {"queue", "status"} <= set(hub.cameras.cams) and hub.state.rejected_count == 2
+    feed(topic("observation", "BAD"), obs())  # a camera reject is not an intersection reject
+    assert hub.state.rejected_count == 2 and hub.cameras.rejected["bad_topic"] == 1
     # Intersection telemetry still goes to the intersection state, not to the cameras.
     feed("edge/lozan/queue", demo.queue_message("lozan", 0.0, 0.0))
     assert "lozan" in hub.state.latest and "lozan" not in hub.cameras.cams
-    assert hub.cameras.received == 2
+    assert hub.cameras.received == 3
 
 
 # ---- bounds ----------------------------------------------------------------------------------
@@ -322,6 +324,36 @@ def test_a_retained_health_before_the_first_observation_is_not_an_outage(rig):
     assert logs(ws) == []
     s = hub.cameras.summary(CAM)
     assert s.state == "ONLINE" and not s.stale
+
+
+def test_camera_rejects_never_move_the_intersection_metrics(rig, monkeypatch):
+    """Rule 2: camera counters live under /metrics.cameras only."""
+    hub, _, _, _, feed, _ = rig
+    feed("edge/lozan/queue", demo.queue_message("lozan", 0.0, 0.0))
+    before = {k: v for k, v in hub.state.metrics().items() if k != "uptime_s"}
+    prom = {k: v for k, v in hub.state.prometheus(0).items() if "uptime" not in k}
+    feed(topic("observation", "other-camera"), obs())  # topic_mismatch
+    feed(topic("observation"), b"{not json")  # invalid
+    feed(topic("health"), {**health("OFFLINE"), "synthetic": True})  # provenance_mismatch
+
+    def boom(*_):
+        raise RuntimeError("store bug")
+
+    monkeypatch.setattr(hub.cameras, "observe", boom)
+    feed(topic("observation"), obs())  # unexpected error
+    assert {k: v for k, v in hub.state.metrics().items() if k != "uptime_s"} == before
+    assert {k: v for k, v in hub.state.prometheus(0).items() if "uptime" not in k} == prom
+    assert hub.cameras.metrics()["rejected_by_reason"] == {
+        "bad_topic": 0,
+        "invalid": 1,
+        "topic_mismatch": 1,
+        "provenance_mismatch": 1,
+        "over_cap": 0,
+        "error": 1,
+    }
+    camera_prom = hub.cameras.prometheus()
+    assert camera_prom["camera_messages_rejected_total"] == ("counter", 4)
+    assert camera_prom["camera_messages_rejected_error_total"] == ("counter", 1)
 
 
 # ---- rule 1: observability only ------------------------------------------------------------

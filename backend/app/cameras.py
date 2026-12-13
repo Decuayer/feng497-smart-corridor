@@ -31,7 +31,7 @@ CAMERA_ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 UP = frozenset({"ONLINE", "DEGRADED"})
 DOWN = frozenset({"OFFLINE", "FROZEN", "BACKOFF", "STALE"})  # STALE: derived here
 MAX_LANES = 32  # as the schema's lanes.maxItems
-REASONS = ("bad_topic", "invalid", "topic_mismatch", "provenance_mismatch", "over_cap")
+REASONS = ("bad_topic", "invalid", "topic_mismatch", "provenance_mismatch", "over_cap", "error")
 LABELS = {"live_izum": "LIVE · IZUM camera", "synthetic": "SYNTHETIC"}
 
 

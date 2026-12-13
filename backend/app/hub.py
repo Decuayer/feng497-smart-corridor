@@ -8,13 +8,15 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
 from pydantic import ValidationError
 
 from . import config
-from .cameras import CameraStore, Changes
+from .cameras import CameraRejected, CameraStore, Changes
 from .contracts.models import ControllerState, EmergencyRequest, SignalCommand
 from .gateway import CommandGateway, CommandRejected
 from .logstore import LogStore
@@ -87,6 +89,8 @@ class Hub:
                     await self._log_event(component, payload)
                 case _:
                     raise ValueError("unexpected topic")
+        except CameraRejected as exc:  # counted by the camera store only, never with the lights
+            log.warning("rejected %s: %s", topic, exc)
         except ValueError as exc:  # includes ValidationError, JSONDecodeError, UnicodeDecodeError
             self.state.rejected_count += 1
             log.warning("rejected %s: %s", topic, short_error(exc))
@@ -224,12 +228,25 @@ class Hub:
     # Nothing here touches self.state, the gateway, the trips or control/...: the cameras are
     # shown, never used for control (docs/decisions/0006-live-camera-observability.md).
     async def _camera_observation(self, camera_id: str, payload: bytes) -> None:
-        msg = self._camera_parse(camera_id, payload, "camera_observation")
-        await self._camera_changes(self.cameras.observe(camera_id, msg))
+        async with self._camera_errors(camera_id):
+            msg = self._camera_parse(camera_id, payload, "camera_observation")
+            await self._camera_changes(self.cameras.observe(camera_id, msg))
 
     async def _camera_health(self, camera_id: str, payload: bytes) -> None:
-        msg = self._camera_parse(camera_id, payload, "camera_health")
-        await self._camera_changes(self.cameras.on_health(camera_id, msg))
+        async with self._camera_errors(camera_id):
+            msg = self._camera_parse(camera_id, payload, "camera_health")
+            await self._camera_changes(self.cameras.on_health(camera_id, msg))
+
+    @asynccontextmanager
+    async def _camera_errors(self, camera_id: str) -> AsyncIterator[None]:
+        """An unexpected error is still a camera reject: the intersection counters never move."""
+        try:
+            yield
+        except CameraRejected:
+            raise
+        except Exception as exc:
+            log.exception("failed to handle a camera message")
+            raise self.cameras.reject("error", "internal error") from exc
 
     def _camera_parse(self, camera_id: str, payload: bytes, type_: str) -> Message:
         self.cameras.check_topic(camera_id)
