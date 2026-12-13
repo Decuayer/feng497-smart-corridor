@@ -13,8 +13,8 @@ Topic prefix: `izmir/corridor/v1` (`MQTT_TOPIC_PREFIX`). The `v1` is the major v
 |---|---|---|---|---|
 | `edge/{intersection_id}/queue` | [`queue_telemetry`](schemas/v0.2/queue_telemetry.schema.json), 1 Hz | edge (Nihat) → backend, ai | 0 | no |
 | `edge/{intersection_id}/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | edge (Nihat) → backend | 1 | yes, last will |
-| `edge/cameras/{camera_id}/observation` | **DRAFT** [`camera_observation`](../../edge/contracts/camera_observation.schema.json), live IZUM cameras, about 2 Hz | edge → backend | 0 | no |
-| `edge/cameras/{camera_id}/health` | **DRAFT** [`camera_health`](../../edge/contracts/camera_health.schema.json), on every state change | edge → backend | 1 | yes |
+| `edge/cameras/{camera_id}/observation` | **DRAFT** [`camera_observation`](schemas/v0.2/camera_observation.schema.json), public IZUM cameras, about 2 Hz. Observability only | edge (Nihat), bench simulator → backend only | 0 | no |
+| `edge/cameras/{camera_id}/health` | **DRAFT** [`camera_health`](schemas/v0.2/camera_health.schema.json), on every state change. Observability only | edge (Nihat), bench simulator → backend only | 1 | yes |
 | `v2i/emergency/raw` | [`v2i_emergency_raw`](schemas/v0.2/v2i_emergency_raw.schema.json), signed | V2I gateway (Tolga) → backend | 1 | no |
 | `v2i/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | V2I gateway (Tolga) → backend | 1 | yes, last will |
 | `emergency/request` | [`emergency_request`](schemas/v0.2/emergency_request.schema.json) | **backend only** → ai | 1 | no |
@@ -38,6 +38,7 @@ Topic prefix: `izmir/corridor/v1` (`MQTT_TOPIC_PREFIX`). The `v1` is the major v
 - One device = one MQTT connection = one last will (`device_status` with `status: offline`, `reason: last_will`). The timestamp of a last will is the connect time, so receivers use their own arrival time.
 - QoS 1 can deliver twice: receivers drop a `message_id` they have already seen.
 - Production brokers must use TLS and per-client credentials with topic ACLs.
+- **Camera topics are observability only (DRAFT).** `edge/cameras/...` is never an input to `ai/`, `control/...`, the emergency logic or the KPIs, and camera data is never republished to `edge/{intersection_id}/queue`. Only the backend reads it, to show it. `{camera_id}` must equal `payload.camera_id`. `payload.source` is `synthetic` exactly when the envelope has `synthetic: true`. In `counts_by_class`, `null` means "cannot be detected", never 0. The known cameras are in [`registry/cameras.json`](registry/cameras.json). See [ADR 0006](../../docs/decisions/0006-live-camera-observability.md).
 
 ## Moving from v0.1
 

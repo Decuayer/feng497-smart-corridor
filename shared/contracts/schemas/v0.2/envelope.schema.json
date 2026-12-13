@@ -32,7 +32,9 @@
         "signal_command",
         "controller_state",
         "system_log_event",
-        "operator_briefing"
+        "operator_briefing",
+        "camera_observation",
+        "camera_health"
       ]
     },
     "source": {

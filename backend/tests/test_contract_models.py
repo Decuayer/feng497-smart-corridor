@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "shared" / "contracts"
 EXAMPLES = sorted((CONTRACTS / "schemas" / "v0.2" / "examples").glob("*.json"))
+INVALID = sorted((CONTRACTS / "schemas" / "v0.2" / "examples" / "invalid").glob("*.json"))
 REGISTRY = Path(models.__file__).with_name("registry.json")
 
 
@@ -66,6 +67,29 @@ def test_unsafe_signal_commands_are_rejected(change):
     model, payload = load(next(p for p in EXAMPLES if p.name.startswith("signal_command")))
     with pytest.raises(ValidationError):
         model.model_validate_json(json.dumps({**payload, **change}), strict=True)
+
+
+@pytest.mark.parametrize("path", INVALID, ids=lambda p: p.stem)
+def test_invalid_examples_are_rejected(path):
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    with pytest.raises(ValidationError):
+        models.Envelope.model_validate_json(json.dumps(raw), strict=True)
+        PAYLOADS[path.name.split(".")[0]].model_validate_json(
+            json.dumps(raw["payload"]), strict=True
+        )
+
+
+def test_camera_counts_keep_null_and_need_every_class():
+    """null = the model cannot detect the class; it must survive and never become 0."""
+    model, payload = load(next(p for p in EXAMPLES if p.name.startswith("camera_observation")))
+    obs = model.model_validate_json(json.dumps(payload), strict=True)
+    assert obs.counts_by_class.ambulance is None and obs.counts_by_class.fire_truck is None
+    dumped = obs.model_dump(mode="json")["counts_by_class"]
+    assert dumped["ambulance"] is None and dumped["car"] == payload["counts_by_class"]["car"]
+    counts = dict(payload["counts_by_class"])
+    del counts["ambulance"]  # a missing key is not "not detectable"
+    with pytest.raises(ValidationError):
+        model.model_validate_json(json.dumps({**payload, "counts_by_class": counts}), strict=True)
 
 
 def test_v2i_frame_content():

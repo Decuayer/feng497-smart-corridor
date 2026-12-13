@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:camera_health:0.2.0",
+  "title": "CameraHealth",
+  "description": "DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/health, QoS 1, retained, on every state change of the camera's stream. OBSERVABILITY ONLY, like camera_observation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "camera_id",
+    "camera_ids",
+    "intersection",
+    "state",
+    "previous",
+    "reason",
+    "availability",
+    "frame_age_s"
+  ],
+  "properties": {
+    "source": {
+      "enum": [
+        "live_izum",
+        "synthetic"
+      ],
+      "description": "live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true."
+    },
+    "camera_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "IZUM camera id from edge/configs/cameras.yaml. Must equal the {camera_id} of the topic."
+    },
+    "camera_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 64
+      },
+      "minItems": 1,
+      "maxItems": 32,
+      "description": "All cameras that share this stream; the first is camera_id."
+    },
+    "intersection": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "title": "CameraIntersectionLink",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "relation",
+            "distance_m",
+            "needs_manual_verification"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{2,47}$",
+              "description": "An id from intersections.yaml. Receivers must also check that the id is in the registry."
+            },
+            "relation": {
+              "enum": [
+                "own",
+                "proxy"
+              ],
+              "description": "own = within 60 m of the light, proxy = within 400 m."
+            },
+            "distance_m": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "needs_manual_verification": {
+              "type": "boolean"
+            }
+          }
+        }
+      ],
+      "description": "Proposed light for this camera, or null. The camera registry (registry/cameras.json) is authoritative."
+    },
+    "state": {
+      "title": "CameraState",
+      "enum": [
+        "STARTING",
+        "ONLINE",
+        "DEGRADED",
+        "FROZEN",
+        "OFFLINE",
+        "BACKOFF"
+      ]
+    },
+    "previous": {
+      "title": "CameraState",
+      "enum": [
+        "STARTING",
+        "ONLINE",
+        "DEGRADED",
+        "FROZEN",
+        "OFFLINE",
+        "BACKOFF"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "availability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "frame_age_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    }
+  }
+}

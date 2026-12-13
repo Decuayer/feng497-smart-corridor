@@ -16,4 +16,7 @@ PAYLOADS: dict[str, type[BaseModel]] = {
     "controller_state": models.ControllerState,
     "system_log_event": models.SystemLogEvent,
     "operator_briefing": models.OperatorBriefing,
+    # DRAFT: live IZUM camera telemetry, observability only (app/cameras.py).
+    "camera_observation": models.CameraObservation,
+    "camera_health": models.CameraHealth,
 }

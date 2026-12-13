@@ -28,6 +28,7 @@ Topics are relative to the prefix `izmir/corridor/v1`. Full list: [`mqtt_topics.
 | `controller_state` | ESP32 → backend, ai | `control/{id}/state` |
 | `system_log_event` | all → backend log store, ai (briefing) | `logs/{component}` |
 | `operator_briefing` | ai → backend → dashboard | `ai/briefing` |
+| `camera_observation`, `camera_health` (DRAFT) | edge (public IZUM cameras) → backend → dashboard. **Observability only:** never to ai or control | `edge/cameras/{camera_id}/observation`, `.../health` |
 
 ## Key semantics
 

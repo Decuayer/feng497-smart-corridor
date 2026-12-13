@@ -1005,5 +1005,56 @@
         "south_west_3": "south_west"
       }
     }
+  ],
+  "cameras": [
+    {
+      "camera_id": "tekel-meydani",
+      "display_name": "TEKEL MEYDANI",
+      "location": {
+        "lat": 38.43644519,
+        "lon": 27.14703929
+      },
+      "intersection": {
+        "id": "alsancak_station",
+        "relation": "own",
+        "distance_m": 12,
+        "needs_manual_verification": true
+      },
+      "view_verified": true,
+      "roi": {
+        "image_size": [
+          800,
+          480
+        ],
+        "homography": false,
+        "stop_line": true
+      },
+      "lanes": [
+        {
+          "index": 1,
+          "lane_id": "north_east_2_1",
+          "lane_map_id": "north_east_2_1",
+          "approach": "north_east_2",
+          "direction": "TBD",
+          "description": "Talatpasa Blv inbound, kerb lane"
+        },
+        {
+          "index": 2,
+          "lane_id": "north_east_2_2",
+          "lane_map_id": "north_east_2_2",
+          "approach": "north_east_2",
+          "direction": "TBD",
+          "description": "Talatpasa Blv inbound, median lane"
+        },
+        {
+          "index": 3,
+          "lane_id": "north_east_1",
+          "lane_map_id": "north_east_1",
+          "approach": "north_east",
+          "direction": "left",
+          "description": "Ziya Gokalp Blv link (unnamed in OSM), left turn"
+        }
+      ]
+    }
   ]
 }

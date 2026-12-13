@@ -13,6 +13,276 @@ class Model(RootModel[Any]):
     root: Any
 
 
+class CameraId(RootModel[str]):
+    root: Annotated[str, Field(max_length=64, pattern='^[a-z0-9]+(-[a-z0-9]+)*$')]
+
+
+class CameraIntersectionLink(BaseModel):
+    """
+    Proposed light for this camera, or null. The camera registry (registry/cameras.json) is authoritative.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: Annotated[
+        str,
+        Field(
+            description='An id from intersections.yaml. Receivers must also check that the id is in the registry.',
+            pattern='^[a-z][a-z0-9_]{2,47}$',
+        ),
+    ]
+    relation: Annotated[
+        Literal['own', 'proxy'],
+        Field(description='own = within 60 m of the light, proxy = within 400 m.'),
+    ]
+    distance_m: Annotated[int, Field(ge=0, le=5000)]
+    needs_manual_verification: bool
+
+
+class CameraHealth(BaseModel):
+    """
+    DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/health, QoS 1, retained, on every state change of the camera's stream. OBSERVABILITY ONLY, like camera_observation.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    source: Annotated[
+        Literal['live_izum', 'synthetic'],
+        Field(
+            description='live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.'
+        ),
+    ]
+    camera_id: Annotated[
+        str,
+        Field(
+            description='IZUM camera id from edge/configs/cameras.yaml. Must equal the {camera_id} of the topic.',
+            max_length=64,
+            pattern='^[a-z0-9]+(-[a-z0-9]+)*$',
+        ),
+    ]
+    camera_ids: Annotated[
+        list[CameraId],
+        Field(
+            description='All cameras that share this stream; the first is camera_id.',
+            max_length=32,
+            min_length=1,
+        ),
+    ]
+    intersection: Annotated[
+        CameraIntersectionLink | None,
+        Field(
+            description='Proposed light for this camera, or null. The camera registry (registry/cameras.json) is authoritative.'
+        ),
+    ]
+    state: Annotated[
+        Literal['STARTING', 'ONLINE', 'DEGRADED', 'FROZEN', 'OFFLINE', 'BACKOFF'],
+        Field(title='CameraState'),
+    ]
+    previous: Annotated[
+        Literal['STARTING', 'ONLINE', 'DEGRADED', 'FROZEN', 'OFFLINE', 'BACKOFF'],
+        Field(title='CameraState'),
+    ]
+    reason: Annotated[str | None, Field(max_length=200)]
+    availability: Annotated[float, Field(ge=0.0, le=1.0)]
+    frame_age_s: Annotated[float | None, Field(ge=0.0)]
+
+
+class CameraHealthSummary(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    state: Annotated[
+        Literal['STARTING', 'ONLINE', 'DEGRADED', 'FROZEN', 'OFFLINE', 'BACKOFF'],
+        Field(title='CameraState'),
+    ]
+    fps: Annotated[float, Field(ge=0.0)]
+    availability: Annotated[float, Field(ge=0.0, le=1.0)]
+
+
+class CameraClassCounts(BaseModel):
+    """
+    Vehicles in the whole picture. null = the model cannot detect this class (ambulance, fire_truck with COCO weights); it never means zero.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    car: Annotated[int | None, Field(ge=0)]
+    bus: Annotated[int | None, Field(ge=0)]
+    light_commercial: Annotated[int | None, Field(ge=0)]
+    motorcycle: Annotated[int | None, Field(ge=0)]
+    ambulance: Annotated[int | None, Field(ge=0)]
+    fire_truck: Annotated[int | None, Field(ge=0)]
+
+
+class CameraDetection(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    cls: Literal[
+        'car', 'bus', 'light_commercial', 'motorcycle', 'ambulance', 'fire_truck'
+    ]
+    conf: Annotated[float, Field(ge=0.0, le=1.0)]
+    xyxy: Annotated[
+        list[float],
+        Field(
+            description='Box in picture pixels: x1, y1, x2, y2.',
+            max_length=4,
+            min_length=4,
+        ),
+    ]
+
+
+class LaneClassCounts(BaseModel):
+    """
+    Only classes seen in the lane.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    car: Annotated[int | None, Field(ge=1)] = None
+    bus: Annotated[int | None, Field(ge=1)] = None
+    light_commercial: Annotated[int | None, Field(ge=1)] = None
+    motorcycle: Annotated[int | None, Field(ge=1)] = None
+    ambulance: Annotated[int | None, Field(ge=1)] = None
+    fire_truck: Annotated[int | None, Field(ge=1)] = None
+
+
+class CameraLane(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: Annotated[
+        str,
+        Field(
+            description='Lane id of the ROI file. Where the light has it, the id from registry/lane_map.json: {approach}_{n}, n = 1 at the kerb.',
+            pattern='^[A-Za-z0-9_-]{1,64}$',
+        ),
+    ]
+    approach: Annotated[
+        str,
+        Field(
+            description='As in queue_telemetry (the side the traffic comes from), or TBD while the ROI lane is not mapped yet.',
+            pattern='^(TBD|(north|north_east|east|south_east|south|south_west|west|north_west)(_[2-9])?)$',
+        ),
+    ]
+    direction: Literal[
+        'straight', 'left', 'right', 'straight_left', 'straight_right', 'TBD'
+    ]
+    count: Annotated[int, Field(ge=0)]
+    by_class: Annotated[
+        LaneClassCounts,
+        Field(description='Only classes seen in the lane.', title='LaneClassCounts'),
+    ]
+    stopped: Annotated[int, Field(ge=0)]
+    queue_m: Annotated[float, Field(ge=0.0)]
+    queue_method: Annotated[
+        Literal['homography', 'count_x_spacing'],
+        Field(
+            description='count_x_spacing = stopped x 7.5 m (ASSUMPTION), an estimate.'
+        ),
+    ]
+
+
+class CameraModel(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    name: Annotated[str, Field(max_length=64, min_length=1)]
+    weights_hash: Annotated[str | None, Field(max_length=128)]
+    supports: Annotated[
+        list[
+            Literal[
+                'car',
+                'bus',
+                'light_commercial',
+                'motorcycle',
+                'ambulance',
+                'fire_truck',
+            ]
+        ],
+        Field(max_length=32),
+    ]
+    device: Annotated[str, Field(max_length=64, min_length=1)]
+    imgsz: Annotated[int, Field(ge=32, le=4096)]
+    conf: Annotated[float, Field(ge=0.0, le=1.0)]
+
+
+class CameraTiming(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    inference_ms: Annotated[float, Field(ge=0.0)]
+
+
+class CameraObservation(BaseModel):
+    """
+    DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained, about 2 Hz. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    source: Annotated[
+        Literal['live_izum', 'synthetic'],
+        Field(
+            description='live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.'
+        ),
+    ]
+    camera_id: Annotated[
+        str,
+        Field(
+            description='IZUM camera id from edge/configs/cameras.yaml. Must equal the {camera_id} of the topic.',
+            max_length=64,
+            pattern='^[a-z0-9]+(-[a-z0-9]+)*$',
+        ),
+    ]
+    camera_ids: Annotated[
+        list[CameraId],
+        Field(
+            description='All cameras that share this stream; the first is camera_id.',
+            max_length=32,
+            min_length=1,
+        ),
+    ]
+    intersection: Annotated[
+        CameraIntersectionLink | None,
+        Field(
+            description='Proposed light for this camera, or null. The camera registry (registry/cameras.json) is authoritative.'
+        ),
+    ]
+    frame_captured_at: Annotated[
+        AwareDatetime,
+        Field(
+            description='Arrival of the picture at the edge (the camera clock is about 50 s behind).'
+        ),
+    ]
+    frame_age_ms: Annotated[
+        int, Field(description='From arrival to the end of inference.', ge=0)
+    ]
+    health: Annotated[CameraHealthSummary, Field(title='CameraHealthSummary')]
+    counts_by_class: Annotated[
+        CameraClassCounts,
+        Field(
+            description='Vehicles in the whole picture. null = the model cannot detect this class (ambulance, fire_truck with COCO weights); it never means zero.',
+            title='CameraClassCounts',
+        ),
+    ]
+    detections: Annotated[list[CameraDetection], Field(max_length=300)]
+    lanes: Annotated[
+        list[CameraLane],
+        Field(
+            description='One entry per lane of edge/configs/roi/<camera_id>.yaml; empty without ROI. Counts and queues are approximate (edge/docs/live_vision.md).',
+            max_length=32,
+        ),
+    ]
+    model: Annotated[CameraModel, Field(title='CameraModel')]
+    timing: Annotated[CameraTiming, Field(title='CameraTiming')]
+
+
 class CommandResult(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
@@ -175,6 +445,8 @@ class Envelope(BaseModel):
         'controller_state',
         'system_log_event',
         'operator_briefing',
+        'camera_observation',
+        'camera_health',
     ]
     source: Annotated[
         str,
