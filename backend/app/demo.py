@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from . import config
 from .hub import Hub
 from .messages import build
-from .registry import LIGHTS, PILOTS
+from .registry import CAMERAS, LIGHTS, PILOTS
 from .v2i import sign
 
 # ASSUMPTION: demo corridor order = registry order; the real order is TBD in intersections.yaml.
@@ -49,6 +49,86 @@ def queue_message(iid: str, t: float, phase: float) -> dict:
         "lanes": lanes,
     }
     return build("queue_telemetry", body, source=f"demo-{iid}", synthetic=True)
+
+
+# Classes YOLOv8n with COCO weights can see; the others are null ("not detectable"), never 0.
+CAMERA_SUPPORTS = ["car", "bus", "light_commercial", "motorcycle"]
+CAMERA_CYCLE_S = 90.0  # ASSUMPTION: demo signal cycle, red for the first half
+
+
+def _camera_part(camera: dict) -> dict:
+    return {
+        "source": "synthetic",
+        "camera_id": camera["camera_id"],
+        "camera_ids": [camera["camera_id"]],
+        "intersection": camera["intersection"],
+    }
+
+
+def camera_message(camera: dict, t: float) -> dict:
+    """A schema-valid, synthetic camera_observation with the camera's registry lanes: queues
+    build up on red and discharge on green."""
+    phase = (t % CAMERA_CYCLE_S) / CAMERA_CYCLE_S
+    red = phase < 0.5
+    fill = phase * 2 if red else max(0.0, 1 - (phase - 0.5) * 4)
+    lanes, total = [], 0
+    for i, lane in enumerate(camera["lanes"]):
+        stopped = max(0, round(fill * (4 + 2 * i) + random.gauss(0, 0.4)))
+        count = stopped + random.randint(0, 1 if red else 3)
+        total += count
+        lanes.append(
+            {
+                "id": lane["lane_id"],
+                "approach": lane["approach"],
+                "direction": lane["direction"],
+                "count": count,
+                "by_class": {"car": count} if count else {},
+                "stopped": stopped,
+                "queue_m": round(stopped * 7.5, 1),
+                "queue_method": "count_x_spacing",
+            }
+        )
+    now = datetime.now(timezone.utc)
+    counts = {c: 0 for c in CAMERA_SUPPORTS} | {"ambulance": None, "fire_truck": None}
+    counts["car"] = total + random.randint(2, 6)  # the whole picture, outside the lanes too
+    detections = [
+        {"cls": "car", "conf": round(random.uniform(0.4, 0.95), 2), "xyxy": _box()}
+        for _ in range(min(counts["car"], 20))
+    ]
+    body = _camera_part(camera) | {
+        "frame_captured_at": now.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "frame_age_ms": random.randint(15, 60),
+        "health": {"state": "ONLINE", "fps": 12.0, "availability": 1.0},
+        "counts_by_class": counts,
+        "detections": detections,
+        "lanes": lanes,
+        "model": {
+            "name": "demo",
+            "weights_hash": None,
+            "supports": CAMERA_SUPPORTS,
+            "device": "cpu",
+            "imgsz": 640,
+            "conf": 0.25,
+        },
+        "timing": {"inference_ms": round(random.uniform(12, 30), 1)},
+    }
+    return build("camera_observation", body, source="demo-camera", synthetic=True)
+
+
+def camera_health_message(camera: dict, state: str, previous: str) -> dict:
+    body = _camera_part(camera) | {
+        "state": state,
+        "previous": previous,
+        "reason": "demo",
+        "availability": 1.0,
+        "frame_age_s": None,
+    }
+    return build("camera_health", body, source="demo-camera", synthetic=True)
+
+
+def _box() -> list[float]:
+    x, y = random.uniform(0, 720), random.uniform(0, 420)
+    return [round(x, 1), round(y, 1), round(x + 60, 1), round(y + 45, 1)]
 
 
 def emergency_message(request_id: str, step: int, counter: int, key: bytes, cancel=False) -> dict:
@@ -83,10 +163,16 @@ async def run_demo(hub: Hub, rate: float = 1.0) -> None:
     amb_start: float | None = None  # when the current ambulance run began
     next_amb = t0 + 8  # first ambulance after 8 s
     request_id = str(uuid.uuid4())
+    for cam in CAMERAS.values():  # synthetic cameras: shown, never used for control
+        topic = f"edge/cameras/{cam['camera_id']}/health"
+        await feed(topic, camera_health_message(cam, "ONLINE", "STARTING"))
     while True:
         tick = time.time()
         for iid in PILOTS:
             await feed(f"edge/{iid}/queue", queue_message(iid, tick - t0, phases[iid]))
+        for cam in CAMERAS.values():
+            topic = f"edge/cameras/{cam['camera_id']}/observation"
+            await feed(topic, camera_message(cam, tick - t0))
 
         # An ambulance drives along CORRIDOR, passing one intersection every 6 s.
         if amb_start is None and tick >= next_amb:

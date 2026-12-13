@@ -23,7 +23,7 @@ from . import auth, config, registry
 from .demo import run_demo
 from .hub import Hub
 from .logstore import LogStore
-from .models import Link, RouteRequest
+from .models import CameraDetail, CameraHistoryPoint, CameraSummary, Link, RouteRequest
 from .state import TrafficState, default_links
 from .ws import WSManager
 
@@ -94,7 +94,8 @@ def ready(response: Response):
 def prometheus():
     """Counters and gauges in the Prometheus text format. Holds totals only, no traffic data."""
     lines = []
-    for name, (kind, value) in state.prometheus(len(ws_manager.clients)).items():
+    metrics = state.prometheus(len(ws_manager.clients)) | hub.cameras.prometheus()
+    for name, (kind, value) in metrics.items():
         lines += [f"# TYPE corridor_{name} {kind}", f"corridor_{name} {value}"]
     return Response("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
 
@@ -241,7 +242,42 @@ def list_logs(
 
 @api.get("/metrics")
 def metrics():
-    return state.metrics()
+    """Intersection counters and, apart under `cameras`, the live camera counters."""
+    return {**state.metrics(), "cameras": hub.cameras.metrics()}
+
+
+# ---- live IZUM cameras: observability only, never used for control -------------------------
+@api.get("/cameras", response_model=list[CameraSummary])
+def list_cameras():
+    """Registered and seen cameras: mapping, provenance, health, stale flag, latest lanes."""
+    return hub.cameras.summaries()
+
+
+@api.get("/cameras/{camera_id}", response_model=CameraDetail, responses={404: {}})
+def get_camera(camera_id: str):
+    """The latest observation with its boxes (numbers only). Class counts keep null."""
+    if not hub.cameras.known(camera_id):
+        raise HTTPException(404, "unknown camera")
+    return hub.cameras.detail(camera_id)
+
+
+@api.get(
+    "/cameras/{camera_id}/history", response_model=list[CameraHistoryPoint], responses={404: {}}
+)
+def get_camera_history(
+    camera_id: str,
+    lane: Annotated[
+        str, Query(min_length=1, max_length=64, description="lane id or 1-based index")
+    ],
+    limit: Limit = 600,
+):
+    """One lane at 1 Hz, oldest first (at most CAMERA_HISTORY_LEN samples)."""
+    if not hub.cameras.known(camera_id):
+        raise HTTPException(404, "unknown camera")
+    rows = hub.cameras.history(camera_id, lane, limit)
+    if rows is None:
+        raise HTTPException(404, "unknown lane")
+    return rows
 
 
 @public.websocket("/ws")
@@ -260,6 +296,7 @@ async def ws_endpoint(ws: WebSocket, ticket: str | None = None):
             "data": {
                 "intersections": state.all_views(),
                 "signals": list(state.signals.values()),
+                "cameras": [c.model_dump(mode="json") for c in hub.cameras.summaries()],
             },
         }
     )

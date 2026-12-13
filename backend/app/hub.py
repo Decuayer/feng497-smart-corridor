@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from pydantic import ValidationError
 
 from . import config
+from .cameras import CameraStore, Changes
 from .contracts.models import ControllerState, EmergencyRequest, SignalCommand
 from .gateway import CommandGateway, CommandRejected
 from .logstore import LogStore
@@ -45,8 +46,11 @@ class Hub:
         ws: WSManager,
         publisher: Publisher | None = None,
         v2i_keys: dict[str, bytes] | None = None,
+        cameras: CameraStore | None = None,
     ) -> None:
         self.state, self.ws = state, ws
+        # Live IZUM cameras: a separate store, observability only (never self.state).
+        self.cameras = cameras or CameraStore()
         self.publisher = publisher or NullPublisher()
         self.logs = LogStore()
         self.trips = ActiveTrips()
@@ -63,6 +67,10 @@ class Hub:
             match rest:
                 case ["edge", iid, "queue"]:
                     await self._telemetry(iid, payload)
+                case ["edge", "cameras", camera_id, "observation"]:
+                    await self._camera_observation(camera_id, payload)
+                case ["edge", "cameras", camera_id, "health"]:
+                    await self._camera_health(camera_id, payload)
                 case ["edge" | "control" as kind, iid, "status"]:
                     await self._device_status(kind, iid, payload)
                 case ["ai" | "v2i" as kind, "status"]:
@@ -203,11 +211,56 @@ class Hub:
             )
 
     async def housekeeping(self) -> None:
-        """Once per second: end trips whose vehicle has gone silent, so no green is held for it."""
+        """Once per second: end trips whose vehicle has gone silent, so no green is held for it.
+        Also flags silent cameras as stale and sends coalesced camera events."""
         for req in self.trips.expired():
             self.verifier.forget_trip(req.vehicle_id)
             log.warning("no update from %s: ending its emergency trip", req.vehicle_id)
             await self._emergency(req.model_copy(update={"request_type": "cancel"}), None)
+        for changes in self.cameras.tick():
+            await self._camera_changes(changes)
+
+    # ---- live IZUM cameras: observability only -------------------------------------------
+    # Nothing here touches self.state, the gateway, the trips or control/...: the cameras are
+    # shown, never used for control (docs/decisions/0006-live-camera-observability.md).
+    async def _camera_observation(self, camera_id: str, payload: bytes) -> None:
+        msg = self._camera_parse(camera_id, payload, "camera_observation")
+        await self._camera_changes(self.cameras.observe(camera_id, msg))
+
+    async def _camera_health(self, camera_id: str, payload: bytes) -> None:
+        msg = self._camera_parse(camera_id, payload, "camera_health")
+        await self._camera_changes(self.cameras.on_health(camera_id, msg))
+
+    def _camera_parse(self, camera_id: str, payload: bytes, type_: str) -> Message:
+        self.cameras.check_topic(camera_id)
+        try:
+            return parse(payload, type_)
+        except ValueError as exc:
+            raise self.cameras.reject("invalid", short_error(exc)) from None
+
+    async def _camera_changes(self, changes: Changes) -> None:
+        if changes.camera:
+            await self.ws.broadcast("camera", changes.camera)
+        if changes.health:
+            await self.ws.broadcast("camera_health", changes.health)
+        if t := changes.transition:
+            kind = "Synthetic camera" if t.synthetic else "Live IZUM camera"
+            text = f"is {t.state.lower()}" if t.down else "is back online"
+            # No intersection_id: a camera outage takes no data away from any light.
+            await self.emit(
+                "sensor_offline" if t.down else "sensor_online",
+                "warning" if t.down else "info",
+                f"{kind} {t.camera_id} {text} (observability only)",
+                None,
+                {
+                    "detector_id": f"izum-camera:{t.camera_id}",
+                    "camera_id": t.camera_id,
+                    "state": t.state,
+                    "previous": t.previous,
+                    "synthetic": t.synthetic,
+                },
+                t.outage,
+            )
 
     # ---- signal commands -----------------------------------------------------------------
     async def _signal_command(self, iid: str, payload: bytes) -> None:

@@ -43,6 +43,9 @@ SUBSCRIPTIONS = (
     ("control/+/state", 1),
     ("control/+/status", 1),
     ("logs/+", 1),
+    # DRAFT: live IZUM cameras, observability only (app/cameras.py).
+    ("edge/cameras/+/observation", 0),
+    ("edge/cameras/+/health", 1),
 )
 HEARTBEAT_S = 10.0
 
@@ -60,3 +63,9 @@ BRIEFING_HISTORY = 20
 HISTORY_LEN = 300  # samples kept per approach
 SEEN_MESSAGES = 10_000  # message ids remembered to drop QoS 1 duplicates
 STALE_AFTER_S = 10.0  # no data for this long -> intersection flagged stale
+
+# ---- live IZUM cameras: observability only, never control (app/cameras.py) --------------------
+CAMERA_STALE_AFTER_S = float(os.getenv("CAMERA_STALE_AFTER_S", "10"))  # no observation -> stale
+CAMERA_HISTORY_LEN = int(os.getenv("CAMERA_HISTORY_LEN", "600"))  # 1 Hz samples kept per lane
+CAMERA_MAX_TRACKED = int(os.getenv("CAMERA_MAX_TRACKED", "50"))  # cameras outside the registry too
+CAMERA_WS_MAX_HZ = float(os.getenv("CAMERA_WS_MAX_HZ", "1"))  # `camera` events per camera and s
