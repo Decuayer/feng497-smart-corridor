@@ -1,0 +1,2 @@
+camera_id,name,manual_status,probes,measured,state,disagrees,usable_pct,frozen_pct,down_pct,http_status,content_type,first_frame_s,fps,width,height,mean_jpeg_bytes,static_s,max_diff,source_lag_s,error_class,mapping,shares_stream_with
+tekel-meydani,TEKEL MEYDANI,opened,1,ONLINE,usable,False,100.0,0.0,0.0,200,multipart/x-mixed-replace; boundary=myboundary,2.51,12.2,800,480,21895,0.0,3.03,51.2,,own alsancak_station 12 m,

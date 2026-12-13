@@ -1,0 +1,10 @@
+# COCO class (YOLOv8 pretrained) -> project class. Classes not listed are ignored (people, bicycles).
+# ASSUMPTION: in central Izmir most vehicles that COCO calls "truck" are vans and pickups.
+coco:
+  car: car
+  bus: bus
+  truck: light_commercial
+  motorcycle: motorcycle
+# Every class the project counts. ambulance and fire_truck are not in COCO: they stay null
+# (unknown), never 0, until fine-tuned weights exist.
+project: [car, bus, light_commercial, motorcycle, ambulance, fire_truck]

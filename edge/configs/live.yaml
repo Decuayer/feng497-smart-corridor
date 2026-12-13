@@ -1,0 +1,64 @@
+# Settings of `python -m corridor_edge run`. Defaults: src/corridor_edge/ingest/config.py.
+# Override any key with an environment variable: EDGE_LIVE__GATE__MAX_CONNECTIONS=2 sets
+# gate.max_connections (lists as JSON, e.g. EDGE_LIVE__SELECTION__IDS='["tekel-meydani"]').
+#
+# Default (decided 2026-12-11): ONE persistent stream on tekel-meydani, Alsancak Station's own
+# camera. Other cameras are off; if selected they take one snapshot per 15 minutes at most, and
+# need a second connection.
+selection:
+  tags: []
+  ids: [tekel-meydani]
+  exclude: []
+stream_ids: [tekel-meydani]
+rates:
+  stream_hz: 2            # pictures analysed per second (the camera sends about 12)
+  snapshot_every_s: 900   # 900 is the minimum allowed
+gate:
+  max_connections: 1      # the only setting that ran without a server-side drop
+  connect_gap_s: 5        # pause between two connections
+  stop_cameras: 2         # server-type failures on 2 cameras ...
+  stop_same_camera: 2     # ... or twice on one camera ...
+  stop_window_s: 300      # ... within 5 minutes stop all live connections for good
+  rate_limit_cameras: 3   # HTTP 429 on this many cameras does the same
+min_height: 200           # the servers send a small preview first
+min_fps: 2
+stats_every_s: 30
+freeze:                   # uncalibrated: no real frozen picture seen so far
+  window_s: 15
+  eps: 0.5
+reconnect:              # after a server-side drop
+  after_drop_s: 60        # never reconnect sooner ...
+  after_drop_jitter_s: 30 # ... plus up to this much
+  rotation_min_age_s: 60  # a server close after this long is a session rotation, see docs/live_vision.md
+  after_rotation_s: 10    # wait after a session rotation ...
+  after_rotation_jitter_s: 5 # ... plus up to this much
+queue:                    # approximate, see docs/live_vision.md
+  stopped_iou: 0.6        # box overlap with the previous picture that means 'did not move'
+  max_gap_s: 3            # older previous pictures say nothing
+  spacing_m: 7.5          # car length plus gap, used without a homography (ASSUMPTION)
+preview:                  # run --preview: http://127.0.0.1:<port> (local only)
+  port: 8090              # 6006 is TensorBoard's
+  tile_width: 480
+  refresh_s: 2
+health:
+  backoff_initial_s: 1
+  backoff_cap_s: 60
+  backoff_jitter: 0.5
+  circuit_failures: 5     # failures in a row, then wait circuit_retry_s
+  circuit_retry_s: 300
+  stable_s: 30
+model:
+  kind: yolo              # or stub (no model, for tests and dry runs)
+  weights: yolov8n.pt     # looked for in edge/models/ (gitignored), downloaded if missing
+  device: auto            # cuda, then mps, then cpu
+  threads: 2              # MARL training shares the machine
+  imgsz: 640
+  conf: 0.25
+  batch_size: 4
+  max_frame_age_s: 2      # older pictures are skipped, never queued
+  stub_delay_s: 0
+sinks:
+  jsonl: true             # data/raw/edge_telemetry/<date>.jsonl (gitignored)
+  stdout: false
+  mqtt: true              # broker from EDGE_MQTT_*; without one, JSONL still has everything
+  validate_messages: true
