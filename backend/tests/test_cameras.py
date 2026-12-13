@@ -415,6 +415,29 @@ def test_demo_cameras_are_synthetic_and_valid(rig):
     assert hub.cameras.summary(CAM).provenance.label == "SYNTHETIC"
 
 
+def test_demo_cameras_go_stale_then_offline_and_recover(rig):
+    """The demo shows every camera state: ONLINE, STALE (silent), OFFLINE, ONLINE again."""
+    hub, ws, _, clock, feed, tick = rig
+    assert [demo.camera_demo_phase(t) for t in (0, 239, 240, 269, 270, 299, 300)] == [
+        "online", "online", "stall", "stall", "offline", "offline", "online",
+    ]  # fmt: skip
+
+    async def afeed(topic_, msg):
+        await hub.handle(f"{P}/{topic_}", json.dumps(msg).encode())
+
+    states, before = [], "online"
+    for t in range(0, 320):
+        asyncio.run(demo._demo_cameras(afeed, float(t), before))
+        before = demo.camera_demo_phase(t)
+        tick(1.0)
+        states.append(hub.cameras.summary(CAM).state)
+    assert states[:239] == ["ONLINE"] * 239
+    assert "STALE" in states[240:270] and states[269] == "STALE"
+    assert set(states[270:300]) == {"OFFLINE"} and states[305] == "ONLINE"
+    assert hub.cameras.rejected == {}
+    assert [e["event_type"] for e in logs(ws)] == ["sensor_offline", "sensor_online"]
+
+
 # ---- REST and WebSocket ----------------------------------------------------------------------
 @pytest.fixture()
 def client():

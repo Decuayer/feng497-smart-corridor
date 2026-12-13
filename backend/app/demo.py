@@ -54,6 +54,15 @@ def queue_message(iid: str, t: float, phase: float) -> dict:
 # Classes YOLOv8n with COCO weights can see; the others are null ("not detectable"), never 0.
 CAMERA_SUPPORTS = ["car", "bus", "light_commercial", "motorcycle"]
 CAMERA_CYCLE_S = 90.0  # ASSUMPTION: demo signal cycle, red for the first half
+# Demo camera outages, so the dashboard shows every state: per 300 s, 240 s ONLINE, then 30 s
+# without observations (the backend flags STALE), then 30 s OFFLINE (health message).
+CAMERA_OUTAGE_CYCLE_S, CAMERA_STALL_AT_S, CAMERA_OFFLINE_AT_S = 300.0, 240.0, 270.0
+
+
+def camera_demo_phase(t: float) -> str:
+    """online, stall (silent: no observation, no health) or offline, at t s into the demo."""
+    t %= CAMERA_OUTAGE_CYCLE_S
+    return "online" if t < CAMERA_STALL_AT_S else "stall" if t < CAMERA_OFFLINE_AT_S else "offline"
 
 
 def _camera_part(camera: dict) -> dict:
@@ -131,6 +140,19 @@ def _box() -> list[float]:
     return [round(x, 1), round(y, 1), round(x + 60, 1), round(y + 45, 1)]
 
 
+async def _demo_cameras(feed, t: float, before: str) -> None:
+    """One second of the demo cameras: observations while online, health on (re)connection."""
+    phase = camera_demo_phase(t)
+    for cam in CAMERAS.values():
+        health = f"edge/cameras/{cam['camera_id']}/health"
+        if phase == "offline" and before != "offline":
+            await feed(health, camera_health_message(cam, "OFFLINE", "ONLINE"))
+        if phase == "online" and before == "offline":
+            await feed(health, camera_health_message(cam, "ONLINE", "OFFLINE"))
+        if phase == "online":
+            await feed(f"edge/cameras/{cam['camera_id']}/observation", camera_message(cam, t))
+
+
 def emergency_message(request_id: str, step: int, counter: int, key: bytes, cancel=False) -> dict:
     """A signed raw frame, as the V2I gateway forwards it."""
     here = CORRIDOR[min(step, len(CORRIDOR) - 1)]
@@ -166,13 +188,13 @@ async def run_demo(hub: Hub, rate: float = 1.0) -> None:
     for cam in CAMERAS.values():  # synthetic cameras: shown, never used for control
         topic = f"edge/cameras/{cam['camera_id']}/health"
         await feed(topic, camera_health_message(cam, "ONLINE", "STARTING"))
+    cam_phase = "online"
     while True:
         tick = time.time()
         for iid in PILOTS:
             await feed(f"edge/{iid}/queue", queue_message(iid, tick - t0, phases[iid]))
-        for cam in CAMERAS.values():
-            topic = f"edge/cameras/{cam['camera_id']}/observation"
-            await feed(topic, camera_message(cam, tick - t0))
+        await _demo_cameras(feed, tick - t0, cam_phase)
+        cam_phase = camera_demo_phase(tick - t0)
 
         # An ambulance drives along CORRIDOR, passing one intersection every 6 s.
         if amb_start is None and tick >= next_amb:
