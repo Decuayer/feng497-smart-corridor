@@ -15,7 +15,7 @@
         "id": "alsancak_station",
         "relation": "own",
         "distance_m": 12,
-        "needs_manual_verification": true
+        "needs_manual_verification": false
       },
       "view_verified": true,
       "roi": {
