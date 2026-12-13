@@ -11,6 +11,8 @@ import { EmergencyPanel } from "@/components/EmergencyPanel";
 import { EventLog } from "@/components/EventLog";
 import { KpiTargets } from "@/components/KpiTargets";
 import { KpiTiles } from "@/components/KpiTiles";
+import { LiveCameras } from "@/components/LiveCameras";
+import { LiveVsSimPanel } from "@/components/LiveVsSimPanel";
 import { LatencyChart, ThroughputChart } from "@/components/PerformanceCharts";
 import { QueueTimeline } from "@/components/QueueTimeline";
 import { SignalPanel } from "@/components/SignalPanel";
@@ -18,6 +20,7 @@ import { StatusList } from "@/components/StatusList";
 import { logout, useSession } from "@/lib/auth";
 import { API_URL } from "@/lib/config";
 import { prettyId } from "@/lib/locations";
+import { useCameraStream } from "@/lib/useCameraStream";
 import { useTrafficStream } from "@/lib/useTrafficStream";
 
 // Leaflet touches `window`, so it must only load in the browser.
@@ -30,11 +33,22 @@ export function Dashboard() {
   const session = useSession();
   const { connected, views, emergencies, history, metrics, lights, signals, events, briefing } =
     useTrafficStream();
+  const cams = useCameraStream();
   const [picked, setPicked] = useState<string | null>(null);
+  const [pickedCamera, setPickedCamera] = useState<string | null>(null);
   const selected = picked ?? views[0]?.intersection_id ?? null; // default: the first one
 
   const ids = views.map((v) => v.intersection_id);
   const selView = views.find((v) => v.intersection_id === selected);
+  const selCamera = cams.cameras.find((c) => c.view.camera_id === pickedCamera) ?? cams.cameras[0];
+  // The camera of the selected light, for the live-vs-simulation panel (the picked one first).
+  const atSelected = cams.cameras.filter((c) => c.view.intersection?.id === selected);
+  const selectedLightCamera = atSelected.find((c) => c === selCamera) ?? atSelected[0];
+  const pickCamera = (cameraId: string) => {
+    setPickedCamera(cameraId);
+    const link = cams.cameras.find((c) => c.view.camera_id === cameraId)?.view.intersection;
+    if (link) setPicked(link.id);
+  };
 
   return (
     <main className="page">
@@ -75,9 +89,18 @@ export function Dashboard() {
       <div className="grid g-map">
         <Card
           title="Corridor map"
-          sub="Circles: simulated total queue (size and colour). Red dashed line = active emergency corridor."
+          sub="Circles: simulated total queue (size and colour). Squares: IZUM cameras, coloured by health (observability only). Red dashed line = active emergency corridor."
         >
-          <MapView views={views} lights={lights} emergencies={emergencies} onSelect={setPicked} />
+          <MapView
+            views={views}
+            lights={lights}
+            emergencies={emergencies}
+            onSelect={setPicked}
+            cameras={cams.cameras}
+            now={cams.now}
+            selectedCamera={selCamera?.view.camera_id ?? null}
+            onSelectCamera={pickCamera}
+          />
         </Card>
         <div className="stack">
           <Card title="Intersections" sub="Click one to inspect it">
@@ -87,6 +110,39 @@ export function Dashboard() {
             <EmergencyPanel emergencies={emergencies} signals={signals} />
           </Card>
         </div>
+      </div>
+
+      <h2>Live cameras (observability only)</h2>
+      <div className="grid g-2">
+        <Card
+          title="Live cameras"
+          sub="Public IZUM cameras analysed at the edge: numbers only, never used for signal control."
+        >
+          <LiveCameras
+            cameras={cams.cameras}
+            status={cams.status}
+            now={cams.now}
+            selected={selCamera?.view.camera_id ?? null}
+            onSelect={pickCamera}
+            history={cams.history}
+            loadHistory={cams.loadHistory}
+          />
+        </Card>
+        <Card
+          title={
+            selected
+              ? `Live camera vs simulation: ${prettyId(selected)}`
+              : "Live camera vs simulation"
+          }
+          sub="Camera lanes next to the simulated approach queues, paired by lane map id. Two sources, never merged."
+        >
+          <LiveVsSimPanel
+            intersectionId={selected}
+            camera={selectedLightCamera}
+            sim={selView}
+            now={cams.now}
+          />
+        </Card>
       </div>
 
       <h2>Signals and events</h2>

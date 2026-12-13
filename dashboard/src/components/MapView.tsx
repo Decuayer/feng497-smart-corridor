@@ -1,7 +1,9 @@
 "use client";
 
+import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip } from "react-leaflet";
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip } from "react-leaflet";
+import { cameraStatus, provenanceLabel, type CameraEntry, type Tone } from "@/lib/cameras";
 import { locate, prettyId } from "@/lib/locations";
 import type { Light } from "@/lib/registry";
 import type { Emergency, IntersectionView } from "@/lib/types";
@@ -14,16 +16,42 @@ function colour(v: IntersectionView) {
   return "#d1242f";
 }
 
+// Live IZUM camera: a square camera glyph (not a circle), coloured by health. Shapes and the
+// tooltip text carry the state too, not only the colour.
+const cameraIcons = new Map<string, L.DivIcon>();
+function cameraIcon(tone: Tone, selected: boolean): L.DivIcon {
+  const key = `${tone}-${selected}`;
+  let icon = cameraIcons.get(key);
+  if (!icon) {
+    icon = L.divIcon({
+      className: "",
+      html: `<span class="cam-pin cam-pin-${tone}${selected ? " cam-pin-sel" : ""}"><span class="cam-lens"></span></span>`,
+      iconSize: [26, 20],
+      iconAnchor: [13, 10],
+    });
+    cameraIcons.set(key, icon);
+  }
+  return icon;
+}
+
 export default function MapView({
   views,
   lights,
   emergencies,
   onSelect,
+  cameras = [],
+  now = 0,
+  selectedCamera = null,
+  onSelectCamera,
 }: {
   views: IntersectionView[];
   lights: Light[];
   emergencies: Emergency[];
   onSelect: (id: string) => void;
+  cameras?: CameraEntry[];
+  now?: number;
+  selectedCamera?: string | null;
+  onSelectCamera?: (cameraId: string) => void;
 }) {
   const reporting = new Set(views.map((v) => v.intersection_id));
   return (
@@ -77,6 +105,42 @@ export default function MapView({
           </Tooltip>
         </CircleMarker>
       ))}
+      {cameras
+        .filter((c) => c.view.location)
+        .map((c) => {
+          const st = cameraStatus(c, now);
+          const link = c.view.intersection;
+          const name = c.view.display_name;
+          return (
+            <Marker
+              key={`camera-${c.view.camera_id}`}
+              position={[c.view.location!.lat, c.view.location!.lon]}
+              icon={cameraIcon(st.tone, c.view.camera_id === selectedCamera)}
+              title={`Camera ${name}: ${st.state}`}
+              alt={`Camera ${name}: ${st.state}`}
+              keyboard
+              zIndexOffset={500}
+              eventHandlers={{
+                click: () => {
+                  onSelectCamera?.(c.view.camera_id);
+                  if (link) onSelect(link.id);
+                },
+              }}
+            >
+              <Tooltip>
+                <strong>Camera: {name}</strong> ({provenanceLabel(c.view.provenance)})
+                <br />
+                {st.text}
+                <br />
+                {link
+                  ? `${link.relation === "own" ? "Own" : "Proxy"} camera of ${prettyId(link.id)}`
+                  : "Not mapped to a light"}
+                <br />
+                Observability only
+              </Tooltip>
+            </Marker>
+          );
+        })}
     </MapContainer>
   );
 }
