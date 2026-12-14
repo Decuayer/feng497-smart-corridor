@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch, getWsUrl } from "./auth";
+import { apiFetch } from "./auth";
 import {
   applyCameraEvent,
   applyCameraList,
@@ -14,16 +14,18 @@ import {
   type CameraMessage,
   type CameraStore,
 } from "./cameras";
+import { subscribeSocket } from "./socket";
 import type { CameraHistoryPoint, CameraView } from "./types";
 
 export type CameraListStatus = "loading" | "ready" | "error";
 
-const CAMERA_TYPES = new Set(["snapshot", "camera", "camera_health"]);
+/** WebSocket message types for this hook (the rest go to useTrafficStream). */
+export const CAMERA_TYPES: ReadonlySet<string> = new Set(["snapshot", "camera", "camera_health"]);
 
 /**
- * Live IZUM cameras (observability only). Same pattern as useTrafficStream: its own WebSocket
- * with a fresh one-time ticket on every (re)connect and a retry after 2 s, the latest state in a
- * ref (no render per message), flushed to React state once per second.
+ * Live IZUM cameras (observability only). Same pattern as useTrafficStream, on the same shared
+ * WebSocket (lib/socket.ts, one ticket and one reconnect loop): the latest state in a ref (no
+ * render per message), flushed to React state once per second.
  */
 export function useCameraStream() {
   const [cameras, setCameras] = useState<CameraEntry[]>([]);
@@ -40,8 +42,6 @@ export function useCameraStream() {
   const histDirty = useRef(false);
 
   useEffect(() => {
-    let ws: WebSocket | null = null;
-    let retry: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
 
     const primeList = () =>
@@ -61,33 +61,15 @@ export function useCameraStream() {
           failed.current = true;
         });
 
-    const connect = async () => {
-      let url: string | null = null;
-      try {
-        url = await getWsUrl(); // fresh one-time ticket on every (re)connect
-      } catch {
-        url = null;
-      }
-      if (closed) return;
-      if (!url) {
-        setConnected(false);
-        failed.current = true;
-        retry = setTimeout(connect, 2000);
-        return;
-      }
-      ws = new WebSocket(url);
-      ws.onopen = () => {
-        setConnected(true);
-        primeList();
-      };
-      ws.onclose = () => {
-        setConnected(false);
-        if (!closed) retry = setTimeout(connect, 2000);
-      };
-      ws.onerror = () => ws?.close();
-      ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data as string) as CameraMessage;
-        if (!CAMERA_TYPES.has(msg.type)) return; // intersection data: not ours
+    const leave = subscribeSocket({
+      types: CAMERA_TYPES,
+      onConnected: (up, noTicket) => {
+        setConnected(up);
+        if (noTicket) failed.current = true;
+      },
+      onOpen: primeList,
+      onMessage: (raw) => {
+        const msg = raw as CameraMessage;
         const next = applyCameraEvent(store.current, msg, Date.now());
         if (msg.type === "snapshot" && next !== store.current) loaded.current = true;
         if (next !== store.current) {
@@ -98,14 +80,11 @@ export function useCameraStream() {
           hist.current = appendObservation(hist.current, msg.data as CameraView);
           histDirty.current = true;
         }
-      };
-    };
-
-    connect();
+      },
+    });
     return () => {
       closed = true;
-      if (retry) clearTimeout(retry);
-      ws?.close();
+      leave();
     };
   }, []);
 

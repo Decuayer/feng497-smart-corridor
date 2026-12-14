@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, getWsUrl } from "./auth";
+import { apiFetch } from "./auth";
 import { allLights, isPilot, loadRegistry, type Light } from "./registry";
 import { mergeEvents } from "./signals";
+import { subscribeSocket } from "./socket";
 import type {
   Approach,
   Briefing,
@@ -20,10 +21,21 @@ import type {
 const MAX_POINTS = 120; // 2 minutes at 1 sample/s
 const STALE_MS = 10_000;
 
+/** WebSocket message types for this hook (the camera types go to useCameraStream). */
+export const TRAFFIC_TYPES: ReadonlySet<string> = new Set([
+  "snapshot",
+  "telemetry",
+  "emergency",
+  "status",
+  "signal",
+  "log",
+  "briefing",
+]);
+
 type Arms = Record<Approach, Reading>;
 
 /**
- * Connects to the backend WebSocket, keeps the latest state in refs (cheap, no render per
+ * Listens to the shared backend WebSocket (lib/socket.ts), keeps the latest state in refs (cheap, no render per
  * message), and flushes it to React state once per second together with one history sample.
  */
 export function useTrafficStream() {
@@ -62,10 +74,8 @@ export function useTrafficStream() {
     };
   }, []);
 
-  // ---- WebSocket with auto-reconnect ---------------------------------------
+  // ---- shared WebSocket (lib/socket.ts: one ticket, one reconnect loop) ----
   useEffect(() => {
-    let ws: WebSocket | null = null;
-    let retry: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
 
     const primeEmergencies = () =>
@@ -85,36 +95,18 @@ export function useTrafficStream() {
     const primeBriefing = () =>
       apiFetch("/briefings?limit=1")
         .then((r) => (r.ok ? r.json() : []))
-        .then((list: Briefing[]) => list[0] && setBriefing(list[0]))
+        .then((list: Briefing[]) => !closed && list[0] && setBriefing(list[0]))
         .catch(() => {});
 
-    const connect = async () => {
-      let url: string | null = null;
-      try {
-        url = await getWsUrl(); // fresh one-time ticket on every (re)connect
-      } catch {
-        url = null;
-      }
-      if (closed) return;
-      if (!url) {
-        setConnected(false);
-        retry = setTimeout(connect, 2000);
-        return;
-      }
-      ws = new WebSocket(url);
-      ws.onopen = () => {
-        setConnected(true);
+    const leave = subscribeSocket({
+      types: TRAFFIC_TYPES,
+      onConnected: (up) => setConnected(up),
+      onOpen: () => {
         primeEmergencies();
         primeEvents();
         primeBriefing();
-      };
-      ws.onclose = () => {
-        setConnected(false);
-        if (!closed) retry = setTimeout(connect, 2000);
-      };
-      ws.onerror = () => ws?.close();
-      ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data as string) as { type: string; data: any };
+      },
+      onMessage: (msg) => {
         const now = Date.now();
         if (msg.type === "snapshot") {
           for (const v of msg.data.intersections as IntersectionView[]) {
@@ -147,14 +139,11 @@ export function useTrafficStream() {
         } else if (msg.type === "briefing") {
           setBriefing(msg.data as Briefing);
         }
-      };
-    };
-
-    connect();
+      },
+    });
     return () => {
       closed = true;
-      if (retry) clearTimeout(retry);
-      ws?.close();
+      leave();
     };
   }, []);
 
