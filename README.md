@@ -27,6 +27,7 @@ Fixed-time signal plans on Izmir's central arteries react poorly to peak-hour de
 flowchart LR
   subgraph L1["1 · Edge sensing — edge/"]
     CAM["Cameras<br/>1920×1080 → 640×640"] --> DET["YOLOv8-nano · TensorRT<br/>ROI lane queue estimation<br/>target under 85 ms"]
+    IZUM["Public IZUM cameras<br/>(corridor_edge, DRAFT)"]
   end
   subgraph L2["2 · Communication & V2I — hardware/"]
     EV["Emergency vehicle transponder<br/>RF/LoRa 433/868 MHz · BLE<br/>HMAC/AES"]
@@ -64,7 +65,11 @@ flowchart LR
   API <-->|routing, GPS telemetry| MOB
   API -->|system_log_event| FCL
   ANA -.->|baseline parameters| MARL
+  IZUM -.->|camera_observation, camera_health<br/>read-only| MQTT
+  API -.->|cameras: observability only| DASH
 ```
+
+The dashed IZUM branch is **observability only**: the backend keeps camera numbers in their own store and shows them on the dashboard, labelled `LIVE · IZUM camera` or `SYNTHETIC`. They never reach the AI, the command gateway or a controller ([ADR 0006](docs/decisions/0006-live-camera-observability.md)).
 
 Message formats are defined in [`shared/contracts/`](shared/contracts/) and summarised in [`docs/interfaces.md`](docs/interfaces.md). More detail, including the team's deployment diagrams, is in [`docs/architecture/`](docs/architecture/).
 

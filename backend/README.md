@@ -34,7 +34,7 @@ backend/
 
 ## Implemented so far
 
-- **Subscribes** (prefix from `MQTT_TOPIC_PREFIX`, default `izmir/corridor/v1`): `edge/+/queue`, every `.../status`, `v2i/emergency/raw`, `ai/+/signal_command`, `control/+/state` and `logs/+`. Messages are [v0.2](../shared/contracts/mqtt_topics.md): envelope + payload, validated in strict mode with the generated models in `app/contracts/` and checked against the light registry. Invalid messages are counted, logged without their content and dropped; repeated `message_id`s are dropped.
+- **Subscribes** (prefix from `MQTT_TOPIC_PREFIX`, default `izmir/corridor/v1`): `edge/+/queue`, `edge/cameras/+/observation` and `.../health` (see below), every `.../status`, `v2i/emergency/raw`, `ai/+/signal_command`, `control/+/state` and `logs/+`. Messages are [v0.2](../shared/contracts/mqtt_topics.md): envelope + payload, validated in strict mode with the generated models in `app/contracts/` and checked against the light registry. Invalid messages are counted, logged without their content and dropped; repeated `message_id`s are dropped.
 - **Aggregation (ASSUMPTION):** lanes of one approach are combined for the dashboard: longest lane queue, mean occupancy, summed counts. Approaches are labelled `N`, `NE`, ..., `E2` for a second arm. Queue KPIs use the six pilots only.
 - **V2I verification** (`app/v2i.py`): a raw frame becomes an `emergency_request` only if its HMAC-SHA256 matches the vehicle's key (`V2I_KEYS`), it is fresh (`V2I_MAX_AGE_S`) and its counter increases. A trip without updates for 30 s is cancelled, so no green is held for a lost vehicle.
 - **Command gateway** (`app/gateway.py`): the only way from `ai/...` to `control/...`. It rejects green outside 10-60 s, yellow other than 3 s, all-red other than 1 s, unknown phases, a change before 10 s of green, extensions beyond 60 s, old or out-of-order commands, and preemption without a verified request. Commands for `sim_only` lights are shown but not forwarded. Nothing is queued while the broker is down.
@@ -42,7 +42,23 @@ backend/
 - **REST** under `/api/v1` (interactive docs at `/docs`). All need a login except `/auth/login`: `/registry` (all lights), `/intersections`, `/intersections/{id}`, `/intersections/{id}/history`, `/emergencies`, `/signals`, `/devices`, `/commands`, `/briefings`, `/logs` (filters: `intersection_id`, `correlation_id`, ...), `/metrics`, `/links` (`PUT` needs admin), `POST /route/recommend` (operator). **WebSocket** `/api/v1/ws?ticket=...` with one-time tickets from `POST /auth/ws-ticket`. The same paths without `/api/v1` still work but are deprecated.
 - **Operations** (no login): `/health` (process alive), `/ready` (503 until the broker is connected), `/prometheus` (metrics).
 - **Auth:** JWT (HS256), roles `viewer` < `operator` < `admin`, login rate limiting, `POST /auth/logout` revokes the token. It **fails closed**: outside demo mode the backend refuses to start without `AUTH_USERS` and a `JWT_SECRET` of 32+ characters, or with `AUTH_ENABLED=false`. The public demo users (`admin` / `operator`) exist only with `DEMO_MODE=true`.
-- **Demo mode:** `DEMO_MODE=true MQTT_ENABLED=false` generates contract-shaped data for all six intersections and a moving ambulance, with no broker.
+- **Demo mode:** `DEMO_MODE=true MQTT_ENABLED=false` generates contract-shaped data for all six intersections, a moving ambulance and one SYNTHETIC camera (`tekel-meydani`), with no broker. The camera goes STALE and then OFFLINE for 60 s every 5 minutes; `DEMO_CAMERA_OUTAGES=false` keeps it ONLINE for presentations.
+
+### Live IZUM cameras (DRAFT, observability only)
+
+The edge's `camera_observation` and `camera_health` messages ([v0.2 schemas](../shared/contracts/schemas/v0.2/)) go to their own store (`app/cameras.py`), apart from the intersection state. **They never reach the AI, the command gateway, `control/...`, the emergency logic or the KPIs**, and nothing is republished to `edge/{intersection_id}/queue`. Decision record: [ADR 0006](../docs/decisions/0006-live-camera-observability.md).
+
+- **Subscribes:** `edge/cameras/+/observation` (QoS 0) and `edge/cameras/+/health` (QoS 1, retained). The topic is the authority: a `camera_id` that differs from the topic, a `source` that disagrees with the envelope's `synthetic`, invalid JSON or a schema violation (including another `schema_version` than `0.2.0`) is counted, logged without content and dropped. These rejects count only under `/metrics` → `cameras`, never in the intersection counters.
+- **Cameras:** the ones in [`registry/cameras.json`](../shared/contracts/registry/cameras.json) (mapping to a light, ROI lanes with `lane_map` ids), plus unregistered ids up to `CAMERA_MAX_TRACKED`.
+- **Health:** a camera is STALE after `CAMERA_STALE_AFTER_S` without an observation, whatever its last health message says. One `sensor_offline` log event when it goes down (OFFLINE, FROZEN, BACKOFF or stale) and one `sensor_online` when it comes back, with one `correlation_id` per outage, `detector_id = izum-camera:<id>` and **no** `intersection_id`: no light loses data.
+- **History:** per lane, one sample per second (newest of the second), at most `CAMERA_HISTORY_LEN` (600 = 10 min).
+- **Null is not zero:** class counts the model cannot detect (`ambulance`, `fire_truck` with COCO weights) stay `null` in REST and WebSocket.
+- **REST** (login needed): `GET /cameras` (list with mapping, provenance label, state, stale flag, fps, availability, latest lanes), `GET /cameras/{id}` (also the latest boxes as `cls`, `conf`, `xyxy`; numbers only), `GET /cameras/{id}/history?lane=<lane id or index>&limit=600`. 404 for an unknown camera or lane.
+- **WebSocket:** `camera` (the summary, without boxes; at most `CAMERA_WS_MAX_HZ` per camera, newer data is coalesced) and `camera_health` (when the state or the stale flag changes). The snapshot on connect has `cameras`.
+- **Metrics:** `/metrics` → `cameras` (`registered`, `tracked`, `online`, `stale`, `messages_received`, `messages_rejected`, `rejected_by_reason`, `max_observation_age_s`); `/prometheus` → `corridor_camera_*` and `corridor_cameras_*`.
+- **Config** (root [`.env.example`](../.env.example), also in `docker-compose.yml`): `CAMERA_STALE_AFTER_S=10`, `CAMERA_HISTORY_LEN=600`, `CAMERA_MAX_TRACKED=50`, `CAMERA_WS_MAX_HZ=1`; `DEMO_CAMERA_OUTAGES=true` (demo mode only).
+- **Fake camera:** [`simulator/fake_camera.py`](simulator/fake_camera.py) publishes SYNTHETIC observations for the registry cameras with the `simulator` account (service `camera-simulator` in profile `sim` here, `fake-camera` in the root profiles `demo` and `bench`). It has a 15 s outage every 120 s; `docker stop` sends a clean OFFLINE.
+- **Images and URLs:** none. Only numbers and box coordinates reach the backend; stream URLs stay in the edge's gitignored `cameras.local.yaml`.
 
 ## Setup, run, test
 
@@ -78,7 +94,7 @@ The generated dashboard logins are in `AUTH_USERS` in `.env`. Without `--env-fil
 
 ### Broker security
 
-- No anonymous access. Each client has its own account (`backend`, `ai`, `edge`, `v2i`, `controller`, `simulator`); one with an empty password is not created. [`mqtt/acl.template`](mqtt/acl.template) lists what each may read and write. Only `backend` can publish to `control/...`.
+- No anonymous access. Each client has its own account (`backend`, `ai`, `edge`, `v2i`, `controller`, `simulator`); one with an empty password is not created. [`mqtt/acl.template`](mqtt/acl.template) lists what each may read and write. `edge` and `simulator` (the fake camera) may write the two camera topics; only `backend` reads them. Only `backend` can publish to `control/...`.
 - A denied **publish** is dropped silently at QoS 0 and 1 for MQTT 3.1.1 clients. If messages go missing, check the ACL first.
 - Ports are published on `127.0.0.1` only. `BIND_ADDR` opens them for an isolated hardware bench.
 - TLS: put `ca.crt`, `server.crt` (DNS name `mosquitto`) and `server.key` in a folder outside the repo, set `MQTT_CERT_DIR`, and add the overlay: `docker compose --env-file ../.env -f docker-compose.yml -f docker-compose.tls.yml up`. It publishes 8883 instead of the plaintext ports.

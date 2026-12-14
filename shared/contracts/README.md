@@ -12,6 +12,8 @@ Cross-team interface definitions. **Everything here is DRAFT (v0.2.0)** until th
 | [`schemas/v0.2/`](schemas/v0.2/) | Envelope and message schemas used on MQTT | see `mqtt_topics.md` |
 | [`schemas/`](schemas/) (`*.schema.json`) | v0.1 schemas without envelope: only for the AI's offline files | Demir |
 
+`camera_observation` and `camera_health` (DRAFT v0.2.0, producer: `edge/` `corridor_edge` and the bench `fake-camera`; consumer: the backend only) are **observability only**: never input to `ai/` or `control/`, never republished to `edge/{intersection_id}/queue` ([ADR 0006](../../docs/decisions/0006-live-camera-observability.md)). Class counts are `null` when the model cannot detect the class, never 0; `source: synthetic` must match the envelope's `synthetic: true`.
+
 The schemas use JSON Schema draft 2020-12. Each `examples/` folder holds one valid example per message. `schemas/v0.2/examples/invalid/<type>.<case>.json` holds messages that must be **rejected**: the validator and the backend tests check that.
 
 ## Rules

@@ -136,6 +136,15 @@ EDGE_MQTT_PORT=1883 .venv/bin/python -m corridor_edge run --live
 
 If the broker is away, the run goes on: observations are dropped and counted, JSONL keeps working, and the client reconnects by itself.
 
+**Against the project broker** (the Docker Compose stack, with its ACL): publish with the account `edge`. In the repo's `.env`, set `EDGE_MQTT_USERNAME=edge` and `EDGE_MQTT_PASSWORD` to the value of `MQTT_EDGE_PASSWORD`, then from `edge/`:
+
+```bash
+export $(grep -E '^EDGE_MQTT_' ../.env | xargs)     # only the EDGE_MQTT_* lines
+.venv/bin/python -m corridor_edge run --live --minutes 10   # contacts IZUM: ask Demir first
+```
+
+The backend shows the camera on the dashboard ("Live cameras", observability only) and at `GET /api/v1/cameras/{camera_id}`. Step by step, with PowerShell and the checks: [docs/runbook.md](../docs/runbook.md#live-cameras-observability-only). The backend rejects messages with another `schema_version` than `0.2.0` (older `0.1.0-draft` builds), a topic id that differs from `camera_id`, or a `source` that disagrees with the envelope's `synthetic`; `/api/v1/metrics` → `cameras.rejected_by_reason` counts them.
+
 ### How the probe judges a camera
 
 - **One connection at a time**, 10 s per camera, 5 s pause, at most one round per hour over all runs. With 4 connections the camera server dropped every stream about 5 times in 6 minutes on 2026-12-11; with one it did not in 8 minutes.
