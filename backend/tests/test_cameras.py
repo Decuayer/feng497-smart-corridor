@@ -435,7 +435,15 @@ def test_demo_cameras_go_stale_then_offline_and_recover(rig):
     assert "STALE" in states[240:270] and states[269] == "STALE"
     assert set(states[270:300]) == {"OFFLINE"} and states[305] == "ONLINE"
     assert hub.cameras.rejected == {}
-    assert [e["event_type"] for e in logs(ws)] == ["sensor_offline", "sensor_online"]
+    # The stream camera goes stale on its own; the whole demo fleet goes offline and comes back
+    # at once: one aggregated log event per direction, not one per camera.
+    events = logs(ws)
+    own = [e["event_type"] for e in events if e["data"].get("camera_id") == CAM]
+    many = [e for e in events if e["data"].get("aggregated")]
+    assert own == ["sensor_offline"]
+    assert [e["event_type"] for e in many] == ["sensor_offline", "sensor_online"]
+    assert CAM not in many[0]["data"]["camera_ids"] and CAM in many[1]["data"]["camera_ids"]
+    assert len(events) == 3
 
 
 def test_demo_camera_outages_can_be_switched_off(rig, monkeypatch):
@@ -571,3 +579,188 @@ def test_fake_camera_outage_schedule():
     down = [t for t in range(240) if fake.in_outage(t, 120, 15)]
     assert down == [*range(105, 120), *range(225, 240)]
     assert not any(fake.in_outage(t, 0, 15) for t in range(240))
+
+
+# ---- camera fleet (docs/decisions/0007-camera-fleet.md) -----------------------------------
+FLEET = sorted(CAMERAS)  # every registered camera: 60+ since the fleet
+
+
+def snap(camera_id, interval=300.0, synthetic=True):
+    """A snapshot-camera observation without lanes (whole-picture counts)."""
+    msg = obs(camera_id, synthetic=synthetic, lanes=[], stopped=None)
+    msg["payload"]["intersection"] = None
+    msg["payload"]["sampling"] = {"mode": "snapshot", "expected_interval_s": interval}
+    return msg
+
+
+def test_the_registry_holds_the_fleet():
+    assert len(FLEET) >= 60
+    modes = {c["sampling"]["mode"] for c in CAMERAS.values()}
+    assert modes == {"stream", "snapshot"} and CAMERAS[CAM]["sampling"]["mode"] == "stream"
+
+
+def test_snapshot_cameras_go_stale_after_k_times_their_interval(rig):
+    hub, ws, _, clock, feed, tick = rig
+    other = next(c for c in FLEET if c != CAM)
+    feed(topic("observation", other), snap(other, interval=120))
+    tick(config.CAMERA_STALE_AFTER_S + 5)  # a stream camera would be stale by now
+    s = hub.cameras.summary(other)
+    assert s.state == "ONLINE" and not s.stale and s.stale_after_s == 2.5 * 120
+    assert s.sampling.mode == "snapshot" and s.observation.stopped is None  # null, never 0
+    tick(2.5 * 120 - config.CAMERA_STALE_AFTER_S - 5 + 1)
+    assert hub.cameras.summary(other).state == "STALE"
+    # Before its first message a registered camera takes its interval from the registry.
+    reg = CAMERAS[FLEET[-1]]["sampling"]["expected_interval_s"]
+    assert hub.cameras.stale_after(FLEET[-1]) == max(config.CAMERA_STALE_AFTER_S, 2.5 * reg)
+
+
+def test_null_stopped_and_queue_reach_the_views(rig):
+    hub, _, _, _, feed, tick = rig
+    lanes = copy.deepcopy(OBS["payload"]["lanes"])
+    for lane in lanes:
+        lane["stopped"] = lane["queue_m"] = None
+    feed(topic("observation"), obs(lanes=lanes, stopped=None))
+    tick()
+    view = hub.cameras.summary(CAM).observation
+    assert [lane.stopped for lane in view.lanes] == [None] * len(lanes)
+    assert [lane.queue_m for lane in view.lanes] == [None] * len(lanes)
+    history = hub.cameras.history(CAM, "1", 10)
+    assert history[-1].stopped is None and history[-1].queue_m is None
+
+
+def test_sixty_five_cameras_do_not_flood_clients_and_aggregate_their_logs(rig):
+    hub, ws, _, clock, feed, tick = rig
+    clock.t = 5_000_000.0
+    assert len(FLEET) >= 60
+    per_camera: dict[str, list[float]] = {}
+
+    def record(start):
+        for kind, data in ws.sent[start:]:
+            items = (
+                data["cameras"] if kind == "camera_batch" else [data] if kind == "camera" else []
+            )
+            for item in items:
+                per_camera.setdefault(item["camera_id"], []).append(clock.t)
+
+    for _ in range(4):  # 4 s of every camera at 5 Hz
+        for _ in range(5):
+            start = len(ws.sent)
+            for cid in FLEET:
+                feed(topic("observation", cid), snap(cid, interval=60))
+            record(start)
+            clock.t += 0.2
+        start = len(ws.sent)
+        asyncio.run(hub.housekeeping())
+        record(start)
+    assert set(per_camera) == set(FLEET)
+    for times in per_camera.values():  # at most one camera event per camera and second
+        assert all(b - a >= 1 - 1e-9 for a, b in zip(times, times[1:], strict=False))
+    ticks = [k for k, _ in ws.sent if k == "camera_batch"]
+    assert len(ticks) <= 4  # at most one batch per tick
+    assert logs(ws) == []  # first sighting of healthy cameras is not an event
+    tick(2.5 * 60 + 1)  # the whole fleet goes stale in one tick
+    down = logs(ws)
+    assert (
+        len(down) == 1 and down[0]["data"]["aggregated"] and down[0]["data"]["count"] == len(FLEET)
+    )
+    assert down[0]["event_type"] == "sensor_offline" and "intersection_id" not in down[0]
+    batch = [d for k, d in ws.sent if k == "camera_batch"][-1]
+    assert len(batch["health"]) == len(FLEET) and all(
+        h["state"] == "STALE" for h in batch["health"]
+    )
+    assert hub.cameras.metrics()["tracked"] == len(FLEET)
+
+
+def test_a_few_transitions_stay_single_log_events(rig, monkeypatch):
+    hub, ws, _, _, feed, tick = rig
+    monkeypatch.setattr(config, "CAMERA_LOG_AGGREGATE", 5)
+    for cid in FLEET[:4]:
+        feed(topic("observation", cid), snap(cid, interval=4))
+    tick(11)
+    assert [e["data"].get("camera_id") for e in logs(ws)] == FLEET[:4]
+
+
+def test_fleet_data_never_changes_control_state(rig):
+    """Rule 1 with 60+ cameras, live and synthetic, mapped and unmapped."""
+    hub, ws, pub, _, feed, tick = rig
+    feed("edge/lozan/queue", demo.queue_message("lozan", 0.0, 0.0))
+    before, sent_before = _control_state(hub), len(ws.sent)
+    for i in range(3):
+        for n, cid in enumerate(FLEET):
+            feed(topic("observation", cid), snap(cid, interval=60, synthetic=n % 2 == 0))
+            if i == 1 and n % 3 == 0:
+                feed(topic("health", cid), health("OFFLINE", camera_id=cid))
+        tick(1)
+    tick(200)
+    assert _control_state(hub) == before
+    assert set(pub.topics) == {"logs/backend"}
+    assert {k for k, _ in ws.sent[sent_before:]} <= {
+        "camera",
+        "camera_health",
+        "camera_batch",
+        "log",
+    }
+    assert all("intersection_id" not in e for e in logs(ws))
+
+
+def test_unregistered_cameras_beyond_the_raised_cap_are_rejected(rig, monkeypatch):
+    hub, _, _, _, feed, _ = rig
+    assert config.CAMERA_MAX_TRACKED >= 150
+    monkeypatch.setattr(config, "CAMERA_MAX_TRACKED", len(FLEET) + 2)
+    for cid in FLEET:
+        feed(topic("observation", cid), snap(cid))
+    for i in range(4):
+        feed(topic("observation", f"test-cam-{i}"), snap(f"test-cam-{i}"))
+    assert hub.cameras.metrics()["tracked"] == len(FLEET) + 2
+    assert hub.cameras.rejected["over_cap"] == 2
+
+
+def test_camera_list_filters(client):
+    h = _login(client)
+    every = client.get("/api/v1/cameras", headers=h).json()
+    assert len(every) >= 60
+    snaps = client.get("/api/v1/cameras?mode=snapshot", headers=h).json()
+    streams = client.get("/api/v1/cameras?mode=stream", headers=h).json()
+    assert len(snaps) + len(streams) == len(every) and CAM in [c["camera_id"] for c in streams]
+    mapped = client.get("/api/v1/cameras?mapped=true", headers=h).json()
+    unmapped = client.get("/api/v1/cameras?mapped=false", headers=h).json()
+    assert len(mapped) + len(unmapped) == len(every)
+    assert all(c["intersection"] for c in mapped) and not any(c["intersection"] for c in unmapped)
+    at = client.get("/api/v1/cameras?intersection=alsancak_station", headers=h).json()
+    assert CAM in [c["camera_id"] for c in at]
+    roi = client.get("/api/v1/cameras?has_roi=true", headers=h).json()
+    assert [c["camera_id"] for c in roi] == [CAM]
+    unknown = client.get("/api/v1/cameras?state=UNKNOWN,stale", headers=h).json()
+    assert all(c["state"] in (None, "STALE") for c in unknown)
+    assert client.get("/api/v1/cameras?state=BROKEN", headers=h).status_code == 422
+    assert client.get("/api/v1/cameras?mode=video", headers=h).status_code == 422
+    assert client.get("/api/v1/cameras?intersection=X", headers=h).status_code == 422
+    first = every[0]
+    assert {"sampling", "priority_tier", "has_roi", "stale_after_s"} <= set(first)
+
+
+def test_demo_fleet_is_synthetic_spread_and_partly_silent(rig, monkeypatch):
+    hub, ws, _, _, _, tick = rig
+    fleet = demo.demo_fleet()
+    assert len(fleet) == len(FLEET) and fleet[0]["priority_tier"] == 1
+    assert len(demo.demo_fleet(5)) == 5
+    silent = [c for c in fleet if demo.demo_silent(c)]
+    assert 0 < len(silent) < len(fleet) / 4 and all(demo.demo_mode(c) == "snapshot" for c in silent)
+    snap_cam = next(c for c in fleet if demo.demo_mode(c) == "snapshot" and not demo.demo_silent(c))
+    due = [s for s in range(60) if demo.demo_due(snap_cam, s, every=30)]
+    assert len(due) == 2 and due[1] - due[0] == 30
+    msg = demo.camera_message(snap_cam, 10.0)
+    body = parse(json.dumps(msg), "camera_observation").body
+    assert body.sampling.mode == "snapshot" and body.lanes == [] and msg["synthetic"] is True
+
+
+def test_fake_camera_fleet_mode():
+    fake = _fake_camera()
+    ids = fake.fleet(0)
+    assert len(ids) == len(FLEET) and fake.CAMERAS[ids[0]]["priority_tier"] == 1
+    other = next(c for c in ids if fake.mode_of(fake.CAMERAS[c]) == "snapshot")
+    sampling = fake.sampling_of(fake.CAMERAS[other], 2.0, 20.0)
+    msg = fake.observation(fake.CAMERAS[other], 5.0, sampling)
+    body = parse(json.dumps(msg), "camera_observation").body
+    assert body.sampling.expected_interval_s == 20.0 and body.lanes == []
+    assert sum(fake.due(other, s, 20.0) for s in range(100)) == 5

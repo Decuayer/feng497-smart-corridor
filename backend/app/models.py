@@ -83,8 +83,9 @@ class CameraLaneInfo(BaseModel):
 
 class CameraLaneReading(CameraLaneInfo):
     count: int = Field(ge=0)
-    stopped: int = Field(ge=0)
-    queue_m: float = Field(ge=0)
+    # null = could not be estimated (e.g. one picture of a snapshot visit), never 0.
+    stopped: int | None = Field(ge=0)
+    queue_m: float | None = Field(ge=0)
     queue_method: Literal["homography", "count_x_spacing"]  # count_x_spacing: an estimate
     by_class: dict[str, int] = {}
 
@@ -96,12 +97,20 @@ class CameraObservationView(BaseModel):
     frame_captured_at: datetime
     frame_age_ms: int
     counts_by_class: CameraClassCounts  # null = the model cannot detect the class, never 0
+    stopped: int | None = Field(None, description="whole picture; null = not estimable")
     lanes: list[CameraLaneReading]
     model: CameraModel
     timing: CameraTiming
 
 
 CameraStateView = Literal["STARTING", "ONLINE", "DEGRADED", "FROZEN", "OFFLINE", "BACKOFF", "STALE"]
+
+
+class CameraSamplingView(BaseModel):
+    """How the edge samples the camera (message `sampling`, else the registry)."""
+
+    mode: Literal["stream", "snapshot"]
+    expected_interval_s: float = Field(gt=0)
 
 
 class CameraSummary(BaseModel):
@@ -117,6 +126,10 @@ class CameraSummary(BaseModel):
     view_verified: bool
     queue_is_estimate: bool = Field(description="no homography: queue = stopped x 7.5 m")
     lanes: list[CameraLaneInfo]
+    has_roi: bool = Field(description="lanes are drawn; without, whole-picture counts only")
+    sampling: CameraSamplingView | None = Field(description="None = a stream at about 2 Hz")
+    priority_tier: Literal[1, 2, 3] | None = Field(description="fleet priority, registry")
+    stale_after_s: float = Field(description="no observation for this long -> STALE")
     provenance: CameraProvenance | None = Field(description="None until the first message")
     state: CameraStateView | None = Field(description="STALE when observations stopped")
     reported_state: CameraStateView | None = Field(description="last state the edge reported")
@@ -137,8 +150,8 @@ class CameraDetail(CameraSummary):
 class CameraHistoryPoint(BaseModel):
     ts: datetime
     count: int
-    stopped: int
-    queue_m: float
+    stopped: int | None  # null = not estimable, never 0
+    queue_m: float | None
 
 
 class CameraHealthEvent(BaseModel):
@@ -152,3 +165,12 @@ class CameraHealthEvent(BaseModel):
     availability: float | None
     last_seen: datetime | None
     provenance: CameraProvenance | None
+
+
+class CameraBatch(BaseModel):
+    """The `camera_batch` WebSocket event: what the once-per-second housekeeping tick has for
+    several cameras at once, in one event (a fleet of 60+ cameras must not flood clients). Each
+    camera still appears at most once per tick and CAMERA_WS_MAX_HZ."""
+
+    cameras: list[CameraSummary]
+    health: list[CameraHealthEvent]

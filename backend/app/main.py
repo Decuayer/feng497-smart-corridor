@@ -247,10 +247,28 @@ def metrics():
 
 
 # ---- live IZUM cameras: observability only, never used for control -------------------------
-@api.get("/cameras", response_model=list[CameraSummary])
-def list_cameras():
-    """Registered and seen cameras: mapping, provenance, health, stale flag, latest lanes."""
-    return hub.cameras.summaries()
+CAMERA_STATES = ("STARTING", "ONLINE", "DEGRADED", "FROZEN", "OFFLINE", "BACKOFF", "STALE")
+
+
+@api.get("/cameras", response_model=list[CameraSummary], responses={422: {}})
+def list_cameras(
+    state: Annotated[
+        str | None,
+        Query(description="comma-separated states; UNKNOWN = no message yet", max_length=120),
+    ] = None,
+    mode: Annotated[Literal["stream", "snapshot"] | None, Query()] = None,
+    mapped: Annotated[bool | None, Query(description="has a light mapping")] = None,
+    intersection: Annotated[str | None, Query(pattern=r"^[a-z][a-z0-9_]{2,47}$")] = None,
+    has_roi: Annotated[bool | None, Query()] = None,
+):
+    """Registered and seen cameras: mapping, provenance, health, stale flag, sampling, latest
+    lanes. Without filters, every camera (unchanged from before the fleet)."""
+    states = None
+    if state is not None:
+        states = {x.strip().upper() for x in state.split(",") if x.strip()}
+        if unknown := states - {*CAMERA_STATES, "UNKNOWN"}:
+            raise HTTPException(422, f"unknown state {sorted(unknown)[0]!r}")
+    return hub.cameras.summaries(states, mode, mapped, intersection, has_roi)
 
 
 @api.get("/cameras/{camera_id}", response_model=CameraDetail, responses={404: {}})

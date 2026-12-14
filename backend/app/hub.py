@@ -8,6 +8,7 @@ import json
 import logging
 import time
 import uuid
+from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -16,7 +17,7 @@ from typing import Any, Protocol
 from pydantic import ValidationError
 
 from . import config
-from .cameras import CameraRejected, CameraStore, Changes
+from .cameras import CameraRejected, CameraStore, Changes, Transition
 from .contracts.models import ControllerState, EmergencyRequest, SignalCommand
 from .gateway import CommandGateway, CommandRejected
 from .logstore import LogStore
@@ -53,6 +54,7 @@ class Hub:
         self.state, self.ws = state, ws
         # Live IZUM cameras: a separate store, observability only (never self.state).
         self.cameras = cameras or CameraStore()
+        self._camera_transitions: list[Transition] = []  # logged at the next tick
         self.publisher = publisher or NullPublisher()
         self.logs = LogStore()
         self.trips = ActiveTrips()
@@ -221,8 +223,7 @@ class Hub:
             self.verifier.forget_trip(req.vehicle_id)
             log.warning("no update from %s: ending its emergency trip", req.vehicle_id)
             await self._emergency(req.model_copy(update={"request_type": "cancel"}), None)
-        for changes in self.cameras.tick():
-            await self._camera_changes(changes)
+        await self._camera_tick(self.cameras.tick())
 
     # ---- live IZUM cameras: observability only -------------------------------------------
     # Nothing here touches self.state, the gateway, the trips or control/...: the cameras are
@@ -256,28 +257,80 @@ class Hub:
             raise self.cameras.reject("invalid", short_error(exc)) from None
 
     async def _camera_changes(self, changes: Changes) -> None:
+        """A camera message: its events go out at once (rate-limited per camera by the store);
+        its up/down transition waits for the next tick, where many become one log event."""
         if changes.camera:
             await self.ws.broadcast("camera", changes.camera)
         if changes.health:
             await self.ws.broadcast("camera_health", changes.health)
-        if t := changes.transition:
-            kind = "Synthetic camera" if t.synthetic else "Live IZUM camera"
-            text = f"is {t.state.lower()}" if t.down else "is back online"
-            # No intersection_id: a camera outage takes no data away from any light.
-            await self.emit(
-                "sensor_offline" if t.down else "sensor_online",
-                "warning" if t.down else "info",
-                f"{kind} {t.camera_id} {text} (observability only)",
-                None,
-                {
-                    "detector_id": f"izum-camera:{t.camera_id}",
-                    "camera_id": t.camera_id,
-                    "state": t.state,
-                    "previous": t.previous,
-                    "synthetic": t.synthetic,
-                },
-                t.outage,
-            )
+        if changes.transition:
+            self._camera_transitions.append(changes.transition)
+
+    async def _camera_tick(self, ticked: list[Changes]) -> None:
+        """Once per second: one `camera_batch` event when several cameras changed (one camera
+        keeps the single `camera` / `camera_health` events), then the buffered transitions as
+        log events: one per camera, or one per direction when CAMERA_LOG_AGGREGATE or more
+        changed at once (a fleet stop or a backend restart must not flood the event log)."""
+        cameras = [c.camera for c in ticked if c.camera]
+        health = [c.health for c in ticked if c.health]
+        if len({*(c["camera_id"] for c in cameras), *(h["camera_id"] for h in health)}) > 1:
+            await self.ws.broadcast("camera_batch", {"cameras": cameras, "health": health})
+        else:
+            for camera in cameras:
+                await self.ws.broadcast("camera", camera)
+            for event in health:
+                await self.ws.broadcast("camera_health", event)
+        transitions = self._camera_transitions + [c.transition for c in ticked if c.transition]
+        self._camera_transitions = []
+        for down in (True, False):
+            group = [t for t in transitions if t.down == down]
+            if len(group) >= max(1, config.CAMERA_LOG_AGGREGATE):
+                await self._camera_log_many(group, down)
+            else:
+                for t in group:
+                    await self._camera_log(t)
+
+    async def _camera_log(self, t: Transition) -> None:
+        kind = "Synthetic camera" if t.synthetic else "Live IZUM camera"
+        text = f"is {t.state.lower()}" if t.down else "is back online"
+        # No intersection_id: a camera outage takes no data away from any light.
+        await self.emit(
+            "sensor_offline" if t.down else "sensor_online",
+            "warning" if t.down else "info",
+            f"{kind} {t.camera_id} {text} (observability only)",
+            None,
+            {
+                "detector_id": f"izum-camera:{t.camera_id}",
+                "camera_id": t.camera_id,
+                "state": t.state,
+                "previous": t.previous,
+                "synthetic": t.synthetic,
+            },
+            t.outage,
+        )
+
+    async def _camera_log_many(self, group: list[Transition], down: bool) -> None:
+        ids = sorted(t.camera_id for t in group)
+        synthetic = all(t.synthetic for t in group)
+        kind = "synthetic cameras" if synthetic else "IZUM cameras"
+        states = dict(sorted(Counter(t.state for t in group).items()))
+        shown = ", ".join(ids[:8]) + (f" and {len(ids) - 8} more" if len(ids) > 8 else "")
+        text = "are down" if down else "are back online"
+        await self.emit(
+            "sensor_offline" if down else "sensor_online",
+            "warning" if down else "info",
+            f"{len(ids)} {kind} {text}: {shown} (observability only)",
+            None,
+            {
+                "detector_id": "izum-camera:*",
+                "camera_ids": ids,
+                "count": len(ids),
+                "states": states,
+                "outages": {t.camera_id: t.outage for t in group},
+                "synthetic": synthetic,
+                "aggregated": True,
+            },
+        )
 
     # ---- signal commands -----------------------------------------------------------------
     async def _signal_command(self, iid: str, payload: bytes) -> None:
