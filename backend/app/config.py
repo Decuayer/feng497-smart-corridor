@@ -12,6 +12,9 @@ MQTT_TOPIC_PREFIX = os.getenv("MQTT_TOPIC_PREFIX", "izmir/corridor/v1").strip("/
 MQTT_ENABLED = os.getenv("MQTT_ENABLED", "true").lower() == "true"
 # Built-in fake data (no Mosquitto needed). Use with MQTT_ENABLED=false.
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+# DEMO_MODE only: the demo camera goes STALE and OFFLINE once per 5 minutes. false keeps it
+# ONLINE (presentations).
+DEMO_CAMERA_OUTAGES = os.getenv("DEMO_CAMERA_OUTAGES", "true").lower() == "true"
 
 # ---- authentication -------------------------------------------------------------
 # AUTH_ENABLED=false turns the login requirement off. Only accepted with DEMO_MODE=true.

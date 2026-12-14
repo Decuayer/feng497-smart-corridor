@@ -438,6 +438,25 @@ def test_demo_cameras_go_stale_then_offline_and_recover(rig):
     assert [e["event_type"] for e in logs(ws)] == ["sensor_offline", "sensor_online"]
 
 
+def test_demo_camera_outages_can_be_switched_off(rig, monkeypatch):
+    """DEMO_CAMERA_OUTAGES=false: the demo camera stays ONLINE (presentations)."""
+    hub, ws, _, _, _, tick = rig
+    monkeypatch.setattr(demo.config, "DEMO_CAMERA_OUTAGES", False)
+    assert {demo.camera_demo_phase(t) for t in range(0, 600, 5)} == {"online"}
+    assert demo.camera_demo_phase(250, outages=True) == "stall"
+
+    async def afeed(topic_, msg):
+        await hub.handle(f"{P}/{topic_}", json.dumps(msg).encode())
+
+    states, before = set(), "online"
+    for t in range(0, 320):
+        asyncio.run(demo._demo_cameras(afeed, float(t), before))
+        before = demo.camera_demo_phase(t)
+        tick(1.0)
+        states.add(hub.cameras.summary(CAM).state)
+    assert states == {"ONLINE"} and logs(ws) == []
+
+
 # ---- REST and WebSocket ----------------------------------------------------------------------
 @pytest.fixture()
 def client():

@@ -59,8 +59,13 @@ CAMERA_CYCLE_S = 90.0  # ASSUMPTION: demo signal cycle, red for the first half
 CAMERA_OUTAGE_CYCLE_S, CAMERA_STALL_AT_S, CAMERA_OFFLINE_AT_S = 300.0, 240.0, 270.0
 
 
-def camera_demo_phase(t: float) -> str:
-    """online, stall (silent: no observation, no health) or offline, at t s into the demo."""
+def camera_demo_phase(t: float, outages: bool | None = None) -> str:
+    """online, stall (silent: no observation, no health) or offline, at t s into the demo.
+
+    Always online when outages are off (DEMO_CAMERA_OUTAGES=false, for presentations).
+    """
+    if not (config.DEMO_CAMERA_OUTAGES if outages is None else outages):
+        return "online"
     t %= CAMERA_OUTAGE_CYCLE_S
     return "online" if t < CAMERA_STALL_AT_S else "stall" if t < CAMERA_OFFLINE_AT_S else "offline"
 
