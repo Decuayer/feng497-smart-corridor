@@ -31,7 +31,8 @@ $env:DEMO_SPEED = "4"; docker compose --profile demo up -d
 | Forged request | `docker compose run --rm fake-v2i --attack replay` | Event log: "V2I frame rejected". Others: `tampered`, `unknown-key`, `stolen-id`, `stale` |
 | Safe fallback | `docker compose stop backend`, later `docker compose start backend` | Dashboard "Disconnected", then the events of the outage |
 | Briefing | Wait for `BRIEFING_INTERVAL_S` (60 s) | Summary with fact numbers that can be looked up |
-| Camera observability | Dashboard, section "Live cameras" | `tekel-meydani` labelled **SYNTHETIC** (the `fake-camera` service), lane table, queue chart, "Live camera vs simulation" panel. Never used for control |
+| Camera observability | Dashboard, section "Live cameras" | The synthetic camera fleet (every registry camera, labelled **SYNTHETIC**, from the `fake-camera` service): the map groups them when zoomed out, the "Camera fleet" table filters and sorts them, `tekel-meydani` has the lane table, queue chart and "Live camera vs simulation" panel. Never used for control |
+| Pilot candidates | Map card, tick "Pilot candidates (proposal)" | Proposed extension boxes and candidate junctions from `edge/reports/pilot_candidates/` |
 | Camera outage | `docker compose stop fake-camera`, later `docker compose start fake-camera` | Camera OFFLINE, values marked "last known", one `sensor_offline` and one `sensor_online` event; no intersection changes |
 
 The fallback itself is visible in the controllers' reports, not on the dashboard, because the dashboard needs the backend.
@@ -42,9 +43,9 @@ The fallback itself is visible in the controllers' reports, not on the dashboard
 
 ## Live cameras (observability only)
 
-The dashboard's "Live cameras" section shows IZUM camera numbers next to the simulation. They are never used for signal control, and live and synthetic data are always labelled (`LIVE · IZUM camera` or `SYNTHETIC`). The stacks run the synthetic `fake-camera` service; it has a 15 s outage every 2 minutes. The backend flags a camera STALE after `CAMERA_STALE_AFTER_S` (10 s) without an observation.
+The dashboard's "Live cameras" section shows IZUM camera numbers next to the simulation. They are never used for signal control, and live and synthetic data are always labelled (`LIVE · IZUM camera` or `SYNTHETIC`). The stacks run the synthetic `fake-camera` service: the whole registry fleet, `tekel-meydani` as a 2 Hz stream and the others as snapshot cameras every 30 s (`--fleet`, `--snapshot-every`), with a 15 s outage every 2 minutes. The backend flags a camera STALE after max(`CAMERA_STALE_AFTER_S` (10 s), `CAMERA_STALE_K` (2.5) × its expected interval) without an observation.
 
-**Backend demo mode** (`DEMO_MODE=true`, no Docker) also has a synthetic camera. By default it goes STALE and then OFFLINE for 60 s every 5 minutes, so every state can be shown. For a presentation, keep it ONLINE:
+**Backend demo mode** (`DEMO_MODE=true`, no Docker) also has a synthetic camera fleet (`DEMO_CAMERA_FLEET`, `DEMO_SNAPSHOT_INTERVAL_S`; about one snapshot camera in ten stays OFFLINE). By default the fleet goes STALE and then OFFLINE for 60 s every 5 minutes, so every state can be shown. For a presentation, keep it ONLINE:
 
 ```bash
 DEMO_MODE=true MQTT_ENABLED=false DEMO_CAMERA_OUTAGES=false uvicorn app.main:app --port 8000   # in backend/
@@ -74,6 +75,41 @@ $env:DEMO_MODE="true"; $env:MQTT_ENABLED="false"; $env:DEMO_CAMERA_OUTAGES="fals
 
 The stream URL stays in `edge/configs/cameras.local.yaml` (gitignored); nothing but numbers and box coordinates goes over the broker.
 
+## Camera fleet (live, observability only)
+
+Every usable IZUM camera through **one** connection at a time ([ADR 0007](decisions/0007-camera-fleet.md)): `tekel-meydani` as a stream, the others as snapshot visits every few minutes. Live runs contact the municipal server: **only between 09:00 and 17:00 Istanbul time, at most 15 minutes each, and only with Demir's go.** Without `--live` the commands only check the configuration.
+
+1. Stop the synthetic cameras so the dashboard shows only live data: `docker compose stop fake-camera`. Set the `EDGE_MQTT_*` lines in `.env` as in the section above.
+2. Dry run, from `edge/` (no contact): `.venv/bin/python -m corridor_edge fleet`. It prints the cameras, the budget and the planned refresh intervals.
+3. Fleet run, 15 minutes, one instance (the probe lock), the Mac kept awake, log to a file:
+
+   ```bash
+   cd edge && export $(grep -E '^EDGE_MQTT_' ../.env | xargs)
+   caffeinate -i .venv/bin/python -m corridor_edge fleet --live --minutes 15 --preview \
+     2>&1 | tee ../data/raw/edge_telemetry/fleet_$(date +%Y%m%d_%H%M).log
+   ```
+
+   Preview: <http://127.0.0.1:8090> (grid of all cameras, filters, detail pages, fleet status bar with budget, queue, intervals, drop guard and kill switch). At the end the run writes `data/raw/edge_telemetry/fleet_<stamp>.json` (achieved intervals, availability per camera).
+4. **Kill switch**, from another terminal; every connection closes within 2 s:
+
+   ```bash
+   .venv/bin/python -m corridor_edge fleet-kill            # or: kill -USR1 <pid>, or: touch data/raw/edge_telemetry/KILL
+   .venv/bin/python -m corridor_edge fleet-kill --clear    # before the next run; a run refuses to start while it is set
+   ```
+
+5. **Ramp test** (only to raise the budget above 1; never during a fleet run): 1, 2, 3 connections, 3 clean minutes each, stops at the first drop that is not a session rotation. About 10 minutes:
+
+   ```bash
+   cd edge && caffeinate -i .venv/bin/python -m corridor_edge probe ramp --live --ceiling 3 \
+     2>&1 | tee ../data/raw/edge_telemetry/ramp_$(date +%Y%m%d_%H%M).log
+   ```
+
+   It writes `edge/reports/probe/ramp_<date>.md` and `.json` with the recommended budget (highest clean level minus one). Only then may `gate.max_connections` in `edge/configs/live.yaml` go up to that value (never above 3); run `fleet-plan` again afterwards.
+
+6. Daytime pictures for drawing lanes: `.venv/bin/python -m corridor_edge fleet-snapshots --live` visits every camera once (same budget and guards) and saves one picture each to `data/raw/izum_snapshots/` (gitignored).
+
+**Stops by itself** on: HTTP 429 on three cameras, server-type failures on 2 cameras (or twice on one) within 5 minutes that the reference camera does not explain, 6 camera faults in 5 minutes, the kill switch, or the end of `--minutes`. Then wait at least an hour before trying again and tell Demir.
+
 ## Check
 
 ```bash
@@ -91,6 +127,8 @@ docker compose logs -f ai-bridge               # controller in use, commands, li
 | Dashboard loads, login fails at once | The backend is not ready, or the page was opened under an address that is not in `CORS_ORIGINS` |
 | Controllers stay `local_webster` | No commands: check `ai-bridge`; commands start with the first phase change |
 | Camera card says "No cameras" or STALE | `docker compose logs fake-camera`; `/api/v1/metrics` → `cameras.rejected_by_reason` counts dropped camera messages |
+| Snapshot cameras STALE although the fleet runs | They are STALE only after 2.5 × their expected interval (`CAMERA_STALE_K`); check the preview's fleet bar (paused after a drop? kill switch set?) |
+| `fleet` refuses to start | `KILL` flag set (`fleet-kill --clear`), another live command holds the lock, or a budget above 1 without a ramp report |
 | Edge run publishes, the card stays empty | `EDGE_MQTT_USERNAME`/`PASSWORD` not the `edge` account: the broker drops the messages silently |
 
 ## Stop
