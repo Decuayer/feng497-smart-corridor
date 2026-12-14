@@ -39,7 +39,7 @@ export function CameraQueueChart({
         t,
         label: new Date(t * 1000).toLocaleTimeString([], { hour12: false }),
       };
-      row[lane] = p.queue_m;
+      if (p.queue_m !== null) row[lane] = p.queue_m; // not estimated: a gap, never 0
       bySecond.set(t, row);
     }
   }

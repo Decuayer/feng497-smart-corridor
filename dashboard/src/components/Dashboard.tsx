@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApproachCharts } from "@/components/ApproachCharts";
 import { BriefingPanel } from "@/components/BriefingPanel";
 import { BprCurve, RouteBalance } from "@/components/BprPanel";
+import { CameraFleet } from "@/components/CameraFleet";
 import { Card, Empty } from "@/components/Card";
 import { QueueRanking, VehicleMix } from "@/components/CompareCharts";
 import { EmergencyPanel } from "@/components/EmergencyPanel";
@@ -36,6 +37,8 @@ export function Dashboard() {
   const cams = useCameraStream();
   const [picked, setPicked] = useState<string | null>(null);
   const [pickedCamera, setPickedCamera] = useState<string | null>(null);
+  const [showCandidates, setShowCandidates] = useState(false);
+  const [fitKey, setFitKey] = useState(0);
   const selected = picked ?? views[0]?.intersection_id ?? null; // default: the first one
 
   const ids = views.map((v) => v.intersection_id);
@@ -89,8 +92,21 @@ export function Dashboard() {
       <div className="grid g-map g-top">
         <Card
           title="Corridor map"
-          sub="Circles: simulated total queue (size and colour). Camera icons: IZUM cameras, coloured by health (observability only), with a line to their true position. Red dashed line = active emergency corridor."
+          sub="Circles: simulated total queue (size and colour). Camera icons: IZUM cameras, coloured by health (observability only), with a line to their true position; numbered badges group nearby cameras when zoomed out. Red dashed line = active emergency corridor."
         >
+          <div className="map-tools">
+            <button className="btn btn-ghost" onClick={() => setFitKey((n) => n + 1)}>
+              Show all cameras
+            </button>
+            <label>
+              <input
+                type="checkbox"
+                checked={showCandidates}
+                onChange={(e) => setShowCandidates(e.target.checked)}
+              />{" "}
+              Pilot candidates (proposal)
+            </label>
+          </div>
           <MapView
             views={views}
             lights={lights}
@@ -100,7 +116,39 @@ export function Dashboard() {
             now={cams.now}
             selectedCamera={selCamera?.view.camera_id ?? null}
             onSelectCamera={pickCamera}
+            showCandidates={showCandidates}
+            fitKey={fitKey}
           />
+          <ul className="cam-legend fleet-legend" aria-label="Map legend">
+            <li>
+              <span className="sw sw-stream" aria-hidden /> stream camera
+            </li>
+            <li>
+              <span className="sw sw-snapshot" aria-hidden /> snapshot camera (every few min)
+            </li>
+            <li>
+              <span className="sw sw-unmapped" aria-hidden /> not mapped to a light
+            </li>
+            <li>
+              <span className="sw sw-cluster" aria-hidden /> group: worst health shown
+            </li>
+            {showCandidates && (
+              <>
+                <li>
+                  <span className="sw sw-contiguous" aria-hidden /> candidate: corridor extension
+                </li>
+                <li>
+                  <span className="sw sw-separate" aria-hidden /> candidate: separate cluster
+                </li>
+              </>
+            )}
+          </ul>
+          {showCandidates && (
+            <p className="sub map-note">
+              Pilot candidates are a proposal from edge/reports/pilot_candidates (not live data).
+              Junctions: © OpenStreetMap contributors, ODbL.
+            </p>
+          )}
         </Card>
         <div className="stack">
           <Card title="Intersections" sub="Click one to inspect it">
@@ -113,6 +161,18 @@ export function Dashboard() {
       </div>
 
       <h2>Live cameras (observability only)</h2>
+      <Card
+        title="Camera fleet"
+        sub="Every IZUM camera the edge samples: a few as streams, most as snapshots every few minutes. Select one to open its card. Numbers only, never used for signal control."
+      >
+        <CameraFleet
+          cameras={cams.cameras}
+          status={cams.status}
+          now={cams.now}
+          selected={selCamera?.view.camera_id ?? null}
+          onSelect={pickCamera}
+        />
+      </Card>
       <div className="grid g-2 g-top">
         <Card
           title="Live cameras"

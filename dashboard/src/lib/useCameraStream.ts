@@ -9,6 +9,7 @@ import {
   CAMERA_HISTORY_POINTS,
   mergeHistory,
   sortedCameras,
+  type CameraBatch,
   type CameraHistory,
   type CameraEntry,
   type CameraMessage,
@@ -20,7 +21,12 @@ import type { CameraHistoryPoint, CameraView } from "./types";
 export type CameraListStatus = "loading" | "ready" | "error";
 
 /** WebSocket message types for this hook (the rest go to useTrafficStream). */
-export const CAMERA_TYPES: ReadonlySet<string> = new Set(["snapshot", "camera", "camera_health"]);
+export const CAMERA_TYPES: ReadonlySet<string> = new Set([
+  "snapshot",
+  "camera",
+  "camera_health",
+  "camera_batch",
+]);
 
 /**
  * Live IZUM cameras (observability only). Same pattern as useTrafficStream, on the same shared
@@ -76,8 +82,16 @@ export function useCameraStream() {
           store.current = next;
           dirty.current = true;
         }
-        if (msg.type === "camera") {
-          hist.current = appendObservation(hist.current, msg.data as CameraView);
+        const views =
+          msg.type === "camera"
+            ? [msg.data as CameraView]
+            : msg.type === "camera_batch"
+              ? ((msg.data as CameraBatch).cameras ?? [])
+              : [];
+        for (const view of views) {
+          // Only cameras with lanes have a per-lane history.
+          if (!view.observation?.lanes.length) continue;
+          hist.current = appendObservation(hist.current, view);
           histDirty.current = true;
         }
       },
