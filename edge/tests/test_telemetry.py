@@ -44,7 +44,7 @@ def test_observation_is_valid_and_honest(messages):
     assert payload["counts_by_class"]["ambulance"] is None
     assert payload["model"]["supports"] == ["car", "bus", "light_commercial", "motorcycle"]
     assert payload["intersection"]["relation"] == "own"
-    assert payload["intersection"]["needs_manual_verification"] is True
+    assert payload["intersection"]["needs_manual_verification"] is False  # verified 2026-12-14
     assert topic(PREFIX, message) == f"{PREFIX}/edge/cameras/tekel-meydani/observation"
 
 
