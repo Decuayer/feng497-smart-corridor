@@ -790,11 +790,12 @@ h3 {
     color: var(--muted);
     text-align: left;
     font-weight: 500;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .stack-table td[data-label] > * {
     flex: 0 0 auto;
+  }
+  /* A long value (the mapping text) wraps beside its label instead of running over it. */
+  .stack-table td[data-label] > * {
+    flex: 0 1 auto;
+    min-width: 0;
   }
 }
 .g-top {
