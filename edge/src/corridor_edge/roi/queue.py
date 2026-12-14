@@ -3,7 +3,9 @@
 APPROXIMATE by design. At 2 pictures per second (and much less for snapshot cameras) there is
 no real tracking: a vehicle counts as stopped when a box of the same class overlapped it (IoU)
 in the previous analysed picture, at most `max_gap_s` earlier. Slow traffic can look stopped;
-a vehicle hidden by another one is missed.
+a vehicle hidden by another one is missed. Without an analysed picture within `max_gap_s`
+before this one (the first picture of a stream or of a snapshot visit), "stopped" cannot be
+estimated: it is None (null in the message), never 0.
 """
 
 from dataclasses import dataclass
@@ -34,6 +36,24 @@ def iou(a: tuple[float, ...], b: tuple[float, ...]) -> float:
     inter = w * h
     union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
     return inter / union if union > 0 else 0.0
+
+
+def still(d: Detection, earlier: list[Detection], min_iou: float) -> bool:
+    """A box of the same class overlapped this one in the earlier picture."""
+    return any(o.cls == d.cls and iou(o.xyxy, d.xyxy) >= min_iou for o in earlier)
+
+
+def stopped_total(
+    detections: list[Detection],
+    earlier: list[Detection] | None,
+    gap_s: float | None,
+    settings: QueueSettings,
+) -> int | None:
+    """Vehicles of the whole picture that did not move since `earlier` (`gap_s` before), or
+    None when there is no earlier picture within max_gap_s: unknown, never 0."""
+    if earlier is None or gap_s is None or not 0 <= gap_s <= settings.max_gap_s:
+        return None
+    return sum(still(d, earlier, settings.stopped_iou) for d in detections)
 
 
 def anchor(d: Detection) -> Point:
@@ -96,14 +116,13 @@ class LaneEstimator:
                 return lane_id
         return None
 
-    def _stopped(self, d: Detection, at: float) -> bool:
+    def comparable(self, at: float) -> bool:
+        """Is there an earlier analysed picture to compare with?"""
         p = self._previous
-        if p is None or at - p.at > self.settings.max_gap_s:
-            return False
-        return any(
-            o.cls == d.cls and iou(o.xyxy, d.xyxy) >= self.settings.stopped_iou
-            for o in p.detections
-        )
+        return p is not None and 0 <= at - p.at <= self.settings.max_gap_s
+
+    def _stopped(self, d: Detection, at: float) -> bool:
+        return still(d, self._previous.detections, self.settings.stopped_iou)
 
     def _queue_m(self, stopped: list[Detection]) -> tuple[float, str]:
         if not stopped:
@@ -130,9 +149,10 @@ class LaneEstimator:
             if (lane_id := self.lane_of(d)) is not None:
                 per_lane[lane_id].append(d)
         out = []
+        known = self.comparable(at)
         for lane in self.roi.lanes:
             found = per_lane[lane.id]
-            stopped = [d for d in found if self._stopped(d, at)]
+            stopped = [d for d in found if self._stopped(d, at)] if known else []
             queue_m, method = self._queue_m(stopped)
             by_class: dict[str, int] = {}
             for d in found:
@@ -144,8 +164,8 @@ class LaneEstimator:
                     "direction": lane.direction,
                     "count": len(found),
                     "by_class": by_class,
-                    "stopped": len(stopped),
-                    "queue_m": round(queue_m, 1),
+                    "stopped": len(stopped) if known else None,
+                    "queue_m": round(queue_m, 1) if known else None,
                     "queue_method": method,
                 }
             )

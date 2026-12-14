@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from corridor_edge.cameras.models import Camera, LocalStreams, Registry
 from corridor_edge.cameras.registry import unique_streams
 from corridor_edge.detect.detector import ModelSettings
+from corridor_edge.fleet.models import FleetSettings
 from corridor_edge.health.machine import HealthSettings
 from corridor_edge.preview.server import PreviewSettings
 from corridor_edge.roi.queue import QueueSettings
@@ -108,6 +109,7 @@ class LiveSettings(Section):
     reconnect: Reconnect = Field(default_factory=Reconnect)
     queue: QueueSettings = Field(default_factory=QueueSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
+    fleet: FleetSettings = Field(default_factory=FleetSettings)
     synthetic: bool = Field(
         False,
         description="the pictures are not from IZUM (fake server, tests): messages say "

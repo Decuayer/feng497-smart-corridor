@@ -19,17 +19,24 @@ def test_cameras_json_is_up_to_date(capsys):
     assert _module().main(["--check"]) == 0, capsys.readouterr().out
 
 
-def test_only_enabled_and_verified_or_mapped_cameras_without_urls():
+def test_every_enabled_camera_with_a_position_and_no_urls():
     data = _module().build()
-    ids = [c["camera_id"] for c in data["cameras"]]
-    assert ids == ["tekel-meydani"]  # today: the only verified camera with lanes
-    cam = data["cameras"][0]
-    assert cam["intersection"]["id"] == "alsancak_station"
-    assert [lane["lane_map_id"] for lane in cam["lanes"]] == [
+    cams = {c["camera_id"]: c for c in data["cameras"]}
+    assert len(cams) >= 60  # the fleet
+    tekel = cams["tekel-meydani"]
+    assert tekel["intersection"]["id"] == "alsancak_station"
+    assert [lane["lane_map_id"] for lane in tekel["lanes"]] == [
         "north_east_2_1",
         "north_east_2_2",
         "north_east_1",
     ]
-    assert cam["roi"]["homography"] is False  # queue_m is an estimate
+    assert tekel["roi"]["homography"] is False  # queue_m is an estimate
+    assert tekel["sampling"]["mode"] == "stream" and tekel["priority_tier"] == 1
+    for cam in cams.values():
+        assert cam["sampling"]["mode"] in ("stream", "snapshot")
+        assert cam["sampling"]["expected_interval_s"] >= (0.5 if cam is tekel else 60)
+        assert cam["priority_tier"] in (1, 2, 3)
+        if cam["camera_id"] != "tekel-meydani":
+            assert cam["lanes"] == [] or cam["roi"]  # whole-picture counts without an ROI
     text = json.dumps(data)
     assert "http" not in text and "stream_url" not in text

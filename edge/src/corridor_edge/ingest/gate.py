@@ -16,7 +16,9 @@ log = logging.getLogger("corridor_edge.gate")
 class GateSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # One connection is the only setting that has run without a server-side drop.
+    # One connection is the only setting that has run without a server-side drop. It is the
+    # fleet's global connection budget: above 1 only as far as a ramp test proved it
+    # (reports/probe/ramp_*.json, docs/decisions/0007-camera-fleet.md).
     max_connections: int = Field(1, ge=1, le=16)
     connect_gap_s: float = Field(5.0, ge=0, description="closed (or opened) to next open")
     # Stop all live connections after server-type failures on this many different cameras ...
@@ -75,6 +77,14 @@ class ServerGate:
         self._limited.add(camera_id)
         if len(self._limited) >= self.settings.rate_limit_cameras:
             self._trip(f"HTTP 429 on {len(self._limited)} cameras")
+
+    def trip(self, reason: str) -> None:
+        """Stop every live connection for good (kill switch, fleet safety nets)."""
+        self._trip(reason)
+
+    def recent_failures(self) -> list[str]:
+        """Cameras with a counted server-type failure inside the stop window."""
+        return self._watch.recent()
 
     def _trip(self, reason: str) -> None:
         if not self.tripped.is_set():

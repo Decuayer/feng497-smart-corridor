@@ -75,7 +75,7 @@ class Preview:
             if len(parts) < 2 or parts[0] != "GET":
                 status, kind, body = "405 Method Not Allowed", "text/plain", b"GET only\n"
             else:
-                status, kind, body = await self._route(parts[1].split("?")[0])
+                status, kind, body = await self._route(parts[1])
             writer.write(
                 f"HTTP/1.0 {status}\r\nContent-Type: {kind}\r\nContent-Length: {len(body)}\r\n"
                 "Cache-Control: no-store\r\nConnection: close\r\n\r\n".encode() + body
@@ -89,6 +89,7 @@ class Preview:
             writer.close()
 
     async def _route(self, path: str) -> tuple[str, str, bytes]:
+        path = path.split("?")[0]
         if path == "/health":
             body = json.dumps(self.pipeline.health_report(), indent=2, ensure_ascii=False)
             return "200 OK", "application/json; charset=utf-8", body.encode()

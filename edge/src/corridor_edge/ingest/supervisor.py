@@ -11,6 +11,7 @@ import random
 import time
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,7 +22,7 @@ import numpy as np
 from corridor_edge.cameras.state import RECHECK_AFTER, CameraStates, Outcome
 from corridor_edge.health.machine import Change, HealthMachine
 from corridor_edge.stream.failure import CLOSED, ROTATION, Failure, judge
-from corridor_edge.stream.frozen import FrozenDetector
+from corridor_edge.stream.frozen import FrozenDetector, signature
 from corridor_edge.stream.reader import StreamTimeout, make_client, open_stream
 
 from ..timing import cancel_and_wait
@@ -32,6 +33,23 @@ from .slots import LatestFrames
 log = logging.getLogger("corridor_edge.live")
 
 PREVIEW_PARTS = 3  # at most this many small pictures at the start are skipped
+YIELDED = "yielded"  # a shared persistent stream gave its connection up on purpose
+
+
+@dataclass(frozen=True)
+class BurstFrame:
+    captured_at: datetime  # UTC, arrival
+    received: float  # monotonic
+    image: np.ndarray
+
+
+def snapshot_mode(source: Source) -> bool:
+    return source.mode == "snapshot"
+
+
+def difference(a: np.ndarray, b: np.ndarray) -> float:
+    """Mean absolute grey-level difference of two signatures (as FrozenDetector)."""
+    return float(np.abs(a.astype(np.int16) - b.astype(np.int16)).mean())
 
 
 def decode(jpeg: bytes) -> np.ndarray | None:
@@ -51,49 +69,80 @@ class CameraTask:
         # A session rotation waiting for the next connection to deliver a picture:
         # (gate clock at the close, reason). If that connection fails, the close counts too.
         self.pending_rotation: tuple[float, str] | None = None
+        # Fleet: a persistent stream that shares the only connection holds it at most hold_s,
+        # then gives it up for yield_s. None = keep it.
+        self.hold_s: float | None = None
+        self.yield_s: float = 0.0
+        # Snapshot bursts: up to burst_frames full-size pictures, burst_spacing_s apart, within
+        # burst_max_s. The fleet sets these; the old snapshot mode takes one picture.
+        self.burst_frames, self.burst_max_s, self.burst_spacing_s = 1, 3.0, 0.0
+        self.burst: list[BurstFrame] = []
+        self.last_signature = None  # thumbnail of the last picture of the previous visit
 
     async def run(self) -> None:
+        """A kept-open stream (or the old fixed-rate snapshot mode), until the run stops."""
         period = 1 / self.source.hz
         while not self.live.stopping:
             await self._wait_while_disabled()
             begin = time.monotonic()
-            try:
-                async with self.live.gate.connection():
-                    self.health.connecting()
-                    failure = await self._connect()
-            except Exception:  # a bug in one camera must not stop the others
-                log.exception("%s: unexpected error", self.source.id)
-                failure = Failure("internal_error")
+            failure = await self.attempt()
             if failure is None:
                 await asyncio.sleep(max(0.0, begin + period - time.monotonic()))
                 continue
-            drop_wait = 0.0
-            if self.pending_rotation:  # the reconnect after a rotation failed: it counts now
-                at, reason = self.pending_rotation
-                self.pending_rotation = None
-                self.live.gate.report_drop(self.source.id, f"{reason}, then no reconnect", at)
-            if self._is_rotation(failure):
-                failure = Failure(ROTATION)
-                self.pending_rotation = (self.live.gate.clock(), CLOSED)
-                drop_wait = self.live.drop_wait(rotation=True)
-                self.live.log_drop(self, failure, drop_wait, counted=False)
-            elif failure.server_drop:
-                self.live.gate.report_drop(self.source.id, failure.reason)
-                drop_wait = self.live.drop_wait()
-                self.live.log_drop(self, failure, drop_wait)
-            if failure.reason == "status_429":
-                self.live.gate.report_rate_limit(self.source.id)
-            silent = failure.server_drop and not self.health.last_frame_at
-            self._note(Outcome.NO_REPLY if silent else failure.outcome)
-            self.live.frames.drop(self.source.id)
-            if failure.blocked:
-                self.health.stop(failure.reason)
-                log.warning("%s: %s, not asked again in this run", self.source.id, failure.reason)
+            if failure.reason == YIELDED:  # gave the shared connection to the snapshot cameras
+                await asyncio.sleep(self.yield_s)
+                continue
+            wait = self.handle_failure(failure)
+            if wait is None:
                 return
-            frozen = failure.reason in ("frozen", "timeout_inter_frame")
-            delay = self.health.fail(failure.reason, frozen=frozen)
-            # After a server-side drop never retry fast: a quick retry looked like a second drop.
-            await asyncio.sleep(max(delay, drop_wait))
+            await asyncio.sleep(wait)
+
+    async def attempt(self) -> Failure | None:
+        """One connection through the gate. None = the snapshot or burst was taken."""
+        try:
+            async with self.live.gate.connection():
+                self.health.connecting()
+                return await self._connect()
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # a bug in one camera must not stop the others
+            log.exception("%s: unexpected error", self.source.id)
+            return Failure("internal_error")
+
+    def handle_failure(self, failure: Failure, count: bool = True) -> float | None:
+        """Health, drop log and the stop rule after a failed connection. Returns the seconds
+        to wait before the next try, or None when this camera must not be asked again in this
+        run (HTTP 403/429). `count=False`: a server-type failure that the fleet found to be
+        this camera's own fault (the reference camera worked right after it)."""
+        drop_wait = 0.0
+        if self.pending_rotation:  # the reconnect after a rotation failed: it counts now
+            at, reason = self.pending_rotation
+            self.pending_rotation = None
+            self.live.gate.report_drop(self.source.id, f"{reason}, then no reconnect", at)
+        if self._is_rotation(failure):
+            failure = Failure(ROTATION)
+            self.pending_rotation = (self.live.gate.clock(), CLOSED)
+            drop_wait = self.live.drop_wait(rotation=True)
+            self.live.log_drop(self, failure, drop_wait, counted=False)
+        elif failure.server_drop and count:
+            self.live.gate.report_drop(self.source.id, failure.reason)
+            drop_wait = self.live.drop_wait()
+            self.live.log_drop(self, failure, drop_wait)
+        elif failure.server_drop:
+            self.live.log_drop(self, failure, 0.0, counted=False, note="camera_fault")
+        if failure.reason == "status_429":
+            self.live.gate.report_rate_limit(self.source.id)
+        silent = failure.server_drop and not self.health.last_frame_at
+        self._note(Outcome.NO_REPLY if silent else failure.outcome)
+        self.live.frames.drop(self.source.id)
+        if failure.blocked:
+            self.health.stop(failure.reason)
+            log.warning("%s: %s, not asked again in this run", self.source.id, failure.reason)
+            return None
+        frozen = failure.reason in ("frozen", "timeout_inter_frame")
+        delay = self.health.fail(failure.reason, frozen=frozen)
+        # After a server-side drop never retry fast: a quick retry looked like a second drop.
+        return max(delay, drop_wait)
 
     def _is_rotation(self, failure: Failure) -> bool:
         """The server closed a stream that had run well for long enough (a session limit)."""
@@ -136,13 +185,17 @@ class CameraTask:
                             self.frames_in_connection = frames
                             verdict = await self._part(part.jpeg, frames)
                             if verdict == "done":
-                                return None
+                                return self._burst_done()
+                            if self._hold_over():
+                                return Failure(YIELDED)
                             if verdict:
                                 return Failure(verdict)
                     finally:
                         head = stream.head
         except (StreamTimeout, httpx.HTTPError) as exc:
             error = exc
+        if self.burst and snapshot_mode(self.source):  # the server closed during the burst
+            return self._burst_done()
         try:
             return judge(
                 status=status,
@@ -159,11 +212,13 @@ class CameraTask:
 
     async def _part(self, jpeg: bytes, number: int) -> str | None:
         """None = keep reading, "done" = snapshot complete, anything else = failure reason."""
-        snapshot = self.source.mode == "snapshot"
+        snapshot = snapshot_mode(self.source)
         now = time.monotonic()
         last = self.live.frames.peek(self.source.id)
         if not snapshot and last and now - last.received < 1 / self.source.hz:
             return None  # faster than wanted: not worth decoding
+        if snapshot and self.burst and now - self.burst[-1].received < self.burst_spacing_s:
+            return "done" if now - self.burst[0].received >= self.burst_max_s else None
         image = await asyncio.to_thread(decode, jpeg)
         if image is None:
             self.decode_errors += 1
@@ -173,7 +228,11 @@ class CameraTask:
         self.frozen.update(now, jpeg, image)
         if self.frozen.is_frozen(now):
             return "frozen"
-        self.live.frames.put(self.source.id, datetime.now(timezone.utc), now, image)
+        captured = datetime.now(timezone.utc)
+        if snapshot:
+            self.burst.append(BurstFrame(captured, now, image))
+        else:
+            self.live.frames.put(self.source.id, captured, now, image)
         if self.pending_rotation:
             self.pending_rotation = None
             log.info("%s: reconnected after a session rotation", self.source.id)
@@ -182,7 +241,38 @@ class CameraTask:
         self.health.frame("low_fps" if slow else None)
         if first:
             self._note(Outcome.WORKS)
-        return "done" if snapshot else None
+        if not snapshot:
+            return None
+        full = len(self.burst) >= self.burst_frames
+        return "done" if full or now - self.burst[0].received >= self.burst_max_s else None
+
+    def _hold_over(self) -> bool:
+        return (
+            self.hold_s is not None
+            and self.opened_at is not None
+            and time.monotonic() - self.opened_at >= self.hold_s
+        )
+
+    def _burst_done(self) -> Failure | None:
+        """Hands the burst on. A burst whose pictures are all the same as each other and as
+        the previous visit's last picture is a frozen camera."""
+        burst, self.burst = self.burst, []
+        if not burst:
+            return None
+        signatures = [signature(f.image) for f in burst]
+        still = all(
+            difference(a, b) < self.frozen.eps
+            for a, b in zip(signatures, signatures[1:], strict=False)
+        )
+        same = self.last_signature is not None and (
+            signatures[0].shape == self.last_signature.shape
+            and difference(signatures[0], self.last_signature) < self.frozen.eps
+        )
+        self.last_signature = signatures[-1]
+        if len(burst) > 1 and still and same:
+            return Failure("frozen")
+        self.live.burst_done(self.source, burst)
+        return None
 
     def _min_fps(self) -> float:
         # Pictures are thinned out to `hz`, so a slow target is not a slow camera.
@@ -209,6 +299,11 @@ class Supervisor:
         self.gate = ServerGate(settings.gate)
         self.client: httpx.AsyncClient | None = None
         self.cameras = [CameraTask(source, self) for source in sources]
+
+    def burst_done(self, source: Source, burst: list["BurstFrame"]) -> None:
+        """Without a fleet a snapshot is one picture in the camera's latest-frame slot."""
+        last = burst[-1]
+        self.frames.put(source.id, last.captured_at, last.received, last.image)
 
     def changed(self, change: Change) -> None:
         log.info(
@@ -243,7 +338,12 @@ class Supervisor:
         return r.after_drop_s + r.after_drop_jitter_s * self.rng.random()
 
     def log_drop(
-        self, camera: CameraTask, failure: Failure, wait_s: float, counted: bool = True
+        self,
+        camera: CameraTask,
+        failure: Failure,
+        wait_s: float,
+        counted: bool = True,
+        note: str | None = None,
     ) -> None:
         """One JSON line per server-side drop, to see whether the server resets on a schedule.
         `counted`: whether it went to the stop rule (a session rotation does not, at first)."""
@@ -262,6 +362,7 @@ class Supervisor:
             "wait_s": round(wait_s, 1),
             "counted": counted,
             "stopping": self.gate.tripped.is_set(),
+            **({"note": note} if note else {}),
         }
         try:
             self.drop_log.parent.mkdir(parents=True, exist_ok=True)

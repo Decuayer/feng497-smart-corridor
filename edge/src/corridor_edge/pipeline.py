@@ -31,6 +31,11 @@ log = logging.getLogger("corridor_edge.live")
 COLOURS = {"car": (0, 200, 0), "bus": (0, 140, 255), "light_commercial": (255, 120, 0)}
 
 
+def queue_text(lane: dict) -> str:
+    """'12.5m', or '?' while the queue cannot be estimated (null in the message)."""
+    return "?" if lane.get("queue_m") is None else f"{lane['queue_m']:g}m"
+
+
 def annotate(
     image: np.ndarray,
     detections: list[Detection],
@@ -40,8 +45,7 @@ def annotate(
 ) -> np.ndarray:
     out = image.copy()
     text = {
-        lane["id"]: f"{lane['id']} n={lane['count']} q={lane['queue_m']:g}m"
-        for lane in counts or []
+        lane["id"]: f"{lane['id']} n={lane['count']} q={queue_text(lane)}" for lane in counts or []
     }
     for lane_id, polygon in (lanes or {}).items():
         pts = polygon.astype(np.int32)
@@ -197,7 +201,7 @@ class Pipeline:
                     "availability": round(health.availability, 3),
                     "analysed": self.inference.done[camera_id],
                     "lanes": (
-                        " ".join(f"{x['id']}:{x['count']}/{x['queue_m']:g}m" for x in lanes)
+                        " ".join(f"{x['id']}:{x['count']}/{queue_text(x)}" for x in lanes)
                         if lanes
                         else ""
                     ),
