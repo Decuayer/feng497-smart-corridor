@@ -45,3 +45,19 @@ npm run build
 `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`) is documented in the root [`.env.example`](../.env.example). Next.js reads `.env.local` in this folder, which is gitignored. Log in with a user from the backend's `AUTH_USERS`; in demo mode without `AUTH_USERS` the backend uses public demo users.
 
 Names, positions and classes of the 24 lights come from the backend (`/registry`, generated from [`intersections.yaml`](../shared/contracts/intersections.yaml)). KPIs count the six pilots; lights without a camera are small grey dots on the map. `src/lib/contracts.ts` is generated, do not edit it.
+
+### WebSocket
+
+The page opens **one** WebSocket ([`src/lib/socket.ts`](src/lib/socket.ts)): one ticket from `POST /auth/ws-ticket` per (re)connect and one reconnect loop (2 s). `useTrafficStream` and `useCameraStream` subscribe to it and get only their message types; each reloads its REST state after a reconnect. Both keep the latest data in refs and render once per second.
+
+### Live cameras (DRAFT, observability only)
+
+Section "Live cameras (observability only)", fed by `useCameraStream` (`GET /cameras`, the `camera` and `camera_health` events, `GET /cameras/{id}/history`). Pure logic and labels are in [`src/lib/cameras.ts`](src/lib/cameras.ts); types come from the generated `contracts.ts`. The camera numbers are never used for control and never feed the KPI tiles.
+
+- **Live cameras card:** state (text and colour), fps, availability, last-seen age, own or proxy camera of a light, and a provenance badge that is always visible: `LIVE · IZUM camera` or `SYNTHETIC`. Lane table (lane_map id, approach, description, vehicles, stopped, queue), class mix, 10-minute queue chart per lane. "≈ estimate" appears once, in the queue header and the footnote, while the camera has no homography (queue = stopped vehicles × 7.5 m).
+- **Null is not zero:** a class the model cannot detect shows "n/a – not detectable" with a tooltip, never 0.
+- **Current or last known:** values count as current only while the camera is ONLINE or DEGRADED and not stale (no observation for `CAMERA_STALE_AFTER_S`). Otherwise fps shows "—", availability is hidden, and the table, class mix and chart say "Last known values at <time> · <age> old" in muted text, with grey lines told apart by their dash pattern (also in the legend). Old values are never shown as current.
+- **Live camera vs simulation:** for the selected camera's light, one row per approach (camera lanes grouped by their lane_map approach, with the ids listed): the camera's longest lane queue and total stopped / vehicles next to the simulation's approach queue. Two labelled columns, never merged or averaged. While the camera is not current, its column says "last known · <age> old" in muted text, with a notice that it is not comparable with the current simulation.
+- **Map:** a camera icon beside its true position (dot and leader line), coloured by health; the state is also in its tooltip and title. A click selects the camera and its light.
+- **States:** loading, error, "no cameras", disconnected. No images, video or stream links anywhere.
+- **Contrast:** `tests/contrast.test.ts` reads the colours from `globals.css` and checks the camera texts and badges against WCAG AA (4.5:1) in light and dark mode.

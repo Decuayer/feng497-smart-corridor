@@ -123,7 +123,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 ### Configuration and telemetry
 
 - `configs/live.yaml` holds every setting. Any key can be overridden from the environment: `EDGE_LIVE__<SECTION>__<KEY>`, e.g. `EDGE_LIVE__MODEL__DEVICE=mps`.
-- Messages are DRAFT `camera_observation` and `camera_health` ([contracts/](contracts/README.md)), with `source: live_izum`. They go to `data/raw/edge_telemetry/<date>.jsonl` (gitignored) and (default `sinks.mqtt: true`) to `izmir/corridor/v1/edge/cameras/{camera_id}/observation` and `.../health`. Nothing is ever sent to `edge/{intersection_id}/queue`.
+- Messages are DRAFT v0.2 `camera_observation` and `camera_health` ([shared/contracts](../shared/contracts/schemas/v0.2/), see [contracts/](contracts/README.md)), with `source: live_izum` (`synthetic` and envelope `synthetic: true` for the stub detector, the fake server or `synthetic: true` in `live.yaml`). They go to `data/raw/edge_telemetry/<date>.jsonl` (gitignored) and (default `sinks.mqtt: true`) to `izmir/corridor/v1/edge/cameras/{camera_id}/observation` and `.../health`. Nothing is ever sent to `edge/{intersection_id}/queue`.
 - `ambulance` and `fire_truck` are always `null` (unknown) with the COCO weights, never 0. COCO `truck` counts as `light_commercial` (ASSUMPTION).
 - Broker settings come from `EDGE_MQTT_*` (see `.env.example`). A local broker for testing, bound to this machine only:
 
@@ -135,6 +135,15 @@ EDGE_MQTT_PORT=1883 .venv/bin/python -m corridor_edge run --live
 ```
 
 If the broker is away, the run goes on: observations are dropped and counted, JSONL keeps working, and the client reconnects by itself.
+
+**Against the project broker** (the Docker Compose stack, with its ACL): publish with the account `edge`. In the repo's `.env`, set `EDGE_MQTT_USERNAME=edge` and `EDGE_MQTT_PASSWORD` to the value of `MQTT_EDGE_PASSWORD`, then from `edge/`:
+
+```bash
+export $(grep -E '^EDGE_MQTT_' ../.env | xargs)     # only the EDGE_MQTT_* lines
+.venv/bin/python -m corridor_edge run --live --minutes 10   # contacts IZUM: ask Demir first
+```
+
+The backend shows the camera on the dashboard ("Live cameras", observability only) and at `GET /api/v1/cameras/{camera_id}`. Step by step, with PowerShell and the checks: [docs/runbook.md](../docs/runbook.md#live-cameras-observability-only). The backend rejects messages with another `schema_version` than `0.2.0` (older `0.1.0-draft` builds), a topic id that differs from `camera_id`, or a `source` that disagrees with the envelope's `synthetic`; `/api/v1/metrics` → `cameras.rejected_by_reason` counts them.
 
 ### How the probe judges a camera
 
@@ -169,7 +178,7 @@ If the broker is away, the run goes on: observations are dropped and counted, JS
 - Gentle probe of the streams, and live ingestion: one connection, health states, backoff, stop on server drops, 60 s wait after a drop, drop log.
 - YOLOv8n on CPU, MPS or CUDA (`model.device`), with COCO classes mapped in `configs/class_map.yaml`.
 - Lane areas (`roi-tool`, `roi-render`), lane counts, stopped vehicles and queue length (approximate).
-- DRAFT `camera_observation` and `camera_health` messages ([contracts/](contracts/README.md)) to JSONL and MQTT; the broker ACL allows them (pending Ario's review).
+- DRAFT v0.2 `camera_observation` and `camera_health` messages ([shared/contracts](../shared/contracts/schemas/v0.2/)) to JSONL and MQTT; the broker ACL allows them (pending Ario's review).
 - Preview on 127.0.0.1:8090, frame recorder, offline soak test.
 - Live so far: TEKEL MEYDANI at night for 2.8 minutes (YOLOv8n on MPS: p50 19 ms, p95 64 ms). Lanes: none drawn yet; Demir draws `tekel-meydani` from a daytime snapshot.
 
@@ -189,7 +198,7 @@ If the broker is away, the run goes on: observations are dropped and counted, JS
 
 ## Interfaces
 
-- **Produces:** [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json) on MQTT `izmir/corridor/v1/edge/{intersection_id}/queue` (DRAFT; not yet from the live cameras). The live cameras produce the edge-only DRAFT messages in [contracts/](contracts/README.md).
+- **Produces:** [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json) on MQTT `izmir/corridor/v1/edge/{intersection_id}/queue` (DRAFT; not yet from the live cameras). The live cameras produce the DRAFT v0.2 `camera_observation` / `camera_health` messages ([shared/contracts](../shared/contracts/schemas/v0.2/)); the backend shows them as observability only.
 - **Open questions:** see [`docs/interfaces.md`](../docs/interfaces.md#open-questions-by-owner) (questions 4, 6 and 7), and where inference runs (edge vs. central; see [`docs/architecture/`](../docs/architecture/README.md#open-questions-on-the-architecture)).
 
 ## Setup, run, test

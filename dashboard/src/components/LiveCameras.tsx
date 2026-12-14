@@ -1,0 +1,252 @@
+"use client";
+
+import { approachName } from "@/lib/approaches";
+import {
+  ageSeconds,
+  armOf,
+  cameraStatus,
+  classMix,
+  formatAge,
+  formatClock,
+  isCurrent,
+  laneLabel,
+  lastKnownText,
+  NOT_DETECTABLE_HINT,
+  provenanceLabel,
+  ESTIMATE,
+  type CameraEntry,
+} from "@/lib/cameras";
+import { prettyId } from "@/lib/locations";
+import type { CameraHistory } from "@/lib/cameras";
+import type { CameraListStatus } from "@/lib/useCameraStream";
+import { useEffect } from "react";
+import { CameraQueueChart } from "./CameraQueueChart";
+import { Empty } from "./Card";
+
+export function ProvenanceBadge({ entry }: { entry: CameraEntry | undefined }) {
+  const label = provenanceLabel(entry?.view.provenance);
+  const kind = label === "LIVE · IZUM camera" ? "live" : label === "SYNTHETIC" ? "synth" : "none";
+  return <span className={`prov prov-${kind}`}>{label}</span>;
+}
+
+/** The live IZUM camera card: numbers only, never pictures, video or stream links. */
+export function LiveCameras({
+  cameras,
+  status,
+  now,
+  selected,
+  onSelect,
+  history,
+  loadHistory,
+}: {
+  cameras: CameraEntry[];
+  status: CameraListStatus;
+  now: number;
+  selected: string | null;
+  onSelect: (cameraId: string) => void;
+  history: CameraHistory;
+  loadHistory: (cameraId: string, laneIds: string[]) => void;
+}) {
+  if (!cameras.length) {
+    if (status === "loading") return <Empty>Loading cameras...</Empty>;
+    if (status === "error") return <Empty>Camera list unavailable, retrying...</Empty>;
+    return (
+      <Empty>
+        No cameras configured. They come from <code>shared/contracts/registry/cameras.json</code>.
+      </Empty>
+    );
+  }
+  const entry = cameras.find((c) => c.view.camera_id === selected) ?? cameras[0];
+  return (
+    <div>
+      {cameras.length > 1 && (
+        <div className="cam-picker" role="group" aria-label="Cameras">
+          {cameras.map((c) => {
+            const st = cameraStatus(c, now);
+            return (
+              <button
+                key={c.view.camera_id}
+                className={c === entry ? "btn btn-ghost active" : "btn btn-ghost"}
+                aria-pressed={c === entry}
+                onClick={() => onSelect(c.view.camera_id)}
+              >
+                <span className={`dot tone-dot-${st.tone}`} aria-hidden /> {c.view.display_name}{" "}
+                <small>({st.state})</small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <CameraDetailView
+        entry={entry}
+        now={now}
+        history={history[entry.view.camera_id] ?? {}}
+        loadHistory={loadHistory}
+      />
+    </div>
+  );
+}
+
+function CameraDetailView({
+  entry,
+  now,
+  history,
+  loadHistory,
+}: {
+  entry: CameraEntry;
+  now: number;
+  history: CameraHistory[string];
+  loadHistory: (cameraId: string, laneIds: string[]) => void;
+}) {
+  const v = entry.view;
+  const st = cameraStatus(entry, now);
+  const current = isCurrent(entry, now);
+  const lastKnown = lastKnownText(entry, now);
+  const laneKey = v.lanes.map((l) => l.lane_id).join(",");
+  useEffect(() => {
+    if (laneKey) loadHistory(v.camera_id, laneKey.split(","));
+  }, [v.camera_id, laneKey, loadHistory]);
+  const link = v.intersection;
+  const queueHead = v.queue_is_estimate ? `Queue (${ESTIMATE})` : "Queue";
+  return (
+    <div className="cam">
+      <div className="cam-head">
+        <div>
+          <strong>{v.display_name}</strong>
+          {link ? (
+            <span className="cam-link">
+              {" "}
+              → {prettyId(link.id)}{" "}
+              <span
+                className="badge badge-plain"
+                title={`${link.distance_m.toFixed(0)} m from the light`}
+              >
+                {link.relation === "own" ? "own camera" : "proxy camera"}
+              </span>
+              {link.needs_manual_verification && (
+                <span className="badge badge-warn">mapping not verified</span>
+              )}
+            </span>
+          ) : (
+            <span className="cam-link"> · not mapped to a light</span>
+          )}
+        </div>
+        <ProvenanceBadge entry={entry} />
+      </div>
+
+      {/* Only current numbers are shown as current: fps and availability need a live camera. */}
+      <p className="cam-status" role="status">
+        <span className={`dot tone-dot-${st.tone}`} aria-hidden />
+        <strong>{st.text}</strong>
+        <span className="cam-sep">
+          {current && v.fps !== null ? `${v.fps.toFixed(1)} fps` : "— fps"}
+        </span>
+        {current && v.availability !== null && (
+          <span className="cam-sep">availability {(v.availability * 100).toFixed(0)} %</span>
+        )}
+        <span className="cam-sep">last seen {formatAge(ageSeconds(entry, now))}</span>
+      </p>
+
+      {v.observation ? (
+        <div className={current ? "" : "cam-old"}>
+          {lastKnown && (
+            <p className="cam-lastknown">
+              {lastKnown}. Not current: the camera is {st.state}.
+            </p>
+          )}
+          <div className="cam-table">
+            <table className="table stack-table">
+              <caption className="sr-only">
+                {lastKnown ? `${lastKnown}: ` : "Current values: "}lanes of {v.display_name}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Lane (lane map id)</th>
+                  <th scope="col">Approach</th>
+                  <th scope="col" className="num">
+                    Vehicles
+                  </th>
+                  <th scope="col" className="num">
+                    Stopped
+                  </th>
+                  <th scope="col" className="num">
+                    Queue
+                    {v.queue_is_estimate && <span className="nowrap"> ({ESTIMATE})</span>}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.observation.lanes.map((lane) => (
+                  <tr key={lane.lane_id}>
+                    <td className="stack-head">
+                      <code>{laneLabel(lane)}</code>
+                      {lane.description && <div className="cam-desc">{lane.description}</div>}
+                    </td>
+                    <td data-label="Approach">
+                      <span>
+                        {lane.approach === "TBD" ? "TBD" : approachName(armOf(lane.approach))}
+                        {lane.direction !== "TBD" && <small> ({lane.direction})</small>}
+                      </span>
+                    </td>
+                    <td className="num" data-label="Vehicles">
+                      {lane.count}
+                    </td>
+                    <td className="num" data-label="Stopped">
+                      {lane.stopped}
+                    </td>
+                    <td className="num" data-label={queueHead}>
+                      <span className="nowrap">
+                        {lane.queue_m.toFixed(1)} m
+                        {/* Only a lane whose method differs from the header gets a mark. */}
+                        {!v.queue_is_estimate && lane.queue_method !== "homography" && " ≈"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mini-title">
+            Class mix (whole picture){lastKnown ? " · last known" : ""}
+          </div>
+          <ul className="cam-mix">
+            {classMix(v.observation.counts_by_class).map((c) => (
+              <li key={c.cls} className={c.detectable ? "" : "nd"}>
+                {c.label}:{" "}
+                {c.detectable ? (
+                  <strong>{c.text}</strong>
+                ) : (
+                  <span title={NOT_DETECTABLE_HINT}>
+                    {c.text}{" "}
+                    <abbr title={NOT_DETECTABLE_HINT} aria-label={NOT_DETECTABLE_HINT}>
+                      ⓘ
+                    </abbr>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          <CameraQueueChart
+            lanes={v.lanes}
+            history={history}
+            title={
+              lastKnown
+                ? `Queue per lane, last known values up to ${formatClock(v.observation.ts)} (m)`
+                : "Queue per lane, last 10 minutes (m)"
+            }
+            muted={!current}
+          />
+        </div>
+      ) : (
+        <Empty>No observation from this camera yet.</Empty>
+      )}
+
+      <p className="sub cam-foot">
+        Observability only: never used for signal control.
+        {v.queue_is_estimate && ` ${ESTIMATE}: stopped vehicles × 7.5 m, no homography yet.`}
+      </p>
+    </div>
+  );
+}

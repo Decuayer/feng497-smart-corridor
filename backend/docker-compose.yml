@@ -41,6 +41,11 @@ services:
       AUTH_USERS: ${AUTH_USERS:?missing - run scripts/init_env.py and use --env-file ../.env}
       V2I_KEYS: ${V2I_KEYS:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      # Live IZUM cameras, observability only (app/cameras.py)
+      CAMERA_STALE_AFTER_S: ${CAMERA_STALE_AFTER_S:-10}
+      CAMERA_HISTORY_LEN: ${CAMERA_HISTORY_LEN:-600}
+      CAMERA_MAX_TRACKED: ${CAMERA_MAX_TRACKED:-50}
+      CAMERA_WS_MAX_HZ: ${CAMERA_WS_MAX_HZ:-1}
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8000:8000"
     depends_on:
@@ -59,6 +64,25 @@ services:
       MQTT_USERNAME: simulator
       MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
       V2I_KEYS: ${V2I_KEYS:-}
+      MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
+    volumes:
+      - ./simulator:/sim:ro
+    depends_on:
+      - mosquitto
+    restart: on-failure
+
+  # Fake IZUM camera: SYNTHETIC camera_observation / camera_health for the registry cameras.
+  # Start with:  docker compose --env-file ../.env --profile sim up
+  camera-simulator:
+    build: .
+    container_name: traffic-camera-sim
+    profiles: ["sim"]
+    command: ["python", "/sim/fake_camera.py", "--host", "mosquitto", "--rate", "2"]
+    healthcheck:
+      disable: true  # the image's check is for the API
+    environment:
+      MQTT_USERNAME: simulator
+      MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-}
       MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
     volumes:
       - ./simulator:/sim:ro

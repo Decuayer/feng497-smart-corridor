@@ -76,10 +76,27 @@ def _check_v02(registry: dict) -> list[str]:
             check(
                 f"{path.name} (frame)", "v2i_frame", json.loads(base64.b64decode(payload["frame"]))
             )
+        if (payload.get("intersection") or {}).get("id", ids[0]) not in ids:
+            errors.append(f"{path.name}: {payload['intersection']['id']} is not in the registry")
         print(f"ok  v0.2/{name}")
+
+    # examples/invalid/<type>.<case>.json: each one must be rejected.
+    for path in sorted((folder / "examples" / "invalid").glob("*.json")):
+        name, example = path.name.split(".")[0], json.loads(path.read_text(encoding="utf-8"))
+        if name not in schemas:
+            errors.append(f"invalid/{path.name}: no schema {name}")
+            continue
+        found = [*_errors(schemas["envelope"], example)]
+        if isinstance(example.get("payload"), dict):
+            found += _errors(schemas[name], example["payload"])
+        if not found:
+            errors.append(f"invalid/{path.name}: is accepted, but must be rejected")
+    print("ok  v0.2/examples/invalid")
 
     if len(ids) != len(set(ids)):
         errors.append("intersections.yaml: duplicate ids")
+    if "cameras" in ids:  # edge/cameras/... topics must never look like edge/{id}/...
+        errors.append("intersections.yaml: `cameras` is reserved and cannot be a light id")
     tls = [light["prototype_fixture_v1"]["tls_id"] for light in lights]
     if len(tls) != len(set(tls)):
         errors.append("intersections.yaml: two lights share a prototype_fixture_v1.tls_id")
@@ -116,6 +133,67 @@ def _check_v02(registry: dict) -> list[str]:
             if not re.fullmatch(approach["pattern"], item["approach"]):
                 errors.append(f"lane_map.json: {cid}/{lane}: approach {item['approach']}")
     print(f"ok  registry: {len(ids)} lights")
+    errors.extend(_check_cameras(ids, lanes))
+    return errors
+
+
+def _errors(schema: dict, data) -> list[str]:
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    return [f"{e.json_path}: {e.message}" for e in validator.iter_errors(data)]
+
+
+# A camera registry may name places, never where a picture comes from.
+_URL_WORDS = re.compile(r"https?:|rtsp:|://|stream_url|stream_uuid", re.IGNORECASE)
+
+
+def _strings(node, path=""):
+    """Yield (path, text) for every key and string value."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield f"{path}/{key}", key
+            yield from _strings(value, f"{path}/{key}")
+    elif isinstance(node, list):
+        for i, value in enumerate(node):
+            yield from _strings(value, f"{path}/{i}")
+    elif isinstance(node, str):
+        yield path, node
+
+
+def _check_cameras(ids: list[str], lane_map: dict) -> list[str]:
+    """registry/cameras.json: schema, known lights and lanes, and no stream URLs."""
+    folder = CONTRACTS / "registry"
+    data = json.loads((folder / "cameras.json").read_text(encoding="utf-8"))
+    schema = json.loads((folder / "cameras.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    errors = [f"cameras.json: {e}" for e in _errors(schema, data)]
+    if errors:
+        return errors
+    cams = [c["camera_id"] for c in data["cameras"]]
+    if len(cams) != len(set(cams)):
+        errors.append("cameras.json: duplicate camera ids")
+    for where, text in _strings(data):
+        if _URL_WORDS.search(text):
+            errors.append(f"cameras.json{where}: looks like a stream URL")
+    for cam in data["cameras"]:
+        link, cid = cam["intersection"], cam["camera_id"]
+        if link and link["id"] not in ids:
+            errors.append(f"cameras.json: {cid}: {link['id']} is not in the registry")
+            continue
+        known = lane_map.get(link["id"], {}) if link else {}
+        lane_ids = [lane["lane_id"] for lane in cam["lanes"]]
+        if len(lane_ids) != len(set(lane_ids)):
+            errors.append(f"cameras.json: {cid}: duplicate lane ids")
+        if [lane["index"] for lane in cam["lanes"]] != list(range(1, len(lane_ids) + 1)):
+            errors.append(f"cameras.json: {cid}: lane indexes must be 1..n")
+        for lane in cam["lanes"]:
+            mapped = lane["lane_map_id"]
+            if mapped is None:
+                continue
+            if mapped != lane["lane_id"] or mapped not in known:
+                errors.append(f"cameras.json: {cid}/{lane['lane_id']}: not in lane_map.json")
+            elif known[mapped]["approach"] != lane["approach"]:
+                errors.append(f"cameras.json: {cid}/{mapped}: approach differs from lane_map")
+    print(f"ok  registry: {len(cams)} cameras")
     return errors
 
 

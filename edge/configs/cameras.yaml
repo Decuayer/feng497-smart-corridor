@@ -1267,7 +1267,7 @@ cameras:
     relation: own
     distance_m: 12
     name_match: false
-    needs_manual_verification: true
+    needs_manual_verification: false
     view_verified: true
     approach: null
     also_near: []

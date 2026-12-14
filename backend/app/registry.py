@@ -1,4 +1,5 @@
-"""The lights of shared/contracts/intersections.yaml (generated copy: contracts/registry.json)."""
+"""The lights of shared/contracts/intersections.yaml and the IZUM cameras of
+registry/cameras.json (generated copy of both: contracts/registry.json)."""
 
 import json
 from pathlib import Path
@@ -8,6 +9,8 @@ REGISTRY: dict = json.loads(
 )
 LIGHTS: dict[str, dict] = {light["id"]: light for light in REGISTRY["intersections"]}
 PILOTS: tuple[str, ...] = tuple(i for i, light in LIGHTS.items() if light["class"] == "pilot")
+# IZUM cameras of shared/contracts/registry/cameras.json: observability only.
+CAMERAS: dict[str, dict] = {c["camera_id"]: c for c in REGISTRY.get("cameras", [])}
 
 
 def require_light(intersection_id: str) -> dict:

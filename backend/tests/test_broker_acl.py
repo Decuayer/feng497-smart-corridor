@@ -46,6 +46,29 @@ def test_acl_write_rights():
     assert not any(t.startswith("#") for rs in _rules().values() for _, t in rs)
 
 
+CAMERA_TOPICS = ("edge/cameras/+/observation", "edge/cameras/+/health")
+
+
+def test_simulator_writes_only_its_fake_device_topics():
+    """DRAFT: the fake camera may write the two camera topics, and nothing else was added."""
+    writes = {t for a, t in _rules()["simulator"] if "write" in a}
+    assert writes == {
+        "edge/+/queue",
+        "edge/+/status",
+        "v2i/emergency/raw",
+        *CAMERA_TOPICS,
+    }
+    assert not any("read" in a for a, _ in _rules()["simulator"])
+
+
+def test_only_the_backend_reads_camera_topics():
+    """Observability only: the AI and the controllers never receive camera data."""
+    for topic in CAMERA_TOPICS:
+        assert _writers(topic) == {"edge", "simulator"}
+        readers = {u for u, rs in _rules().items() for a, t in rs if "read" in a and t == topic}
+        assert readers == {"backend"}
+
+
 def test_broker_config_denies_anonymous_clients():
     conf = (MQTT_DIR / "mosquitto.conf").read_text(encoding="utf-8")
     assert re.search(r"^allow_anonymous false$", conf, re.MULTILINE)
@@ -147,3 +170,14 @@ def test_broker_enforces_the_acl(broker):
     assert not _delivered(broker, "simulator", "emergency/request", reader="ai")
     assert _delivered(broker, "simulator", "v2i/emergency/raw", reader="backend")
     assert _delivered(broker, "backend", "backend/status", reader="controller")
+
+
+@pytest.mark.docker
+def test_broker_lets_the_simulator_write_camera_topics_only(broker):
+    camera = "edge/cameras/tekel-meydani/observation"
+    assert _delivered(broker, "simulator", camera, reader="backend")
+    assert _delivered(broker, "simulator", "edge/cameras/tekel-meydani/health", reader="backend")
+    assert not _delivered(broker, "simulator", camera, reader="ai")  # the AI never reads them
+    assert not _delivered(broker, "simulator", "ai/lozan/signal_command", reader="backend")
+    assert not _delivered(broker, "simulator", "logs/backend", reader="ai")
+    assert not _delivered(broker, "simulator", "control/lozan/signal_command", reader="controller")

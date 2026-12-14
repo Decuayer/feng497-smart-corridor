@@ -33,6 +33,8 @@ def parse(payload: bytes | str, expected_type: str) -> Message:
     body = PAYLOADS[env.type].model_validate_json(json.dumps(env.payload), strict=True)
     ids = [getattr(body, f, None) for f in ("intersection_id", "approaching_intersection_id")]
     ids += [r.root for r in getattr(body, "route_intersection_ids", None) or []]
+    if (link := getattr(body, "intersection", None)) is not None:  # camera messages
+        ids.append(link.id)
     for iid in ids:
         if iid is not None:
             require_light(iid)

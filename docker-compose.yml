@@ -117,3 +117,12 @@ services:
       service: simulator
     profiles: !override [bench]
     command: [python, /sim/fake_edge.py, --host, mosquitto]
+
+  # Fake IZUM camera (SYNTHETIC, observability only). It cannot collide with the lights, so it
+  # runs with SUMO (demo) and without (bench). The dashboard labels it "SYNTHETIC".
+  fake-camera:
+    extends:
+      file: backend/docker-compose.yml
+      service: camera-simulator
+    profiles: !override [demo, bench]
+    command: [python, /sim/fake_camera.py, --host, mosquitto]

@@ -2,6 +2,23 @@
 
 All notable changes to this repository. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added: live IZUM camera observability (DRAFT, read-only)
+- **Contracts:** v0.2.0 `camera_observation` and `camera_health` schemas in `shared/contracts/schemas/v0.2/`, moved from `edge/contracts/`. They add bounds, titled nested types and `source: live_izum | synthetic`. The topics are `edge/cameras/{camera_id}/observation|health`. Also new: invalid examples that the validator must reject, and `registry/cameras.json` with its schema and generator (`edge/scripts/export_camera_registry.py`). `tekel-meydani` → Alsancak Station is the verified mapping.
+- **Edge:** publishes `schema_version: 0.2.0` and validates against the shared schemas. The stub detector and the fake server mark their output `synthetic`.
+- **Backend:** `CameraStore`, kept apart from the intersection state. Camera messages are checked against the topic, the provenance and the schema, and every limit is bounded. A camera is STALE after `CAMERA_STALE_AFTER_S` without an observation. One `sensor_offline`/`sensor_online` pair is logged per outage. REST: `GET /cameras`, `/cameras/{id}`, `/cameras/{id}/history`. WebSocket events: `camera` and `camera_health`, plus `cameras` in the snapshot. Camera metrics are under `/metrics` → `cameras` and `corridor_camera*`. New settings: `CAMERA_STALE_AFTER_S`, `CAMERA_HISTORY_LEN`, `CAMERA_MAX_TRACKED`, `CAMERA_WS_MAX_HZ`, and `DEMO_CAMERA_OUTAGES` (demo mode).
+- **Simulators:** `backend/simulator/fake_camera.py` adds the `camera-simulator` service and `fake-camera` in the `demo` and `bench` profiles. The `simulator` broker account may now write the two camera topics.
+- **Dashboard:** a "Live cameras" card, a "Live camera vs simulation" panel and camera markers on the map. Values that are not current show as "last known". "n/a – not detectable" replaces null class counts. The page opens one WebSocket, shared by `useTrafficStream` and `useCameraStream`.
+- **Tests:** backend camera tests (isolation, dispatch, limits, stale state, REST/WS, ACL); dashboard tests (reducer, labels, stale logic, pairing, the shared socket, WCAG AA contrast); `integration/e2e/test_cameras.py` (path, outage, isolation).
+- **Docs:** [ADR 0006](docs/decisions/0006-live-camera-observability.md), the runbook (live cameras, `corridor_edge run --live` against the compose broker), and the backend, dashboard, edge and contracts READMEs.
+
+### Changed
+- **Dashboard:** texts that called simulated data "live" or "counted by the edge cameras" now say "simulation". Badges and muted text now meet WCAG AA contrast.
+
+### Compatibility
+- The backend rejects camera messages from edge builds that still send `schema_version: 0.1.0-draft`.
+
 ## [0.1.0] – 2026-11-30 · AI module MVP (TASK-301, 302, 303)
 
 > All results are **relative improvements on placeholder fixtures (`toy_corridor`, `osm_corridor`), not the real digital twin**. The LLM results come from synthetic logs.

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 import pytest
+from jsonschema import Draft202012Validator
 
 from corridor_edge import paths
 from corridor_edge.cameras.registry import load_registry
@@ -43,8 +44,42 @@ def test_observation_is_valid_and_honest(messages):
     assert payload["counts_by_class"]["ambulance"] is None
     assert payload["model"]["supports"] == ["car", "bus", "light_commercial", "motorcycle"]
     assert payload["intersection"]["relation"] == "own"
-    assert payload["intersection"]["needs_manual_verification"] is True
+    assert payload["intersection"]["needs_manual_verification"] is False  # verified 2026-12-14
     assert topic(PREFIX, message) == f"{PREFIX}/edge/cameras/tekel-meydani/observation"
+
+
+def test_messages_follow_the_shared_v02_contract(messages):
+    """The schemas live in shared/contracts (one source of truth), not in edge/."""
+    shared = paths.REPO / "shared" / "contracts" / "schemas" / "v0.2"
+    assert paths.CONTRACT_SCHEMAS == shared
+    assert not (paths.EDGE / "contracts" / "camera_observation.schema.json").exists()
+    message = observation(messages)
+    assert message["schema_version"] == "0.2.0"
+    assert message["synthetic"] is False and message["payload"]["source"] == "live_izum"
+    for name, data in (("envelope", message), ("camera_observation", message["payload"])):
+        schema = json.loads((shared / f"{name}.schema.json").read_text(encoding="utf-8"))
+        assert not list(Draft202012Validator(schema).iter_errors(data))
+
+
+def test_synthetic_messages_say_so(messages):
+    fake = Messages(
+        messages.cameras, messages.groups, messages.classes, StubDetector(),
+        ModelSettings(kind="stub"), synthetic=True,
+    )  # fmt: skip
+    message = observation(fake)
+    validate(message)
+    assert message["synthetic"] is True and message["payload"]["source"] == "synthetic"
+    change = Change("tekel-meydani", State.ONLINE, State.OFFLINE, "eof")
+    health = fake.health(change, HealthMachine("tekel-meydani", HealthSettings()))
+    validate(health)
+    assert health["synthetic"] is True and health["payload"]["source"] == "synthetic"
+
+
+def test_only_camera_messages_are_validated(messages):
+    message = observation(messages)
+    message["type"] = "queue_telemetry"
+    with pytest.raises(ValueError, match="not a camera message"):
+        validate(message)
 
 
 def test_health_message_is_valid(messages):

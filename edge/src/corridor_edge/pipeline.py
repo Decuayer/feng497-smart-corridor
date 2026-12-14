@@ -120,6 +120,7 @@ class Pipeline:
             classes,
             detector,
             settings.model,
+            synthetic=settings.synthetic or settings.model.kind == "stub",
         )
         self.inference = InferenceLoop(
             self.supervisor.frames, [s.id for s in sources], detector, settings.model, self._result

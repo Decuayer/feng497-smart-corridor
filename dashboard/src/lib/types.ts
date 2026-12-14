@@ -1,4 +1,15 @@
-import type { ControllerState, OperatorBriefing, VehicleCounts } from "./contracts";
+import type {
+  CameraClassCounts,
+  CameraDetection,
+  CameraIntersectionLink,
+  CameraLane,
+  CameraModel,
+  CameraState,
+  CameraTiming,
+  ControllerState,
+  OperatorBriefing,
+  VehicleCounts,
+} from "./contracts";
 
 /** Compass side, plus a number for a second arm: N, NE, E2... See approaches.ts. */
 export type Approach = string;
@@ -86,4 +97,86 @@ export interface KpiItem {
   baseline: number;
   target: number;
   measured: number | null;
+}
+
+// ---- live IZUM cameras: observability only, never used for signal control ------------------
+// The backend's camera view (backend/app/models.py), built from the generated contract types.
+
+/** The edge's states, plus STALE: the backend has had no observation for CAMERA_STALE_AFTER_S. */
+export type CameraViewState = CameraState | "STALE";
+
+export interface CameraProvenance {
+  source: "live_izum" | "synthetic";
+  synthetic: boolean;
+  label: "LIVE · IZUM camera" | "SYNTHETIC";
+}
+
+/** A lane of the camera's ROI, from shared/contracts/registry/cameras.json. */
+export interface CameraLaneInfo {
+  index: number;
+  lane_id: string;
+  lane_map_id: string | null;
+  approach: string;
+  direction: CameraLane["direction"];
+  description: string;
+}
+
+export type CameraLaneReading = CameraLaneInfo &
+  Pick<CameraLane, "count" | "stopped" | "queue_m" | "queue_method" | "by_class">;
+
+export interface CameraObservationView {
+  ts: string;
+  frame_captured_at: string;
+  frame_age_ms: number;
+  /** null = the model cannot detect the class: "not detectable", never 0. */
+  counts_by_class: CameraClassCounts;
+  lanes: CameraLaneReading[];
+  model: CameraModel;
+  timing: CameraTiming;
+}
+
+/** GET /cameras, snapshot.cameras and the `camera` WebSocket event. */
+export interface CameraView {
+  camera_id: string;
+  display_name: string;
+  registered: boolean;
+  location: { lat: number; lon: number } | null;
+  intersection: CameraIntersectionLink | null;
+  view_verified: boolean;
+  queue_is_estimate: boolean;
+  lanes: CameraLaneInfo[];
+  provenance: CameraProvenance | null;
+  state: CameraViewState | null;
+  reported_state: CameraViewState | null;
+  fps: number | null;
+  availability: number | null;
+  stale: boolean;
+  last_seen: string | null;
+  age_s: number | null;
+  observation: CameraObservationView | null;
+}
+
+/** GET /cameras/{id}: also the boxes of the latest picture (numbers only). */
+export interface CameraDetail extends CameraView {
+  detections: CameraDetection[];
+}
+
+/** The `camera_health` WebSocket event. */
+export interface CameraHealthEvent {
+  camera_id: string;
+  state: CameraViewState | null;
+  previous: CameraViewState | null;
+  reason: string | null;
+  stale: boolean;
+  availability: number | null;
+  last_seen: string | null;
+  provenance: CameraProvenance | null;
+}
+
+/** GET /cameras/{id}/history: one lane, 1 Hz. */
+export interface CameraHistoryPoint {
+  ts: string;
+  count: number;
+  stopped: number;
+  queue_m: number;
 }

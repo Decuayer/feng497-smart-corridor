@@ -7,8 +7,8 @@
 Writes, and with ``--check`` only compares (CI):
 
 * ``backend/app/contracts/models.py``: Pydantic models (unknown fields are rejected);
-* ``backend/app/contracts/registry.json``: lights, phase plans and camera lanes in one file, so
-  the backend image does not need the rest of the repository;
+* ``backend/app/contracts/registry.json``: lights, phase plans, lanes and IZUM cameras in one
+  file, so the backend image does not need the rest of the repository;
 * ``dashboard/src/lib/contracts.ts``: TypeScript types.
 
 The JSON Schemas are the source of truth. Never edit the generated files by hand.
@@ -109,6 +109,8 @@ def registry() -> str:
             }
             for i in reg["intersections"] + reg["network_lights"]
         ],
+        # IZUM cameras (observability only), from registry/cameras.json.
+        "cameras": read("cameras.json")["cameras"],
     }
     return json.dumps(out, indent=2, ensure_ascii=False) + "\n"
 

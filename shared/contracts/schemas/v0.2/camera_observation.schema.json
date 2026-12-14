@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:camera_observation:0.2.0",
+  "title": "CameraObservation",
+  "description": "DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained, about 2 Hz. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "camera_id",
+    "camera_ids",
+    "intersection",
+    "frame_captured_at",
+    "frame_age_ms",
+    "health",
+    "counts_by_class",
+    "detections",
+    "lanes",
+    "model",
+    "timing"
+  ],
+  "properties": {
+    "source": {
+      "enum": [
+        "live_izum",
+        "synthetic"
+      ],
+      "description": "live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true."
+    },
+    "camera_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "IZUM camera id from edge/configs/cameras.yaml. Must equal the {camera_id} of the topic."
+    },
+    "camera_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 64
+      },
+      "minItems": 1,
+      "maxItems": 32,
+      "description": "All cameras that share this stream; the first is camera_id."
+    },
+    "intersection": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "title": "CameraIntersectionLink",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "relation",
+            "distance_m",
+            "needs_manual_verification"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{2,47}$",
+              "description": "An id from intersections.yaml. Receivers must also check that the id is in the registry."
+            },
+            "relation": {
+              "enum": [
+                "own",
+                "proxy"
+              ],
+              "description": "own = within 60 m of the light, proxy = within 400 m."
+            },
+            "distance_m": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "needs_manual_verification": {
+              "type": "boolean"
+            }
+          }
+        }
+      ],
+      "description": "Proposed light for this camera, or null. The camera registry (registry/cameras.json) is authoritative."
+    },
+    "frame_captured_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Arrival of the picture at the edge (the camera clock is about 50 s behind)."
+    },
+    "frame_age_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "From arrival to the end of inference."
+    },
+    "health": {
+      "title": "CameraHealthSummary",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "fps",
+        "availability"
+      ],
+      "properties": {
+        "state": {
+          "title": "CameraState",
+          "enum": [
+            "STARTING",
+            "ONLINE",
+            "DEGRADED",
+            "FROZEN",
+            "OFFLINE",
+            "BACKOFF"
+          ]
+        },
+        "fps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "availability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "counts_by_class": {
+      "title": "CameraClassCounts",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "car",
+        "bus",
+        "light_commercial",
+        "motorcycle",
+        "ambulance",
+        "fire_truck"
+      ],
+      "properties": {
+        "car": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "bus": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "light_commercial": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "motorcycle": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "ambulance": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "fire_truck": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "description": "Vehicles in the whole picture. null = the model cannot detect this class (ambulance, fire_truck with COCO weights); it never means zero."
+    },
+    "detections": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "title": "CameraDetection",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cls",
+          "conf",
+          "xyxy"
+        ],
+        "properties": {
+          "cls": {
+            "enum": [
+              "car",
+              "bus",
+              "light_commercial",
+              "motorcycle",
+              "ambulance",
+              "fire_truck"
+            ]
+          },
+          "conf": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "xyxy": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Box in picture pixels: x1, y1, x2, y2."
+          }
+        }
+      }
+    },
+    "lanes": {
+      "type": "array",
+      "maxItems": 32,
+      "description": "One entry per lane of edge/configs/roi/<camera_id>.yaml; empty without ROI. Counts and queues are approximate (edge/docs/live_vision.md).",
+      "items": {
+        "title": "CameraLane",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "approach",
+          "direction",
+          "count",
+          "by_class",
+          "stopped",
+          "queue_m",
+          "queue_method"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Lane id of the ROI file. Where the light has it, the id from registry/lane_map.json: {approach}_{n}, n = 1 at the kerb."
+          },
+          "approach": {
+            "type": "string",
+            "pattern": "^(TBD|(north|north_east|east|south_east|south|south_west|west|north_west)(_[2-9])?)$",
+            "description": "As in queue_telemetry (the side the traffic comes from), or TBD while the ROI lane is not mapped yet."
+          },
+          "direction": {
+            "enum": [
+              "straight",
+              "left",
+              "right",
+              "straight_left",
+              "straight_right",
+              "TBD"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "by_class": {
+            "title": "LaneClassCounts",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "car": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "bus": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "light_commercial": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "motorcycle": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "ambulance": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "fire_truck": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "description": "Only classes seen in the lane."
+          },
+          "stopped": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "queue_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "queue_method": {
+            "enum": [
+              "homography",
+              "count_x_spacing"
+            ],
+            "description": "count_x_spacing = stopped x 7.5 m (ASSUMPTION), an estimate."
+          }
+        }
+      }
+    },
+    "model": {
+      "title": "CameraModel",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "weights_hash",
+        "supports",
+        "device",
+        "imgsz",
+        "conf"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "weights_hash": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "supports": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "car",
+              "bus",
+              "light_commercial",
+              "motorcycle",
+              "ambulance",
+              "fire_truck"
+            ]
+          },
+          "maxItems": 32
+        },
+        "device": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "imgsz": {
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 4096
+        },
+        "conf": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "timing": {
+      "title": "CameraTiming",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inference_ms"
+      ],
+      "properties": {
+        "inference_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

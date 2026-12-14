@@ -79,7 +79,7 @@ export function KpiTiles({
         note={busiest ? prettyId(busiest.intersection_id) : undefined}
       />
       <Tile
-        label="Edge inference latency"
+        label="Edge inference latency (sim)"
         value={lat != null ? lat.toFixed(0) : "-"}
         unit="ms"
         note={`target < ${LATENCY_TARGET_MS} ms`}
@@ -93,7 +93,7 @@ export function KpiTiles({
       <Tile
         label="Rejected messages"
         value={String(rejected)}
-        note="failed validation"
+        note="intersection messages that failed validation"
         tone={rejected > 0 ? "warn" : "ok"}
       />
       <Tile

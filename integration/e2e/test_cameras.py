@@ -1,0 +1,121 @@
+"""Live camera path, end to end: fake IZUM camera -> broker -> backend -> REST and WebSocket.
+
+The stack's `fake-camera` service (profiles demo and bench) publishes SYNTHETIC observations for
+tekel-meydani. The camera is observability only: stopping it must not move any intersection,
+signal or emergency state, and its outage is one sensor_offline log event without an
+intersection_id.
+"""
+
+import json
+import time
+from datetime import datetime
+
+from conftest import API, compose, wait_for
+from websockets.sync.client import connect
+
+CAM = "tekel-meydani"
+DETECTOR = f"izum-camera:{CAM}"
+LIGHT = "alsancak_station"  # the light the camera looks at
+
+
+def _camera(api):
+    return api.get(f"/cameras/{CAM}")
+
+
+def _online(api):
+    cam = _camera(api)
+    return cam if cam["state"] == "ONLINE" and not cam["stale"] else None
+
+
+def _ts(event):
+    return datetime.fromisoformat(event["ts"].replace("Z", "+00:00")).timestamp()
+
+
+def _camera_events(api, since):
+    events = []
+    for kind in ("sensor_offline", "sensor_online"):
+        events += api.get(f"/logs?event_type={kind}&component=backend&limit=1000")
+    mine = [e for e in events if (e.get("data") or {}).get("detector_id") == DETECTOR]
+    return sorted((e for e in mine if _ts(e) >= since), key=_ts)
+
+
+def _intersection_state(api):
+    """What the camera must never change."""
+    views = api.get("/intersections")
+    return {
+        "intersections": sorted(v["intersection_id"] for v in views),
+        "online": sorted(v["intersection_id"] for v in views if v["status"] == "online"),
+        "signals": sorted(s["intersection_id"] for s in api.get("/signals")),
+        "rejected": api.get("/metrics")["messages_rejected"],
+    }
+
+
+def test_camera_observations_reach_rest_and_the_websocket(api):
+    cam = wait_for(lambda: _online(api), 30, f"{CAM} ONLINE over REST")
+    assert cam["provenance"] == {"source": "synthetic", "synthetic": True, "label": "SYNTHETIC"}
+    assert cam["intersection"]["id"] == LIGHT and cam["registered"]
+    obs = cam["observation"]
+    assert obs["lanes"] and obs["counts_by_class"]["ambulance"] is None  # null, never 0
+    first = obs["ts"]
+    wait_for(lambda: _camera(api)["observation"]["ts"] != first, 10, "a newer observation")
+    detail = _camera(api)
+    for box in detail["detections"]:  # numbers and box coordinates only
+        assert set(box) <= {"cls", "conf", "xyxy"} and len(box["xyxy"]) == 4
+    assert "http" not in json.dumps(detail).lower()  # no stream URL anywhere
+
+    ticket = api.post("/auth/ws-ticket")["ticket"]
+    url = API.replace("http", "ws", 1) + f"/api/v1/ws?ticket={ticket}"
+    events, deadline = [], time.monotonic() + 30
+    with connect(url) as ws:
+        snapshot = json.loads(ws.recv(timeout=10))
+        assert snapshot["type"] == "snapshot"
+        assert CAM in {c["camera_id"] for c in snapshot["data"]["cameras"]}
+        while time.monotonic() < deadline and len(events) < 3:
+            msg = json.loads(ws.recv(timeout=10))
+            if msg["type"] == "camera" and msg["data"]["camera_id"] == CAM:
+                events.append((time.monotonic(), msg["data"]))
+    assert len(events) == 3, "no `camera` events within 30 s"
+    assert all("detections" not in d for _, d in events)  # boxes: REST only
+    gaps = [b[0] - a[0] for a, b in zip(events, events[1:], strict=False)]
+    assert min(gaps) > 0.5  # coalesced to at most one event per second (CAMERA_WS_MAX_HZ=1)
+
+
+def test_camera_outage_is_logged_once_and_isolated(api):
+    """Stop the fake camera: OFFLINE and STALE, one sensor_offline, nothing else moves."""
+    wait_for(lambda: (s := _intersection_state(api))["online"] == s["intersections"],
+             60, "every intersection online")  # fmt: skip
+    before = _intersection_state(api)
+    light_before = api.get(f"/intersections/{LIGHT}")
+    # The fake camera has its own 15 s outage every 120 s: start right after an ONLINE reading.
+    wait_for(lambda: _online(api), 60, f"{CAM} ONLINE before the outage")
+    since = time.time() - 1
+
+    compose("stop", "fake-camera")  # SIGTERM: a clean OFFLINE health message, then silence
+    try:
+        down = wait_for(
+            lambda: (c := _camera(api))["state"] in ("OFFLINE", "STALE") and c, 20, "camera down"
+        )
+        assert down["reported_state"] == "OFFLINE"
+        wait_for(lambda: _camera(api)["stale"], 20, "camera stale (no observation)")
+        offline = wait_for(lambda: _camera_events(api, since), 10, "the sensor_offline event")
+        time.sleep(3)  # a duplicate would show up by now
+        events = _camera_events(api, since)
+        assert [e["event_type"] for e in events] == ["sensor_offline"], events
+        assert events[0].get("intersection_id") is None  # no light loses data
+        assert offline[0]["correlation_id"]
+
+        # Isolation: the camera outage moves no intersection, signal or emergency state.
+        assert _intersection_state(api) == before
+        light = api.get(f"/intersections/{LIGHT}")
+        assert light["status"] == "online" and light_before["status"] == "online"
+        assert not [e for e in api.get("/emergencies") if CAM in json.dumps(e)]
+        assert not api.get(f"/commands?correlation_id={events[0]['correlation_id']}")
+    finally:
+        compose("start", "fake-camera")
+
+    wait_for(lambda: _online(api), 30, f"{CAM} ONLINE again")
+    back = wait_for(lambda: len(_camera_events(api, since)) >= 2 and _camera_events(api, since),
+                    20, "the sensor_online event")  # fmt: skip
+    assert [e["event_type"] for e in back] == ["sensor_offline", "sensor_online"]
+    assert back[0]["correlation_id"] == back[1]["correlation_id"]  # one id per outage
+    assert api.get("/metrics")["messages_rejected"] == before["rejected"]

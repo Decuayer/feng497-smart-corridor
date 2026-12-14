@@ -1,1 +1,1 @@
-"""DRAFT edge messages (edge/contracts/) and where they go: JSONL, stdout, MQTT."""
+"""DRAFT v0.2 camera messages (shared/contracts) and where they go: JSONL, stdout, MQTT."""
