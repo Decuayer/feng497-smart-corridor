@@ -46,6 +46,7 @@ export interface CameraHealth {
   reason: string | null;
   availability: number;
   frame_age_s: number | null;
+  sampling?: CameraSampling;
 }
 export interface CameraIntersectionLink {
   /**
@@ -60,7 +61,24 @@ export interface CameraIntersectionLink {
   needs_manual_verification: boolean;
 }
 /**
- * DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained, about 2 Hz. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.
+ * DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz.
+ */
+export interface CameraSampling {
+  /**
+   * stream = a kept-open connection, about stream_hz pictures analysed per second. snapshot = the edge connects, takes a short burst of pictures and disconnects; the next visit comes after about expected_interval_s.
+   */
+  mode: "stream" | "snapshot";
+  /**
+   * Seconds the receiver should expect between two observations of this camera (planned by the edge's fleet scheduler). Receivers judge freshness per camera from it.
+   */
+  expected_interval_s: number;
+  /**
+   * Snapshot only: pictures analysed in this visit (the observation is the last one).
+   */
+  burst_frames?: number;
+}
+/**
+ * DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained: about 2 Hz for a stream camera, one per visit (every few minutes, see sampling) for a snapshot camera. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.
  */
 export interface CameraObservation {
   /**
@@ -93,6 +111,10 @@ export interface CameraObservation {
   health: CameraHealthSummary;
   counts_by_class: CameraClassCounts;
   /**
+   * Vehicles in the whole picture that did not move since the previous analysed picture of the same stream or burst (box IoU, see edge/docs/live_vision.md). null = could not be estimated (one picture only, or the previous one is too old); it never means zero. Optional.
+   */
+  stopped?: number | null;
+  /**
    * @maxItems 300
    */
   detections: CameraDetection[];
@@ -104,6 +126,7 @@ export interface CameraObservation {
   lanes: CameraLane[];
   model: CameraModel;
   timing: CameraTiming;
+  sampling?: CameraSampling1;
 }
 export interface CameraIntersectionLink1 {
   /**
@@ -156,8 +179,14 @@ export interface CameraLane {
   direction: "straight" | "left" | "right" | "straight_left" | "straight_right" | "TBD";
   count: number;
   by_class: LaneClassCounts;
-  stopped: number;
-  queue_m: number;
+  /**
+   * null = could not be estimated (no earlier picture within max_gap_s, e.g. the first picture of a snapshot visit); never means zero.
+   */
+  stopped: number | null;
+  /**
+   * null when stopped is null.
+   */
+  queue_m: number | null;
   /**
    * count_x_spacing = stopped x 7.5 m (ASSUMPTION), an estimate.
    */
@@ -187,6 +216,23 @@ export interface CameraModel {
 }
 export interface CameraTiming {
   inference_ms: number;
+}
+/**
+ * DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz.
+ */
+export interface CameraSampling1 {
+  /**
+   * stream = a kept-open connection, about stream_hz pictures analysed per second. snapshot = the edge connects, takes a short burst of pictures and disconnects; the next visit comes after about expected_interval_s.
+   */
+  mode: "stream" | "snapshot";
+  /**
+   * Seconds the receiver should expect between two observations of this camera (planned by the edge's fleet scheduler). Receivers judge freshness per camera from it.
+   */
+  expected_interval_s: number;
+  /**
+   * Snapshot only: pictures analysed in this visit (the observation is the last one).
+   */
+  burst_frames?: number;
 }
 /**
  * DRAFT v0.2.0. What the controller really shows. DRAFT owner: Tolga Uçar. Topic control/{intersection_id}/state, QoS 1, retained: on every change and at least every 5 s.

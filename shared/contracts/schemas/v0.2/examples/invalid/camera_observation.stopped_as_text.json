@@ -1,0 +1,128 @@
+{
+  "message_id": "3b9f6c1e-2d4a-4e8b-9c7f-1a2b3c4d5e61",
+  "schema_version": "0.2.0",
+  "type": "camera_observation",
+  "source": "edge-live",
+  "timestamp": "2026-12-12T12:35:02.410Z",
+  "correlation_id": "3b9f6c1e-2d4a-4e8b-9c7f-1a2b3c4d5e61",
+  "payload": {
+    "source": "live_izum",
+    "camera_id": "tekel-meydani",
+    "camera_ids": [
+      "tekel-meydani"
+    ],
+    "intersection": {
+      "id": "alsancak_station",
+      "relation": "own",
+      "distance_m": 12,
+      "needs_manual_verification": true
+    },
+    "frame_captured_at": "2026-12-12T12:35:02.388Z",
+    "frame_age_ms": 22,
+    "health": {
+      "state": "ONLINE",
+      "fps": 11.8,
+      "availability": 0.9312
+    },
+    "counts_by_class": {
+      "car": 9,
+      "bus": 0,
+      "light_commercial": 1,
+      "motorcycle": 0,
+      "ambulance": null,
+      "fire_truck": null
+    },
+    "stopped": "unknown",
+    "detections": [
+      {
+        "cls": "car",
+        "conf": 0.87,
+        "xyxy": [
+          212.4,
+          301.0,
+          288.9,
+          362.5
+        ]
+      },
+      {
+        "cls": "car",
+        "conf": 0.79,
+        "xyxy": [
+          522.0,
+          220.3,
+          581.6,
+          262.0
+        ]
+      },
+      {
+        "cls": "light_commercial",
+        "conf": 0.64,
+        "xyxy": [
+          610.2,
+          240.8,
+          690.0,
+          301.4
+        ]
+      }
+    ],
+    "lanes": [
+      {
+        "id": "north_east_2_1",
+        "approach": "north_east_2",
+        "direction": "TBD",
+        "count": 2,
+        "by_class": {
+          "car": 2
+        },
+        "stopped": 1,
+        "queue_m": 7.5,
+        "queue_method": "count_x_spacing"
+      },
+      {
+        "id": "north_east_2_2",
+        "approach": "north_east_2",
+        "direction": "TBD",
+        "count": 1,
+        "by_class": {
+          "car": 1
+        },
+        "stopped": 0,
+        "queue_m": 0.0,
+        "queue_method": "count_x_spacing"
+      },
+      {
+        "id": "north_east_1",
+        "approach": "north_east",
+        "direction": "left",
+        "count": 4,
+        "by_class": {
+          "car": 3,
+          "light_commercial": 1
+        },
+        "stopped": 3,
+        "queue_m": 22.5,
+        "queue_method": "count_x_spacing"
+      }
+    ],
+    "model": {
+      "name": "yolov8n",
+      "weights_hash": "4f9d1c3b0a2e7d65",
+      "supports": [
+        "car",
+        "bus",
+        "light_commercial",
+        "motorcycle"
+      ],
+      "device": "mps",
+      "imgsz": 640,
+      "conf": 0.25
+    },
+    "timing": {
+      "inference_ms": 17.4
+    },
+    "sampling": {
+      "mode": "stream",
+      "expected_interval_s": 0.5
+    }
+  }
+}

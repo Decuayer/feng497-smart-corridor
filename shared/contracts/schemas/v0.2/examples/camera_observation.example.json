@@ -30,6 +30,7 @@
       "ambulance": null,
       "fire_truck": null
     },
+    "stopped": 4,
     "detections": [
       { "cls": "car", "conf": 0.87, "xyxy": [212.4, 301.0, 288.9, 362.5] },
       { "cls": "car", "conf": 0.79, "xyxy": [522.0, 220.3, 581.6, 262.0] },
@@ -75,6 +76,7 @@
       "imgsz": 640,
       "conf": 0.25
     },
-    "timing": { "inference_ms": 17.4 }
+    "timing": { "inference_ms": 17.4 },
+    "sampling": { "mode": "stream", "expected_interval_s": 0.5 }
   }
 }

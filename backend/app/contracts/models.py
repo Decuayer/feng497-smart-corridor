@@ -40,6 +40,38 @@ class CameraIntersectionLink(BaseModel):
     needs_manual_verification: bool
 
 
+class CameraSampling(BaseModel):
+    """
+    DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    mode: Annotated[
+        Literal['stream', 'snapshot'],
+        Field(
+            description='stream = a kept-open connection, about stream_hz pictures analysed per second. snapshot = the edge connects, takes a short burst of pictures and disconnects; the next visit comes after about expected_interval_s.'
+        ),
+    ]
+    expected_interval_s: Annotated[
+        float,
+        Field(
+            description="Seconds the receiver should expect between two observations of this camera (planned by the edge's fleet scheduler). Receivers judge freshness per camera from it.",
+            gt=0.0,
+            le=86400.0,
+        ),
+    ]
+    burst_frames: Annotated[
+        int | None,
+        Field(
+            description='Snapshot only: pictures analysed in this visit (the observation is the last one).',
+            ge=1,
+            le=50,
+        ),
+    ] = None
+
+
 class CameraHealth(BaseModel):
     """
     DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/health, QoS 1, retained, on every state change of the camera's stream. OBSERVABILITY ONLY, like camera_observation.
@@ -87,6 +119,13 @@ class CameraHealth(BaseModel):
     reason: Annotated[str | None, Field(max_length=200)]
     availability: Annotated[float, Field(ge=0.0, le=1.0)]
     frame_age_s: Annotated[float | None, Field(ge=0.0)]
+    sampling: Annotated[
+        CameraSampling | None,
+        Field(
+            description='DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz.',
+            title='CameraSampling',
+        ),
+    ] = None
 
 
 class CameraHealthSummary(BaseModel):
@@ -177,8 +216,16 @@ class CameraLane(BaseModel):
         LaneClassCounts,
         Field(description='Only classes seen in the lane.', title='LaneClassCounts'),
     ]
-    stopped: Annotated[int, Field(ge=0)]
-    queue_m: Annotated[float, Field(ge=0.0)]
+    stopped: Annotated[
+        int | None,
+        Field(
+            description='null = could not be estimated (no earlier picture within max_gap_s, e.g. the first picture of a snapshot visit); never means zero.',
+            ge=0,
+        ),
+    ]
+    queue_m: Annotated[
+        float | None, Field(description='null when stopped is null.', ge=0.0)
+    ]
     queue_method: Annotated[
         Literal['homography', 'count_x_spacing'],
         Field(
@@ -220,7 +267,7 @@ class CameraTiming(BaseModel):
 
 class CameraObservation(BaseModel):
     """
-    DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained, about 2 Hz. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.
+    DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained: about 2 Hz for a stream camera, one per visit (every few minutes, see sampling) for a snapshot camera. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.
     """
 
     model_config = ConfigDict(
@@ -271,6 +318,13 @@ class CameraObservation(BaseModel):
             title='CameraClassCounts',
         ),
     ]
+    stopped: Annotated[
+        int | None,
+        Field(
+            description='Vehicles in the whole picture that did not move since the previous analysed picture of the same stream or burst (box IoU, see edge/docs/live_vision.md). null = could not be estimated (one picture only, or the previous one is too old); it never means zero. Optional.',
+            ge=0,
+        ),
+    ] = None
     detections: Annotated[list[CameraDetection], Field(max_length=300)]
     lanes: Annotated[
         list[CameraLane],
@@ -281,6 +335,13 @@ class CameraObservation(BaseModel):
     ]
     model: Annotated[CameraModel, Field(title='CameraModel')]
     timing: Annotated[CameraTiming, Field(title='CameraTiming')]
+    sampling: Annotated[
+        CameraSampling | None,
+        Field(
+            description='DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz.',
+            title='CameraSampling',
+        ),
+    ] = None
 
 
 class CommandResult(BaseModel):
