@@ -86,7 +86,7 @@ export function Dashboard() {
       <KpiTiles views={views} history={history} metrics={metrics} emergencies={emergencies} />
 
       <h2>Network overview</h2>
-      <div className="grid g-map">
+      <div className="grid g-map g-top">
         <Card
           title="Corridor map"
           sub="Circles: simulated total queue (size and colour). Camera icons: IZUM cameras, coloured by health (observability only), with a line to their true position. Red dashed line = active emergency corridor."

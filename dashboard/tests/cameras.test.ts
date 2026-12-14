@@ -21,6 +21,7 @@ import {
   provenanceLabel,
   queueText,
   type CameraStore,
+  roundTicks,
 } from "../src/lib/cameras";
 import type {
   CameraHealthEvent,
@@ -331,5 +332,23 @@ describe("current or last known", () => {
       "2 min",
       "2 h",
     ]);
+  });
+});
+
+describe("chart ticks", () => {
+  it("are evenly spaced round numbers from 0", () => {
+    expect(roundTicks(12)).toEqual([0, 10, 20, 30]);
+    expect(roundTicks(30)).toEqual([0, 10, 20, 30]);
+    expect(roundTicks(67.5)).toEqual([0, 20, 40, 60, 80]);
+    expect(roundTicks(150)).toEqual([0, 50, 100, 150]);
+    expect(roundTicks(Number.NaN)).toEqual([0, 10, 20, 30]);
+    for (const max of [0, 7, 31, 99, 101, 333, 1234]) {
+      const t = roundTicks(max);
+      const steps = new Set(t.slice(1).map((v, i) => v - t[i]));
+      expect(steps.size).toBe(1);
+      expect(t[0]).toBe(0);
+      expect(t.at(-1)!).toBeGreaterThanOrEqual(max);
+      expect(t.length).toBeLessThanOrEqual(5);
+    }
   });
 });

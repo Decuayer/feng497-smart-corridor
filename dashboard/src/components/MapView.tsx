@@ -2,7 +2,17 @@
 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip } from "react-leaflet";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Polyline,
+  TileLayer,
+  Tooltip,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import { cameraStatus, provenanceLabel, type CameraEntry, type Tone } from "@/lib/cameras";
 import { locate, prettyId } from "@/lib/locations";
 import type { Light } from "@/lib/registry";
@@ -48,11 +58,47 @@ function cameraIcon(tone: Tone, selected: boolean): L.DivIcon {
         "</svg>",
       iconSize: [56, 48],
       iconAnchor: [4, 44], // the true position: the dot at the end of the leader line
-      tooltipAnchor: [22, -30], // left of the glyph
+      tooltipAnchor: [36, -42], // above the glyph, clear of the intersection circle
     });
     cameraIcons.set(key, icon);
   }
   return icon;
+}
+
+const TIP_W = 230; // .cam-tip width + padding
+const TIP_H = 120; // five lines
+
+/**
+ * The camera tooltip opens above the icon, clear of the intersection circle at the leader
+ * line's end; where the map has no room above (icon near its top edge) it opens to the right,
+ * else to the left. Offsets are from the icon's tooltipAnchor (the top centre of the glyph).
+ */
+function CameraTooltip({ at, children }: { at: [number, number]; children: ReactNode }) {
+  const map = useMap();
+  const [, redraw] = useState(0);
+  const again = () => redraw((n) => n + 1);
+  useMapEvents({ moveend: again, zoomend: again, resize: again });
+  useEffect(() => {
+    map.whenReady(() => redraw((n) => n + 1));
+  }, [map]);
+  const p = map.latLngToContainerPoint(at);
+  const size = map.getSize();
+  const glyph = { x: p.x + 36, top: p.y - 42 };
+  const dir =
+    glyph.top > TIP_H && glyph.x > TIP_W / 2 && glyph.x < size.x - TIP_W / 2
+      ? "top"
+      : p.x + 48 + TIP_W < size.x
+        ? "right"
+        : "left";
+  // left: as high as the map allows, so it covers the circle as little as possible
+  const leftY = Math.max(p.y - 76, TIP_H / 2 + 4) - glyph.top;
+  const offset: [number, number] =
+    dir === "top" ? [0, 0] : dir === "right" ? [12, 12] : [-12, leftY];
+  return (
+    <Tooltip key={dir} direction={dir} offset={offset} className="cam-tip">
+      {children}
+    </Tooltip>
+  );
 }
 
 export default function MapView({
@@ -148,7 +194,7 @@ export default function MapView({
                 },
               }}
             >
-              <Tooltip direction="left" className="cam-tip">
+              <CameraTooltip at={[c.view.location!.lat, c.view.location!.lon]}>
                 <strong>Camera: {name}</strong> ({provenanceLabel(c.view.provenance)})
                 <br />
                 {st.text}
@@ -158,7 +204,7 @@ export default function MapView({
                   : "Not mapped to a light"}
                 <br />
                 Observability only
-              </Tooltip>
+              </CameraTooltip>
             </Marker>
           );
         })}

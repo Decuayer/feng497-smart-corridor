@@ -278,3 +278,16 @@ export function appendObservation(history: CameraHistory, view: CameraView): Cam
   }
   return { ...history, [view.camera_id]: lanes };
 }
+
+/**
+ * Evenly spaced round y-axis ticks from 0, e.g. 0/10/20/30 m: the smallest 1-2-5 step that
+ * covers `max` in at most `intervals` steps (and at least `floor`).
+ */
+export function roundTicks(max: number, floor = 30, intervals = 4): number[] {
+  const top = Math.max(floor, Number.isFinite(max) ? max : 0);
+  const raw = top / intervals;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => s * intervals >= top) ?? 10 * mag;
+  const n = Math.ceil(top / step - 1e-9);
+  return Array.from({ length: n + 1 }, (_, i) => Math.round(i * step * 100) / 100);
+}
