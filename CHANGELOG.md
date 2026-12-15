@@ -4,6 +4,14 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added: camera fleet and pilot expansion analysis (DRAFT, observability only)
+- **Edge:** `fleet`, `fleet-plan`, `fleet-kill`, `fleet-snapshots` and `probe ramp`. Every usable IZUM camera through one shared connection budget (default 1): `tekel-meydani` as a stream, the others as 3-picture snapshot visits, at most one per camera per minute, priority-weighted fair rotation, reference-camera attribution of failures, global pause after a drop, kill switch (closes all within 2 s). A budget above 1 needs a ramp test report, never above 3. One batched detector; whole-picture counts for cameras without lanes. Fleet preview grid and detail pages on 127.0.0.1. `configs/fleet_plan.yaml` (generated). [ADR 0007](docs/decisions/0007-camera-fleet.md).
+- **Contracts (DRAFT, still v0.2.0):** optional `sampling` on `camera_observation` and `camera_health`, optional whole-picture `stopped`; lane `stopped` and `queue_m` may be `null`. `registry/cameras.json` lists every enabled camera with a position (65), with `sampling` and `priority_tier`.
+- **Backend:** per-camera freshness (`CAMERA_STALE_K`), `GET /cameras` filters, `camera_batch` WebSocket events, aggregated camera log events (`CAMERA_LOG_AGGREGATE`), `CAMERA_MAX_TRACKED` 50 → 150, demo and `fake_camera.py` fleets (`DEMO_CAMERA_FLEET`, `DEMO_SNAPSHOT_INTERVAL_S`, `--fleet`, `--snapshot-every`).
+- **Dashboard:** all cameras on the map (clustered when zoomed out; stream, snapshot and unmapped styles), "Camera fleet" table with filters, sorting and paging, pilot-candidates layer, "n/a" for values that could not be estimated.
+- **Pilot expansion:** `edge/scripts/pilot_candidates.py` and [`edge/reports/pilot_candidates/`](edge/reports/pilot_candidates/README.md): 193 signalised OSM junctions ranked (weights decided by Demir, sensitivity check), corridor extensions and separate clusters, SUMO boxes for Öykü, a DRAFT intersections proposal (not applied) and a decision memo. Based on the 2026-12-11 probe only.
+- **Docs:** ADR 0007, runbook (fleet run, kill switch, ramp test), edge, backend, dashboard and contracts READMEs.
+
 ### Added: live IZUM camera observability (DRAFT, read-only)
 - **Contracts:** v0.2.0 `camera_observation` and `camera_health` schemas in `shared/contracts/schemas/v0.2/`, moved from `edge/contracts/`. They add bounds, titled nested types and `source: live_izum | synthetic`. The topics are `edge/cameras/{camera_id}/observation|health`. Also new: invalid examples that the validator must reject, and `registry/cameras.json` with its schema and generator (`edge/scripts/export_camera_registry.py`). `tekel-meydani` → Alsancak Station is the verified mapping.
 - **Edge:** publishes `schema_version: 0.2.0` and validates against the shared schemas. The stub detector and the fake server mark their output `synthetic`.
@@ -18,6 +26,7 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ### Compatibility
 - The backend rejects camera messages from edge builds that still send `schema_version: 0.1.0-draft`.
+- Consumers of `camera_observation` must accept `null` in lane `stopped` and `queue_m` (camera fleet; backend and dashboard do).
 
 ## [0.1.0] – 2026-11-30 · AI module MVP (TASK-301, 302, 303)
 

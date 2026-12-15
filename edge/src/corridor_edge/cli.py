@@ -87,8 +87,18 @@ def import_cameras_command(
         )
 
 
-@app.command()
+probe_app = typer.Typer(
+    invoke_without_command=True,
+    add_completion=False,
+    pretty_exceptions_enable=False,
+    help="Test every camera that has a stream URL (or `probe ramp`: the ramp test).",
+)
+app.add_typer(probe_app, name="probe")
+
+
+@probe_app.callback()
 def probe(
+    ctx: typer.Context,
     repeat_every: str = typer.Option("", help="Repeat, 1h or more. Needs --duration."),
     duration: str = typer.Option("", help="Total time, e.g. 6h."),
     run_id: str = typer.Option("", help="Same id again = continue that run. Default: the time."),
@@ -99,6 +109,8 @@ def probe(
     config: Path = paths.PROBE_CONFIG,
 ) -> None:
     """Test every camera that has a stream URL, whatever its manual status says."""
+    if ctx.invoked_subcommand is not None:
+        return
     from .cameras.mapping import PilotArea
     from .cameras.registry import load_registry, load_streams, unique_streams
     from .cameras.state import CameraStates
@@ -277,6 +289,8 @@ async def _until_signal(
     if preview:
         from .preview.server import Preview
 
+        if hasattr(runner, "fleet"):
+            from .preview.fleet import FleetPreview as Preview
         server = Preview(runner, runner.settings.preview)
         await server.start()
         typer.echo(f"preview: http://127.0.0.1:{server.port}")
@@ -546,3 +560,295 @@ def probe_summary(run_id: str = typer.Option(..., help="Run to summarise, finish
             typer.echo(f"wrote {path}")
     except (OSError, ValueError) as exc:
         raise _fail(exc) from exc
+
+
+# ---- camera fleet (docs/decisions/0007-camera-fleet.md) --------------------------------------
+def _fleet_inputs(config: Path):
+    from .cameras.registry import load_registry, load_streams
+    from .fleet.plan import load_plan
+    from .fleet.sources import check_budget, fleet_sources
+    from .ingest.config import LiveSettings
+
+    settings = LiveSettings.load(config)
+    why = check_budget(settings.gate.max_connections, paths.PROBE_REPORTS)
+    registry = load_registry(paths.REGISTRY)
+    plan = load_plan(paths.FLEET_PLAN)
+    sources = fleet_sources(registry, load_streams(paths.STREAMS_LOCAL), plan, settings)
+    return settings, registry, plan, sources, why
+
+
+@app.command("fleet-plan")
+def fleet_plan(
+    check: bool = typer.Option(False, help="Fail if configs/fleet_plan.yaml is out of date."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Mode, priority tier and expected refresh interval of every camera -> fleet_plan.yaml."""
+    from .cameras.mapping import PilotArea
+    from .cameras.registry import load_registry
+    from .cameras.review import Reviews, apply_reviews
+    from .fleet.plan import build_plan, load_junctions, probe_evidence, render_plan
+    from .ingest.config import LiveSettings
+
+    try:
+        settings = LiveSettings.load(config)
+        registry = apply_reviews(load_registry(paths.REGISTRY), Reviews.load(paths.CAMERA_REVIEW))
+        area = PilotArea.load(paths.INTERSECTIONS)
+        plan = build_plan(
+            registry,
+            settings.fleet,
+            settings.gate.max_connections,
+            [(p.lat, p.lon) for p in area.pilots],
+            load_junctions(paths.OSM_JUNCTIONS),
+            probe_evidence(paths.PROBE_REPORTS),
+        )
+    except (OSError, ValueError) as exc:
+        raise _fail(exc) from exc
+    text = render_plan(plan)
+    if check:
+        if not paths.FLEET_PLAN.exists() or paths.FLEET_PLAN.read_text("utf-8") != text:
+            raise _fail(ValueError("configs/fleet_plan.yaml is out of date: run fleet-plan"))
+        typer.echo("configs/fleet_plan.yaml is up to date")
+        return
+    paths.FLEET_PLAN.write_text(text, encoding="utf-8", newline="\n")
+    from collections import Counter
+
+    modes = Counter(e.mode for e in plan.entries)
+    tiers = Counter(e.tier for e in plan.entries if e.mode != "disabled")
+    typer.echo(f"wrote {paths.FLEET_PLAN} ({dict(modes)}, tiers {dict(sorted(tiers.items()))})")
+
+
+@app.command("fleet")
+def fleet_command(
+    live: bool = typer.Option(
+        False, "--live", help="Really connect to the municipal servers (ask Demir first)."
+    ),
+    minutes: float = typer.Option(0, help="Stop after this long; 0 = until Ctrl+C."),
+    preview: bool = typer.Option(False, help="Serve the fleet grid on http://127.0.0.1:8090."),
+    samples_every: float = typer.Option(
+        0, help="Save an annotated picture per camera this often, in seconds (local only)."
+    ),
+    json_logs: bool = typer.Option(False, help="One JSON object per log line."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Every usable camera behind one connection budget: snapshots plus persistent streams."""
+    import statistics
+
+    from .cameras.state import CameraStates
+    from .detect.classes import ClassMap
+    from .detect.detector import make_detector
+    from .fleet.killswitch import KillSwitch
+    from .fleet.pipeline import FleetPipeline
+    from .pipeline import Samples
+    from .probe.store import AlreadyRunning, single_instance
+    from .roi.models import load_rois
+    from .telemetry.sinks import JsonlSink, MqttSettings, MqttSink, Sinks, StdoutSink
+
+    if json_logs:
+        use_json_logs()
+    try:
+        settings, registry, plan, sources, why = _fleet_inputs(config)
+        mqtt = MqttSettings.from_env() if settings.sinks.mqtt else None
+        streams = [s for s in sources if s.mode == "stream"]
+        typer.echo(
+            f"{len(sources)} unique streams: {len(streams)} persistent "
+            f"({', '.join(s.id for s in streams) or '-'}), {len(sources) - len(streams)} snapshot"
+        )
+        typer.echo(why)
+        planned = [e.expected_interval_s for e in plan.entries if e.mode == "snapshot"]
+        planned = [v for v in planned if v < settings.fleet.reprobe_every_s]
+        if planned:
+            typer.echo(
+                f"planned snapshot refresh at budget {plan.budget}: median "
+                f"{statistics.median(planned):.0f} s, {min(planned):.0f}-{max(planned):.0f} s"
+            )
+        if mqtt:
+            typer.echo(f"mqtt {mqtt.host}:{mqtt.port} prefix {mqtt.topic_prefix}")
+        kill = KillSwitch(paths.REPO / settings.fleet.kill_file, settings.fleet.kill_poll_s)
+        typer.echo(f"kill switch: touch {kill.path} (or kill -USR1 <pid>)")
+        if not live:
+            typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
+            return
+        kill.check_clear()
+        classes = ClassMap.load(paths.CLASS_MAP)
+        detector = make_detector(settings.model, classes, paths.MODELS)
+        sinks = [
+            *([JsonlSink(paths.TELEMETRY)] if settings.sinks.jsonl else []),
+            *([StdoutSink()] if settings.sinks.stdout else []),
+            *([MqttSink(mqtt)] if mqtt else []),
+        ]
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        samples = Samples(paths.ANNOTATED / today, samples_every) if samples_every else None
+        with single_instance(paths.PROBE_RAW / ".lock"):
+            pipeline = FleetPipeline(
+                sources,
+                settings,
+                plan,
+                registry,
+                classes,
+                detector,
+                Sinks(sinks),
+                states=CameraStates.load(paths.CAMERA_STATE),
+                on_state=lambda states: states.save(paths.CAMERA_STATE),
+                drop_log=paths.DROP_LOG,
+                rois=load_rois(paths.ROI),
+                kill=kill,
+                samples=samples,
+            )
+            asyncio.run(_until_signal(pipeline, minutes * 60, preview=preview))
+        summary = pipeline.summary()
+        stamp = pipeline.started_at.strftime("%Y%m%dT%H%M%SZ")
+        out = paths.TELEMETRY / f"fleet_{stamp}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+        typer.echo(json.dumps({k: v for k, v in summary.items() if k != "fleet"}, indent=2))
+        typer.echo(f"wrote {out}")
+        if summary["stopped_by_guard"]:
+            raise RuntimeError(f"stopped: {summary['stopped_by_guard']}")
+    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+        raise _fail(exc) from exc
+
+
+@app.command("fleet-kill")
+def fleet_kill(
+    clear: bool = typer.Option(False, "--clear", help="Remove the flag (allow a new run)."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Kill switch: every fleet, ramp or snapshot run closes all connections within 2 s."""
+    from .fleet.killswitch import clear_flag, set_flag
+    from .ingest.config import LiveSettings
+
+    flag = paths.REPO / LiveSettings.load(config).fleet.kill_file
+    if clear:
+        typer.echo(f"removed {flag}" if clear_flag(flag) else "no kill flag was set")
+        return
+    set_flag(flag)
+    typer.echo(f"kill flag set: {flag}; remove it with `fleet-kill --clear` before a new run")
+
+
+@app.command("fleet-snapshots")
+def fleet_snapshots(
+    live: bool = typer.Option(False, "--live", help="Really connect (one camera at a time)."),
+    any_time: bool = typer.Option(False, help="Also outside 09:00-16:00 (lanes need daylight)."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """One daytime picture per enabled camera to data/raw/izum_snapshots/ (local only), for
+    drawing lanes with roi-tool. Same budget, pauses and guards as the fleet."""
+    from .cameras.state import CameraStates
+    from .fleet.capture import capture_all, daylight_now
+    from .fleet.killswitch import KillSwitch
+    from .probe.store import AlreadyRunning, single_instance
+
+    try:
+        settings, registry, plan, sources, why = _fleet_inputs(config)
+        typer.echo(f"{len(sources)} cameras, one picture each; {why}")
+        if not live:
+            typer.echo("nothing was contacted (add --live to connect)")
+            return
+        if not any_time and not daylight_now():
+            raise ValueError("outside 09:00-16:00 Izmir time: lanes need daylight (--any-time)")
+        kill = KillSwitch(paths.REPO / settings.fleet.kill_file, settings.fleet.kill_poll_s)
+        kill.check_clear()
+        with single_instance(paths.PROBE_RAW / ".lock"):
+            saved, stopped = asyncio.run(
+                capture_all(
+                    sources,
+                    settings,
+                    plan,
+                    paths.SNAPSHOTS,
+                    CameraStates.load(paths.CAMERA_STATE),
+                    lambda states: states.save(paths.CAMERA_STATE),
+                    paths.DROP_LOG,
+                    kill,
+                )
+            )
+        for camera_id, path in sorted(saved.items()):
+            typer.echo(
+                f".venv/bin/python -m corridor_edge roi-tool {camera_id} --image {str(path)!r} "
+                f'--drawn-on "snapshot {path.stem}"'
+            )
+        typer.echo(f"{len(saved)} of {len(sources)} cameras saved (local only)")
+        if stopped:
+            raise RuntimeError(f"stopped: {stopped}")
+    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+        raise _fail(exc) from exc
+
+
+@probe_app.command("ramp")
+def probe_ramp(
+    live: bool = typer.Option(False, "--live", help="Really connect (ask Demir first)."),
+    ceiling: int = typer.Option(3, min=1, max=3, help="Never more connections than this."),
+    clean_minutes: float = typer.Option(3.0, min=0.1, help="Clean minutes per level."),
+    pause_s: float = typer.Option(30.0, min=0, help="Pause between two levels."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Ramp test: 1, 2, ... concurrent streams, each level after N clean minutes; stops at the
+    first server-side drop that is not a session rotation. Never runs by itself."""
+    from .cameras.registry import load_registry, load_streams
+    from .fleet.killswitch import KillSwitch
+    from .fleet.plan import load_plan
+    from .fleet.ramp import ramp, write_report
+    from .fleet.sources import fleet_sources
+    from .ingest.config import LiveSettings
+    from .probe.store import AlreadyRunning, single_instance
+
+    try:
+        settings = LiveSettings.load(config)
+        plan = load_plan(paths.FLEET_PLAN)
+        sources = fleet_sources(
+            load_registry(paths.REGISTRY), load_streams(paths.STREAMS_LOCAL), plan, settings
+        )
+        candidates = ramp_candidates(sources, plan, settings.fleet.reference_id)
+        minutes = ceiling * clean_minutes + (ceiling - 1) * pause_s / 60
+        typer.echo(
+            f"ramp 1..{ceiling} connections, {clean_minutes:g} clean min each, at most "
+            f"{minutes:.1f} min; cameras in order: {', '.join(s.id for s in candidates[:ceiling])}"
+        )
+        if minutes > 15:
+            raise ValueError("a live run may last 15 minutes at most: lower --clean-minutes")
+        if not live:
+            typer.echo("nothing was contacted (add --live to connect)")
+            return
+        kill = KillSwitch(paths.REPO / settings.fleet.kill_file, settings.fleet.kill_poll_s)
+        kill.check_clear()
+        with single_instance(paths.PROBE_RAW / ".lock"):
+            state = asyncio.run(
+                _ramp_until_signal(
+                    ramp, candidates, settings, ceiling, clean_minutes, pause_s, kill
+                )
+            )
+        settings_used = {"connect_gap_s": settings.gate.connect_gap_s, "pause_s": pause_s}
+        for path in write_report(state, paths.PROBE_REPORTS, settings_used):
+            typer.echo(f"wrote {path}")
+        typer.echo(
+            f"highest clean level {state.highest_clean}, recommended budget {state.recommended}"
+        )
+    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+        raise _fail(exc) from exc
+
+
+def ramp_candidates(sources, plan, reference_id: str):
+    """Known-good cameras, the reference first, then by tier and id."""
+    entries = plan.by_id()
+    good = [
+        s
+        for s in sources
+        if s.id in entries and not entries[s.id].probation and entries[s.id].mode != "disabled"
+    ]
+    return sorted(good, key=lambda s: (s.id != reference_id, entries[s.id].tier, s.id))
+
+
+async def _ramp_until_signal(ramp, candidates, settings, ceiling, clean_minutes, pause_s, kill):
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for number in (signal.SIGINT, signal.SIGTERM):
+        try:
+            loop.add_signal_handler(number, stop.set)
+        except NotImplementedError:
+            pass
+    remove = kill.install_signal()
+    try:
+        return await ramp(
+            candidates, settings, ceiling, clean_minutes, pause_s, kill, paths.DROP_LOG, stop
+        )
+    finally:
+        remove()

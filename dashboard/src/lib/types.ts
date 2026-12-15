@@ -130,9 +130,17 @@ export interface CameraObservationView {
   frame_age_ms: number;
   /** null = the model cannot detect the class: "not detectable", never 0. */
   counts_by_class: CameraClassCounts;
+  /** Whole picture; null or missing = could not be estimated (one picture), never 0. */
+  stopped?: number | null;
   lanes: CameraLaneReading[];
   model: CameraModel;
   timing: CameraTiming;
+}
+
+/** How the edge samples the camera (camera fleet, ADR 0007). */
+export interface CameraSampling {
+  mode: "stream" | "snapshot";
+  expected_interval_s: number;
 }
 
 /** GET /cameras, snapshot.cameras and the `camera` WebSocket event. */
@@ -145,6 +153,13 @@ export interface CameraView {
   view_verified: boolean;
   queue_is_estimate: boolean;
   lanes: CameraLaneInfo[];
+  /** Camera fleet fields; optional so an older backend still works. */
+  has_roi?: boolean;
+  /** null = a stream at about 2 Hz. */
+  sampling?: CameraSampling | null;
+  priority_tier?: 1 | 2 | 3 | null;
+  /** The backend flags the camera STALE after this long without an observation. */
+  stale_after_s?: number;
   provenance: CameraProvenance | null;
   state: CameraViewState | null;
   reported_state: CameraViewState | null;
@@ -177,6 +192,7 @@ export interface CameraHealthEvent {
 export interface CameraHistoryPoint {
   ts: string;
   count: number;
-  stopped: number;
-  queue_m: number;
+  /** null = could not be estimated, never 0. */
+  stopped: number | null;
+  queue_m: number | null;
 }

@@ -32,10 +32,20 @@ def _ts(event):
 
 
 def _camera_events(api, since):
+    """This camera's up/down log events. The fake camera simulates the whole registry fleet,
+    so stopping it takes every camera down at once: the backend then logs one aggregated event
+    per direction (ADR 0007, CAMERA_LOG_AGGREGATE). Such an event counts for this camera when
+    it lists it, with the camera's own outage id as correlation id."""
     events = []
     for kind in ("sensor_offline", "sensor_online"):
         events += api.get(f"/logs?event_type={kind}&component=backend&limit=1000")
-    mine = [e for e in events if (e.get("data") or {}).get("detector_id") == DETECTOR]
+    mine = []
+    for e in events:
+        data = e.get("data") or {}
+        if data.get("detector_id") == DETECTOR:
+            mine.append(e)
+        elif data.get("aggregated") and CAM in data.get("camera_ids", []):
+            mine.append({**e, "correlation_id": data["outages"][CAM]})
     return sorted((e for e in mine if _ts(e) >= since), key=_ts)
 
 

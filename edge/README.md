@@ -79,6 +79,12 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge probe-summary --run-id <run-id>` | Writes `reports/probe/summary_<run-id>.md` and `.csv`, also for an unfinished run |
 | `.venv/bin/python scripts/render_junction.py alsancak_station tekel-meydani --heading 35 --out ../data/raw/edge_review/alsancak_station_sumo.png` | The SUMO junction with edge ids, lane_map ids, turn directions and the camera's position and view, to check a camera's lane mapping |
 | `.venv/bin/python scripts/soak_offline.py --minutes 60` | The whole pipeline (stub detector, lanes, JSONL, MQTT, preview, recorder) against a fake server with forced outages: memory, recovery, clean shutdown. Wall-clock length, progress in `OUT/soak.log`; `--tracemalloc` shows where the Python heap grows. Keep the lid open on long runs |
+| `.venv/bin/python -m corridor_edge fleet-plan` | Writes `configs/fleet_plan.yaml` (committed): mode, priority tier and planned refresh interval per camera. `--check` fails when it is out of date |
+| `.venv/bin/python -m corridor_edge fleet` | The camera fleet: every usable camera through one shared connection budget ([Camera fleet](#camera-fleet)). Only `--live` connects; `--minutes 15`, `--preview` (grid of all cameras on 127.0.0.1:8090) |
+| `.venv/bin/python -m corridor_edge fleet-kill` | Kill switch: every live connection closes within 2 s. `--clear` removes the flag again |
+| `.venv/bin/python -m corridor_edge probe ramp` | Ramp test for the connection budget: 1, 2, 3 connections, stops at the first counted drop, writes `reports/probe/ramp_<date>.md`. Only `--live` connects |
+| `.venv/bin/python -m corridor_edge fleet-snapshots` | One daytime picture per camera to `data/raw/izum_snapshots/` for `roi-tool` (same budget and guards). Only `--live` connects |
+| `.venv/bin/python scripts/pilot_candidates.py` | Pilot expansion analysis from OSM signals and the cameras: [reports/pilot_candidates/](reports/pilot_candidates/README.md). `--refresh` asks Overpass again |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
 
 ### Drawing lanes with roi-tool
@@ -144,6 +150,18 @@ export $(grep -E '^EDGE_MQTT_' ../.env | xargs)     # only the EDGE_MQTT_* lines
 ```
 
 The backend shows the camera on the dashboard ("Live cameras", observability only) and at `GET /api/v1/cameras/{camera_id}`. Step by step, with PowerShell and the checks: [docs/runbook.md](../docs/runbook.md#live-cameras-observability-only). The backend rejects messages with another `schema_version` than `0.2.0` (older `0.1.0-draft` builds), a topic id that differs from `camera_id`, or a `source` that disagrees with the envelope's `synthetic`; `/api/v1/metrics` → `cameras.rejected_by_reason` counts them.
+
+### Camera fleet
+
+Every usable IZUM camera, without overloading the municipal server ([ADR 0007](../docs/decisions/0007-camera-fleet.md)). Settings: `fleet:` in `configs/live.yaml`; plan: `configs/fleet_plan.yaml`.
+
+- **One connection budget** for everything: `gate.max_connections` (1). Above 1 only after a ramp test (`probe ramp`) recommended it, never above 3. The fleet refuses anything else.
+- **Stream** cameras (`fleet.persistent_ids`, only `tekel-meydani`) keep a connection; with budget 1 they hold the slot 120 s and then yield it 120 s. **Snapshot** cameras get a visit: connect, 3 pictures within 3 s, disconnect. No camera more often than every 60 s.
+- **Order:** stride scheduling, tier 1 (pilot and pilot-candidate cameras) weight 3, tier 2 (within 400 m of a signalised junction) 2, tier 3 1. Probe evidence decides the mode: a working camera is a snapshot camera, `channel_disabled` is disabled and asked again once a day, the rest are on probation (asked once a day until they answer).
+- **Guards:** the drop rule of the probe and the live run, plus: a snapshot camera's failure is checked against the reference camera at once; if the reference works, it is the camera's own failure (6 of them in 5 minutes stop everything). After a counted drop all workers pause. HTTP 403/429 as before. Kill switch: `fleet-kill`, `kill -USR1 <pid>` or the file `data/raw/edge_telemetry/KILL`.
+- **Detection:** one batched detector for all cameras, bounded queue, pictures older than `model.max_frame_age_s` dropped. Cameras without lanes publish whole-picture counts and `lanes: []`; `stopped` is `null` when it cannot be estimated (one picture), never 0. Messages carry `sampling` (mode, expected interval).
+- **Preview** (`--preview`, 127.0.0.1 only): paged grid of downscaled annotated pictures with health, mode, refresh age and vehicles; filters `?state=`, `?mode=`, `?roi=`, `?q=`; `/camera/<id>` detail with the full picture, lanes and timing; a status bar with budget in use, queue, intervals, drop guard and kill switch; `/fleet` as JSON.
+- **Live use:** only with Demir's go, between 09:00 and 17:00 Istanbul time, 15 minutes at most per run. Commands, ramp test and kill switch: [runbook](../docs/runbook.md#camera-fleet-live-observability-only).
 
 ### How the probe judges a camera
 

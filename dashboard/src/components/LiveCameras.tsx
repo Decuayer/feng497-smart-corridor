@@ -6,16 +6,20 @@ import {
   armOf,
   cameraStatus,
   classMix,
+  countText,
   formatAge,
   formatClock,
   isCurrent,
   laneLabel,
   lastKnownText,
   NOT_DETECTABLE_HINT,
+  NOT_ESTIMATED_HINT,
   provenanceLabel,
+  queueText,
   ESTIMATE,
   type CameraEntry,
 } from "@/lib/cameras";
+import { hasRoi, refreshText } from "@/lib/fleet";
 import { prettyId } from "@/lib/locations";
 import type { CameraHistory } from "@/lib/cameras";
 import type { CameraListStatus } from "@/lib/useCameraStream";
@@ -28,6 +32,9 @@ export function ProvenanceBadge({ entry }: { entry: CameraEntry | undefined }) {
   const kind = label === "LIVE · IZUM camera" ? "live" : label === "SYNTHETIC" ? "synth" : "none";
   return <span className={`prov prov-${kind}`}>{label}</span>;
 }
+
+/** Up to this many cameras the card has its own picker; a fleet is picked in the table. */
+const PICKER_MAX = 6;
 
 /** The live IZUM camera card: numbers only, never pictures, video or stream links. */
 export function LiveCameras({
@@ -59,7 +66,7 @@ export function LiveCameras({
   const entry = cameras.find((c) => c.view.camera_id === selected) ?? cameras[0];
   return (
     <div>
-      {cameras.length > 1 && (
+      {cameras.length > 1 && cameras.length <= PICKER_MAX && (
         <div className="cam-picker" role="group" aria-label="Cameras">
           {cameras.map((c) => {
             const st = cameraStatus(c, now);
@@ -107,6 +114,7 @@ function CameraDetailView({
     if (laneKey) loadHistory(v.camera_id, laneKey.split(","));
   }, [v.camera_id, laneKey, loadHistory]);
   const link = v.intersection;
+  const roi = hasRoi(v);
   const queueHead = v.queue_is_estimate ? `Queue (${ESTIMATE})` : "Queue";
   return (
     <div className="cam">
@@ -145,6 +153,7 @@ function CameraDetailView({
           <span className="cam-sep">availability {(v.availability * 100).toFixed(0)} %</span>
         )}
         <span className="cam-sep">last seen {formatAge(ageSeconds(entry, now))}</span>
+        <span className="cam-sep">{refreshText(v)}</span>
       </p>
 
       {v.observation ? (
@@ -154,58 +163,78 @@ function CameraDetailView({
               {lastKnown}. Not current: the camera is {st.state}.
             </p>
           )}
-          <div className="cam-table">
-            <table className="table stack-table">
-              <caption className="sr-only">
-                {lastKnown ? `${lastKnown}: ` : "Current values: "}lanes of {v.display_name}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Lane (lane map id)</th>
-                  <th scope="col">Approach</th>
-                  <th scope="col" className="num">
-                    Vehicles
-                  </th>
-                  <th scope="col" className="num">
-                    Stopped
-                  </th>
-                  <th scope="col" className="num">
-                    Queue
-                    {v.queue_is_estimate && <span className="nowrap"> ({ESTIMATE})</span>}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {v.observation.lanes.map((lane) => (
-                  <tr key={lane.lane_id}>
-                    <td className="stack-head">
-                      <code>{laneLabel(lane)}</code>
-                      {lane.description && <div className="cam-desc">{lane.description}</div>}
-                    </td>
-                    <td data-label="Approach">
-                      <span>
-                        {lane.approach === "TBD" ? "TBD" : approachName(armOf(lane.approach))}
-                        {lane.direction !== "TBD" && <small> ({lane.direction})</small>}
-                      </span>
-                    </td>
-                    <td className="num" data-label="Vehicles">
-                      {lane.count}
-                    </td>
-                    <td className="num" data-label="Stopped">
-                      {lane.stopped}
-                    </td>
-                    <td className="num" data-label={queueHead}>
-                      <span className="nowrap">
-                        {lane.queue_m.toFixed(1)} m
-                        {/* Only a lane whose method differs from the header gets a mark. */}
-                        {!v.queue_is_estimate && lane.queue_method !== "homography" && " ≈"}
-                      </span>
-                    </td>
+          {!roi && (
+            <p className="cam-noroi">
+              No lanes drawn for this camera yet (no ROI): whole-picture counts only.
+              {" Stopped vehicles: "}
+              <strong title={v.observation.stopped == null ? NOT_ESTIMATED_HINT : undefined}>
+                {countText(v.observation.stopped)}
+              </strong>
+              .
+            </p>
+          )}
+          {roi && (
+            <div className="cam-table">
+              <table className="table stack-table">
+                <caption className="sr-only">
+                  {lastKnown ? `${lastKnown}: ` : "Current values: "}lanes of {v.display_name}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Lane (lane map id)</th>
+                    <th scope="col">Approach</th>
+                    <th scope="col" className="num">
+                      Vehicles
+                    </th>
+                    <th scope="col" className="num">
+                      Stopped
+                    </th>
+                    <th scope="col" className="num">
+                      Queue
+                      {v.queue_is_estimate && <span className="nowrap"> ({ESTIMATE})</span>}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {v.observation.lanes.map((lane) => (
+                    <tr key={lane.lane_id}>
+                      <td className="stack-head">
+                        <code>{laneLabel(lane)}</code>
+                        {lane.description && <div className="cam-desc">{lane.description}</div>}
+                      </td>
+                      <td data-label="Approach">
+                        <span>
+                          {lane.approach === "TBD" ? "TBD" : approachName(armOf(lane.approach))}
+                          {lane.direction !== "TBD" && <small> ({lane.direction})</small>}
+                        </span>
+                      </td>
+                      <td className="num" data-label="Vehicles">
+                        {lane.count}
+                      </td>
+                      <td className="num" data-label="Stopped">
+                        <span title={lane.stopped === null ? NOT_ESTIMATED_HINT : undefined}>
+                          {countText(lane.stopped)}
+                        </span>
+                      </td>
+                      <td className="num" data-label={queueHead}>
+                        <span
+                          className="nowrap"
+                          title={lane.queue_m === null ? NOT_ESTIMATED_HINT : undefined}
+                        >
+                          {queueText(lane.queue_m, false)}
+                          {/* Only a lane whose method differs from the header gets a mark. */}
+                          {lane.queue_m !== null &&
+                            !v.queue_is_estimate &&
+                            lane.queue_method !== "homography" &&
+                            " ≈"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="mini-title">
             Class mix (whole picture){lastKnown ? " · last known" : ""}
@@ -228,16 +257,18 @@ function CameraDetailView({
             ))}
           </ul>
 
-          <CameraQueueChart
-            lanes={v.lanes}
-            history={history}
-            title={
-              lastKnown
-                ? `Queue per lane, last known values up to ${formatClock(v.observation.ts)} (m)`
-                : "Queue per lane, last 10 minutes (m)"
-            }
-            muted={!current}
-          />
+          {roi && (
+            <CameraQueueChart
+              lanes={v.lanes}
+              history={history}
+              title={
+                lastKnown
+                  ? `Queue per lane, last known values up to ${formatClock(v.observation.ts)} (m)`
+                  : "Queue per lane, last 10 minutes (m)"
+              }
+              muted={!current}
+            />
+          )}
         </div>
       ) : (
         <Empty>No observation from this camera yet.</Empty>

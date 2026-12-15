@@ -68,6 +68,7 @@ function contrast(fg: RGB, bg: RGB): number {
 }
 
 const CARD = "var(--card)";
+const MAP_SOURCE = readFileSync(join(__dirname, "../src/components/MapView.tsx"), "utf8");
 // [what, text colour, background]: each taken from the CSS rule that sets it.
 const PAIRS: [string, string, string][] = [
   ["table headers", decl(".table th", "color")!, CARD],
@@ -81,6 +82,23 @@ const PAIRS: [string, string, string][] = [
   ["mapping badge", decl(".badge-warn", "color")!, decl(".badge-warn", "background")!],
   ["camera column headers", decl(".table th", "color")!, decl(".lvs .src-live", "background")!],
   ["simulation column", decl(".table th", "color")!, decl(".lvs .src-sim", "background")!],
+  ["fleet: camera name link", decl(".linkish", "color")!, CARD],
+  ["fleet: stream mode", decl(".mode-stream", "color")!, CARD],
+  ["fleet: unmapped", decl(".unmapped", "color")!, CARD],
+  ["fleet: selected row", "var(--text)", decl(".fleet-table .selected td", "background")!],
+  [
+    "fleet: selected row link",
+    decl(".linkish", "color")!,
+    decl(".fleet-table .selected td", "background")!,
+  ],
+  ["fleet: no-ROI notice", decl(".cam-noroi", "color")!, decl(".cam-noroi", "background")!],
+  [
+    "fleet: filter fields",
+    decl(".fleet-filters select", "color")!,
+    decl(".fleet-filters select", "background")!,
+  ],
+  ["fleet: filter labels", decl(".fleet-filters label", "color")!, CARD],
+  ["map: cluster count", decl(".cam-cluster", "color")!, decl(".cam-cluster", "background")!],
   [
     "last known camera cells",
     decl(".lvs .src-old", "color")!,
@@ -99,6 +117,20 @@ describe("contrast of the camera UI (WCAG AA, 4.5:1)", () => {
       expect(contrast(resolve(fg, colours), resolve(bg, colours))).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  // Map marker colours sit on the OpenStreetMap tiles (light whatever the theme): they need
+  // 3:1 against white (WCAG 1.4.11, non-text contrast).
+  it.each([
+    ["camera ok", "#1a7f37"],
+    ["camera warn", "#9a6700"],
+    ["camera bad", "#cf222e"],
+    ["camera muted", "#57606a"],
+    ["candidate: corridor extension", "#8250df"],
+    ["candidate: separate cluster", "#0a7c86"],
+  ])("map marker %s stands out from the map (3:1)", (_what, colour) => {
+    expect(contrast(hex(colour), hex("#ffffff"))).toBeGreaterThanOrEqual(3);
+    expect(CSS + MAP_SOURCE).toContain(colour);
+  });
 
   it("never fades camera values with opacity (it would break the contrast)", () => {
     const camRules = [...CSS.matchAll(/([^{}]*\.(?:cam|lvs|prov)[^{}]*)\{([^}]*)\}/g)];

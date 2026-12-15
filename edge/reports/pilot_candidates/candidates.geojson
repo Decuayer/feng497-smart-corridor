@@ -1,0 +1,4714 @@
+{
+ "type": "FeatureCollection",
+ "attribution": "Signalised junctions, street names and bus stops: © OpenStreetMap contributors, available under the Open Database Licence (ODbL) 1.0, https://www.openstreetmap.org/copyright; camera list: İzmir Büyükşehir Belediyesi, CC BY 4.0",
+ "status": "PROPOSAL (edge/reports/pilot_candidates/README.md); not part of any contract",
+ "weights": {
+  "coverage": 0.3,
+  "view": 0.15,
+  "traffic": 0.15,
+  "connectivity": 0.25,
+  "neighbours": 0.1,
+  "data": 0.05
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.114796,
+     38.461831
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_470335067",
+    "name": "Doç. Dr. Bahriye Üçok Bulvarı × Atatürk Bulvarı",
+    "rank": 1,
+    "score": 60.0,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "zubeyde-hanim-kavsagi",
+      "distance_m": 27
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 3805,
+    "reasons": [
+     "own camera zubeyde-hanim-kavsagi at 27 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3805 m from the current network (talatpasa_x_cumhuriyet)",
+     "9 signalised junctions within 600 m",
+     "6 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does zubeyde-hanim-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.210123,
+     38.457973
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_1886756065",
+    "name": "Ege Üniversitesi Kavşağı × Üniversite Caddesi",
+    "rank": 2,
+    "score": 59.6,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.917
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 42
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 5688,
+    "reasons": [
+     "own camera ege-universitesi-hastanesi at 42 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5688 m from the current network (liman_x_sehitler)",
+     "9 signalised junctions within 600 m",
+     "5 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "6 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.128977,
+     38.414162
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_4046547861",
+    "name": "Halil Rıfat Paşa Caddesi",
+    "rank": 3,
+    "score": 59.2,
+    "list": "contiguous",
+    "cluster": null,
+    "parts": {
+     "coverage": 0.584,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.816,
+     "neighbours": 0.125,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "konak-dis-hastanesi",
+      "distance_m": 120
+     },
+     {
+      "id": "varyant",
+      "distance_m": 243
+     },
+     {
+      "id": "bayramyeri",
+      "distance_m": 365
+     }
+    ],
+    "camera_coverage": 0.584,
+    "distance_to_network_m": 960,
+    "reasons": [
+     "proxy camera konak-dis-hastanesi at 120 m (availability 100%, 1 probe round, 2026-12-11)",
+     "960 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "1 signalised junctions within 600 m",
+     "6 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does konak-dis-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.128238,
+     38.399729
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_2503094370",
+    "name": "OSM junction 2503094370",
+    "rank": 4,
+    "score": 57.0,
+    "list": "cluster",
+    "cluster": "cluster_osm_2503094370",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.18,
+     "neighbours": 0.375,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "kostence-koprusu-kavsagi",
+      "distance_m": 49
+     },
+     {
+      "id": "esrefpasa",
+      "distance_m": 383
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 2550,
+    "reasons": [
+     "own camera kostence-koprusu-kavsagi at 49 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2550 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "3 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does kostence-koprusu-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.128782,
+     38.399229
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_11357635443",
+    "name": "Halide Edip Adıvar Caddesi",
+    "rank": 5,
+    "score": 56.5,
+    "list": "cluster",
+    "cluster": "cluster_osm_2503094370",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.16,
+     "neighbours": 0.375,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "kostence-koprusu-kavsagi",
+      "distance_m": 24
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 2600,
+    "reasons": [
+     "own camera kostence-koprusu-kavsagi at 24 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2600 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "3 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does kostence-koprusu-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.116242,
+     38.402305
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_5462749000",
+    "name": "Ali Rıza Avni Bulvarı × Gazeteci Hasan Tahsin Caddesi",
+    "rank": 6,
+    "score": 56.2,
+    "list": "cluster",
+    "cluster": "cluster_osm_2503094370",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.149,
+     "neighbours": 0.25,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "yesilyurt-kavsagi",
+      "distance_m": 58
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 2627,
+    "reasons": [
+     "own camera yesilyurt-kavsagi at 58 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2627 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "2 signalised junctions within 600 m",
+     "8 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does yesilyurt-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.090561,
+     38.399605
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_7115143198",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 7,
+    "score": 53.8,
+    "list": "cluster",
+    "cluster": "cluster_osm_7115143198",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.625,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "goztepe",
+      "distance_m": 19
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 4412,
+    "reasons": [
+     "own camera goztepe at 19 m (availability 100%, 1 probe round, 2026-12-11)",
+     "4412 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "5 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does goztepe show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.070676,
+     38.403278
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_2229505434",
+    "name": "Haydar Aliyev Bulvarı × İzmir-Çeşme Otoyolu",
+    "rank": 8,
+    "score": 52.9,
+    "list": "cluster",
+    "cluster": "cluster_osm_2229505434",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.375,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "marina-kavsagi",
+      "distance_m": 39
+     },
+     {
+      "id": "bahcelerarasi",
+      "distance_m": 180
+     },
+     {
+      "id": "mksb",
+      "distance_m": 383
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 5749,
+    "reasons": [
+     "own camera marina-kavsagi at 39 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5749 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "3 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does marina-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.071183,
+     38.403525
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_5508915480",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 9,
+    "score": 52.9,
+    "list": "cluster",
+    "cluster": "cluster_osm_2229505434",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.375,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "marina-kavsagi",
+      "distance_m": 39
+     },
+     {
+      "id": "bahcelerarasi",
+      "distance_m": 232
+     },
+     {
+      "id": "mksb",
+      "distance_m": 359
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 5698,
+    "reasons": [
+     "own camera marina-kavsagi at 39 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5698 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "3 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does marina-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.094355,
+     38.402405
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6766039841",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 10,
+    "score": 52.5,
+    "list": "cluster",
+    "cluster": "cluster_osm_7115143198",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.5,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "kucukyali",
+      "distance_m": 4
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 3963,
+    "reasons": [
+     "own camera kucukyali at 4 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3963 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "4 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does kucukyali show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.065301,
+     38.478792
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_1077578206",
+    "name": "Cahar Dudayev Bulvarı × 8291. Sokak",
+    "rank": 11,
+    "score": 52.1,
+    "list": "cluster",
+    "cluster": "cluster_osm_1077578206",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.375,
+     "data": 0.667
+    },
+    "cameras": [
+     {
+      "id": "karya-evleri",
+      "distance_m": 53
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 8145,
+    "reasons": [
+     "own camera karya-evleri at 53 m (availability 100%, 1 probe round, 2026-12-11)",
+     "8145 m from the current network (talatpasa_x_cumhuriyet)",
+     "3 signalised junctions within 600 m",
+     "2 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does karya-evleri show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.1624,
+     38.436753
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6919645149",
+    "name": "Şehitler Caddesi",
+    "rank": 12,
+    "score": 51.9,
+    "list": "contiguous",
+    "cluster": null,
+    "parts": {
+     "coverage": 0.507,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.716,
+     "neighbours": 0.125,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "meslek-fabrikasi",
+      "distance_m": 139
+     }
+    ],
+    "camera_coverage": 0.507,
+    "distance_to_network_m": 1209,
+    "reasons": [
+     "proxy camera meslek-fabrikasi at 139 m (availability 100%, 1 probe round, 2026-12-11)",
+     "1209 m from the current network (liman_x_sehitler)",
+     "1 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does meslek-fabrikasi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.124433,
+     38.416331
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6871161294",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 13,
+    "score": 50.8,
+    "list": "contiguous",
+    "cluster": null,
+    "parts": {
+     "coverage": 0.287,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.822,
+     "neighbours": 0.25,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "varyant",
+      "distance_m": 339
+     },
+     {
+      "id": "konak-dis-hastanesi",
+      "distance_m": 380
+     }
+    ],
+    "camera_coverage": 0.287,
+    "distance_to_network_m": 946,
+    "reasons": [
+     "proxy camera konak-dis-hastanesi at 380 m (availability 100%, 1 probe round, 2026-12-11)",
+     "946 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "2 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does konak-dis-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.094071,
+     38.396046
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_5483410744",
+    "name": "İlahiyat Fakültesi Kavşağı × 108/2. Sokak",
+    "rank": 14,
+    "score": 50.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_7115143198",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.25,
+     "data": 0.583
+    },
+    "cameras": [
+     {
+      "id": "islam-enstitusu",
+      "distance_m": 17
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 4419,
+    "reasons": [
+     "own camera islam-enstitusu at 17 m (availability 100%, 1 probe round, 2026-12-11)",
+     "4419 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "2 signalised junctions within 600 m",
+     "1 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does islam-enstitusu show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "5 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.219172,
+     38.466232
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_5810777491",
+    "name": "Bornova Meydanı × 2. Sokak",
+    "rank": 15,
+    "score": 50.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.125,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "bornova-hukumet-konagi",
+      "distance_m": 4
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 6775,
+    "reasons": [
+     "own camera bornova-hukumet-konagi at 4 m (availability 100%, 1 probe round, 2026-12-11)",
+     "6775 m from the current network (liman_x_sehitler)",
+     "1 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does bornova-hukumet-konagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "9 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.061538,
+     38.494327
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_2414327266",
+    "name": "OSM junction 2414327266",
+    "rank": 16,
+    "score": 50.0,
+    "list": "cluster",
+    "cluster": "cluster_osm_2414327266",
+    "parts": {
+     "coverage": 1.0,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.125,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "egekent",
+      "distance_m": 28
+     }
+    ],
+    "camera_coverage": 1.0,
+    "distance_to_network_m": 9549,
+    "reasons": [
+     "own camera egekent at 28 m (availability 100%, 1 probe round, 2026-12-11)",
+     "9549 m from the current network (talatpasa_x_cumhuriyet)",
+     "1 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does egekent show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "8 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.129506,
+     38.402064
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_2084964430",
+    "name": "Eski İzmir Caddesi × Eşrefpaşa Caddesi",
+    "rank": 17,
+    "score": 49.9,
+    "list": "cluster",
+    "cluster": "cluster_osm_2503094370",
+    "parts": {
+     "coverage": 0.688,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.288,
+     "neighbours": 0.375,
+     "data": 0.667
+    },
+    "cameras": [
+     {
+      "id": "esrefpasa",
+      "distance_m": 103
+     },
+     {
+      "id": "kostence-koprusu-kavsagi",
+      "distance_m": 308
+     }
+    ],
+    "camera_coverage": 0.688,
+    "distance_to_network_m": 2280,
+    "reasons": [
+     "proxy camera esrefpasa at 103 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2280 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "3 signalised junctions within 600 m",
+     "2 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does esrefpasa show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.211254,
+     38.458142
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_8990040879",
+    "name": "Atatürk Caddesi",
+    "rank": 18,
+    "score": 47.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.595,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.917
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 64
+     }
+    ],
+    "camera_coverage": 0.595,
+    "distance_to_network_m": 5787,
+    "reasons": [
+     "proxy camera ege-universitesi-hastanesi at 64 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5787 m from the current network (liman_x_sehitler)",
+     "9 signalised junctions within 600 m",
+     "5 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.210904,
+     38.458746
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_2562929253",
+    "name": "Ankara Caddesi × Ege Üniversitesi Kavşağı",
+    "rank": 19,
+    "score": 47.2,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.588,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.917
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 70
+     }
+    ],
+    "camera_coverage": 0.588,
+    "distance_to_network_m": 5782,
+    "reasons": [
+     "proxy camera ege-universitesi-hastanesi at 70 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5782 m from the current network (liman_x_sehitler)",
+     "9 signalised junctions within 600 m",
+     "5 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.209561,
+     38.458547
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_12983112024",
+    "name": "Ankara Cd. Yanyolu",
+    "rank": 20,
+    "score": 46.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.561,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.917
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 93
+     }
+    ],
+    "camera_coverage": 0.561,
+    "distance_to_network_m": 5665,
+    "reasons": [
+     "proxy camera ege-universitesi-hastanesi at 93 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5665 m from the current network (liman_x_sehitler)",
+     "8 signalised junctions within 600 m",
+     "5 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.163063,
+     38.438467
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6919645150",
+    "name": "OSM junction 6919645150",
+    "rank": 21,
+    "score": 46.2,
+    "list": "contiguous",
+    "cluster": null,
+    "parts": {
+     "coverage": 0.324,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.709,
+     "neighbours": 0.125,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "meslek-fabrikasi",
+      "distance_m": 295
+     }
+    ],
+    "camera_coverage": 0.324,
+    "distance_to_network_m": 1228,
+    "reasons": [
+     "proxy camera meslek-fabrikasi at 295 m (availability 100%, 1 probe round, 2026-12-11)",
+     "1228 m from the current network (liman_x_sehitler)",
+     "1 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does meslek-fabrikasi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.115201,
+     38.463799
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_470335068",
+    "name": "Doç. Dr. Bahriye Üçok Bulvarı × Orhan Şaik Gökyay Caddesi",
+    "rank": 22,
+    "score": 45.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.514,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "zubeyde-hanim-kavsagi",
+      "distance_m": 239
+     },
+     {
+      "id": "sogukkuyu-kavsagi",
+      "distance_m": 396
+     }
+    ],
+    "camera_coverage": 0.514,
+    "distance_to_network_m": 3973,
+    "reasons": [
+     "proxy camera zubeyde-hanim-kavsagi at 239 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3973 m from the current network (talatpasa_x_cumhuriyet)",
+     "12 signalised junctions within 600 m",
+     "6 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does zubeyde-hanim-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.116853,
+     38.403276
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_5462749042",
+    "name": "İnönü Caddesi × Gazeteci Hasan Tahsin Caddesi",
+    "rank": 23,
+    "score": 44.9,
+    "list": "cluster",
+    "cluster": "cluster_osm_2503094370",
+    "parts": {
+     "coverage": 0.582,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.197,
+     "neighbours": 0.25,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "yesilyurt-kavsagi",
+      "distance_m": 75
+     }
+    ],
+    "camera_coverage": 0.582,
+    "distance_to_network_m": 2508,
+    "reasons": [
+     "proxy camera yesilyurt-kavsagi at 75 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2508 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "2 signalised junctions within 600 m",
+     "10 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does yesilyurt-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.115876,
+     38.466587
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_475126434",
+    "name": "Cevdet Bilsay Caddesi × Gün Sazak Bulvarı",
+    "rank": 24,
+    "score": 44.8,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.575,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.75,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "sogukkuyu-kavsagi",
+      "distance_m": 81
+     }
+    ],
+    "camera_coverage": 0.575,
+    "distance_to_network_m": 4151,
+    "reasons": [
+     "proxy camera sogukkuyu-kavsagi at 81 m (availability 100%, 1 probe round, 2026-12-11)",
+     "4151 m from the current network (liman_x_sehitler)",
+     "6 signalised junctions within 600 m",
+     "8 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does sogukkuyu-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "8 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.1161,
+     38.461613
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_392430755",
+    "name": "Hidayet Erzeybek Caddesi × Zübeyde Hanım Caddesi",
+    "rank": 25,
+    "score": 44.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.509,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "zubeyde-hanim-kavsagi",
+      "distance_m": 137
+     }
+    ],
+    "camera_coverage": 0.509,
+    "distance_to_network_m": 3724,
+    "reasons": [
+     "proxy camera zubeyde-hanim-kavsagi at 137 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3724 m from the current network (talatpasa_x_cumhuriyet)",
+     "8 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does zubeyde-hanim-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.114297,
+     38.460166
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_2476440075",
+    "name": "OSM junction 2476440075",
+    "rank": 26,
+    "score": 43.1,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.466,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "zubeyde-hanim-kavsagi",
+      "distance_m": 174
+     }
+    ],
+    "camera_coverage": 0.466,
+    "distance_to_network_m": 3674,
+    "reasons": [
+     "proxy camera zubeyde-hanim-kavsagi at 174 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3674 m from the current network (talatpasa_x_cumhuriyet)",
+     "10 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does zubeyde-hanim-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.173068,
+     38.449153
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_13339180712",
+    "name": "Ozan Abay Caddesi",
+    "rank": 27,
+    "score": 40.9,
+    "list": "cluster",
+    "cluster": "cluster_osm_13339180712",
+    "parts": {
+     "coverage": 0.475,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.266,
+     "neighbours": 0.125,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "altinyol",
+      "distance_m": 166
+     }
+    ],
+    "camera_coverage": 0.475,
+    "distance_to_network_m": 2334,
+    "reasons": [
+     "proxy camera altinyol at 166 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2334 m from the current network (liman_x_sehitler)",
+     "1 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does altinyol show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.213615,
+     38.458891
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_659681206",
+    "name": "Ankara Caddesi",
+    "rank": 28,
+    "score": 39.8,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.341,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.917
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 280
+     }
+    ],
+    "camera_coverage": 0.341,
+    "distance_to_network_m": 6008,
+    "reasons": [
+     "proxy camera ege-universitesi-hastanesi at 280 m (availability 100%, 1 probe round, 2026-12-11)",
+     "6008 m from the current network (liman_x_sehitler)",
+     "9 signalised junctions within 600 m",
+     "5 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.122094,
+     38.414719
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6871120790",
+    "name": "OSM junction 6871120790",
+    "rank": 29,
+    "score": 39.8,
+    "list": "contiguous",
+    "cluster": null,
+    "parts": {
+     "coverage": 0.066,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.713,
+     "neighbours": 0.25,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "varyant",
+      "distance_m": 383
+     }
+    ],
+    "camera_coverage": 0.066,
+    "distance_to_network_m": 1217,
+    "reasons": [
+     "proxy camera varyant at 383 m (availability 30%, probe inconclusive)",
+     "1217 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "2 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does varyant show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.172739,
+     38.450082
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_8337575276",
+    "name": "OSM junction 8337575276",
+    "rank": 30,
+    "score": 39.7,
+    "list": "cluster",
+    "cluster": "cluster_osm_13339180712",
+    "parts": {
+     "coverage": 0.444,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.257,
+     "neighbours": 0.125,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "altinyol",
+      "distance_m": 193
+     }
+    ],
+    "camera_coverage": 0.444,
+    "distance_to_network_m": 2357,
+    "reasons": [
+     "proxy camera altinyol at 193 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2357 m from the current network (liman_x_sehitler)",
+     "1 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does altinyol show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.094961,
+     38.401799
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_8901118008",
+    "name": "Mithatpaşa Caddesi",
+    "rank": 31,
+    "score": 39.5,
+    "list": "cluster",
+    "cluster": "cluster_osm_7115143198",
+    "parts": {
+     "coverage": 0.566,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.5,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "kucukyali",
+      "distance_m": 89
+     }
+    ],
+    "camera_coverage": 0.566,
+    "distance_to_network_m": 3958,
+    "reasons": [
+     "proxy camera kucukyali at 89 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3958 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "4 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does kucukyali show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.072171,
+     38.40307
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6871221586",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 32,
+    "score": 39.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_2229505434",
+    "parts": {
+     "coverage": 0.562,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.5,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "marina-kavsagi",
+      "distance_m": 138
+     },
+     {
+      "id": "mksb",
+      "distance_m": 260
+     },
+     {
+      "id": "bahcelerarasi",
+      "distance_m": 292
+     }
+    ],
+    "camera_coverage": 0.562,
+    "distance_to_network_m": 5637,
+    "reasons": [
+     "proxy camera marina-kavsagi at 138 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5637 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "4 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does marina-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.213748,
+     38.458284
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_659681207",
+    "name": "Atatürk Caddesi",
+    "rank": 33,
+    "score": 39.0,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.34,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 281
+     }
+    ],
+    "camera_coverage": 0.34,
+    "distance_to_network_m": 5996,
+    "reasons": [
+     "proxy camera ege-universitesi-hastanesi at 281 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5996 m from the current network (liman_x_sehitler)",
+     "9 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.095426,
+     38.403062
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_7115143206",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 34,
+    "score": 38.5,
+    "list": "cluster",
+    "cluster": "cluster_osm_7115143198",
+    "parts": {
+     "coverage": 0.533,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.5,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "kucukyali",
+      "distance_m": 117
+     }
+    ],
+    "camera_coverage": 0.533,
+    "distance_to_network_m": 3845,
+    "reasons": [
+     "proxy camera kucukyali at 117 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3845 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "4 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does kucukyali show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "5 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.07308,
+     38.402684
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_7115143185",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 35,
+    "score": 38.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_2229505434",
+    "parts": {
+     "coverage": 0.487,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.625,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "mksb",
+      "distance_m": 171
+     },
+     {
+      "id": "marina-kavsagi",
+      "distance_m": 228
+     },
+     {
+      "id": "bahcelerarasi",
+      "distance_m": 364
+     }
+    ],
+    "camera_coverage": 0.487,
+    "distance_to_network_m": 5581,
+    "reasons": [
+     "proxy camera marina-kavsagi at 228 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5581 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "5 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does marina-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.110648,
+     38.462525
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_392430753",
+    "name": "Atatürk Bulvarı × Rüştü Şardağ Caddesi",
+    "rank": 36,
+    "score": 37.8,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.259,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "girne-lunapark",
+      "distance_m": 203
+     },
+     {
+      "id": "zubeyde-hanim-kavsagi",
+      "distance_m": 350
+     }
+    ],
+    "camera_coverage": 0.259,
+    "distance_to_network_m": 4072,
+    "reasons": [
+     "proxy camera zubeyde-hanim-kavsagi at 350 m (availability 100%, 1 probe round, 2026-12-11)",
+     "4072 m from the current network (talatpasa_x_cumhuriyet)",
+     "13 signalised junctions within 600 m",
+     "6 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does zubeyde-hanim-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.074999,
+     38.487563
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_5644647300",
+    "name": "Anadolu Caddesi",
+    "rank": 37,
+    "score": 37.0,
+    "list": "cluster",
+    "cluster": "cluster_osm_5644647300",
+    "parts": {
+     "coverage": 0.593,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.0,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "cigli-itfaiye",
+      "distance_m": 66
+     }
+    ],
+    "camera_coverage": 0.593,
+    "distance_to_network_m": 8198,
+    "reasons": [
+     "proxy camera cigli-itfaiye at 66 m (availability 100%, 1 probe round, 2026-12-11)",
+     "8198 m from the current network (talatpasa_x_cumhuriyet)",
+     "0 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does cigli-itfaiye show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.214703,
+     38.458314
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_659681208",
+    "name": "Atatürk Caddesi × Üniversite Caddesi",
+    "rank": 38,
+    "score": 36.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.242,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 364
+     }
+    ],
+    "camera_coverage": 0.242,
+    "distance_to_network_m": 6075,
+    "reasons": [
+     "proxy camera ege-universitesi-hastanesi at 364 m (availability 100%, 1 probe round, 2026-12-11)",
+     "6075 m from the current network (liman_x_sehitler)",
+     "9 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.112133,
+     38.467307
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_3837999669",
+    "name": "Gün Sazak Bulvarı × 1831/15. Sokak",
+    "rank": 39,
+    "score": 36.3,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.265,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.667
+    },
+    "cameras": [
+     {
+      "id": "sogukkuyu-kavsagi",
+      "distance_m": 345
+     }
+    ],
+    "camera_coverage": 0.265,
+    "distance_to_network_m": 4439,
+    "reasons": [
+     "proxy camera sogukkuyu-kavsagi at 345 m (availability 100%, 1 probe round, 2026-12-11)",
+     "4439 m from the current network (liman_x_sehitler)",
+     "8 signalised junctions within 600 m",
+     "2 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does sogukkuyu-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.131626,
+     38.46543
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_4785914093",
+    "name": "OSM junction 4785914093",
+    "rank": 40,
+    "score": 36.2,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.513,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.125,
+     "data": 0.917
+    },
+    "cameras": [
+     {
+      "id": "karsiyaka-naldoken-koprusu",
+      "distance_m": 134
+     }
+    ],
+    "camera_coverage": 0.513,
+    "distance_to_network_m": 3229,
+    "reasons": [
+     "proxy camera karsiyaka-naldoken-koprusu at 134 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3229 m from the current network (liman_x_sehitler)",
+     "1 signalised junctions within 600 m",
+     "5 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does karsiyaka-naldoken-koprusu show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.214688,
+     38.458998
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_659681205",
+    "name": "Ankara Caddesi",
+    "rank": 41,
+    "score": 36.1,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.232,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 1.0,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "ege-universitesi-hastanesi",
+      "distance_m": 373
+     }
+    ],
+    "camera_coverage": 0.232,
+    "distance_to_network_m": 6100,
+    "reasons": [
+     "proxy camera ege-universitesi-hastanesi at 373 m (availability 100%, 1 probe round, 2026-12-11)",
+     "6100 m from the current network (liman_x_sehitler)",
+     "9 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does ege-universitesi-hastanesi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.131486,
+     38.39852
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_9360272238",
+    "name": "Yeşillik Caddesi",
+    "rank": 42,
+    "score": 36.0,
+    "list": "cluster",
+    "cluster": "cluster_osm_2503094370",
+    "parts": {
+     "coverage": 0.353,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.134,
+     "neighbours": 0.375,
+     "data": 0.667
+    },
+    "cameras": [
+     {
+      "id": "kostence-koprusu-kavsagi",
+      "distance_m": 270
+     }
+    ],
+    "camera_coverage": 0.353,
+    "distance_to_network_m": 2665,
+    "reasons": [
+     "proxy camera kostence-koprusu-kavsagi at 270 m (availability 100%, 1 probe round, 2026-12-11)",
+     "2665 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "3 signalised junctions within 600 m",
+     "2 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does kostence-koprusu-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.158096,
+     38.388962
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6375003466",
+    "name": "Forbes Sokak × Cemil Şeboy Caddesi",
+    "rank": 43,
+    "score": 34.7,
+    "list": "cluster",
+    "cluster": "cluster_osm_6375003466",
+    "parts": {
+     "coverage": 0.366,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.5,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "sirinyer-tapu",
+      "distance_m": 259
+     }
+    ],
+    "camera_coverage": 0.366,
+    "distance_to_network_m": 3717,
+    "reasons": [
+     "proxy camera sirinyer-tapu at 259 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3717 m from the current network (gaziler_x_yesildere)",
+     "4 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does sirinyer-tapu show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.088851,
+     38.398838
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_7115143188",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 44,
+    "score": 34.7,
+    "list": "cluster",
+    "cluster": "cluster_osm_7115143198",
+    "parts": {
+     "coverage": 0.491,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.25,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "goztepe",
+      "distance_m": 153
+     }
+    ],
+    "camera_coverage": 0.491,
+    "distance_to_network_m": 4583,
+    "reasons": [
+     "proxy camera goztepe at 153 m (availability 100%, 1 probe round, 2026-12-11)",
+     "4583 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "2 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does goztepe show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.163785,
+     38.390333
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_8361703813",
+    "name": "Menderes Caddesi × 296. Sokak",
+    "rank": 45,
+    "score": 34.6,
+    "list": "cluster",
+    "cluster": "cluster_osm_6375003466",
+    "parts": {
+     "coverage": 0.235,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.75,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "sirinyer-tapu",
+      "distance_m": 370
+     }
+    ],
+    "camera_coverage": 0.235,
+    "distance_to_network_m": 3659,
+    "reasons": [
+     "proxy camera sirinyer-tapu at 370 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3659 m from the current network (gaziler_x_yesildere)",
+     "6 signalised junctions within 600 m",
+     "6 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does sirinyer-tapu show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.11452,
+     38.458588
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_544522698",
+    "name": "Latife Hanım Sokağı",
+    "rank": 46,
+    "score": 34.1,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.261,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.875,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "zubeyde-hanim-kavsagi",
+      "distance_m": 348
+     }
+    ],
+    "camera_coverage": 0.261,
+    "distance_to_network_m": 3520,
+    "reasons": [
+     "proxy camera zubeyde-hanim-kavsagi at 348 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3520 m from the current network (talatpasa_x_cumhuriyet)",
+     "7 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does zubeyde-hanim-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.160917,
+     38.388484
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_11923127239",
+    "name": "Forbes Sokak × 298. Sokak",
+    "rank": 47,
+    "score": 33.3,
+    "list": "cluster",
+    "cluster": "cluster_osm_6375003466",
+    "parts": {
+     "coverage": 0.319,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.5,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "sirinyer-tapu",
+      "distance_m": 299
+     }
+    ],
+    "camera_coverage": 0.319,
+    "distance_to_network_m": 3806,
+    "reasons": [
+     "proxy camera sirinyer-tapu at 299 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3806 m from the current network (gaziler_x_yesildere)",
+     "4 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does sirinyer-tapu show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.066336,
+     38.476999
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_434019371",
+    "name": "Cahar Dudayev Bulvarı",
+    "rank": 48,
+    "score": 33.3,
+    "list": "cluster",
+    "cluster": "cluster_osm_1077578206",
+    "parts": {
+     "coverage": 0.36,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.375,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "karya-evleri",
+      "distance_m": 264
+     }
+    ],
+    "camera_coverage": 0.36,
+    "distance_to_network_m": 7951,
+    "reasons": [
+     "proxy camera karya-evleri at 264 m (availability 100%, 1 probe round, 2026-12-11)",
+     "7951 m from the current network (talatpasa_x_cumhuriyet)",
+     "3 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does karya-evleri show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.066683,
+     38.476647
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_9161410725",
+    "name": "Cahar Dudayev Bulvarı",
+    "rank": 49,
+    "score": 31.6,
+    "list": "cluster",
+    "cluster": "cluster_osm_1077578206",
+    "parts": {
+     "coverage": 0.302,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.375,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "karya-evleri",
+      "distance_m": 313
+     }
+    ],
+    "camera_coverage": 0.302,
+    "distance_to_network_m": 7903,
+    "reasons": [
+     "proxy camera karya-evleri at 313 m (availability 100%, 1 probe round, 2026-12-11)",
+     "7903 m from the current network (talatpasa_x_cumhuriyet)",
+     "3 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does karya-evleri show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.093752,
+     38.456065
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_3880929853",
+    "name": "Hasan Ali Yücel Bulvarı × Bestekar Yusuf Nalkesen Sokağı",
+    "rank": 50,
+    "score": 31.1,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.3,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.375,
+     "data": 0.667
+    },
+    "cameras": [
+     {
+      "id": "bostanli-kopru",
+      "distance_m": 28
+     }
+    ],
+    "camera_coverage": 0.3,
+    "distance_to_network_m": 4647,
+    "reasons": [
+     "own camera bostanli-kopru at 28 m (availability 30%, probe inconclusive)",
+     "4647 m from the current network (cumhuriyet_x_vasif_cinar)",
+     "3 signalised junctions within 600 m",
+     "2 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does bostanli-kopru show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "6 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.118671,
+     38.461386
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_392691845",
+    "name": "Hidayet Erzeybek Caddesi × Yaşar Aksoy Sokağı",
+    "rank": 51,
+    "score": 31.1,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.244,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.625,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "zubeyde-hanim-kavsagi",
+      "distance_m": 363
+     }
+    ],
+    "camera_coverage": 0.244,
+    "distance_to_network_m": 3573,
+    "reasons": [
+     "proxy camera zubeyde-hanim-kavsagi at 363 m (availability 100%, 1 probe round, 2026-12-11)",
+     "3573 m from the current network (liman_x_sehitler)",
+     "5 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does zubeyde-hanim-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.216381,
+     38.46502
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_5810777521",
+    "name": "Mustafa Kemal Caddesi × 152. Sokak",
+    "rank": 52,
+    "score": 30.4,
+    "list": "cluster",
+    "cluster": "cluster_osm_1886756065",
+    "parts": {
+     "coverage": 0.348,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.125,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "bornova-hukumet-konagi",
+      "distance_m": 274
+     }
+    ],
+    "camera_coverage": 0.348,
+    "distance_to_network_m": 6498,
+    "reasons": [
+     "proxy camera bornova-hukumet-konagi at 274 m (availability 100%, 1 probe round, 2026-12-11)",
+     "6498 m from the current network (liman_x_sehitler)",
+     "1 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does bornova-hukumet-konagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.059965,
+     38.496074
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_3797404415",
+    "name": "8050. Sokak",
+    "rank": 53,
+    "score": 29.6,
+    "list": "cluster",
+    "cluster": "cluster_osm_2414327266",
+    "parts": {
+     "coverage": 0.362,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.125,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "egekent",
+      "distance_m": 262
+     }
+    ],
+    "camera_coverage": 0.362,
+    "distance_to_network_m": 9784,
+    "reasons": [
+     "proxy camera egekent at 262 m (availability 100%, 1 probe round, 2026-12-11)",
+     "9784 m from the current network (talatpasa_x_cumhuriyet)",
+     "1 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does egekent show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "6 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.114963,
+     38.474382
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_8139926216",
+    "name": "1847. Sokak",
+    "rank": 54,
+    "score": 29.6,
+    "list": "cluster",
+    "cluster": "cluster_osm_8139926216",
+    "parts": {
+     "coverage": 0.347,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.0,
+     "data": 0.833
+    },
+    "cameras": [
+     {
+      "id": "yeni-girne-kavsagi",
+      "distance_m": 275
+     }
+    ],
+    "camera_coverage": 0.347,
+    "distance_to_network_m": 4859,
+    "reasons": [
+     "proxy camera yeni-girne-kavsagi at 275 m (availability 100%, 1 probe round, 2026-12-11)",
+     "4859 m from the current network (liman_x_sehitler)",
+     "0 signalised junctions within 600 m",
+     "4 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does yeni-girne-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.157176,
+     38.430127
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_13415345495",
+    "name": "OSM junction 13415345495",
+    "rank": 55,
+    "score": 28.4,
+    "list": "contiguous",
+    "cluster": null,
+    "parts": {
+     "coverage": 0.0,
+     "view": 0.0,
+     "traffic": 0.5,
+     "connectivity": 0.819,
+     "neighbours": 0.0,
+     "data": 0.083
+    },
+    "cameras": [],
+    "camera_coverage": 0.0,
+    "distance_to_network_m": 953,
+    "reasons": [
+     "no IZUM camera within 400 m",
+     "953 m from the current network (gaziler_x_yesildere)",
+     "0 signalised junctions within 600 m",
+     "1 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.115114,
+     38.47981
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_433810663",
+    "name": "7465. Sokak × Yeni Girne Bulvarı",
+    "rank": 56,
+    "score": 28.2,
+    "list": "cluster",
+    "cluster": "cluster_osm_8139926216",
+    "parts": {
+     "coverage": 0.275,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.0,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "yeni-girne-kavsagi",
+      "distance_m": 336
+     }
+    ],
+    "camera_coverage": 0.275,
+    "distance_to_network_m": 5342,
+    "reasons": [
+     "proxy camera yeni-girne-kavsagi at 336 m (availability 100%, 1 probe round, 2026-12-11)",
+     "5342 m from the current network (liman_x_sehitler)",
+     "0 signalised junctions within 600 m",
+     "7 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does yeni-girne-kavsagi show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.17124,
+     38.461954
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_268762285",
+    "name": "Smyrna Meydanı × Nursultan Nazarbayev Caddesi",
+    "rank": 57,
+    "score": 27.5,
+    "list": "cluster",
+    "cluster": "cluster_osm_268762285",
+    "parts": {
+     "coverage": 0.3,
+     "view": 0.4,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.0,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "smyrna-kavsagi",
+      "distance_m": 17
+     }
+    ],
+    "camera_coverage": 0.3,
+    "distance_to_network_m": 3130,
+    "reasons": [
+     "own camera smyrna-kavsagi at 17 m (availability 30%, probe inconclusive)",
+     "3130 m from the current network (liman_x_sehitler)",
+     "0 signalised junctions within 600 m",
+     "6 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does smyrna-kavsagi show this junction? (poor picture quality)",
+     "no measured traffic: neutral value used",
+     "7 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.119526,
+     38.410653
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_4609377749",
+    "name": "Mustafa Kemal Sahil Bulvarı × 303. Sokak",
+    "rank": 58,
+    "score": 27.2,
+    "list": "cluster",
+    "cluster": "cluster_osm_4609377749",
+    "parts": {
+     "coverage": 0.0,
+     "view": 0.2,
+     "traffic": 0.5,
+     "connectivity": 0.519,
+     "neighbours": 0.125,
+     "data": 0.5
+    },
+    "cameras": [
+     {
+      "id": "karatas",
+      "distance_m": 35
+     }
+    ],
+    "camera_coverage": 0.0,
+    "distance_to_network_m": 1703,
+    "reasons": [
+     "own camera karatas at 35 m (availability 0%, probe: no stream)",
+     "1703 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "1 signalised junctions within 600 m",
+     "0 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does karatas show this junction? (no picture seen)",
+     "no measured traffic: neutral value used",
+     "5 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.077512,
+     38.400532
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_6860394231",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "rank": 59,
+    "score": 26.8,
+    "list": "cluster",
+    "cluster": "cluster_osm_2229505434",
+    "parts": {
+     "coverage": 0.1,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.5,
+     "data": 0.75
+    },
+    "cameras": [
+     {
+      "id": "guzelyali",
+      "distance_m": 99
+     },
+     {
+      "id": "mksb",
+      "distance_m": 286
+     }
+    ],
+    "camera_coverage": 0.1,
+    "distance_to_network_m": 5333,
+    "reasons": [
+     "proxy camera mksb at 286 m (availability 30%, probe inconclusive)",
+     "5333 m from the current network (fevzi_pasa_x_sehit_fethi_bey)",
+     "4 signalised junctions within 600 m",
+     "3 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does mksb show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used",
+     "5 OSM signal nodes joined: check the extent"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.097081,
+     38.454914
+    ]
+   },
+   "properties": {
+    "kind": "candidate",
+    "id": "osm_392449019",
+    "name": "Hasan Ali Yücel Bulvarı × Yalı Bulvarı",
+    "rank": 60,
+    "score": 25.0,
+    "list": "cluster",
+    "cluster": "cluster_osm_470335067",
+    "parts": {
+     "coverage": 0.084,
+     "view": 0.5,
+     "traffic": 0.5,
+     "connectivity": 0.0,
+     "neighbours": 0.25,
+     "data": 1.0
+    },
+    "cameras": [
+     {
+      "id": "bostanli-cami",
+      "distance_m": 241
+     },
+     {
+      "id": "bostanli-kopru",
+      "distance_m": 333
+     }
+    ],
+    "camera_coverage": 0.084,
+    "distance_to_network_m": 4338,
+    "reasons": [
+     "proxy camera bostanli-kopru at 333 m (availability 30%, probe inconclusive)",
+     "4338 m from the current network (cumhuriyet_x_vasif_cinar)",
+     "2 signalised junctions within 600 m",
+     "9 bus stops within 300 m"
+    ],
+    "check_by_eye": [
+     "check by eye: does bostanli-kopru show this junction? (view not checked yet)",
+     "no measured traffic: neutral value used"
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.140473,
+     38.434943
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "2-kordon",
+    "name": "2. KORDON",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.143346,
+     38.42404
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "9-eylul-meydani",
+    "name": "9 EYLÜL MEYDANI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.165487,
+     38.45972
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "adnan-kahveci-koprusu",
+    "name": "ADNAN KAHVECİ KÖPRÜSÜ",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.147222,
+     38.439648
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "alsancak-gar",
+    "name": "ALSANCAK GAR",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "poor view (review)"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.171202,
+     38.448835
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "altinyol",
+    "name": "ALTINYOL",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.050921,
+     38.493457
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "ata-sanayi-girisi",
+    "name": "ATA SANAYİ GİRİŞİ",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.085329,
+     38.470904
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "atakent-kavsagi",
+    "name": "ATAKENT KAVŞAĞI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.068915,
+     38.402436
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bahcelerarasi",
+    "name": "BAHÇELERARASI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.051476,
+     38.395614
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bahcelerarasi-kopru",
+    "name": "BAHÇELERARASI KÖPRÜ",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.040411,
+     38.395982
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "balcova-kipa",
+    "name": "BALÇOVA KİPA",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.143586,
+     38.421911
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "basmane-kavsagi",
+    "name": "BASMANE KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.12882,
+     38.410883
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bayramyeri",
+    "name": "BAYRAMYERİ",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.256233,
+     38.438864
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bmc-kavsagi",
+    "name": "BMC KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.21914,
+     38.466204
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bornova-hukumet-konagi",
+    "name": "BORNOVA HÜKÜMET KONAĞI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.209015,
+     38.462551
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bornova-stadyum-kavsagi",
+    "name": "BORNOVA STADYUM KAVSAGI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.098343,
+     38.456842
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bostanli-cami",
+    "name": "BOSTANLI CAMİ",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.093691,
+     38.456309
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "bostanli-kopru",
+    "name": "BOSTANLI KÖPRÜ",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.173346,
+     38.388046
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "buca-heykel-kavsagi",
+    "name": "BUCA HEYKEL KAVSAGI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.176307,
+     38.382094
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "buca-uckuyular-meydani",
+    "name": "BUCA ÜÇKUYULAR MEYDANI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.137685,
+     38.422591
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "cankaya",
+    "name": "ÇANKAYA",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.168421,
+     38.383531
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "cevikbir-meydani",
+    "name": "ÇEVİKBİR MEYDANI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.075654,
+     38.48726
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "cigli-itfaiye",
+    "name": "ÇİĞLİ İTFAİYE",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.134567,
+     38.429174
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "cumhuriyet-meydani",
+    "name": "CUMHURİYET MEYDANI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.102667,
+     38.470091
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "demirkopru",
+    "name": "DEMİRKÖPRÜ",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.078414,
+     38.393878
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "denizmen-kavsagi",
+    "name": "DENİZMEN KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.044892,
+     38.394088
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "ege-park-kavsagi",
+    "name": "EGE PARK KAVSAGI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.210525,
+     38.458189
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "ege-universitesi-hastanesi",
+    "name": "EGE ÜNİVERSİTESİ HASTANESİ",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.061819,
+     38.494213
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "egekent",
+    "name": "EGEKENT",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.180512,
+     38.448114
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "egemak-kavsagi",
+    "name": "EGEMAK KAVSAGI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "poor picture quality"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.061361,
+     38.486374
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "ekol-hastanesi",
+    "name": "EKOL HASTANESİ",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.129697,
+     38.402982
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "esrefpasa",
+    "name": "ESREFPASA",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.161432,
+     38.423192
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "esrefpasa-hast-kavsagi",
+    "name": "ESREFPASA HAST. KAVSAGI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.070095,
+     38.397263
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "fahrettin-altay-kavsagi",
+    "name": "FAHRETTİN ALTAY KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.176891,
+     38.45493
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "folkart-kavsagi",
+    "name": "FOLKART KAVSAGI",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "poor picture quality"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.142487,
+     38.313259
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "gaziemir-kipa-kavsagi",
+    "name": "GAZIEMIR KIPA KAVSAGI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.136674,
+     38.325242
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "gaziemir-migros",
+    "name": "GAZİEMİR MİGROS",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.108399,
+     38.463016
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "girne-lunapark",
+    "name": "GİRNE LUNAPARK",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.090365,
+     38.399533
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "goztepe",
+    "name": "GÖZTEPE",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.134156,
+     38.424549
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "gumruk-borsa",
+    "name": "GÜMRÜK BORSA",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.139994,
+     38.435437
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "gundogdu-meydani",
+    "name": "GÜNDOĞDU MEYDANI",
+    "mode": "disabled",
+    "availability": 1.0,
+    "view": "not road-facing"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.07864,
+     38.400451
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "guzelyali",
+    "name": "GÜZELYALI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.039631,
+     38.519249
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "harmandali-kavsagi",
+    "name": "HARMANDALI KAVSAGI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.087552,
+     38.392963
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "hifzisihha-kavsagi",
+    "name": "HIFZISIHHA KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.149501,
+     38.401336
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "homeros-bulvari",
+    "name": "HOMEROS BULVARI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.135166,
+     38.415929
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "ikicesmelik",
+    "name": "İKİÇEŞMELİK",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.094145,
+     38.395909
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "islam-enstitusu",
+    "name": "İSLAM ENSTİTÜSÜ",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.141247,
+     38.46474
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "izmir-arena",
+    "name": "İZMİR ARENA",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.150117,
+     38.427961
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "kahramanlar-kapisi",
+    "name": "KAHRAMANLAR KAPISI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.119154,
+     38.410541
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "karatas",
+    "name": "KARATAŞ",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.130127,
+     38.465688
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "karsiyaka-naldoken-koprusu",
+    "name": "KARŞIYAKA NALDÖKEN KÖPRÜSÜ",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.064772,
+     38.479035
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "karya-evleri",
+    "name": "KARYA EVLERİ",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.128545,
+     38.415186
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "konak-dis-hastanesi",
+    "name": "KONAK DİŞ HASTANESİ",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.131177,
+     38.422309
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "konak-pier",
+    "name": "KONAK PİER",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.128594,
+     38.39939
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "kostence-koprusu-kavsagi",
+    "name": "KOSTENCE KOPRUSU KAVSAGI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.094342,
+     38.402441
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "kucukyali",
+    "name": "KÜÇÜKYALI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.141874,
+     38.429728
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "lozan-meydani",
+    "name": "LOZAN MEYDANI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     26.921584,
+     38.384119
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "maltepe-askeri-lisesi",
+    "name": "MALTEPE ASKERİ LİSESİ",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.070755,
+     38.403622
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "marina-kavsagi",
+    "name": "MARINA KAVSAGI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.081865,
+     38.465862
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "mavisehir-girisi",
+    "name": "MAVİŞEHİR GİRİŞİ",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.170038,
+     38.441238
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "melez-yol-ayrimi",
+    "name": "MELEZ YOL AYRIMI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.163477,
+     38.43583
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "meslek-fabrikasi",
+    "name": "MESLEK FABRİKASI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.199391,
+     38.460597
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "migros-kavsagi",
+    "name": "MIGROS KAVSAGI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.106394,
+     38.406792
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "mithatpasa-end-mes-lis",
+    "name": "MİTHATPAŞA END. MES.LİS.",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.074589,
+     38.401705
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "mksb",
+    "name": "MKSB",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.141257,
+     38.427958
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "montro-meydani",
+    "name": "MONTRÖ MEYDANI",
+    "mode": "snapshot",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.151561,
+     38.424701
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "murselpasa-bulvari",
+    "name": "MÜRSELPAŞA BULVARI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.018528,
+     38.39366
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "narlidere-folkart",
+    "name": "NARLIDERE FOLKART",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.001109,
+     38.395438
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "narlidere-otoban",
+    "name": "NARLIDERE OTOBAN",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.212716,
+     38.42774
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "otogar-kavsagi",
+    "name": "OTOGAR KAVSAGI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.187842,
+     38.458224
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "pehlivanoglu-kavsagi",
+    "name": "PEHLIVANOGLU KAVSAGI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "poor picture quality"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.129537,
+     38.419492
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "saat-kulesi",
+    "name": "SAAT KULESİ",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.142943,
+     38.431798
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "sair-esref-bulvari",
+    "name": "ŞAİR EŞREF BULVARI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.10176,
+     38.475865
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "semikler",
+    "name": "ŞEMİKLER",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.134073,
+     38.33572
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "serbest-bolge",
+    "name": "SERBEST BÖLGE",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.037644,
+     38.550232
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "seyrek-kopru",
+    "name": "SEYREK KÖPRÜ",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.148842,
+     38.393156
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "sirinyer-kosuyolu",
+    "name": "SİRİNYER KOSUYOLU",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.159615,
+     38.390968
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "sirinyer-tapu",
+    "name": "SİRİNYER TAPU",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.171093,
+     38.461849
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "smyrna-kavsagi",
+    "name": "SMYRNA KAVSAGI",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "poor picture quality"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.116094,
+     38.467292
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "sogukkuyu-kavsagi",
+    "name": "SOĞUKKUYU KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.147039,
+     38.436445
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "tekel-meydani",
+    "name": "TEKEL MEYDANI",
+    "mode": "stream",
+    "availability": 1.0,
+    "view": "view verified"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.152983,
+     38.422225
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "tepecik-kavsagi",
+    "name": "TEPECIK KAVSAGI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.197863,
+     38.367238
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "tinaztepe-cevreyolu",
+    "name": "TINAZTEPE ÇEVREYOLU",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.191709,
+     38.375856
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "tinaztepe-kavsagi",
+    "name": "TINAZTEPE KAVŞAĞI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.144517,
+     38.401976
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "ucanyol",
+    "name": "UÇANYOL",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.12246,
+     38.406127
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "ucyol-kavsagi",
+    "name": "ÜÇYOL KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.179898,
+     38.432937
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "vakiflar-kavsagi",
+    "name": "VAKIFLAR KAVSAGI",
+    "mode": "disabled",
+    "availability": 0.0,
+    "view": "no picture seen"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.126268,
+     38.413639
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "varyant",
+    "name": "VARYANT",
+    "mode": "snapshot",
+    "availability": 0.3,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.115599,
+     38.476808
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "yeni-girne-kavsagi",
+    "name": "YENİ GİRNE KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.144426,
+     38.406901
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "yesildere-caddesi",
+    "name": "YESILDERE CADDESI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.134939,
+     38.394266
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "yesillik-caddesi-buca-ayrimi",
+    "name": "YESILLIK CADDESI BUCA AYRIMI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.116224,
+     38.402822
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "yesilyurt-kavsagi",
+    "name": "YEŞİLYURT KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     27.114528,
+     38.461717
+    ]
+   },
+   "properties": {
+    "kind": "camera",
+    "id": "zubeyde-hanim-kavsagi",
+    "name": "ZÜBEYDE HANIM KAVŞAĞI",
+    "mode": "snapshot",
+    "availability": 1.0,
+    "view": "view not checked yet"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       27.12037,
+       38.41281
+      ],
+      [
+       27.13367,
+       38.41281
+      ],
+      [
+       27.13367,
+       38.42383
+      ],
+      [
+       27.12037,
+       38.42383
+      ],
+      [
+       27.12037,
+       38.41281
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "extension_area",
+    "id": "contiguous_osm_4046547861",
+    "list": "contiguous",
+    "name": "Halil Rıfat Paşa Caddesi",
+    "mean_score": 49.9,
+    "members": [
+     "osm_4046547861",
+     "osm_6871161294",
+     "osm_6871120790"
+    ],
+    "signals_in_bbox": 4,
+    "road_km": 32.8
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       27.14734,
+       38.43541
+      ],
+      [
+       27.16479,
+       38.43541
+      ],
+      [
+       27.16479,
+       38.44115
+      ],
+      [
+       27.14734,
+       38.44115
+      ],
+      [
+       27.14734,
+       38.43541
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "extension_area",
+    "id": "contiguous_osm_6919645149",
+    "list": "contiguous",
+    "name": "Şehitler Caddesi",
+    "mean_score": 49.0,
+    "members": [
+     "osm_6919645149",
+     "osm_6919645150"
+    ],
+    "signals_in_bbox": 4,
+    "road_km": 18.1
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       27.1514,
+       38.42081
+      ],
+      [
+       27.1589,
+       38.42081
+      ],
+      [
+       27.1589,
+       38.43147
+      ],
+      [
+       27.1514,
+       38.43147
+      ],
+      [
+       27.1514,
+       38.42081
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "extension_area",
+    "id": "contiguous_osm_13415345495",
+    "list": "contiguous",
+    "name": "OSM junction 13415345495",
+    "mean_score": 28.4,
+    "members": [
+     "osm_13415345495"
+    ],
+    "signals_in_bbox": 3,
+    "road_km": 31.0
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       27.11394,
+       38.39672
+      ],
+      [
+       27.13379,
+       38.39672
+      ],
+      [
+       27.13379,
+       38.40507
+      ],
+      [
+       27.11394,
+       38.40507
+      ],
+      [
+       27.11394,
+       38.39672
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "extension_area",
+    "id": "cluster_osm_2503094370",
+    "list": "cluster",
+    "name": "OSM junction 2503094370",
+    "mean_score": 50.1,
+    "members": [
+     "osm_2503094370",
+     "osm_11357635443",
+     "osm_5462749000",
+     "osm_2084964430",
+     "osm_5462749042",
+     "osm_9360272238"
+    ],
+    "signals_in_bbox": 7,
+    "road_km": 64.7
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       27.20726,
+       38.45618
+      ],
+      [
+       27.22148,
+       38.45618
+      ],
+      [
+       27.22148,
+       38.46803
+      ],
+      [
+       27.20726,
+       38.46803
+      ],
+      [
+       27.20726,
+       38.45618
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "extension_area",
+    "id": "cluster_osm_1886756065",
+    "list": "cluster",
+    "name": "Ege Üniversitesi Kavşağı × Üniversite Caddesi",
+    "mean_score": 48.5,
+    "members": [
+     "osm_1886756065",
+     "osm_5810777491",
+     "osm_8990040879",
+     "osm_2562929253",
+     "osm_12983112024",
+     "osm_659681206"
+    ],
+    "signals_in_bbox": 13,
+    "road_km": 48.3
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       27.08655,
+       38.39425
+      ],
+      [
+       27.09773,
+       38.39425
+      ],
+      [
+       27.09773,
+       38.40486
+      ],
+      [
+       27.08655,
+       38.40486
+      ],
+      [
+       27.08655,
+       38.39425
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "kind": "extension_area",
+    "id": "cluster_osm_7115143198",
+    "list": "cluster",
+    "name": "Mustafa Kemal Sahil Bulvarı",
+    "mean_score": 44.9,
+    "members": [
+     "osm_7115143198",
+     "osm_6766039841",
+     "osm_5483410744",
+     "osm_8901118008",
+     "osm_7115143206",
+     "osm_7115143188"
+    ],
+    "signals_in_bbox": 6,
+    "road_km": 25.4
+   }
+  }
+ ]
+}

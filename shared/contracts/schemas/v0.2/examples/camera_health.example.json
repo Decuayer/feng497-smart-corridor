@@ -19,6 +19,7 @@
     "previous": "ONLINE",
     "reason": "session_rotation",
     "availability": 0.9312,
-    "frame_age_s": 1.4
+    "frame_age_s": 1.4,
+    "sampling": { "mode": "stream", "expected_interval_s": 0.5 }
   }
 }

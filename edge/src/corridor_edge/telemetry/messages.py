@@ -103,7 +103,11 @@ class Messages:
         inference_ms: float,
         health: HealthMachine,
         lanes: list[dict] | None = None,
+        stopped: int | None = None,
+        sampling: dict | None = None,
     ) -> dict:
+        """`stopped`: whole-picture estimate, None = unknown. `sampling`: {mode,
+        expected_interval_s[, burst_frames]} (fleet); None leaves it out (an older edge)."""
         now = datetime.now(timezone.utc)
         payload = camera_part(self.groups[frame.camera_id], self.cameras, self.synthetic) | {
             "frame_captured_at": iso(frame.captured_at),
@@ -114,6 +118,7 @@ class Messages:
                 "availability": round(health.availability, 4),
             },
             "counts_by_class": self.classes.counts([d.cls for d in detections]),
+            "stopped": stopped,
             "detections": [
                 {"cls": d.cls, "conf": d.conf, "xyxy": [round(v, 1) for v in d.xyxy]}
                 for d in detections
@@ -122,9 +127,11 @@ class Messages:
             "model": self.model,
             "timing": {"inference_ms": round(inference_ms, 1)},
         }
+        if sampling:
+            payload["sampling"] = sampling
         return envelope("camera_observation", payload, self.synthetic)
 
-    def health(self, change: Change, health: HealthMachine) -> dict:
+    def health(self, change: Change, health: HealthMachine, sampling: dict | None = None) -> dict:
         age = health.frame_age_s
         payload = camera_part(self.groups[change.camera_id], self.cameras, self.synthetic) | {
             "state": change.new.value,
@@ -133,6 +140,8 @@ class Messages:
             "availability": round(health.availability, 4),
             "frame_age_s": None if age is None else round(age, 1),
         }
+        if sampling:
+            payload["sampling"] = sampling
         return envelope("camera_health", payload, self.synthetic)
 
 

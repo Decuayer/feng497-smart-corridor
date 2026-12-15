@@ -4,6 +4,11 @@ Kept apart from TrafficState on purpose: nothing here feeds the intersection sta
 signal gateway, the emergency logic or the KPIs (docs/decisions/0006-live-camera-observability.md).
 Everything is bounded: CAMERA_MAX_TRACKED cameras, CAMERA_HISTORY_LEN samples per lane, the
 latest boxes only, and at most CAMERA_WS_MAX_HZ `camera` events per camera and second.
+
+Camera fleet (docs/decisions/0007-camera-fleet.md): most cameras are snapshot cameras that send
+one observation every few minutes. Freshness is judged per camera: STALE after
+max(CAMERA_STALE_AFTER_S, CAMERA_STALE_K x expected interval), the interval taken from the
+message's `sampling` block, else from the registry, else a 2 Hz stream.
 """
 
 import re
@@ -84,12 +89,15 @@ class _Camera:
     stale: bool = True
     group: str | None = None  # "up" / "down" / None (not known yet)
     outage: str | None = None
+    sampling: dict | None = None  # the latest `sampling` block the edge sent
 
 
 class CameraStore:
     def __init__(self, clock: Callable[[], float] = time.time) -> None:
-        if min(config.CAMERA_STALE_AFTER_S, config.CAMERA_WS_MAX_HZ) <= 0:
-            raise ValueError("CAMERA_STALE_AFTER_S and CAMERA_WS_MAX_HZ must be positive")
+        if min(config.CAMERA_STALE_AFTER_S, config.CAMERA_WS_MAX_HZ, config.CAMERA_STALE_K) <= 0:
+            raise ValueError(
+                "CAMERA_STALE_AFTER_S, CAMERA_STALE_K and CAMERA_WS_MAX_HZ must be positive"
+            )
         if min(config.CAMERA_HISTORY_LEN, config.CAMERA_MAX_TRACKED) < 1:
             raise ValueError("CAMERA_HISTORY_LEN and CAMERA_MAX_TRACKED must be at least 1")
         self.clock = clock
@@ -149,15 +157,15 @@ class CameraStore:
         self._provenance(cam, msg)
         cam.reported, cam.fps = body.health.state, body.health.fps
         cam.availability, cam.last_obs = body.health.availability, now
+        if body.sampling:
+            cam.sampling = body.sampling.model_dump(mode="json", exclude_none=True)
         cam.observation = {
             "ts": msg.env.timestamp,
             "frame_captured_at": body.frame_captured_at,
             "frame_age_ms": body.frame_age_ms,
             "counts_by_class": body.counts_by_class,
-            # by_class lists only the classes seen in the lane: no None there.
-            "lanes": [
-                lane.model_dump(mode="json", exclude_none=True) for lane in body.lanes[:MAX_LANES]
-            ],
+            "stopped": body.stopped,
+            "lanes": [_lane(lane) for lane in body.lanes[:MAX_LANES]],
             "model": body.model,
             "timing": body.timing,
         }
@@ -175,6 +183,8 @@ class CameraStore:
         body: CameraHealth = msg.body
         self._provenance(cam, msg)
         cam.reported, cam.reason, cam.availability = body.state, body.reason, body.availability
+        if body.sampling:
+            cam.sampling = body.sampling.model_dump(mode="json", exclude_none=True)
         transition, health = self._update_state(cam)
         return Changes(None, health, transition)
 
@@ -212,7 +222,7 @@ class CameraStore:
     def _update_state(self, cam: _Camera) -> tuple[Transition | None, dict | None]:
         now = self.clock()
         last = cam.since if cam.last_obs is None else cam.last_obs
-        cam.stale = now - last > config.CAMERA_STALE_AFTER_S
+        cam.stale = now - last > self.stale_after(cam.camera_id)
         reported = cam.reported
         # A reported fault says more than "no data"; otherwise no data means STALE.
         effective = reported if reported in DOWN or not cam.stale else "STALE"
@@ -256,6 +266,18 @@ class CameraStore:
             provenance=_provenance(cam),
         ).model_dump(mode="json")
 
+    def sampling(self, camera_id: str) -> dict | None:
+        """The message's sampling block, else the registry's, else None (a 2 Hz stream)."""
+        cam, reg = self.cams.get(camera_id), self.registry.get(camera_id)
+        if cam and cam.sampling:
+            return {k: cam.sampling[k] for k in ("mode", "expected_interval_s")}
+        return (reg or {}).get("sampling")
+
+    def stale_after(self, camera_id: str) -> float:
+        sampling = self.sampling(camera_id)
+        expected = sampling["expected_interval_s"] if sampling else 0.0
+        return max(config.CAMERA_STALE_AFTER_S, config.CAMERA_STALE_K * expected)
+
     def known(self, camera_id: str) -> bool:
         return camera_id in self.registry or camera_id in self.cams
 
@@ -268,9 +290,34 @@ class CameraStore:
             **self._summary_fields(camera_id), detections=cam.detections if cam else []
         )
 
-    def summaries(self) -> list[CameraSummary]:
-        ids = sorted({*self.registry, *self.cams})
-        return [self.summary(cid) for cid in ids]
+    def summaries(
+        self,
+        state: set[str] | None = None,
+        mode: str | None = None,
+        mapped: bool | None = None,
+        intersection: str | None = None,
+        has_roi: bool | None = None,
+    ) -> list[CameraSummary]:
+        """Every registered or seen camera, sorted by id. Filters (all optional, combined):
+        state (UNKNOWN = no message yet), mode (stream / snapshot; no sampling = stream),
+        mapped (has an intersection), intersection id, has_roi."""
+        out = []
+        for cid in sorted({*self.registry, *self.cams}):
+            s = self.summary(cid)
+            if state is not None and (s.state or "UNKNOWN") not in state:
+                continue
+            if mode is not None and (s.sampling.mode if s.sampling else "stream") != mode:
+                continue
+            if mapped is not None and (s.intersection is not None) != mapped:
+                continue
+            if intersection is not None and (
+                s.intersection is None or s.intersection.id != intersection
+            ):
+                continue
+            if has_roi is not None and s.has_roi != has_roi:
+                continue
+            out.append(s)
+        return out
 
     def _summary_fields(self, camera_id: str) -> dict:
         reg, cam = self.registry.get(camera_id), self.cams.get(camera_id)
@@ -309,6 +356,10 @@ class CameraStore:
         return {
             "camera_id": camera_id,
             "display_name": reg["display_name"] if reg else camera_id,
+            "has_roi": bool(lanes),
+            "sampling": self.sampling(camera_id),
+            "priority_tier": reg.get("priority_tier") if reg else None,
+            "stale_after_s": round(self.stale_after(camera_id), 1),
             "registered": reg is not None,
             "location": reg["location"] if reg else None,
             "intersection": reg["intersection"] if reg else (cam.link if cam else None),
@@ -382,6 +433,13 @@ class CameraStore:
         if m["max_observation_age_s"] is not None:
             out["camera_last_observation_age_seconds"] = ("gauge", m["max_observation_age_s"])
         return out
+
+
+def _lane(lane) -> dict:
+    """stopped / queue_m stay null when not estimable; by_class lists only the classes seen."""
+    out = lane.model_dump(mode="json")
+    out["by_class"] = {k: v for k, v in out["by_class"].items() if v is not None}
+    return out
 
 
 def _utc(ts: float | None) -> datetime | None:

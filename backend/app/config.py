@@ -15,6 +15,10 @@ DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 # DEMO_MODE only: the demo camera goes STALE and OFFLINE once per 5 minutes. false keeps it
 # ONLINE (presentations).
 DEMO_CAMERA_OUTAGES = os.getenv("DEMO_CAMERA_OUTAGES", "true").lower() == "true"
+# DEMO_MODE only: how many registry cameras the synthetic demo fleet animates (0 = all of them)
+# and how often a demo snapshot camera sends (much faster than the real fleet, to see changes).
+DEMO_CAMERA_FLEET = int(os.getenv("DEMO_CAMERA_FLEET", "0"))
+DEMO_SNAPSHOT_INTERVAL_S = float(os.getenv("DEMO_SNAPSHOT_INTERVAL_S", "30"))
 
 # ---- authentication -------------------------------------------------------------
 # AUTH_ENABLED=false turns the login requirement off. Only accepted with DEMO_MODE=true.
@@ -68,7 +72,16 @@ SEEN_MESSAGES = 10_000  # message ids remembered to drop QoS 1 duplicates
 STALE_AFTER_S = 10.0  # no data for this long -> intersection flagged stale
 
 # ---- live IZUM cameras: observability only, never control (app/cameras.py) --------------------
-CAMERA_STALE_AFTER_S = float(os.getenv("CAMERA_STALE_AFTER_S", "10"))  # no observation -> stale
+# No observation for max(CAMERA_STALE_AFTER_S, CAMERA_STALE_K x the camera's expected interval)
+# -> stale. The expected interval comes from the message's `sampling` block or the registry
+# (snapshot cameras of the edge fleet: every few minutes; docs/decisions/0007-camera-fleet.md).
+CAMERA_STALE_AFTER_S = float(os.getenv("CAMERA_STALE_AFTER_S", "10"))
+CAMERA_STALE_K = float(os.getenv("CAMERA_STALE_K", "2.5"))
 CAMERA_HISTORY_LEN = int(os.getenv("CAMERA_HISTORY_LEN", "600"))  # 1 Hz samples kept per lane
-CAMERA_MAX_TRACKED = int(os.getenv("CAMERA_MAX_TRACKED", "50"))  # cameras outside the registry too
+# Cameras tracked in total (registered ones always are). The registry holds up to 200 cameras;
+# ASSUMPTION: 150 covers today's ~65 fleet cameras with room for unregistered test cameras.
+CAMERA_MAX_TRACKED = int(os.getenv("CAMERA_MAX_TRACKED", "150"))
 CAMERA_WS_MAX_HZ = float(os.getenv("CAMERA_WS_MAX_HZ", "1"))  # `camera` events per camera and s
+# This many camera up/down transitions in one second become one aggregated log event per
+# direction (a backend restart or a fleet stop would otherwise flood the event log).
+CAMERA_LOG_AGGREGATE = int(os.getenv("CAMERA_LOG_AGGREGATE", "5"))

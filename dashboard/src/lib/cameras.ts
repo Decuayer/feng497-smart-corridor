@@ -62,10 +62,16 @@ export interface CameraEntry {
 
 export type CameraStore = Record<string, CameraEntry>;
 
-/** Stale when the backend says so, or when nothing has arrived here for CAMERA_STALE_MS
- * (for example while the WebSocket is down). */
-export function isStale(entry: CameraEntry, now: number, staleMs = CAMERA_STALE_MS): boolean {
-  return entry.view.stale || now - entry.receivedAt > staleMs;
+/** How long without news before this camera counts as stale here: the backend's per-camera
+ * limit (snapshot cameras of the fleet refresh every few minutes), at least CAMERA_STALE_MS. */
+export function staleAfterMs(view: CameraView): number {
+  return Math.max(CAMERA_STALE_MS, (view.stale_after_s ?? 0) * 1000);
+}
+
+/** Stale when the backend says so, or when nothing has arrived here for the camera's stale
+ * limit (for example while the WebSocket is down). */
+export function isStale(entry: CameraEntry, now: number, staleMs?: number): boolean {
+  return entry.view.stale || now - entry.receivedAt > (staleMs ?? staleAfterMs(entry.view));
 }
 
 /** Seconds since the last observation, as the backend measured it, plus local time since. */
@@ -131,7 +137,14 @@ export type CameraMessage =
   | { type: "snapshot"; data: { cameras?: CameraView[] } }
   | { type: "camera"; data: CameraView }
   | { type: "camera_health"; data: CameraHealthEvent }
+  | { type: "camera_batch"; data: CameraBatch }
   | { type: string; data: unknown };
+
+/** The backend's once-per-second `camera_batch` (several cameras changed in one tick). */
+export interface CameraBatch {
+  cameras: CameraView[];
+  health: CameraHealthEvent[];
+}
 
 /** The camera list after one WebSocket message. Returns the same object when nothing changed. */
 export function applyCameraEvent(store: CameraStore, msg: CameraMessage, now: number): CameraStore {
@@ -145,20 +158,33 @@ export function applyCameraEvent(store: CameraStore, msg: CameraMessage, now: nu
     return { ...store, [view.camera_id]: { view, receivedAt: now } };
   }
   if (msg.type === "camera_health") {
-    const h = msg.data as CameraHealthEvent;
-    const old = store[h.camera_id];
-    if (!old) return store; // the next `camera` event or list brings the whole camera
-    const view: CameraView = {
-      ...old.view,
-      state: h.state,
-      stale: h.stale,
-      availability: h.availability,
-      last_seen: h.last_seen,
-      provenance: h.provenance ?? old.view.provenance,
-    };
-    return { ...store, [h.camera_id]: { ...old, view } };
+    return applyHealth(store, msg.data as CameraHealthEvent);
+  }
+  if (msg.type === "camera_batch") {
+    const batch = msg.data as Partial<CameraBatch>;
+    let next = store;
+    if (Array.isArray(batch.cameras) && batch.cameras.length) {
+      next = { ...next };
+      for (const view of batch.cameras) next[view.camera_id] = { view, receivedAt: now };
+    }
+    for (const h of Array.isArray(batch.health) ? batch.health : []) next = applyHealth(next, h);
+    return next;
   }
   return store;
+}
+
+function applyHealth(store: CameraStore, h: CameraHealthEvent): CameraStore {
+  const old = store[h.camera_id];
+  if (!old) return store; // the next `camera` event or list brings the whole camera
+  const view: CameraView = {
+    ...old.view,
+    state: h.state,
+    stale: h.stale,
+    availability: h.availability,
+    last_seen: h.last_seen,
+    provenance: h.provenance ?? old.view.provenance,
+  };
+  return { ...store, [h.camera_id]: { ...old, view } };
 }
 
 /** GET /cameras or snapshot.cameras: the full list replaces what we had. */
@@ -185,9 +211,19 @@ export function laneLabel(lane: { lane_map_id: string | null; lane_id: string })
 
 export const ESTIMATE = "≈ estimate";
 
-export function queueText(queueM: number, estimate: boolean): string {
+/** Shown for stopped / queue values that could not be estimated (never as 0). */
+export const NOT_ESTIMATED = "n/a";
+export const NOT_ESTIMATED_HINT =
+  "Could not be estimated: one picture only (snapshot visit) or the previous one is too old. This does not mean zero.";
+
+export function queueText(queueM: number | null, estimate: boolean): string {
+  if (queueM === null) return NOT_ESTIMATED;
   const m = `${queueM.toFixed(1)} m`;
   return estimate ? `${m} ${ESTIMATE}` : m;
+}
+
+export function countText(value: number | null | undefined): string {
+  return value === null || value === undefined ? NOT_ESTIMATED : String(value);
 }
 
 // ---- live camera vs simulation: two sources side by side, never merged ---------------------
@@ -196,7 +232,13 @@ export interface LiveVsSimRow {
   arm: string;
   laneMapIds: string[];
   /** Camera only. Queue = longest lane queue of the approach, as the backend does for SUMO. */
-  live: { queue_m: number; stopped: number; vehicles: number; estimate: boolean } | null;
+  /** queue_m / stopped are null when no lane of the approach could estimate them. */
+  live: {
+    queue_m: number | null;
+    stopped: number | null;
+    vehicles: number;
+    estimate: boolean;
+  } | null;
   /** Simulation only (SUMO / synthetic edge), for the same approach. */
   sim: { queue_m: number } | null;
 }
@@ -222,8 +264,8 @@ export function pairLiveVsSim(
       arm,
       laneMapIds: group.map((l) => l.lane_map_id ?? l.lane_id),
       live: {
-        queue_m: Math.max(...group.map((l) => l.queue_m)),
-        stopped: group.reduce((s, l) => s + l.stopped, 0),
+        queue_m: maxOrNull(group.map((l) => l.queue_m)),
+        stopped: sumOrNull(group.map((l) => l.stopped)),
         vehicles: group.reduce((s, l) => s + l.count, 0),
         estimate: group.some((l) => l.queue_method !== "homography"),
       },
@@ -246,6 +288,18 @@ export function pairLiveVsSim(
   const order = sortApproaches(rows.map((r) => r.arm).filter((arm) => arm !== "unmapped"));
   const rank = (arm: string) => (arm === "unmapped" ? order.length : order.indexOf(arm));
   return rows.sort((a, b) => rank(a.arm) - rank(b.arm));
+}
+
+/** The largest known value; null when none is known (null never counts as 0). */
+export function maxOrNull(values: (number | null)[]): number | null {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length ? Math.max(...known) : null;
+}
+
+/** The sum of the known values; null when none is known. */
+export function sumOrNull(values: (number | null)[]): number | null {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length ? known.reduce((a, b) => a + b, 0) : null;
 }
 
 // ---- per-lane history ----------------------------------------------------------------------

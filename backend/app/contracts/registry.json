@@ -1008,6 +1008,983 @@
   ],
   "cameras": [
     {
+      "camera_id": "2-kordon",
+      "display_name": "2. KORDON",
+      "location": {
+        "lat": 38.43494274,
+        "lon": 27.14047304
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "adnan-kahveci-koprusu",
+      "display_name": "ADNAN KAHVECİ KÖPRÜSÜ",
+      "location": {
+        "lat": 38.4597202,
+        "lon": 27.1654869
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "alsancak-gar",
+      "display_name": "ALSANCAK GAR",
+      "location": {
+        "lat": 38.439648,
+        "lon": 27.147222
+      },
+      "intersection": {
+        "id": "alsancak_station",
+        "relation": "proxy",
+        "distance_m": 360,
+        "needs_manual_verification": true
+      },
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "altinyol",
+      "display_name": "ALTINYOL",
+      "location": {
+        "lat": 38.448835,
+        "lon": 27.171202
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "bahcelerarasi",
+      "display_name": "BAHÇELERARASI",
+      "location": {
+        "lat": 38.402436,
+        "lon": 27.068915
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "bahcelerarasi-kopru",
+      "display_name": "BAHÇELERARASI KÖPRÜ",
+      "location": {
+        "lat": 38.3956144,
+        "lon": 27.05147649
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "balcova-kipa",
+      "display_name": "BALÇOVA KİPA",
+      "location": {
+        "lat": 38.39598168,
+        "lon": 27.04041056
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "basmane-kavsagi",
+      "display_name": "BASMANE KAVŞAĞI",
+      "location": {
+        "lat": 38.42191147,
+        "lon": 27.1435857
+      },
+      "intersection": {
+        "id": "basmane",
+        "relation": "proxy",
+        "distance_m": 223,
+        "needs_manual_verification": true
+      },
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "bayramyeri",
+      "display_name": "BAYRAMYERİ",
+      "location": {
+        "lat": 38.41088314,
+        "lon": 27.1288196
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "bmc-kavsagi",
+      "display_name": "BMC KAVŞAĞI",
+      "location": {
+        "lat": 38.43886393,
+        "lon": 27.25623293
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "bornova-hukumet-konagi",
+      "display_name": "BORNOVA HÜKÜMET KONAĞI",
+      "location": {
+        "lat": 38.46620427,
+        "lon": 27.21914033
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "bornova-stadyum-kavsagi",
+      "display_name": "BORNOVA STADYUM KAVSAGI",
+      "location": {
+        "lat": 38.46255081,
+        "lon": 27.20901541
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "bostanli-kopru",
+      "display_name": "BOSTANLI KÖPRÜ",
+      "location": {
+        "lat": 38.456309,
+        "lon": 27.093691
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "cigli-itfaiye",
+      "display_name": "ÇİĞLİ İTFAİYE",
+      "location": {
+        "lat": 38.48726046,
+        "lon": 27.07565384
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "cumhuriyet-meydani",
+      "display_name": "CUMHURİYET MEYDANI",
+      "location": {
+        "lat": 38.42917408,
+        "lon": 27.1345674
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "denizmen-kavsagi",
+      "display_name": "DENİZMEN KAVŞAĞI",
+      "location": {
+        "lat": 38.39387797,
+        "lon": 27.07841364
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "ege-universitesi-hastanesi",
+      "display_name": "EGE ÜNİVERSİTESİ HASTANESİ",
+      "location": {
+        "lat": 38.458189,
+        "lon": 27.210525
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "egekent",
+      "display_name": "EGEKENT",
+      "location": {
+        "lat": 38.49421304,
+        "lon": 27.06181944
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "egemak-kavsagi",
+      "display_name": "EGEMAK KAVSAGI",
+      "location": {
+        "lat": 38.44811448,
+        "lon": 27.18051206
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "ekol-hastanesi",
+      "display_name": "EKOL HASTANESİ",
+      "location": {
+        "lat": 38.48637383,
+        "lon": 27.06136131
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "esrefpasa",
+      "display_name": "ESREFPASA",
+      "location": {
+        "lat": 38.4029823,
+        "lon": 27.12969661
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "esrefpasa-hast-kavsagi",
+      "display_name": "ESREFPASA HAST. KAVSAGI",
+      "location": {
+        "lat": 38.42319238,
+        "lon": 27.16143187
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "fahrettin-altay-kavsagi",
+      "display_name": "FAHRETTİN ALTAY KAVŞAĞI",
+      "location": {
+        "lat": 38.39726334,
+        "lon": 27.07009488
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "folkart-kavsagi",
+      "display_name": "FOLKART KAVSAGI",
+      "location": {
+        "lat": 38.45493011,
+        "lon": 27.17689084
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "girne-lunapark",
+      "display_name": "GİRNE LUNAPARK",
+      "location": {
+        "lat": 38.46301562,
+        "lon": 27.10839947
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "goztepe",
+      "display_name": "GÖZTEPE",
+      "location": {
+        "lat": 38.399533,
+        "lon": 27.090365
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "gumruk-borsa",
+      "display_name": "GÜMRÜK BORSA",
+      "location": {
+        "lat": 38.424549,
+        "lon": 27.134156
+      },
+      "intersection": {
+        "id": "konak_pier",
+        "relation": "proxy",
+        "distance_m": 177,
+        "needs_manual_verification": true
+      },
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "guzelyali",
+      "display_name": "GÜZELYALI",
+      "location": {
+        "lat": 38.400451,
+        "lon": 27.07864
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "harmandali-kavsagi",
+      "display_name": "HARMANDALI KAVSAGI",
+      "location": {
+        "lat": 38.51924899,
+        "lon": 27.03963082
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "hifzisihha-kavsagi",
+      "display_name": "HIFZISIHHA KAVŞAĞI",
+      "location": {
+        "lat": 38.39296305,
+        "lon": 27.08755228
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "homeros-bulvari",
+      "display_name": "HOMEROS BULVARI",
+      "location": {
+        "lat": 38.4013363,
+        "lon": 27.14950104
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "ikicesmelik",
+      "display_name": "İKİÇEŞMELİK",
+      "location": {
+        "lat": 38.4159295,
+        "lon": 27.13516597
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "islam-enstitusu",
+      "display_name": "İSLAM ENSTİTÜSÜ",
+      "location": {
+        "lat": 38.39590868,
+        "lon": 27.09414486
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "izmir-arena",
+      "display_name": "İZMİR ARENA",
+      "location": {
+        "lat": 38.4647398,
+        "lon": 27.14124661
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "kahramanlar-kapisi",
+      "display_name": "KAHRAMANLAR KAPISI",
+      "location": {
+        "lat": 38.427961,
+        "lon": 27.150117
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "karsiyaka-naldoken-koprusu",
+      "display_name": "KARŞIYAKA NALDÖKEN KÖPRÜSÜ",
+      "location": {
+        "lat": 38.46568821,
+        "lon": 27.13012743
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "karya-evleri",
+      "display_name": "KARYA EVLERİ",
+      "location": {
+        "lat": 38.479035,
+        "lon": 27.064772
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "konak-dis-hastanesi",
+      "display_name": "KONAK DİŞ HASTANESİ",
+      "location": {
+        "lat": 38.415186,
+        "lon": 27.128545
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "kostence-koprusu-kavsagi",
+      "display_name": "KOSTENCE KOPRUSU KAVSAGI",
+      "location": {
+        "lat": 38.39939014,
+        "lon": 27.12859383
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "kucukyali",
+      "display_name": "KÜÇÜKYALI",
+      "location": {
+        "lat": 38.402441,
+        "lon": 27.094342
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "maltepe-askeri-lisesi",
+      "display_name": "MALTEPE ASKERİ LİSESİ",
+      "location": {
+        "lat": 38.38411869,
+        "lon": 26.92158427
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "marina-kavsagi",
+      "display_name": "MARINA KAVSAGI",
+      "location": {
+        "lat": 38.403622,
+        "lon": 27.070755
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "meslek-fabrikasi",
+      "display_name": "MESLEK FABRİKASI",
+      "location": {
+        "lat": 38.43583,
+        "lon": 27.163477
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "migros-kavsagi",
+      "display_name": "MIGROS KAVSAGI",
+      "location": {
+        "lat": 38.46059691,
+        "lon": 27.19939109
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "mithatpasa-end-mes-lis",
+      "display_name": "MİTHATPAŞA END. MES.LİS.",
+      "location": {
+        "lat": 38.40679201,
+        "lon": 27.10639362
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "mksb",
+      "display_name": "MKSB",
+      "location": {
+        "lat": 38.401705,
+        "lon": 27.074589
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "montro-meydani",
+      "display_name": "MONTRÖ MEYDANI",
+      "location": {
+        "lat": 38.42795833,
+        "lon": 27.14125691
+      },
+      "intersection": {
+        "id": "montro",
+        "relation": "own",
+        "distance_m": 11,
+        "needs_manual_verification": true
+      },
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "murselpasa-bulvari",
+      "display_name": "MÜRSELPAŞA BULVARI",
+      "location": {
+        "lat": 38.4247014,
+        "lon": 27.15156127
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "narlidere-folkart",
+      "display_name": "NARLIDERE FOLKART",
+      "location": {
+        "lat": 38.39366014,
+        "lon": 27.0185275
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "narlidere-otoban",
+      "display_name": "NARLIDERE OTOBAN",
+      "location": {
+        "lat": 38.39543793,
+        "lon": 27.00110924
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "pehlivanoglu-kavsagi",
+      "display_name": "PEHLIVANOGLU KAVSAGI",
+      "location": {
+        "lat": 38.45822439,
+        "lon": 27.18784191
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "sair-esref-bulvari",
+      "display_name": "ŞAİR EŞREF BULVARI",
+      "location": {
+        "lat": 38.431798,
+        "lon": 27.142943
+      },
+      "intersection": {
+        "id": "lozan",
+        "relation": "proxy",
+        "distance_m": 234,
+        "needs_manual_verification": true
+      },
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "seyrek-kopru",
+      "display_name": "SEYREK KÖPRÜ",
+      "location": {
+        "lat": 38.550232,
+        "lon": 27.037644
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "sirinyer-tapu",
+      "display_name": "SİRİNYER TAPU",
+      "location": {
+        "lat": 38.39096806,
+        "lon": 27.15961472
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "smyrna-kavsagi",
+      "display_name": "SMYRNA KAVSAGI",
+      "location": {
+        "lat": 38.46184874,
+        "lon": 27.17109336
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "sogukkuyu-kavsagi",
+      "display_name": "SOĞUKKUYU KAVŞAĞI",
+      "location": {
+        "lat": 38.46729222,
+        "lon": 27.11609437
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
       "camera_id": "tekel-meydani",
       "display_name": "TEKEL MEYDANI",
       "location": {
@@ -1054,7 +2031,148 @@
           "direction": "left",
           "description": "Ziya Gokalp Blv link (unnamed in OSM), left turn"
         }
-      ]
+      ],
+      "sampling": {
+        "mode": "stream",
+        "expected_interval_s": 135.0
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "tepecik-kavsagi",
+      "display_name": "TEPECIK KAVSAGI",
+      "location": {
+        "lat": 38.42222492,
+        "lon": 27.15298285
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "ucyol-kavsagi",
+      "display_name": "ÜÇYOL KAVŞAĞI",
+      "location": {
+        "lat": 38.40612662,
+        "lon": 27.12246023
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "varyant",
+      "display_name": "VARYANT",
+      "location": {
+        "lat": 38.41363886,
+        "lon": 27.12626811
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 86400.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "yeni-girne-kavsagi",
+      "display_name": "YENİ GİRNE KAVŞAĞI",
+      "location": {
+        "lat": 38.47680842,
+        "lon": 27.11559878
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 800.0
+      },
+      "priority_tier": 2
+    },
+    {
+      "camera_id": "yesildere-caddesi",
+      "display_name": "YESILDERE CADDESI",
+      "location": {
+        "lat": 38.40690069,
+        "lon": 27.14442551
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "yesillik-caddesi-buca-ayrimi",
+      "display_name": "YESILLIK CADDESI BUCA AYRIMI",
+      "location": {
+        "lat": 38.39426578,
+        "lon": 27.1349392
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 1600.0
+      },
+      "priority_tier": 3
+    },
+    {
+      "camera_id": "yesilyurt-kavsagi",
+      "display_name": "YEŞİLYURT KAVŞAĞI",
+      "location": {
+        "lat": 38.40282204,
+        "lon": 27.11622411
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
+    },
+    {
+      "camera_id": "zubeyde-hanim-kavsagi",
+      "display_name": "ZÜBEYDE HANIM KAVŞAĞI",
+      "location": {
+        "lat": 38.4617165,
+        "lon": 27.11452848
+      },
+      "intersection": null,
+      "view_verified": false,
+      "roi": null,
+      "lanes": [],
+      "sampling": {
+        "mode": "snapshot",
+        "expected_interval_s": 533.3
+      },
+      "priority_tier": 1
     }
   ]
 }

@@ -48,14 +48,15 @@ def test_lanes_by_bottom_centre_on_a_smaller_picture():
 def test_stopped_vehicles_and_queue_without_homography():
     lanes = LaneEstimator(roi(), QueueSettings(max_gap_s=3))
     first = [car(100, 100), car(100, 300), car(100, 450, "bus")]
-    assert lanes.estimate(first, 800, 480, at=0.0)[0]["stopped"] == 0  # nothing to compare yet
+    out = lanes.estimate(first, 800, 480, at=0.0)[0]  # nothing to compare yet: unknown, not 0
+    assert (out["count"], out["stopped"], out["queue_m"]) == (3, None, None)
     second = [car(101, 100), car(100, 340), car(100, 450)]  # still, moved, other class
     l1, _ = lanes.estimate(second, 800, 480, at=0.5)
     assert (l1["count"], l1["stopped"], l1["queue_m"]) == (3, 1, 7.5)
     assert l1["queue_method"] == "count_x_spacing"
     assert l1["by_class"] == {"car": 3}
     late, _ = lanes.estimate(second, 800, 480, at=10.0)  # previous picture too old
-    assert late["stopped"] == 0
+    assert (late["stopped"], late["queue_m"]) == (None, None)
 
 
 def test_queue_with_homography_is_the_distance_from_the_stop_line():
@@ -163,7 +164,7 @@ async def test_lanes_reach_the_telemetry(server, tmp_path):
     for message in observations:
         validate(message)
     first, *rest = [m["payload"]["lanes"][0] for m in observations]
-    assert first["count"] >= 1 and first["stopped"] == 0
+    assert first["count"] >= 1 and first["stopped"] is None  # null: nothing to compare yet
     assert max(lane["stopped"] for lane in rest) >= 1
     assert all(lane["queue_m"] == lane["stopped"] * 7.5 for lane in rest)
     assert json.dumps(lines).count('"lanes": []') == 0

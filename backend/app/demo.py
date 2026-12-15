@@ -12,6 +12,7 @@ import random
 import secrets
 import time
 import uuid
+import zlib
 from datetime import datetime, timezone
 
 from . import config
@@ -79,9 +80,43 @@ def _camera_part(camera: dict) -> dict:
     }
 
 
+def demo_fleet(limit: int | None = None) -> list[dict]:
+    """The registry cameras the demo animates, most important first (DEMO_CAMERA_FLEET; 0 =
+    all). All SYNTHETIC: names and positions are real, every number is made up."""
+    limit = config.DEMO_CAMERA_FLEET if limit is None else limit
+    cams = sorted(CAMERAS.values(), key=lambda c: (c.get("priority_tier", 3), c["camera_id"]))
+    return cams[:limit] if limit > 0 else cams
+
+
+def demo_mode(camera: dict) -> str:
+    return (camera.get("sampling") or {}).get("mode", "stream")
+
+
+def demo_silent(camera: dict) -> bool:
+    """About one in ten snapshot cameras never sends a picture (shown OFFLINE), as in the real
+    fleet where some IZUM channels are switched off. Deterministic per camera id."""
+    return demo_mode(camera) == "snapshot" and zlib.crc32(camera["camera_id"].encode()) % 10 == 0
+
+
+def demo_due(camera: dict, second: int, every: float | None = None) -> bool:
+    """Stream cameras send every second; snapshot cameras once per DEMO_SNAPSHOT_INTERVAL_S,
+    spread over the interval so the fleet does not refresh all at once."""
+    if demo_mode(camera) == "stream":
+        return True
+    every = max(1, round(config.DEMO_SNAPSHOT_INTERVAL_S if every is None else every))
+    return (second + zlib.crc32(camera["camera_id"].encode())) % every == 0
+
+
+def demo_sampling(camera: dict) -> dict:
+    if demo_mode(camera) == "stream":
+        return {"mode": "stream", "expected_interval_s": 1.0}
+    every = max(1.0, float(round(config.DEMO_SNAPSHOT_INTERVAL_S)))
+    return {"mode": "snapshot", "expected_interval_s": every, "burst_frames": 3}
+
+
 def camera_message(camera: dict, t: float) -> dict:
     """A schema-valid, synthetic camera_observation with the camera's registry lanes: queues
-    build up on red and discharge on green."""
+    build up on red and discharge on green. Cameras without lanes get whole-picture counts."""
     phase = (t % CAMERA_CYCLE_S) / CAMERA_CYCLE_S
     red = phase < 0.5
     fill = phase * 2 if red else max(0.0, 1 - (phase - 0.5) * 4)
@@ -105,6 +140,9 @@ def camera_message(camera: dict, t: float) -> dict:
     now = datetime.now(timezone.utc)
     counts = {c: 0 for c in CAMERA_SUPPORTS} | {"ambulance": None, "fire_truck": None}
     counts["car"] = total + random.randint(2, 6)  # the whole picture, outside the lanes too
+    if not camera["lanes"]:
+        counts["car"] = random.randint(0, 3) + round(fill * random.randint(4, 14))
+        counts["bus"] = random.choice((0, 0, 0, 1))
     detections = [
         {"cls": "car", "conf": round(random.uniform(0.4, 0.95), 2), "xyxy": _box()}
         for _ in range(min(counts["car"], 20))
@@ -114,6 +152,7 @@ def camera_message(camera: dict, t: float) -> dict:
         "frame_age_ms": random.randint(15, 60),
         "health": {"state": "ONLINE", "fps": 12.0, "availability": 1.0},
         "counts_by_class": counts,
+        "stopped": sum(x["stopped"] for x in lanes) if lanes else round(fill * counts["car"]),
         "detections": detections,
         "lanes": lanes,
         "model": {
@@ -125,6 +164,7 @@ def camera_message(camera: dict, t: float) -> dict:
             "conf": 0.25,
         },
         "timing": {"inference_ms": round(random.uniform(12, 30), 1)},
+        "sampling": demo_sampling(camera),
     }
     return build("camera_observation", body, source="demo-camera", synthetic=True)
 
@@ -134,8 +174,9 @@ def camera_health_message(camera: dict, state: str, previous: str) -> dict:
         "state": state,
         "previous": previous,
         "reason": "demo",
-        "availability": 1.0,
+        "availability": 0.0 if state == "OFFLINE" and demo_silent(camera) else 1.0,
         "frame_age_s": None,
+        "sampling": demo_sampling(camera),
     }
     return build("camera_health", body, source="demo-camera", synthetic=True)
 
@@ -148,13 +189,15 @@ def _box() -> list[float]:
 async def _demo_cameras(feed, t: float, before: str) -> None:
     """One second of the demo cameras: observations while online, health on (re)connection."""
     phase = camera_demo_phase(t)
-    for cam in CAMERAS.values():
+    for cam in demo_fleet():
+        if demo_silent(cam):
+            continue
         health = f"edge/cameras/{cam['camera_id']}/health"
         if phase == "offline" and before != "offline":
             await feed(health, camera_health_message(cam, "OFFLINE", "ONLINE"))
         if phase == "online" and before == "offline":
             await feed(health, camera_health_message(cam, "ONLINE", "OFFLINE"))
-        if phase == "online":
+        if phase == "online" and (before == "offline" or demo_due(cam, int(t))):
             await feed(f"edge/cameras/{cam['camera_id']}/observation", camera_message(cam, t))
 
 
@@ -190,9 +233,13 @@ async def run_demo(hub: Hub, rate: float = 1.0) -> None:
     amb_start: float | None = None  # when the current ambulance run began
     next_amb = t0 + 8  # first ambulance after 8 s
     request_id = str(uuid.uuid4())
-    for cam in CAMERAS.values():  # synthetic cameras: shown, never used for control
+    for cam in demo_fleet():  # synthetic cameras: shown, never used for control
         topic = f"edge/cameras/{cam['camera_id']}/health"
-        await feed(topic, camera_health_message(cam, "ONLINE", "STARTING"))
+        if demo_silent(cam):
+            await feed(topic, camera_health_message(cam, "OFFLINE", "STARTING"))
+        else:
+            await feed(topic, camera_health_message(cam, "ONLINE", "STARTING"))
+            await feed(f"edge/cameras/{cam['camera_id']}/observation", camera_message(cam, 0.0))
     cam_phase = "online"
     while True:
         tick = time.time()

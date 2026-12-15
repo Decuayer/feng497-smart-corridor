@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:feng497-smart-corridor:contracts:camera_observation:0.2.0",
   "title": "CameraObservation",
-  "description": "DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained, about 2 Hz. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.",
+  "description": "DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained: about 2 Hz for a stream camera, one per visit (every few minutes, see sampling) for a snapshot camera. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -185,6 +185,14 @@
       },
       "description": "Vehicles in the whole picture. null = the model cannot detect this class (ambulance, fire_truck with COCO weights); it never means zero."
     },
+    "stopped": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Vehicles in the whole picture that did not move since the previous analysed picture of the same stream or burst (box IoU, see edge/docs/live_vision.md). null = could not be estimated (one picture only, or the previous one is too old); it never means zero. Optional."
+    },
     "detections": {
       "type": "array",
       "maxItems": 300,
@@ -301,12 +309,20 @@
             "description": "Only classes seen in the lane."
           },
           "stopped": {
-            "type": "integer",
-            "minimum": 0
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null = could not be estimated (no earlier picture within max_gap_s, e.g. the first picture of a snapshot visit); never means zero."
           },
           "queue_m": {
-            "type": "number",
-            "minimum": 0
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "null when stopped is null."
           },
           "queue_method": {
             "enum": [
@@ -387,6 +403,37 @@
           "minimum": 0
         }
       }
+    },
+    "sampling": {
+      "title": "CameraSampling",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "expected_interval_s"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "stream",
+            "snapshot"
+          ],
+          "description": "stream = a kept-open connection, about stream_hz pictures analysed per second. snapshot = the edge connects, takes a short burst of pictures and disconnects; the next visit comes after about expected_interval_s."
+        },
+        "expected_interval_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 86400,
+          "description": "Seconds the receiver should expect between two observations of this camera (planned by the edge's fleet scheduler). Receivers judge freshness per camera from it."
+        },
+        "burst_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Snapshot only: pictures analysed in this visit (the observation is the last one)."
+        }
+      },
+      "description": "DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz."
     }
   }
 }

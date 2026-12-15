@@ -4,11 +4,13 @@ import { approachName } from "@/lib/approaches";
 import {
   ageSeconds,
   cameraStatus,
+  countText,
   ESTIMATE,
   formatDuration,
   isCurrent,
   pairLiveVsSim,
   provenanceLabel,
+  queueText,
   type CameraEntry,
 } from "@/lib/cameras";
 import { prettyId } from "@/lib/locations";
@@ -107,10 +109,12 @@ export function LiveVsSimPanel({
                     </small>
                   </th>
                   <td className={liveCell} data-label={`${liveHead} · ${queueHead}`}>
-                    <span>{r.live ? `${r.live.queue_m.toFixed(1)} m` : "no data"}</span>
+                    <span>{r.live ? queueText(r.live.queue_m, false) : "no data"}</span>
                   </td>
                   <td className={liveCell} data-label={`${liveHead} · ${countHead}`}>
-                    <span>{r.live ? `${r.live.stopped} / ${r.live.vehicles}` : "-"}</span>
+                    <span>
+                      {r.live ? `${countText(r.live.stopped)} / ${r.live.vehicles}` : "-"}
+                    </span>
                   </td>
                   <td className="num src-sim" data-label={`${SIM_LABEL} · approach queue`}>
                     <span>{r.sim ? `${r.sim.queue_m.toFixed(1)} m` : "no simulated data"}</span>

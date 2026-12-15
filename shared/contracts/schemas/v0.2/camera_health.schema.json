@@ -122,6 +122,37 @@
         "null"
       ],
       "minimum": 0
+    },
+    "sampling": {
+      "title": "CameraSampling",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "expected_interval_s"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "stream",
+            "snapshot"
+          ],
+          "description": "stream = a kept-open connection, about stream_hz pictures analysed per second. snapshot = the edge connects, takes a short burst of pictures and disconnects; the next visit comes after about expected_interval_s."
+        },
+        "expected_interval_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 86400,
+          "description": "Seconds the receiver should expect between two observations of this camera (planned by the edge's fleet scheduler). Receivers judge freshness per camera from it."
+        },
+        "burst_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Snapshot only: pictures analysed in this visit (the observation is the last one)."
+        }
+      },
+      "description": "DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz."
     }
   }
 }
