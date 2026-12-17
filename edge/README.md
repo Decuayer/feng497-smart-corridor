@@ -98,7 +98,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
    .venv/bin/python -m corridor_edge roi-tool tekel-meydani --image <snapshot.jpg> --drawn-on "snapshot 2026-12-12 11:40"
    ```
 
-   The terminal prints the controls and the lane ids that `lane_map.json` already has for the camera's intersection (for Alsancak Station: `north_east_1`, `south_west_1`, `west_1`, ...). Then a window opens. **Click into the window once** so it gets the keys.
+   The terminal prints the controls and the lane ids that `lane_map.json` already has for the camera's intersection (for Alsancak Station: `north_east_2_1`, `south_west_1`, `west_1`, ...). Then a window opens. **Click into the window once** so it gets the keys.
 3. **Draw in the window:**
 
    | Action | What it does |
@@ -113,8 +113,8 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 
    Draw each lane from the stop line back along the queue. A vehicle belongs to a lane when the bottom centre of its box is inside, so include the whole width of the lane.
 4. **Answer in the terminal**, per lane in window order:
-   - `approach`: the side of the intersection the traffic comes from, 8-point compass: `north`, `north_east`, `east`, `south_east`, `south`, `south_west`, `west`, `north_west`. A second arm on the same side gets `_2` (`north_east_2`). `TBD` if unsure.
-   - `lane id`: Enter takes the proposal `{approach}_{n}`, with n = 1 at the kerb. Type another id to match `lane_map.json` (e.g. `north_east_2_1`).
+   - `approach`: the side of the intersection the traffic comes from, 8-point compass: `north`, `north_east_2`, `east`, `south_east`, `south`, `south_west`, `west`, `north_west`. A second arm on the same side gets `_2` (`north_east`). `TBD` if unsure.
+   - `lane id`: Enter takes the proposal `{approach}_{n}`, with n = 1 at the kerb. Type another id to match `lane_map.json` (e.g. `north_east_1`).
      The proposal counts lanes in drawing order, so draw the kerb lane of each approach first. The tool says which lane is the kerb lane (`-> south_west_1 is the kerb lane of south_west`), warns with `!` if an id is not in `lane_map.json`, and ends with a lane list plus any warnings. `roi-render` labels the kerb lane `(kerb)`.
    - `direction`: `straight`, `left`, `right`, `straight_left`, `straight_right` or `TBD`.
    - `description`: free text, e.g. "Gazi Bulvari towards the station".

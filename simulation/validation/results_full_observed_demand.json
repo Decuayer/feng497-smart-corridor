@@ -1,0 +1,1310 @@
+{
+  "seeds": [
+    1000,
+    1001,
+    1002
+  ],
+  "scenarios": {
+    "base": {
+      "hour": "off_peak",
+      "clock": [
+        "19:00",
+        "20:00"
+      ],
+      "counts_observed": false,
+      "geh_share_below_5": 0.542,
+      "geh_n": 24,
+      "geh_max": 9.66,
+      "runs": [
+        {
+          "seed": 1000,
+          "stats": {
+            "loaded": 3933.0,
+            "inserted": 3766.0,
+            "backlog": 167.0,
+            "teleports": 4.0,
+            "teleports_jam": 1.0,
+            "teleports_yield": 3.0,
+            "mean_speed_ms": 9.91,
+            "mean_timeloss_s": 125.79
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1200.0,
+              "count_vph": 1485.6,
+              "geh": 7.79
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1296.0,
+              "count_vph": 1485.6,
+              "geh": 5.08
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1320.0,
+              "count_vph": 1485.6,
+              "geh": 4.42
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 1136.0,
+              "count_vph": 1485.6,
+              "geh": 9.66
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 736.0,
+              "count_vph": 803.1,
+              "geh": 2.42
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 796.0,
+              "count_vph": 803.1,
+              "geh": 0.25
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 672.0,
+              "count_vph": 803.1,
+              "geh": 4.83
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 732.0,
+              "count_vph": 803.1,
+              "geh": 2.57
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 49.9,
+            "Konak Pier -> Marina Kavşağı": 61.3
+          }
+        },
+        {
+          "seed": 1001,
+          "stats": {
+            "loaded": 3894.0,
+            "inserted": 3690.0,
+            "backlog": 204.0,
+            "teleports": 4.0,
+            "teleports_jam": 1.0,
+            "teleports_yield": 3.0,
+            "mean_speed_ms": 9.88,
+            "mean_timeloss_s": 134.57
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1264.0,
+              "count_vph": 1485.6,
+              "geh": 5.98
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1184.0,
+              "count_vph": 1485.6,
+              "geh": 8.26
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1268.0,
+              "count_vph": 1485.6,
+              "geh": 5.86
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 1232.0,
+              "count_vph": 1485.6,
+              "geh": 6.88
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 688.0,
+              "count_vph": 803.1,
+              "geh": 4.22
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 748.0,
+              "count_vph": 803.1,
+              "geh": 1.98
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 736.0,
+              "count_vph": 803.1,
+              "geh": 2.42
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 704.0,
+              "count_vph": 803.1,
+              "geh": 3.61
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 50.3,
+            "Konak Pier -> Marina Kavşağı": 61.0
+          }
+        },
+        {
+          "seed": 1002,
+          "stats": {
+            "loaded": 3882.0,
+            "inserted": 3704.0,
+            "backlog": 178.0,
+            "teleports": 0.0,
+            "teleports_jam": 0.0,
+            "teleports_yield": 0.0,
+            "mean_speed_ms": 9.78,
+            "mean_timeloss_s": 129.74
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1232.0,
+              "count_vph": 1485.6,
+              "geh": 6.88
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1196.0,
+              "count_vph": 1485.6,
+              "geh": 7.91
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1284.0,
+              "count_vph": 1485.6,
+              "geh": 5.42
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 1236.0,
+              "count_vph": 1485.6,
+              "geh": 6.77
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 724.0,
+              "count_vph": 803.1,
+              "geh": 2.86
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 796.0,
+              "count_vph": 803.1,
+              "geh": 0.25
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 676.0,
+              "count_vph": 803.1,
+              "geh": 4.67
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 800.0,
+              "count_vph": 803.1,
+              "geh": 0.11
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 50.4,
+            "Konak Pier -> Marina Kavşağı": 60.8
+          }
+        }
+      ],
+      "stats_mean": {
+        "loaded": 3903.0,
+        "inserted": 3720.0,
+        "backlog": 183.0,
+        "teleports": 2.67,
+        "teleports_jam": 0.67,
+        "teleports_yield": 2.0,
+        "mean_speed_ms": 9.86,
+        "mean_timeloss_s": 130.03
+      }
+    },
+    "am_peak": {
+      "hour": "am",
+      "clock": [
+        "07:30",
+        "08:30"
+      ],
+      "counts_observed": true,
+      "geh_share_below_5": 0.0,
+      "geh_n": 24,
+      "geh_max": 57.23,
+      "runs": [
+        {
+          "seed": 1000,
+          "stats": {
+            "loaded": 7893.0,
+            "inserted": 5650.0,
+            "backlog": 2243.0,
+            "teleports": 377.0,
+            "teleports_jam": 250.0,
+            "teleports_yield": 123.0,
+            "mean_speed_ms": 8.77,
+            "mean_timeloss_s": 215.39
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1632.0,
+              "count_vph": 3463.0,
+              "geh": 36.28
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1632.0,
+              "count_vph": 3463.0,
+              "geh": 36.28
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1572.0,
+              "count_vph": 3463.0,
+              "geh": 37.69
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 888.0,
+              "count_vph": 3463.0,
+              "geh": 55.21
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1352.0,
+              "count_vph": 1872.0,
+              "geh": 12.95
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1444.0,
+              "count_vph": 1872.0,
+              "geh": 10.51
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1456.0,
+              "count_vph": 1872.0,
+              "geh": 10.2
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1408.0,
+              "count_vph": 1872.0,
+              "geh": 11.46
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 45.8,
+            "Konak Pier -> Marina Kavşağı": 60.7
+          }
+        },
+        {
+          "seed": 1001,
+          "stats": {
+            "loaded": 7998.0,
+            "inserted": 5590.0,
+            "backlog": 2408.0,
+            "teleports": 427.0,
+            "teleports_jam": 259.0,
+            "teleports_yield": 162.0,
+            "mean_speed_ms": 8.58,
+            "mean_timeloss_s": 240.66
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1628.0,
+              "count_vph": 3463.0,
+              "geh": 36.37
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1676.0,
+              "count_vph": 3463.0,
+              "geh": 35.25
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1204.0,
+              "count_vph": 3463.0,
+              "geh": 46.76
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 816.0,
+              "count_vph": 3463.0,
+              "geh": 57.23
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1440.0,
+              "count_vph": 1872.0,
+              "geh": 10.62
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1432.0,
+              "count_vph": 1872.0,
+              "geh": 10.83
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 42.4,
+            "Konak Pier -> Marina Kavşağı": 61.4
+          }
+        },
+        {
+          "seed": 1002,
+          "stats": {
+            "loaded": 8005.0,
+            "inserted": 5512.0,
+            "backlog": 2493.0,
+            "teleports": 434.0,
+            "teleports_jam": 279.0,
+            "teleports_yield": 153.0,
+            "mean_speed_ms": 8.34,
+            "mean_timeloss_s": 290.4
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1720.0,
+              "count_vph": 3463.0,
+              "geh": 34.24
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1308.0,
+              "count_vph": 3463.0,
+              "geh": 44.12
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1052.0,
+              "count_vph": 3463.0,
+              "geh": 50.74
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 980.0,
+              "count_vph": 3463.0,
+              "geh": 52.68
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1580.0,
+              "count_vph": 1872.0,
+              "geh": 7.03
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1404.0,
+              "count_vph": 1872.0,
+              "geh": 11.56
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 42.3,
+            "Konak Pier -> Marina Kavşağı": 60.7
+          }
+        }
+      ],
+      "stats_mean": {
+        "loaded": 7965.33,
+        "inserted": 5584.0,
+        "backlog": 2381.33,
+        "teleports": 412.67,
+        "teleports_jam": 262.67,
+        "teleports_yield": 146.0,
+        "mean_speed_ms": 8.56,
+        "mean_timeloss_s": 248.82
+      }
+    },
+    "pm_peak": {
+      "hour": "pm",
+      "clock": [
+        "17:00",
+        "18:00"
+      ],
+      "counts_observed": false,
+      "geh_share_below_5": 0.0,
+      "geh_n": 24,
+      "geh_max": 59.38,
+      "runs": [
+        {
+          "seed": 1000,
+          "stats": {
+            "loaded": 8589.0,
+            "inserted": 5539.0,
+            "backlog": 3050.0,
+            "teleports": 440.0,
+            "teleports_jam": 274.0,
+            "teleports_yield": 161.0,
+            "mean_speed_ms": 8.15,
+            "mean_timeloss_s": 272.0
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1696.0,
+              "count_vph": 3940.9,
+              "geh": 42.29
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1776.0,
+              "count_vph": 3940.9,
+              "geh": 40.49
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1276.0,
+              "count_vph": 3940.9,
+              "geh": 52.18
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 992.0,
+              "count_vph": 3940.9,
+              "geh": 59.38
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1428.0,
+              "count_vph": 2130.3,
+              "geh": 16.65
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1432.0,
+              "count_vph": 2130.3,
+              "geh": 16.55
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1448.0,
+              "count_vph": 2130.3,
+              "geh": 16.13
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1560.0,
+              "count_vph": 2130.3,
+              "geh": 13.28
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 45.4,
+            "Konak Pier -> Marina Kavşağı": 61.1
+          }
+        },
+        {
+          "seed": 1001,
+          "stats": {
+            "loaded": 8599.0,
+            "inserted": 5596.0,
+            "backlog": 3003.0,
+            "teleports": 453.0,
+            "teleports_jam": 296.0,
+            "teleports_yield": 156.0,
+            "mean_speed_ms": 7.85,
+            "mean_timeloss_s": 307.05
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1672.0,
+              "count_vph": 3940.9,
+              "geh": 42.83
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1572.0,
+              "count_vph": 3940.9,
+              "geh": 45.12
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1040.0,
+              "count_vph": 3940.9,
+              "geh": 58.13
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 1080.0,
+              "count_vph": 3940.9,
+              "geh": 57.1
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1488.0,
+              "count_vph": 2130.3,
+              "geh": 15.1
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1456.0,
+              "count_vph": 2130.3,
+              "geh": 15.92
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1480.0,
+              "count_vph": 2130.3,
+              "geh": 15.31
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1444.0,
+              "count_vph": 2130.3,
+              "geh": 16.23
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 39.1,
+            "Konak Pier -> Marina Kavşağı": 61.3
+          }
+        },
+        {
+          "seed": 1002,
+          "stats": {
+            "loaded": 8677.0,
+            "inserted": 5783.0,
+            "backlog": 2894.0,
+            "teleports": 435.0,
+            "teleports_jam": 278.0,
+            "teleports_yield": 151.0,
+            "mean_speed_ms": 8.04,
+            "mean_timeloss_s": 284.96
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1760.0,
+              "count_vph": 3940.9,
+              "geh": 40.85
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1616.0,
+              "count_vph": 3940.9,
+              "geh": 44.11
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1580.0,
+              "count_vph": 3940.9,
+              "geh": 44.94
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 1376.0,
+              "count_vph": 3940.9,
+              "geh": 49.75
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1508.0,
+              "count_vph": 2130.3,
+              "geh": 14.59
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1496.0,
+              "count_vph": 2130.3,
+              "geh": 14.9
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1512.0,
+              "count_vph": 2130.3,
+              "geh": 14.49
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1456.0,
+              "count_vph": 2130.3,
+              "geh": 15.92
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 47.8,
+            "Konak Pier -> Marina Kavşağı": 61.3
+          }
+        }
+      ],
+      "stats_mean": {
+        "loaded": 8621.67,
+        "inserted": 5639.33,
+        "backlog": 2982.33,
+        "teleports": 442.67,
+        "teleports_jam": 282.67,
+        "teleports_yield": 156.0,
+        "mean_speed_ms": 8.01,
+        "mean_timeloss_s": 288.0
+      }
+    },
+    "incident_sair_esref": {
+      "hour": "am",
+      "clock": [
+        "07:30",
+        "08:30"
+      ],
+      "counts_observed": true,
+      "geh_share_below_5": 0.0,
+      "geh_n": 24,
+      "geh_max": 57.23,
+      "runs": [
+        {
+          "seed": 1000,
+          "stats": {
+            "loaded": 7893.0,
+            "inserted": 5650.0,
+            "backlog": 2243.0,
+            "teleports": 377.0,
+            "teleports_jam": 250.0,
+            "teleports_yield": 123.0,
+            "mean_speed_ms": 8.77,
+            "mean_timeloss_s": 215.39
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1632.0,
+              "count_vph": 3463.0,
+              "geh": 36.28
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1632.0,
+              "count_vph": 3463.0,
+              "geh": 36.28
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1572.0,
+              "count_vph": 3463.0,
+              "geh": 37.69
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 888.0,
+              "count_vph": 3463.0,
+              "geh": 55.21
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1352.0,
+              "count_vph": 1872.0,
+              "geh": 12.95
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1444.0,
+              "count_vph": 1872.0,
+              "geh": 10.51
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1456.0,
+              "count_vph": 1872.0,
+              "geh": 10.2
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1408.0,
+              "count_vph": 1872.0,
+              "geh": 11.46
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 45.8,
+            "Konak Pier -> Marina Kavşağı": 60.7
+          }
+        },
+        {
+          "seed": 1001,
+          "stats": {
+            "loaded": 7998.0,
+            "inserted": 5590.0,
+            "backlog": 2408.0,
+            "teleports": 427.0,
+            "teleports_jam": 259.0,
+            "teleports_yield": 162.0,
+            "mean_speed_ms": 8.58,
+            "mean_timeloss_s": 240.66
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1628.0,
+              "count_vph": 3463.0,
+              "geh": 36.37
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1676.0,
+              "count_vph": 3463.0,
+              "geh": 35.25
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1204.0,
+              "count_vph": 3463.0,
+              "geh": 46.76
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 816.0,
+              "count_vph": 3463.0,
+              "geh": 57.23
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1440.0,
+              "count_vph": 1872.0,
+              "geh": 10.62
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1432.0,
+              "count_vph": 1872.0,
+              "geh": 10.83
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 42.4,
+            "Konak Pier -> Marina Kavşağı": 61.4
+          }
+        },
+        {
+          "seed": 1002,
+          "stats": {
+            "loaded": 8005.0,
+            "inserted": 5512.0,
+            "backlog": 2493.0,
+            "teleports": 434.0,
+            "teleports_jam": 279.0,
+            "teleports_yield": 153.0,
+            "mean_speed_ms": 8.34,
+            "mean_timeloss_s": 290.4
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1720.0,
+              "count_vph": 3463.0,
+              "geh": 34.24
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1308.0,
+              "count_vph": 3463.0,
+              "geh": 44.12
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1052.0,
+              "count_vph": 3463.0,
+              "geh": 50.74
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 980.0,
+              "count_vph": 3463.0,
+              "geh": 52.68
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1400.0,
+              "count_vph": 1872.0,
+              "geh": 11.67
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1580.0,
+              "count_vph": 1872.0,
+              "geh": 7.03
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1404.0,
+              "count_vph": 1872.0,
+              "geh": 11.56
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 42.3,
+            "Konak Pier -> Marina Kavşağı": 60.7
+          }
+        }
+      ],
+      "stats_mean": {
+        "loaded": 7965.33,
+        "inserted": 5584.0,
+        "backlog": 2381.33,
+        "teleports": 412.67,
+        "teleports_jam": 262.67,
+        "teleports_yield": 146.0,
+        "mean_speed_ms": 8.56,
+        "mean_timeloss_s": 248.82
+      }
+    },
+    "emergency": {
+      "hour": "am",
+      "clock": [
+        "07:30",
+        "08:30"
+      ],
+      "counts_observed": true,
+      "geh_share_below_5": 0.0,
+      "geh_n": 24,
+      "geh_max": 63.04,
+      "runs": [
+        {
+          "seed": 1000,
+          "stats": {
+            "loaded": 7886.0,
+            "inserted": 5459.0,
+            "backlog": 2427.0,
+            "teleports": 438.0,
+            "teleports_jam": 280.0,
+            "teleports_yield": 146.0,
+            "mean_speed_ms": 9.05,
+            "mean_timeloss_s": 225.4
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1660.0,
+              "count_vph": 3463.0,
+              "geh": 35.62
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1588.0,
+              "count_vph": 3463.0,
+              "geh": 37.31
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1024.0,
+              "count_vph": 3463.0,
+              "geh": 51.49
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 616.0,
+              "count_vph": 3463.0,
+              "geh": 63.04
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1376.0,
+              "count_vph": 1872.0,
+              "geh": 12.31
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1292.0,
+              "count_vph": 1872.0,
+              "geh": 14.58
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1364.0,
+              "count_vph": 1872.0,
+              "geh": 12.63
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1484.0,
+              "count_vph": 1872.0,
+              "geh": 9.47
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 40.0,
+            "Konak Pier -> Marina Kavşağı": 60.8
+          }
+        },
+        {
+          "seed": 1001,
+          "stats": {
+            "loaded": 7966.0,
+            "inserted": 5624.0,
+            "backlog": 2342.0,
+            "teleports": 379.0,
+            "teleports_jam": 242.0,
+            "teleports_yield": 133.0,
+            "mean_speed_ms": 8.71,
+            "mean_timeloss_s": 228.99
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1608.0,
+              "count_vph": 3463.0,
+              "geh": 36.84
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1852.0,
+              "count_vph": 3463.0,
+              "geh": 31.25
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1296.0,
+              "count_vph": 3463.0,
+              "geh": 44.42
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 924.0,
+              "count_vph": 3463.0,
+              "geh": 54.21
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1472.0,
+              "count_vph": 1872.0,
+              "geh": 9.78
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1376.0,
+              "count_vph": 1872.0,
+              "geh": 12.31
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1348.0,
+              "count_vph": 1872.0,
+              "geh": 13.06
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1412.0,
+              "count_vph": 1872.0,
+              "geh": 11.35
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 44.0,
+            "Konak Pier -> Marina Kavşağı": 60.6
+          }
+        },
+        {
+          "seed": 1002,
+          "stats": {
+            "loaded": 8027.0,
+            "inserted": 5789.0,
+            "backlog": 2238.0,
+            "teleports": 403.0,
+            "teleports_jam": 250.0,
+            "teleports_yield": 148.0,
+            "mean_speed_ms": 8.57,
+            "mean_timeloss_s": 225.47
+          },
+          "geh": [
+            {
+              "edge": "649742760#0",
+              "begin": 900.0,
+              "model_vph": 1684.0,
+              "count_vph": 3463.0,
+              "geh": 35.07
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 1800.0,
+              "model_vph": 1636.0,
+              "count_vph": 3463.0,
+              "geh": 36.18
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 2700.0,
+              "model_vph": 1688.0,
+              "count_vph": 3463.0,
+              "geh": 34.98
+            },
+            {
+              "edge": "649742760#0",
+              "begin": 3600.0,
+              "model_vph": 1228.0,
+              "count_vph": 3463.0,
+              "geh": 46.15
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 900.0,
+              "model_vph": 1388.0,
+              "count_vph": 1872.0,
+              "geh": 11.99
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 1800.0,
+              "model_vph": 1356.0,
+              "count_vph": 1872.0,
+              "geh": 12.84
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 2700.0,
+              "model_vph": 1404.0,
+              "count_vph": 1872.0,
+              "geh": 11.56
+            },
+            {
+              "edge": "1557925054#2",
+              "begin": 3600.0,
+              "model_vph": 1372.0,
+              "count_vph": 1872.0,
+              "geh": 12.41
+            }
+          ],
+          "segment_kmh": {
+            "Marina Kavşağı -> Konak Pier": 48.8,
+            "Konak Pier -> Marina Kavşağı": 61.1
+          }
+        }
+      ],
+      "stats_mean": {
+        "loaded": 7959.67,
+        "inserted": 5624.0,
+        "backlog": 2335.67,
+        "teleports": 406.67,
+        "teleports_jam": 257.33,
+        "teleports_yield": 142.33,
+        "mean_speed_ms": 8.78,
+        "mean_timeloss_s": 226.62
+      }
+    }
+  },
+  "travel_times": [
+    {
+      "segment": "Marina Kavşağı -> Konak Pier",
+      "snapshot": "08:15",
+      "scenario": "am_peak",
+      "observed_kmh": 26.0,
+      "n_days": 689,
+      "model_kmh": 43.5,
+      "ape_pct": 67.3
+    },
+    {
+      "segment": "Marina Kavşağı -> Konak Pier",
+      "snapshot": "09:15",
+      "scenario": "am_peak",
+      "observed_kmh": 32.5,
+      "n_days": 684,
+      "model_kmh": 43.5,
+      "ape_pct": 33.8
+    },
+    {
+      "segment": "Konak Pier -> Marina Kavşağı",
+      "snapshot": "19:05",
+      "scenario": "base",
+      "observed_kmh": 27.857142857142858,
+      "n_days": 687,
+      "model_kmh": 61.0,
+      "ape_pct": 119.1
+    }
+  ],
+  "segment_edges": {
+    "Marina Kavşağı -> Konak Pier": [
+      "713181702#0",
+      "1448144855#0",
+      "549361711",
+      "527125292",
+      "25034938",
+      "4581798",
+      "527125296#0",
+      "527125296#1",
+      "1024652350#0",
+      "1304275012#0",
+      "1304275012#1",
+      "23615841#0",
+      "1284227022#0",
+      "1284227022#1",
+      "549361718",
+      "862501938"
+    ],
+    "Konak Pier -> Marina Kavşağı": [
+      "1362049431#0",
+      "549361710#0",
+      "713181703#0",
+      "713181703#3",
+      "739763296",
+      "739763297",
+      "25034948",
+      "23616116#1",
+      "23616116#2",
+      "23616116#3"
+    ]
+  }
+}

@@ -160,9 +160,9 @@ describe("snapshot cameras", () => {
   it("pair with the simulation without inventing values", () => {
     const lane = {
       index: 1,
-      lane_id: "north_east_1",
-      lane_map_id: "north_east_1",
-      approach: "north_east",
+      lane_id: "north_east_2_1",
+      lane_map_id: "north_east_2_1",
+      approach: "north_east_2",
       direction: "TBD" as const,
       description: "",
       count: 4,

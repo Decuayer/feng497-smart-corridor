@@ -21,6 +21,8 @@ RUN if [ "$WITH_TORCH" = "true" ]; then \
 COPY shared/contracts shared/contracts
 COPY ai/configs ai/configs
 COPY ai/sim_fixtures ai/sim_fixtures
+COPY simulation/network simulation/network
+COPY simulation/scenarios simulation/scenarios
 COPY ai/src ai/src
 RUN useradd --system --no-create-home app && mkdir -p ai/runs && chown app ai/runs
 USER app

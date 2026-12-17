@@ -5,6 +5,8 @@
 !ai/src
 !ai/configs
 !ai/sim_fixtures
+!simulation/network
+!simulation/scenarios
 !shared/contracts
 !integration/requirements.txt
 !integration/testbench

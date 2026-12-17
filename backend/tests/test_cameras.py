@@ -121,9 +121,9 @@ def test_examples_are_accepted_and_keep_null(rig):
         "label": "LIVE · IZUM camera",
     }
     assert [x["lane_map_id"] for x in view["observation"]["lanes"]] == [
-        "north_east_2_1",
-        "north_east_2_2",
         "north_east_1",
+        "north_east_2",
+        "north_east_2_1",
     ]
     assert len(view["detections"]) == 3
 
@@ -217,7 +217,7 @@ def test_history_is_a_1hz_ring_buffer(rig, monkeypatch):
         lanes[0]["count"] = i
         feed(topic("observation"), obs(lanes=lanes))
         clock.t += 0.5
-    rows = hub.cameras.history(CAM, "north_east_2_1", 1000)
+    rows = hub.cameras.history(CAM, "north_east_1", 1000)
     # One sample per second, the last observation of each second, at most 5.
     assert [r.count for r in rows] == [11, 13, 15, 17, 19]
     assert hub.cameras.history(CAM, "1", 2) == rows[-2:]
@@ -501,7 +501,7 @@ def test_camera_endpoints(client):
     detail = client.get(f"/api/v1/cameras/{CAM}", headers=h).json()
     assert detail["observation"]["counts_by_class"]["fire_truck"] is None
     assert len(detail["detections"]) == 3
-    hist = client.get(f"/api/v1/cameras/{CAM}/history?lane=north_east_1", headers=h).json()
+    hist = client.get(f"/api/v1/cameras/{CAM}/history?lane=north_east_2_1", headers=h).json()
     assert hist and set(hist[0]) == {"ts", "count", "stopped", "queue_m"}
     assert client.get(f"/api/v1/cameras/{CAM}/history?lane=3", headers=h).json() == hist
     assert client.get("/api/v1/cameras/nope", headers=h).status_code == 404

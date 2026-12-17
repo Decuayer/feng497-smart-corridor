@@ -1,0 +1,205 @@
+{
+  "criterion": {
+    "max_teleport_share": 0.01,
+    "max_backlog_share": 0.02,
+    "seed": 1000
+  },
+  "hours": {
+    "off_peak": {
+      "runs": [
+        {
+          "factor": 1.0,
+          "loaded": 3933.0,
+          "inserted": 3766.0,
+          "backlog": 167.0,
+          "teleports": 4.0,
+          "mean_speed_ms": 9.91,
+          "mean_timeloss_s": 125.79,
+          "ok": false
+        },
+        {
+          "factor": 0.85,
+          "loaded": 3503.0,
+          "inserted": 3486.0,
+          "backlog": 17.0,
+          "teleports": 1.0,
+          "mean_speed_ms": 10.23,
+          "mean_timeloss_s": 98.25,
+          "ok": true
+        },
+        {
+          "factor": 0.7,
+          "loaded": 3032.0,
+          "inserted": 3032.0,
+          "backlog": 0.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.86,
+          "mean_timeloss_s": 59.3,
+          "ok": true
+        },
+        {
+          "factor": 0.55,
+          "loaded": 2619.0,
+          "inserted": 2618.0,
+          "backlog": 1.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 11.13,
+          "mean_timeloss_s": 53.55,
+          "ok": true
+        },
+        {
+          "factor": 0.4,
+          "loaded": 2201.0,
+          "inserted": 2201.0,
+          "backlog": 0.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 11.41,
+          "mean_timeloss_s": 48.33,
+          "ok": true
+        },
+        {
+          "factor": 0.3,
+          "loaded": 1925.0,
+          "inserted": 1925.0,
+          "backlog": 0.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 11.4,
+          "mean_timeloss_s": 50.15,
+          "ok": true
+        }
+      ],
+      "chosen": 0.85
+    },
+    "am": {
+      "runs": [
+        {
+          "factor": 1.0,
+          "loaded": 7893.0,
+          "inserted": 5650.0,
+          "backlog": 2243.0,
+          "teleports": 377.0,
+          "mean_speed_ms": 8.77,
+          "mean_timeloss_s": 215.39,
+          "ok": false
+        },
+        {
+          "factor": 0.85,
+          "loaded": 6960.0,
+          "inserted": 5244.0,
+          "backlog": 1716.0,
+          "teleports": 251.0,
+          "mean_speed_ms": 8.67,
+          "mean_timeloss_s": 228.87,
+          "ok": false
+        },
+        {
+          "factor": 0.7,
+          "loaded": 6003.0,
+          "inserted": 4963.0,
+          "backlog": 1040.0,
+          "teleports": 130.0,
+          "mean_speed_ms": 8.95,
+          "mean_timeloss_s": 204.51,
+          "ok": false
+        },
+        {
+          "factor": 0.55,
+          "loaded": 5022.0,
+          "inserted": 4505.0,
+          "backlog": 517.0,
+          "teleports": 44.0,
+          "mean_speed_ms": 9.13,
+          "mean_timeloss_s": 185.06,
+          "ok": false
+        },
+        {
+          "factor": 0.4,
+          "loaded": 3997.0,
+          "inserted": 3882.0,
+          "backlog": 115.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.17,
+          "mean_timeloss_s": 94.73,
+          "ok": false
+        },
+        {
+          "factor": 0.3,
+          "loaded": 3323.0,
+          "inserted": 3323.0,
+          "backlog": 0.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.68,
+          "mean_timeloss_s": 65.43,
+          "ok": true
+        }
+      ],
+      "chosen": 0.3
+    },
+    "pm": {
+      "runs": [
+        {
+          "factor": 1.0,
+          "loaded": 8589.0,
+          "inserted": 5539.0,
+          "backlog": 3050.0,
+          "teleports": 440.0,
+          "mean_speed_ms": 8.15,
+          "mean_timeloss_s": 272.0,
+          "ok": false
+        },
+        {
+          "factor": 0.85,
+          "loaded": 7415.0,
+          "inserted": 5171.0,
+          "backlog": 2244.0,
+          "teleports": 333.0,
+          "mean_speed_ms": 8.49,
+          "mean_timeloss_s": 271.55,
+          "ok": false
+        },
+        {
+          "factor": 0.7,
+          "loaded": 6393.0,
+          "inserted": 5002.0,
+          "backlog": 1391.0,
+          "teleports": 248.0,
+          "mean_speed_ms": 8.94,
+          "mean_timeloss_s": 205.81,
+          "ok": false
+        },
+        {
+          "factor": 0.55,
+          "loaded": 5274.0,
+          "inserted": 4473.0,
+          "backlog": 801.0,
+          "teleports": 120.0,
+          "mean_speed_ms": 8.82,
+          "mean_timeloss_s": 211.31,
+          "ok": false
+        },
+        {
+          "factor": 0.4,
+          "loaded": 4165.0,
+          "inserted": 3892.0,
+          "backlog": 273.0,
+          "teleports": 14.0,
+          "mean_speed_ms": 9.63,
+          "mean_timeloss_s": 156.63,
+          "ok": false
+        },
+        {
+          "factor": 0.3,
+          "loaded": 3340.0,
+          "inserted": 3340.0,
+          "backlog": 0.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.45,
+          "mean_timeloss_s": 73.26,
+          "ok": true
+        }
+      ],
+      "chosen": 0.3
+    }
+  },
+  "knob": "observed"
+}

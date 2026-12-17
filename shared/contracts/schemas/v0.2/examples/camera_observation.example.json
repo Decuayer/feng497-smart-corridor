@@ -38,8 +38,8 @@
     ],
     "lanes": [
       {
-        "id": "north_east_2_1",
-        "approach": "north_east_2",
+        "id": "north_east_1",
+        "approach": "north_east",
         "direction": "TBD",
         "count": 2,
         "by_class": { "car": 2 },
@@ -48,8 +48,8 @@
         "queue_method": "count_x_spacing"
       },
       {
-        "id": "north_east_2_2",
-        "approach": "north_east_2",
+        "id": "north_east_2",
+        "approach": "north_east",
         "direction": "TBD",
         "count": 1,
         "by_class": { "car": 1 },
@@ -58,8 +58,8 @@
         "queue_method": "count_x_spacing"
       },
       {
-        "id": "north_east_1",
-        "approach": "north_east",
+        "id": "north_east_2_1",
+        "approach": "north_east_2",
         "direction": "left",
         "count": 4,
         "by_class": { "car": 3, "light_commercial": 1 },

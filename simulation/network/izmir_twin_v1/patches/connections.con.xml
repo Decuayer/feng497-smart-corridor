@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Connection patch for izmir_twin_v1 (netconvert stage 2). Every entry is a recorded
+  decision.
+
+  Alsancak Station (Talatpaşa Blv. -> Ziya Gökalp Blv.): netconvert lets the median
+  lane of Talatpaşa (edge 1304275014, lane 1) turn left into Ziya Gökalp Blv.
+  (566316435#0) inside the joined junction. In OSM, traffic to Ziya Gökalp leaves
+  Talatpaşa upstream on the dedicated 1-lane slip road 634192220 (primary_link,
+  splits at node 14455830), and the tekel-meydani camera shows the two Talatpaşa
+  lanes going straight on to Şair Eşref Blv. with the slip road beside them. The OSM
+  extract has no turn:lanes tags here; its only restriction at this junction
+  (no_left_turn from 634192220 to 23615959 via node 1080419144) concerns the slip road.
+  ASSUMPTION (camera image + OSM topology, no field survey): the Talatpaşa lanes do not
+  turn into Ziya Gökalp; that movement uses the slip road only.
+-->
+<connections>
+    <delete from="1304275014" to="566316435#0"/>
+</connections>

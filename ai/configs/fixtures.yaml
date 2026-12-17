@@ -1,5 +1,9 @@
 # =====================================================================
 # Simulation fixtures available to ai/.
+# izmir_twin_v1* = the project's digital twin (built in simulation/ by
+# `python -m corridor_twin build`); it is the default network of the demo, the
+# evaluation and the bridge. The fixtures below it are the earlier AI-side
+# placeholders, kept so that earlier results stay reproducible.
 # ALL FIXTURES ARE PLACEHOLDERS - not the real digital twin (owned by
 # Öykü Doğa Dabak in simulation/). Results on them are relative
 # improvements on a placeholder fixture only.
@@ -138,4 +142,66 @@ osm_corridor_v1_am_peak_stress:
   agents: *osm_v1_agents
   corridor:
     file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+# ---------------------------------------------------------------------
+# Digital twin izmir_twin_v1 (simulation/network/izmir_twin_v1, scenarios in
+# simulation/scenarios/izmir_twin_v1). Paths are relative to ai/. Demand: IZUM-calibrated
+# cordon O/D (routeSampler Poisson flows; SUMO --seed varies arrivals, --scale the
+# level) + ESHOT buses, at the network-capacity factor of simulation/validation/REPORT.md.
+# Signal plans: Webster (ASSUMPTION: estimated, not field plans).
+izmir_twin_v1:
+  description: >-
+    Digital twin izmir_twin_v1, base scenario (weekday off-peak, 19:00-20:00 profile):
+    the training and default evaluation scenario.
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/base/base.rou.xml.gz
+  agents: &twin_agents
+    alsancak_station: alsancak_station
+    lozan: lozan
+    montro: montro
+    basmane: basmane
+    cankaya: cankaya
+    konak_pier: konak_pier
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+izmir_twin_v1_am_peak:
+  description: Digital twin, AM peak 07:30-08:30 (IZUM-calibrated; see the validation report).
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/am_peak/am_peak.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+izmir_twin_v1_pm_peak:
+  description: Digital twin, PM peak 17:00-18:00 (IZUM AM counts x Anadolu Cd. profile).
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/pm_peak/pm_peak.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+izmir_twin_v1_incident:
+  description: Digital twin, AM peak with one lane of Şair Eşref Blv. blocked for 20 min.
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/incident_sair_esref/incident_sair_esref.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
     kpi_route: konak_to_alsancak

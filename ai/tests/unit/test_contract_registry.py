@@ -1,4 +1,4 @@
-"""shared/contracts/registry matches osm_alsancak_v1 and the AI's own light selection."""
+"""shared/contracts/registry matches the twin izmir_twin_v1 and the AI's own light selection."""
 
 import sys
 
@@ -14,7 +14,7 @@ def test_exported_registry_is_up_to_date():
 
 
 def test_registry_classes_match_the_control_modes():
-    fx = load_fixture("osm_corridor_v1")
+    fx = load_fixture("izmir_twin_v1")
     lights = ecr.lights()
     data = ecr.yaml.safe_load((ecr.CONTRACTS_DIR / "intersections.yaml").read_text("utf-8"))
     corridor = {x["prototype_fixture_v1"]["tls_id"] for x in data["network_lights"]

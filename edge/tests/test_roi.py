@@ -178,10 +178,10 @@ def test_kerb_lanes_and_lane_warnings():
         Lane(id="south_west_1", approach="south_west", polygon=L_SHAPE),
         Lane(id="south_west_2", approach="south_west", polygon=L_SHAPE),
         Lane(id="TBD", approach="south_west_2", polygon=L_SHAPE),
-        Lane(id="north_east_2_1", approach="north_east_2", polygon=L_SHAPE),
+        Lane(id="north_east_1", approach="north_east", polygon=L_SHAPE),
     ]
-    assert kerb_lane_ids(lanes) == {"south_west_1", "north_east_2_1"}
-    warnings = lane_warnings(lanes, ["south_west_1", "south_west_2", "north_east_2_1"])
+    assert kerb_lane_ids(lanes) == {"south_west_1", "north_east_1"}
+    warnings = lane_warnings(lanes, ["south_west_1", "south_west_2", "north_east_1"])
     assert len(warnings) == 2
     assert warnings[0].startswith("lane id TBD is not in lane_map.json")
     assert (
@@ -201,6 +201,6 @@ def test_saved_tekel_roi_matches_the_lane_map():
     assert set(by_id) <= set(known)  # every lane maps to a SUMO lane
     for lane_id, lane in by_id.items():
         assert known[lane_id]["approach"] == lane.approach
-    assert known["north_east_1"]["sumo_lane_id"] == "634192220_0"  # the link to Ziya Gokalp
-    assert by_id["north_east_1"].direction == "left"
+    assert known["north_east_2_1"]["sumo_lane_id"] == "634192220_0"  # the link to Ziya Gokalp
+    assert by_id["north_east_2_1"].direction == "left"
     assert roi.stop_line is not None

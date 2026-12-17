@@ -37,6 +37,12 @@ class Fixture:
 
     @property
     def disclaimer(self) -> str:
+        if not self.placeholder:
+            return (
+                f"Fixture: {self.name}. Digital twin izmir_twin_v1 (simulation/): OSM network, "
+                "IZUM-calibrated cordon demand at a network-capacity factor, estimated "
+                "(Webster) signal plans, not field plans. Simulation only."
+            )
         return (
             f"Fixture: {self.name}. Relative improvement on a placeholder fixture, "
             "not the real digital twin."

@@ -47,9 +47,9 @@ flowchart LR
 
 | Line | Lane | Where | Inbound |
 |---|---|---|---|
-| `tp_kerb` | `north_east_2_1` Talatpaşa Blv, kerb lane | y = 400 of the 800×480 picture, across the lane | down the picture (towards the camera) |
-| `tp_median` | `north_east_2_2` Talatpaşa Blv, median lane | y = 400, across the lane | down the picture |
-| `zg_link` | `north_east_1` Ziya Gökalp link | middle of the link, perpendicular to it | towards the lower right |
+| `tp_kerb` | `north_east_1` Talatpaşa Blv, kerb lane | y = 400 of the 800×480 picture, across the lane | down the picture (towards the camera) |
+| `tp_median` | `north_east_2` Talatpaşa Blv, median lane | y = 400, across the lane | down the picture |
+| `zg_link` | `north_east_2_1` Ziya Gökalp link | middle of the link, perpendicular to it | towards the lower right |
 
 ASSUMPTION: the stop line drawn on 2026-12-12 lies on the bottom edge of the picture, where boxes
 are cut off and tracks end; the Talatpaşa lines are therefore drawn parallel to it, 75 px

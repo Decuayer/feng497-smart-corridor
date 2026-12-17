@@ -1006,25 +1006,25 @@
       "lanes": [
         {
           "index": 1,
-          "lane_id": "north_east_2_1",
-          "lane_map_id": "north_east_2_1",
-          "approach": "north_east_2",
+          "lane_id": "north_east_1",
+          "lane_map_id": "north_east_1",
+          "approach": "north_east",
           "direction": "TBD",
           "description": "Talatpasa Blv inbound, kerb lane"
         },
         {
           "index": 2,
-          "lane_id": "north_east_2_2",
-          "lane_map_id": "north_east_2_2",
-          "approach": "north_east_2",
+          "lane_id": "north_east_2",
+          "lane_map_id": "north_east_2",
+          "approach": "north_east",
           "direction": "TBD",
           "description": "Talatpasa Blv inbound, median lane"
         },
         {
           "index": 3,
-          "lane_id": "north_east_1",
-          "lane_map_id": "north_east_1",
-          "approach": "north_east",
+          "lane_id": "north_east_2_1",
+          "lane_map_id": "north_east_2_1",
+          "approach": "north_east_2",
           "direction": "left",
           "description": "Ziya Gokalp Blv link (unnamed in OSM), left turn"
         }
