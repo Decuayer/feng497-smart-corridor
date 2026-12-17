@@ -764,3 +764,48 @@ def test_fake_camera_fleet_mode():
     body = parse(json.dumps(msg), "camera_observation").body
     assert body.sampling.expected_interval_s == 20.0 and body.lanes == []
     assert sum(fake.due(other, s, 20.0) for s in range(100)) == 5
+
+
+# ---- flow counts (tracking cameras) ----------------------------------------------------------
+def _flow(start, window=300, inbound=31):
+    f = copy.deepcopy(OBS["payload"]["flow"])
+    f.update(window_s=window, bin_start=start)
+    f["lanes"][0]["inbound"] = inbound
+    return f
+
+
+def test_flow_bins_are_kept_per_window_and_a_resent_bin_replaces(rig):
+    hub, _, _, _, feed, _ = rig
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:25:00Z")))
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:30:00Z", inbound=5)))
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:30:00Z", inbound=6)))  # re-sent
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:34:00Z", window=60)))
+    plain = obs()
+    del plain["payload"]["flow"]
+    before = hub.cameras.received
+    feed(topic("observation"), plain)  # observations without a bin keep the bins
+    assert hub.cameras.received == before + 1 and not hub.cameras.rejected
+    five = hub.cameras.flows(CAM, 300, 100)
+    assert [f.lanes[0].inbound for f in five] == [31, 6]
+    assert len(hub.cameras.flows(CAM, 60, 100)) == 1
+    s = hub.cameras.summary(CAM)
+    assert s.flow.last_5min.lanes[0].inbound == 6 and s.flow.last_1min.window_s == 60
+
+
+def test_cameras_without_tracking_have_no_flow(rig):
+    hub, _, _, _, feed, _ = rig
+    msg = obs()
+    del msg["payload"]["flow"]
+    feed(topic("observation"), msg)
+    assert hub.cameras.summary(CAM).flow is None
+    assert hub.cameras.flows(CAM, 300, 10) == []
+
+
+def test_flow_endpoint(client):
+    h = _login(client)
+    _feed_app(client, topic("observation"), obs(flow=_flow("2026-12-12T13:00:00Z")))
+    rows = client.get(f"/api/v1/cameras/{CAM}/flows", headers=h).json()
+    assert rows[-1]["bin_start"].startswith("2026-12-12T13:00") and rows[-1]["lanes"]
+    assert client.get(f"/api/v1/cameras/{CAM}/flows?window_s=120", headers=h).status_code == 422
+    assert client.get("/api/v1/cameras/nope/flows", headers=h).status_code == 404
+    assert client.get(f"/cameras/{CAM}/flows").status_code == 401

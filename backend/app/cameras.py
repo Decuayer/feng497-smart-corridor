@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from typing import NamedTuple
 
 from . import config
-from .contracts.models import CameraHealth, CameraObservation
+from .contracts.models import CameraFlow, CameraHealth, CameraObservation
 from .messages import Message
 from .models import (
     CameraDetail,
@@ -90,6 +90,8 @@ class _Camera:
     group: str | None = None  # "up" / "down" / None (not known yet)
     outage: str | None = None
     sampling: dict | None = None  # the latest `sampling` block the edge sent
+    flow: dict[int, dict] = field(default_factory=dict)  # window_s -> latest flow bin
+    flow_bins: dict[int, deque] = field(default_factory=dict)  # window_s -> bins, oldest first
 
 
 class CameraStore:
@@ -170,6 +172,8 @@ class CameraStore:
             "timing": body.timing,
         }
         cam.detections = [d.model_dump(mode="json") for d in body.detections]
+        if body.flow is not None:  # a completed count bin (tracking cameras only)
+            self._store_flow(cam, body.flow.model_dump(mode="json"))
         self._sample(cam, msg.env.timestamp, now)
         transition, health = self._update_state(cam)
         cam.dirty = True
@@ -375,7 +379,29 @@ class CameraStore:
             "last_seen": _utc(cam.last_obs) if cam else None,
             "age_s": round(now - cam.last_obs, 1) if cam and cam.last_obs is not None else None,
             "observation": obs,
+            "flow": (
+                {"last_1min": cam.flow.get(60), "last_5min": cam.flow.get(300)}
+                if cam and cam.flow
+                else None
+            ),
         }
+
+    def _store_flow(self, cam: _Camera, flow: dict) -> None:
+        """Keep the latest bin per window and a bounded history; a re-sent bin (same start)
+        replaces the stored one instead of being counted twice."""
+        w = int(flow["window_s"])
+        bins = cam.flow_bins.setdefault(w, deque(maxlen=config.CAMERA_FLOW_BINS))
+        if bins and bins[-1]["bin_start"] == flow["bin_start"]:
+            bins[-1] = flow
+        else:
+            bins.append(flow)
+        cam.flow[w] = flow
+
+    def flows(self, camera_id: str, window_s: int, limit: int) -> list[CameraFlow]:
+        """Stored count bins of one window (60 or 300 s), oldest first."""
+        cam = self.cams.get(camera_id)
+        rows = list(cam.flow_bins.get(window_s, ())) if cam else []
+        return [CameraFlow(**r) for r in rows[-limit:]]
 
     def _lanes(self, camera_id: str) -> list[CameraLaneInfo]:
         reg = self.registry.get(camera_id)

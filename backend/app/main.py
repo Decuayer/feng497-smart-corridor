@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from routing import bpr
 
 from . import auth, config, registry
+from .contracts.models import CameraFlow
 from .demo import run_demo
 from .hub import Hub
 from .logstore import LogStore
@@ -296,6 +297,20 @@ def get_camera_history(
     if rows is None:
         raise HTTPException(404, "unknown lane")
     return rows
+
+
+@api.get("/cameras/{camera_id}/flows", response_model=list[CameraFlow], responses={404: {}})
+def get_camera_flows(
+    camera_id: str,
+    window_s: Annotated[Literal[60, 300], Query(description="bin length: 60 or 300 s")] = 300,
+    limit: Limit = 288,
+):
+    """Completed count bins (vehicles that passed each lane's count line), oldest first, at
+    most CAMERA_FLOW_BINS per window. Empty for cameras without tracking. Observability only
+    (ADR 0006)."""
+    if not hub.cameras.known(camera_id):
+        raise HTTPException(404, "unknown camera")
+    return hub.cameras.flows(camera_id, window_s, limit)
 
 
 @public.websocket("/ws")
