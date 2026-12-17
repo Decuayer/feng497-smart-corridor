@@ -434,6 +434,136 @@
         }
       },
       "description": "DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz."
+    },
+    "flow": {
+      "title": "CameraFlow",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "window_s",
+        "bin_start",
+        "observed_s",
+        "coverage",
+        "gaps",
+        "lanes"
+      ],
+      "description": "Optional (DRAFT, additive): vehicles that PASSED each lane's count line in the last completed bin, from tracking on a persistent stream (edge/docs/flow_counting.md). Observability only, like the rest of this message (ADR 0006): it never reaches ai/ or control/. Only the simulated demand of the twin may be calibrated from recorded flows (ADR 0008).",
+      "properties": {
+        "method": {
+          "const": "tracking_count_line",
+          "description": "ByteTrack-style tracking + one count line per lane."
+        },
+        "window_s": {
+          "enum": [
+            60,
+            300
+          ],
+          "description": "Bin length: 1 or 5 minutes."
+        },
+        "bin_start": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Start of the bin (UTC)."
+        },
+        "observed_s": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 300,
+          "description": "Seconds of the bin with pictures; reconnect gaps are not observed time."
+        },
+        "coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "observed_s / window_s."
+        },
+        "gaps": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Reconnects or pauses in the bin (nothing is counted across a gap)."
+        },
+        "lanes": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "title": "CameraLaneFlow",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "lane_id",
+              "inbound",
+              "outbound",
+              "inbound_by_class",
+              "flow_veh_h"
+            ],
+            "properties": {
+              "lane_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                "description": "Lane id of the ROI file (lane_map id where the light has one)."
+              },
+              "inbound": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Vehicles that crossed the count line in the inbound direction."
+              },
+              "outbound": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Crossings against the inbound direction (a direction check; expected small)."
+              },
+              "inbound_by_class": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "car": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "bus": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "light_commercial": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "motorcycle": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ambulance": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "fire_truck": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "description": "Inbound crossings per class (classes the model cannot detect are absent)."
+              },
+              "flow_veh_h": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "inbound / observed_s x 3600; null when coverage < 0.5."
+              },
+              "mean_queue_m": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Mean stopped vehicles x 7.5 m in the bin (estimate)."
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

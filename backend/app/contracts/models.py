@@ -265,6 +265,104 @@ class CameraTiming(BaseModel):
     inference_ms: Annotated[float, Field(ge=0.0)]
 
 
+class InboundByClass(BaseModel):
+    """
+    Inbound crossings per class (classes the model cannot detect are absent).
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    car: Annotated[int | None, Field(ge=0)] = None
+    bus: Annotated[int | None, Field(ge=0)] = None
+    light_commercial: Annotated[int | None, Field(ge=0)] = None
+    motorcycle: Annotated[int | None, Field(ge=0)] = None
+    ambulance: Annotated[int | None, Field(ge=0)] = None
+    fire_truck: Annotated[int | None, Field(ge=0)] = None
+
+
+class CameraLaneFlow(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    lane_id: Annotated[
+        str,
+        Field(
+            description='Lane id of the ROI file (lane_map id where the light has one).',
+            pattern='^[A-Za-z0-9_-]{1,64}$',
+        ),
+    ]
+    inbound: Annotated[
+        int,
+        Field(
+            description='Vehicles that crossed the count line in the inbound direction.',
+            ge=0,
+        ),
+    ]
+    outbound: Annotated[
+        int,
+        Field(
+            description='Crossings against the inbound direction (a direction check; expected small).',
+            ge=0,
+        ),
+    ]
+    inbound_by_class: Annotated[
+        InboundByClass,
+        Field(
+            description='Inbound crossings per class (classes the model cannot detect are absent).'
+        ),
+    ]
+    flow_veh_h: Annotated[
+        float | None,
+        Field(
+            description='inbound / observed_s x 3600; null when coverage < 0.5.', ge=0.0
+        ),
+    ]
+    mean_queue_m: Annotated[
+        float | None,
+        Field(
+            description='Mean stopped vehicles x 7.5 m in the bin (estimate).', ge=0.0
+        ),
+    ] = None
+
+
+class CameraFlow(BaseModel):
+    """
+    Optional (DRAFT, additive): vehicles that PASSED each lane's count line in the last completed bin, from tracking on a persistent stream (edge/docs/flow_counting.md). Observability only, like the rest of this message (ADR 0006): it never reaches ai/ or control/. Only the simulated demand of the twin may be calibrated from recorded flows (ADR 0008).
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    method: Annotated[
+        Literal['tracking_count_line'],
+        Field(description='ByteTrack-style tracking + one count line per lane.'),
+    ]
+    window_s: Annotated[
+        Literal[60, 300], Field(description='Bin length: 1 or 5 minutes.')
+    ]
+    bin_start: Annotated[AwareDatetime, Field(description='Start of the bin (UTC).')]
+    observed_s: Annotated[
+        float,
+        Field(
+            description='Seconds of the bin with pictures; reconnect gaps are not observed time.',
+            ge=0.0,
+            le=300.0,
+        ),
+    ]
+    coverage: Annotated[
+        float, Field(description='observed_s / window_s.', ge=0.0, le=1.0)
+    ]
+    gaps: Annotated[
+        int,
+        Field(
+            description='Reconnects or pauses in the bin (nothing is counted across a gap).',
+            ge=0,
+        ),
+    ]
+    lanes: Annotated[list[CameraLaneFlow], Field(max_length=32)]
+
+
 class CameraObservation(BaseModel):
     """
     DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained: about 2 Hz for a stream camera, one per visit (every few minutes, see sampling) for a snapshot camera. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.
@@ -340,6 +438,13 @@ class CameraObservation(BaseModel):
         Field(
             description='DRAFT, added in 0.2.0 without a version bump (optional, so older edge builds stay valid). How this camera is sampled. Missing = a stream, about 2 Hz.',
             title='CameraSampling',
+        ),
+    ] = None
+    flow: Annotated[
+        CameraFlow | None,
+        Field(
+            description="Optional (DRAFT, additive): vehicles that PASSED each lane's count line in the last completed bin, from tracking on a persistent stream (edge/docs/flow_counting.md). Observability only, like the rest of this message (ADR 0006): it never reaches ai/ or control/. Only the simulated demand of the twin may be calibrated from recorded flows (ADR 0008).",
+            title='CameraFlow',
         ),
     ] = None
 

@@ -127,6 +127,7 @@ export interface CameraObservation {
   model: CameraModel;
   timing: CameraTiming;
   sampling?: CameraSampling1;
+  flow?: CameraFlow;
 }
 export interface CameraIntersectionLink1 {
   /**
@@ -233,6 +234,72 @@ export interface CameraSampling1 {
    * Snapshot only: pictures analysed in this visit (the observation is the last one).
    */
   burst_frames?: number;
+}
+/**
+ * Optional (DRAFT, additive): vehicles that PASSED each lane's count line in the last completed bin, from tracking on a persistent stream (edge/docs/flow_counting.md). Observability only, like the rest of this message (ADR 0006): it never reaches ai/ or control/. Only the simulated demand of the twin may be calibrated from recorded flows (ADR 0008).
+ */
+export interface CameraFlow {
+  /**
+   * ByteTrack-style tracking + one count line per lane.
+   */
+  method: "tracking_count_line";
+  /**
+   * Bin length: 1 or 5 minutes.
+   */
+  window_s: 60 | 300;
+  /**
+   * Start of the bin (UTC).
+   */
+  bin_start: string;
+  /**
+   * Seconds of the bin with pictures; reconnect gaps are not observed time.
+   */
+  observed_s: number;
+  /**
+   * observed_s / window_s.
+   */
+  coverage: number;
+  /**
+   * Reconnects or pauses in the bin (nothing is counted across a gap).
+   */
+  gaps: number;
+  /**
+   * @maxItems 32
+   */
+  lanes: CameraLaneFlow[];
+}
+export interface CameraLaneFlow {
+  /**
+   * Lane id of the ROI file (lane_map id where the light has one).
+   */
+  lane_id: string;
+  /**
+   * Vehicles that crossed the count line in the inbound direction.
+   */
+  inbound: number;
+  /**
+   * Crossings against the inbound direction (a direction check; expected small).
+   */
+  outbound: number;
+  /**
+   * Inbound crossings per class (classes the model cannot detect are absent).
+   */
+  inbound_by_class: {
+    car?: number;
+    bus?: number;
+    light_commercial?: number;
+    motorcycle?: number;
+    ambulance?: number;
+    fire_truck?: number;
+  };
+  /**
+   * inbound / observed_s x 3600; null when coverage < 0.5.
+   */
+  flow_veh_h: number | null;
+  /**
+   * Mean stopped vehicles x 7.5 m in the bin (estimate).
+   */
+  mean_queue_m?: number | null;
 }
 /**
  * DRAFT v0.2.0. What the controller really shows. DRAFT owner: Tolga Uçar. Topic control/{intersection_id}/state, QoS 1, retained: on every change and at least every 5 s.
