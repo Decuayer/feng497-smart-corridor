@@ -55,6 +55,7 @@
         "sensor_online",
         "forecast_alert",
         "anomaly_detected",
+        "operator_command",
         "other"
       ]
     },

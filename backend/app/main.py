@@ -19,7 +19,7 @@ from mqtt.consumer import MqttPublisher, run_consumer
 from pydantic import BaseModel, Field
 from routing import bpr
 
-from . import auth, config, registry
+from . import ai_control, auth, config, registry
 from .contracts.models import CameraFlow
 from .demo import run_demo
 from .hub import Hub
@@ -313,6 +313,34 @@ def get_camera_flows(
     return hub.cameras.flows(camera_id, window_s, limit)
 
 
+# ---- runtime control of the AI and its simulation (DRAFT ai/control, ADR 0009) ------------
+@api.post("/ai/control", status_code=202, response_model=ai_control.ControlAccepted,
+          responses={403: {}, 422: {}, 429: {}, 503: {}})  # fmt: skip
+async def post_ai_control(
+    req: ai_control.ControlRequest, user: auth.User = Depends(auth.require_operator)  # noqa: B008
+):
+    """Switch the controller (at a phase boundary), the scenario, the simulation speed, send an
+    emergency vehicle into the simulation, or reset it. Admin or operator; audited; rate-limited
+    per user. The ai-bridge answers in `GET /ai/runtime` and the `ai_runtime` WebSocket event."""
+    if not ai_control.limiter.allow(user.username):
+        raise HTTPException(429, "too many control commands, wait a minute")
+    try:
+        body = ai_control.payload(req, user)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)[:200]) from exc
+    if not state.mqtt_connected and not config.DEMO_MODE:
+        raise HTTPException(503, "broker not connected")
+    published = await hub.control(body, user.username)
+    return {"command_id": body["command_id"], "command": body["command"], "published": published}
+
+
+@api.get("/ai/runtime")
+def get_ai_runtime():
+    """The ai-bridge's last runtime report (controller, scenario, demand source, speed, answer
+    to the last command); null before the bridge reported."""
+    return state.ai_runtime
+
+
 @public.websocket("/ws")
 async def ws_endpoint(ws: WebSocket, ticket: str | None = None):
     user = auth.redeem_ticket(ticket) if config.AUTH_ENABLED else auth.User("anonymous", "admin")
@@ -330,6 +358,7 @@ async def ws_endpoint(ws: WebSocket, ticket: str | None = None):
                 "intersections": state.all_views(),
                 "signals": list(state.signals.values()),
                 "cameras": [c.model_dump(mode="json") for c in hub.cameras.summaries()],
+                "ai_runtime": state.ai_runtime,
             },
         }
     )

@@ -77,6 +77,7 @@ STALE_AFTER_S = 10.0  # no data for this long -> intersection flagged stale
 # (snapshot cameras of the edge fleet: every few minutes; docs/decisions/0007-camera-fleet.md).
 CAMERA_STALE_AFTER_S = float(os.getenv("CAMERA_STALE_AFTER_S", "10"))
 CAMERA_STALE_K = float(os.getenv("CAMERA_STALE_K", "2.5"))
+AI_CONTROL_PER_MIN = int(os.getenv("AI_CONTROL_PER_MIN", "20"))  # ai/control commands per user
 CAMERA_FLOW_BINS = int(os.getenv("CAMERA_FLOW_BINS", "288"))  # count bins kept per window
 CAMERA_HISTORY_LEN = int(os.getenv("CAMERA_HISTORY_LEN", "600"))  # 1 Hz samples kept per lane
 # Cameras tracked in total (registered ones always are). The registry holds up to 200 cameras;

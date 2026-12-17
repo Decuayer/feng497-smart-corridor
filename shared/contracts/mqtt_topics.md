@@ -19,7 +19,8 @@ Topic prefix: `izmir/corridor/v1` (`MQTT_TOPIC_PREFIX`). The `v1` is the major v
 | `v2i/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | V2I gateway (Tolga) → backend | 1 | yes, last will |
 | `emergency/request` | [`emergency_request`](schemas/v0.2/emergency_request.schema.json) | **backend only** → ai | 1 | no |
 | `ai/{intersection_id}/signal_command` | [`signal_command`](schemas/v0.2/signal_command.schema.json) | ai (Demir) → backend | 1 | no |
-| `ai/status` | [`device_status`](schemas/v0.2/device_status.schema.json) | ai (Demir) → backend | 1 | yes, last will |
+| `ai/status` | [`device_status`](schemas/v0.2/device_status.schema.json); the ai-bridge adds the DRAFT `runtime` block (controller, scenario, demand source, speed, answer to the last `ai/control` command) | ai (Demir) → backend | 1 | yes, last will |
+| `ai/control` | **DRAFT** [`ai_control`](schemas/v0.2/ai_control.schema.json): set_controller, set_scenario, set_speed, dispatch_emergency, reset, from an admin or operator via the REST API ([ADR 0009](../../docs/decisions/0009-runtime-control.md)). Acts on the simulation; a controller switch waits for a phase boundary and passes the PhaseMachine | backend → ai | 1 | no |
 | `ai/briefing` | [`operator_briefing`](schemas/v0.2/operator_briefing.schema.json) | ai (Demir) → backend | 1 | yes |
 | `control/{intersection_id}/signal_command` | [`signal_command`](schemas/v0.2/signal_command.schema.json) | **backend only** → ESP32 (Tolga) | 1 | no |
 | `control/{intersection_id}/state` | [`controller_state`](schemas/v0.2/controller_state.schema.json) | ESP32 (Tolga) → backend, ai | 1 | yes |

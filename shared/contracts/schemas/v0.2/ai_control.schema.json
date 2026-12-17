@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:ai_control:0.2.0",
+  "title": "AiControl",
+  "description": "DRAFT v0.2.0 (ADR 0009). Runtime command for the AI bridge and its SIMULATION, on `ai/control` (QoS 1, not retained). Published only by the backend, after an admin or operator called the REST API; the ai-bridge acknowledges on `ai/status` (device_status.runtime.last_command). It never reaches controllers directly: a controller switch takes effect at a phase boundary through the PhaseMachine, which keeps every signal limit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command_id",
+    "command",
+    "requested_by",
+    "role"
+  ],
+  "properties": {
+    "command_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "command": {
+      "enum": [
+        "set_controller",
+        "set_scenario",
+        "set_speed",
+        "dispatch_emergency",
+        "reset"
+      ]
+    },
+    "controller": {
+      "enum": [
+        "fixed_time",
+        "webster",
+        "dqn",
+        "ippo"
+      ],
+      "description": "set_controller: the control of the six pilot lights."
+    },
+    "scenario": {
+      "type": "string",
+      "pattern": "^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$",
+      "description": "set_scenario: a twin scenario, a recorded camera-calibrated one, or live_camera (simulated demand follows the Tekel camera; ADR 0008)."
+    },
+    "speed": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "set_speed: simulated seconds per real second."
+    },
+    "route_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,48}$",
+      "description": "dispatch_emergency: route of the emergency vehicle (`corridor` = the 3 km pilot route)."
+    },
+    "vehicle_type": {
+      "enum": [
+        "ambulance",
+        "fire_truck"
+      ]
+    },
+    "requested_by": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.@-]{1,64}$",
+      "description": "Login name of the user (audit)."
+    },
+    "role": {
+      "enum": [
+        "admin",
+        "operator"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "set_controller"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "controller"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "set_scenario"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "scenario"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "set_speed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "speed"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "dispatch_emergency"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "route_id",
+          "vehicle_type"
+        ]
+      }
+    }
+  ]
+}

@@ -22,6 +22,8 @@ topic write @PREFIX@/emergency/request
 topic write @PREFIX@/control/+/signal_command
 topic write @PREFIX@/backend/status
 topic write @PREFIX@/logs/backend
+# DRAFT (ADR 0009): runtime commands for the AI bridge and its simulation, from the REST API
+topic write @PREFIX@/ai/control
 
 # The AI only requests phases; it can never write to control/... It reads the logs for the
 # operator briefing.
@@ -31,6 +33,7 @@ topic read @PREFIX@/edge/+/queue
 topic read @PREFIX@/backend/status
 topic read @PREFIX@/emergency/request
 topic read @PREFIX@/control/+/state
+topic read @PREFIX@/ai/control
 topic write @PREFIX@/ai/+/signal_command
 topic write @PREFIX@/ai/status
 topic write @PREFIX@/ai/briefing
