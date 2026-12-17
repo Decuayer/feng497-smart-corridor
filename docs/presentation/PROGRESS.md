@@ -42,7 +42,7 @@ Gap register: [gap_register.md](gap_register.md).
 | 3 live recording | scheduled | recorder task waits for 09:00 (sessions 09:00, 12:00, 16:10); log `data/raw/tekel_flows/recorder_2026-12-18.log` |
 | 4 camera → twin | todo | `demand.build_hour(series=...)` takes per-interval camera counts; ADR 0008 written |
 | 5 evaluation v1.0 | todo | |
-| 6 runtime control | todo | |
+| 6 runtime control | in progress | contract `ai_control` + `device_status.runtime`, backend endpoint, ACL, ADR 0009 committed (2eb03c3). NEXT: ai-bridge side (subscribe `ai/control`, controller switch at a phase boundary, checkpoints from AI_CHECKPOINT_DQN/IPPO with Webster fallback, scenario restart, speed, dispatch, runtime in `ai/status`), e2e tests |
 | 7 dashboard | todo | |
 | 8 one-command demo | todo | |
 | 9 presentation pack | todo | |
@@ -50,7 +50,8 @@ Gap register: [gap_register.md](gap_register.md).
 
 ## Next step
 
-Phase 6 (ai/control topic, safe controller switch) while the recordings and trainings run; at
+Finish Phase 6 (ai-bridge side; see the table) while the recordings and trainings run; check the
+training logs (`_local/logs/train_twin1_*`, `_local/logs/det_train_public.log`) and record the checkpoint sha256; at
 09:45 run the offline flows of the morning session and build the first camera-calibrated scenario
 (Phase 4).
 
