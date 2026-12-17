@@ -14,7 +14,8 @@ rates:
   stream_hz: 2            # pictures analysed per second (the camera sends about 12)
   snapshot_every_s: 900   # 900 is the minimum allowed
 gate:
-  max_connections: 1      # the only setting that ran without a server-side drop
+  max_connections: 2      # ramp test 2026-12-16 (reports/probe/ramp_2026-12-16.md): levels 1-3 clean,
+                          # recommended 2. Single-camera runs (run, record) still open one connection.
   connect_gap_s: 5        # pause between two connections
   stop_cameras: 2         # server-type failures on 2 cameras ...
   stop_same_camera: 2     # ... or twice on one camera ...

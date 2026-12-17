@@ -17,7 +17,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -56,7 +56,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     },
@@ -73,7 +73,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -197,7 +197,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -248,7 +248,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -265,7 +265,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 2
     },
@@ -282,7 +282,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -299,7 +299,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     },
@@ -316,7 +316,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -367,7 +367,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -452,7 +452,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -474,7 +474,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     },
@@ -542,7 +542,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -576,7 +576,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -610,7 +610,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -627,7 +627,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -644,7 +644,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -661,7 +661,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     },
@@ -678,7 +678,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     },
@@ -695,7 +695,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -729,7 +729,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -746,7 +746,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     },
@@ -780,7 +780,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -836,7 +836,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -853,7 +853,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -887,7 +887,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -943,7 +943,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -977,7 +977,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -1031,7 +1031,7 @@
       ],
       "sampling": {
         "mode": "stream",
-        "expected_interval_s": 135.0
+        "expected_interval_s": 0.5
       },
       "priority_tier": 1
     },
@@ -1048,7 +1048,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -1065,7 +1065,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -1099,7 +1099,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 800.0
+        "expected_interval_s": 400.0
       },
       "priority_tier": 2
     },
@@ -1116,7 +1116,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -1133,7 +1133,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 1600.0
+        "expected_interval_s": 800.0
       },
       "priority_tier": 3
     },
@@ -1150,7 +1150,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     },
@@ -1167,7 +1167,7 @@
       "lanes": [],
       "sampling": {
         "mode": "snapshot",
-        "expected_interval_s": 533.3
+        "expected_interval_s": 266.7
       },
       "priority_tier": 1
     }

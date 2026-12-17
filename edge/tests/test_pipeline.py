@@ -99,7 +99,13 @@ def test_env_overrides(tmp_path):
 
 
 def test_live_config_matches_the_defaults():
-    assert LiveSettings.load(paths.LIVE_CONFIG, {}) == LiveSettings()
+    loaded = LiveSettings.load(paths.LIVE_CONFIG, {})
+    defaults = LiveSettings()
+    # Only the connection budget may differ: the code default stays 1 (safe without a ramp
+    # report); configs/live.yaml takes the budget a ramp test recommended (test_fleet_plan).
+    assert defaults.gate.max_connections == 1
+    defaults.gate.max_connections = loaded.gate.max_connections
+    assert loaded == defaults
 
 
 needs_yolo = pytest.mark.skipif(
