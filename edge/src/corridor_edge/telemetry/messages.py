@@ -105,9 +105,11 @@ class Messages:
         lanes: list[dict] | None = None,
         stopped: int | None = None,
         sampling: dict | None = None,
+        flow: dict | None = None,
     ) -> dict:
         """`stopped`: whole-picture estimate, None = unknown. `sampling`: {mode,
-        expected_interval_s[, burst_frames]} (fleet); None leaves it out (an older edge)."""
+        expected_interval_s[, burst_frames]} (fleet); None leaves it out (an older edge).
+        `flow`: a completed count bin (FlowEngine.completed), sent once."""
         now = datetime.now(timezone.utc)
         payload = camera_part(self.groups[frame.camera_id], self.cameras, self.synthetic) | {
             "frame_captured_at": iso(frame.captured_at),
@@ -129,6 +131,8 @@ class Messages:
         }
         if sampling:
             payload["sampling"] = sampling
+        if flow:
+            payload["flow"] = flow
         return envelope("camera_observation", payload, self.synthetic)
 
     def health(self, change: Change, health: HealthMachine, sampling: dict | None = None) -> dict:

@@ -101,3 +101,45 @@ class FlowEngine:
 
     def rows(self, bin_s: int) -> list[dict]:
         return self.bins[bin_s].rows(self.roi.camera_id)
+
+    def completed(self, t: float) -> list[dict]:
+        """Live use: the `flow` blocks (camera_observation, DRAFT) of every bin that ended
+        before time t, each once, 5-minute bins first. Emitted bins are dropped, so memory
+        stays bounded; do not mix with `rows()` (the recorder's end-of-session export)."""
+        out = []
+        for bin_s in (300, 60):
+            fb = self.bins[bin_s]
+            current = (t // bin_s) * bin_s
+            done = {s: b for s, b in fb.bins.items() if s < current}
+            if not done:
+                continue
+            keep = {s: b for s, b in fb.bins.items() if s >= current}
+            fb.bins = done
+            rows = fb.rows(self.roi.camera_id)
+            fb.bins = keep
+            out += [contract_block(r) for r in rows if r["frames"] > 0]
+        return out
+
+
+def contract_block(row: dict) -> dict:
+    """A FlowBins row -> the `flow` block of camera_observation (DRAFT v0.2)."""
+    w = int(row["bin_s"])
+    return {
+        "method": "tracking_count_line",
+        "window_s": w,
+        "bin_start": row["bin_start"],
+        "observed_s": min(float(row["observed_s"]), float(w)),
+        "coverage": min(float(row["coverage"]), 1.0),
+        "gaps": int(row["gaps"]),
+        "lanes": [
+            {
+                "lane_id": lane["id"],
+                "inbound": lane["inbound"],
+                "outbound": lane["outbound"],
+                "inbound_by_class": lane["inbound_by_class"],
+                "flow_veh_h": lane["flow_veh_h"],
+                "mean_queue_m": lane["mean_queue_m"],
+            }
+            for lane in row["lanes"]
+        ][:32],
+    }

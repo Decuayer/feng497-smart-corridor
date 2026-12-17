@@ -133,3 +133,42 @@ async def test_real_yolo_sees_the_bus(tmp_path):
     assert first["counts_by_class"]["fire_truck"] is None
     assert first["model"]["name"] == "yolov8n" and len(first["model"]["weights_hash"]) == 16
     assert pipeline.summary()["inference_ms_p50"] > 0
+
+
+async def test_flow_bins_ride_on_observations_of_persistent_streams(server, tmp_path):
+    from corridor_edge.roi.models import Roi
+
+    rois = {"tekel-meydani": Roi.load(paths.ROI / "tekel-meydani.yaml")}
+    pipeline, lines = await run_pipeline(server, "normal", tmp_path, 1, rois=rois)
+    engine = pipeline.flows["tekel-meydani"]
+    assert all("flow" not in m["payload"] for m in lines)  # no bin completed in 1 s
+    # Two bins complete at once: they go out one per observation, each once.
+    lane = rois["tekel-meydani"].lanes[0].id
+    row = {"lane_id": lane, "inbound": 3, "outbound": 0, "inbound_by_class": {"car": 3},
+           "flow_veh_h": 180.0, "mean_queue_m": None}  # fmt: skip
+    block = {"method": "tracking_count_line", "window_s": 60, "bin_start": "2026-12-18T06:00:00Z",
+             "observed_s": 60.0, "coverage": 1.0, "gaps": 0, "lanes": [row]}  # fmt: skip
+    five = {**block, "window_s": 300, "observed_s": 290.0, "coverage": 0.967}
+    engine.completed = lambda t: [five, block] if not getattr(engine, "_done", False) else []
+    frame, detections, _ = pipeline.latest["tekel-meydani"]
+    first = pipeline._flow(frame, detections)
+    engine._done = True
+    assert first == five and pipeline._flow(frame, detections) == block
+    assert pipeline._flow(frame, detections) is None
+    msg = pipeline.messages.observation(frame, detections, 1.0, pipeline.health["tekel-meydani"],
+                                        flow=first)  # fmt: skip
+    validate(msg)
+
+
+async def test_no_flow_counting_without_a_persistent_stream_or_when_off(server, tmp_path):
+    from corridor_edge.roi.models import Roi
+
+    rois = {"tekel-meydani": Roi.load(paths.ROI / "tekel-meydani.yaml")}
+    off = settings()
+    off.flow_counting = False
+    pipeline, _ = await run_pipeline(server, "normal", tmp_path, 0.5, live=off, rois=rois)
+    assert pipeline.flows == {}
+    snap = settings()
+    snap.stream_ids = []
+    pipeline, _ = await run_pipeline(server, "normal", tmp_path / "b", 0.5, live=snap, rois=rois)
+    assert pipeline.flows == {}

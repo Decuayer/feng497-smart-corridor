@@ -313,3 +313,26 @@ def test_offline_run_counts_and_writes_bins(tmp_path):
 def test_the_committed_tekel_roi_has_a_count_line_per_lane():
     tekel = Roi.load(paths.ROI / "tekel-meydani.yaml")
     assert {line.lane for line in tekel.count_lines} == {lane.id for lane in tekel.lanes}
+
+
+# ---- live: completed bins as contract `flow` blocks -------------------------------------------
+def test_completed_bins_are_valid_contract_blocks_sent_once():
+    engine = FlowEngine(roi())
+    drive(engine, straight(200, 150, 450, 20))  # one car crosses lane a_1 at the start
+    idle = [[] for _ in range(70 * HZ)]  # then 70 s without vehicles: minute 1 is complete
+    drive(engine, idle, t0=T0 + 20 / HZ)
+    t = T0 + 20 / HZ + 70
+    blocks = engine.completed(t)
+    # T0 + 60 s is also a 5-minute boundary: both bins are complete, the 5-minute one first.
+    assert [b["window_s"] for b in blocks] == [300, 60]
+    first = blocks[1]
+    assert first["method"] == "tracking_count_line" and 0 < first["coverage"] <= 1
+    a1 = next(lane for lane in first["lanes"] if lane["lane_id"] == "a_1")
+    assert a1["inbound"] == 1 and a1["inbound_by_class"] == {"car": 1}
+    assert engine.completed(t) == []  # each bin once
+    schema = json.loads(
+        (paths.CONTRACT_SCHEMAS / "camera_observation.schema.json").read_text("utf-8")
+    )["properties"]["flow"]
+    import jsonschema
+
+    jsonschema.validate(first, schema)
