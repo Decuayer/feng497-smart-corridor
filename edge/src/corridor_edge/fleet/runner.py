@@ -30,7 +30,8 @@ from corridor_edge.cameras.state import CameraStates
 from corridor_edge.health.machine import Change, HealthMachine
 from corridor_edge.ingest.config import LiveSettings, Source
 from corridor_edge.ingest.supervisor import BurstFrame, CameraTask, Supervisor
-from corridor_edge.stream.failure import ROTATION
+from corridor_edge.stream.failure import ROTATION, Failure
+from corridor_edge.stream.frozen import FrozenDetector
 from corridor_edge.stream.reader import make_client
 from corridor_edge.timing import cancel_and_wait
 
@@ -51,6 +52,12 @@ class ReferenceTask(CameraTask):
     def __init__(self, source: Source, live: Supervisor) -> None:
         super().__init__(source, live)
         self.health = HealthMachine(source.id, live.settings.health)
+
+    async def attempt(self) -> Failure | None:
+        # Each check is an independent one-picture probe; never compare against an old check.
+        f = self.live.settings.freeze
+        self.frozen = FrozenDetector(window_s=f.window_s, eps=f.eps)
+        return await super().attempt()
 
     def _burst_done(self):
         self.burst = []
@@ -133,6 +140,19 @@ class FleetSupervisor(Supervisor):
 
     def burst_done(self, source: Source, burst: list[BurstFrame]) -> None:
         self.on_burst(source, burst)
+
+    def log_drop(
+        self,
+        camera: CameraTask,
+        failure: Failure,
+        wait_s: float,
+        counted: bool = True,
+        note: str | None = None,
+    ) -> None:
+        """Pause snapshot workers after any counted drop, including persistent stream drops."""
+        super().log_drop(camera, failure, wait_s, counted=counted, note=note)
+        if counted and wait_s > 0:
+            self.pause_until = max(self.pause_until, self.clock() + wait_s)
 
     # ---- the run --------------------------------------------------------------------------
     async def run(self, stop: asyncio.Event) -> None:
@@ -240,6 +260,15 @@ class FleetSupervisor(Supervisor):
             self.log_drop(self.reference, failure, 0.0, note=f"reference check after {failed_id}")
             if failure.reason == "status_429":
                 self.gate.report_rate_limit(self.reference.source.id)
+        else:
+            log.warning("reference %s check failed (%s)", self.reference.source.id, failure.reason)
+            self.log_drop(
+                self.reference,
+                failure,
+                0.0,
+                counted=False,
+                note=f"reference check after {failed_id}",
+            )
         return False
 
     def _camera_fault(self, camera_id: str) -> None:
