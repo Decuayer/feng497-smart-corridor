@@ -85,6 +85,8 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge probe ramp` | Ramp test for the connection budget: 1, 2, 3 connections, stops at the first counted drop, writes `reports/probe/ramp_<date>.md`. Only `--live` connects |
 | `.venv/bin/python -m corridor_edge fleet-snapshots` | One daytime picture per camera to `data/raw/izum_snapshots/` for `roi-tool` (same budget and guards). Only `--live` connects |
 | `.venv/bin/python scripts/pilot_candidates.py` | Pilot expansion analysis from OSM signals and the cameras: [reports/pilot_candidates/](reports/pilot_candidates/README.md). `--refresh` asks Overpass again |
+| `.venv/bin/python -m corridor_edge record-flows --live --session <name>` | Flow recording of `tekel-meydani` at 8 pictures/s for vehicle counting (weekdays 09:00–17:00, ≤ 45 min per session, live-minute ledger, stops at the first counted drop); `scripts/record_flows.sh` runs the three daily sessions. Pictures stay in `data/raw/tekel_flows/` (local only). See [docs/flow_counting.md](docs/flow_counting.md) |
+| `.venv/bin/python -m corridor_edge flows <session dir>` | Offline tracking and count lines: veh/h per lane and class in 1- and 5-min bins, crossings, summary |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
 
 ### Drawing lanes with roi-tool
