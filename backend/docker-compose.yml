@@ -44,7 +44,7 @@ services:
       # Live IZUM cameras, observability only (app/cameras.py)
       CAMERA_STALE_AFTER_S: ${CAMERA_STALE_AFTER_S:-10}
       CAMERA_HISTORY_LEN: ${CAMERA_HISTORY_LEN:-600}
-      CAMERA_MAX_TRACKED: ${CAMERA_MAX_TRACKED:-50}
+      CAMERA_MAX_TRACKED: ${CAMERA_MAX_TRACKED:-150}
       CAMERA_WS_MAX_HZ: ${CAMERA_WS_MAX_HZ:-1}
     ports:
       - "${BIND_ADDR:-127.0.0.1}:8000:8000"
