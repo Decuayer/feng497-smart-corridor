@@ -14,6 +14,8 @@ import {
   isStale,
   lastKnownText,
   formatDuration,
+  flowBinText,
+  flowRows,
   laneLabel,
   mergeHistory,
   NOT_DETECTABLE,
@@ -350,5 +352,48 @@ describe("chart ticks", () => {
       expect(t.at(-1)!).toBeGreaterThanOrEqual(max);
       expect(t.length).toBeLessThanOrEqual(5);
     }
+  });
+});
+
+describe("flow counts", () => {
+  const bin = {
+    method: "tracking_count_line" as const,
+    window_s: 300 as const,
+    bin_start: "2026-12-12T12:30:00Z",
+    observed_s: 288,
+    coverage: 0.96,
+    gaps: 1,
+    lanes: [
+      {
+        lane_id: "north_east_1",
+        inbound: 31,
+        outbound: 0,
+        inbound_by_class: { car: 28, bus: 3 },
+        flow_veh_h: 387.5,
+      },
+      {
+        lane_id: "north_east_2_1",
+        inbound: 2,
+        outbound: 1,
+        inbound_by_class: {},
+        flow_veh_h: null,
+      },
+    ],
+  };
+
+  it("shows nothing for cameras without tracking", () => {
+    expect(flowRows(camera())).toBeNull();
+  });
+
+  it("lists passed vehicles per lane, null flow as a dash", () => {
+    const v = { ...camera(), flow: { last_1min: null, last_5min: bin } };
+    const out = flowRows(v)!;
+    expect(out.rows.map((r) => [r.label, r.inbound, r.flowText])).toEqual([
+      ["north_east_1", 31, "388 veh/h"],
+      ["north_east_2_1", 2, "—"],
+    ]);
+    expect(out.rows[0].classes).toContain("28");
+    expect(out.rows[1].classes).toBe("—");
+    expect(flowBinText(bin)).toMatch(/^5-min bin from .*96 % observed, 1 gap$/);
   });
 });

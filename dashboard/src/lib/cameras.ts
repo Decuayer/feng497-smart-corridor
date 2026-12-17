@@ -2,7 +2,7 @@
 // OBSERVABILITY ONLY: nothing here feeds signal control, and camera numbers are never mixed with
 // simulated ones. Only numbers are shown: no pictures, no video, no stream links.
 import { sortApproaches } from "./approaches";
-import type { CameraClassCounts } from "./contracts";
+import type { CameraClassCounts, CameraFlow } from "./contracts";
 import type {
   CameraHealthEvent,
   CameraHistoryPoint,
@@ -344,4 +344,45 @@ export function roundTicks(max: number, floor = 30, intervals = 4): number[] {
   const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => s * intervals >= top) ?? 10 * mag;
   const n = Math.ceil(top / step - 1e-9);
   return Array.from({ length: n + 1 }, (_, i) => Math.round(i * step * 100) / 100);
+}
+
+// ---- flow counts: vehicles that passed each lane's count line -----------------------------
+export interface FlowRow {
+  laneId: string;
+  label: string;
+  inbound: number;
+  flowText: string;
+  classes: string;
+  outbound: number;
+}
+
+/** Rows of the latest count bin (5-min preferred); null without tracking. Flow is "—" when
+ * the bin was observed for less than half its length (the backend sends null). */
+export function flowRows(view: CameraView): { bin: CameraFlow; rows: FlowRow[] } | null {
+  const bin = view.flow?.last_5min ?? view.flow?.last_1min ?? null;
+  if (!bin) return null;
+  const known = new Map(view.lanes.map((l) => [l.lane_id, l]));
+  const rows = bin.lanes.map((l) => {
+    const info = known.get(l.lane_id);
+    const classes = Object.entries(l.inbound_by_class)
+      .filter(([, n]) => (n ?? 0) > 0)
+      .map(([c, n]) => `${CLASS_LABELS[c as keyof CameraClassCounts] ?? c} ${n}`)
+      .join(", ");
+    return {
+      laneId: l.lane_id,
+      label: info?.lane_map_id ?? l.lane_id,
+      inbound: l.inbound,
+      flowText: l.flow_veh_h === null ? "—" : `${Math.round(l.flow_veh_h)} veh/h`,
+      classes: classes || "—",
+      outbound: l.outbound,
+    };
+  });
+  return { bin, rows };
+}
+
+/** "5-min bin from 12:30, 96 % observed, 1 gap" */
+export function flowBinText(bin: CameraFlow): string {
+  const len = bin.window_s === 300 ? "5-min" : "1-min";
+  const gaps = bin.gaps === 1 ? "1 gap" : `${bin.gaps} gaps`;
+  return `${len} bin from ${formatClock(bin.bin_start)}, ${Math.round(bin.coverage * 100)} % observed, ${gaps}`;
 }
