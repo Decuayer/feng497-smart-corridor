@@ -35,11 +35,12 @@ Gap register: [gap_register.md](gap_register.md).
 | Phase | Status | Notes |
 |---|---|---|
 | 0 inventory, gap register | done | baseline green except G19 (fixed); wip branch reviewed: ramp report, fleet fix, compose fix kept; nothing in it was a local-only hack |
-| 1 digital twin (`simulation/`) | next | |
-| 2 flow counting (`edge/`) | next (must be ready for the 09:00 recording) | |
-| 2b detection model | todo | |
-| 3 live recording | todo (recorder scheduled for 2026-12-18 09:00, 12:00, 16:10) | |
-| 4 camera → twin | todo | |
+| 1 digital twin (`simulation/`) | done, validation NOT met | `izmir_twin_v1` committed (e410fd2). Scans: gridlock-free at 0.3 of AM/PM counts, 0.85 evening; runnable scenarios use am/pm 0.3, base 0.65 (×1.3 checked). GEH 0 % (AM), MAPE 86 %. REPORT: `simulation/validation/REPORT.md` |
+| 1 retraining | running | `_local/run_training.sh` (lock `_local/locks/training.lock`), logs `_local/logs/train_twin1_*`; DQN 150 ep, IPPO 300 ep (horizon 3600), seeds 0–2, ~2 s/episode |
+| 2 flow counting (`edge/`) | code done | tracking + count lines (a9a2cd7), contract `flow` (7dd1904), backend (0015b47), dashboard (d5cf927), live edge (8711b80). Accuracy: pending hand count of the recordings |
+| 2b detection model | running | dataset `edge/scripts/detection/build_dataset.py` → `data/raw/detection/izmir_v1` (Open Images V7: 2,176 train / 242 val / 369 test images; 94 real ambulance boxes in test; **no fire-truck class in Open Images**). Training `_local/run_det_train.sh --name izmir_v1_public` (log `_local/logs/det_train_public.log`) |
+| 3 live recording | scheduled | recorder task waits for 09:00 (sessions 09:00, 12:00, 16:10); log `data/raw/tekel_flows/recorder_2026-12-18.log` |
+| 4 camera → twin | todo | `demand.build_hour(series=...)` takes per-interval camera counts; ADR 0008 written |
 | 5 evaluation v1.0 | todo | |
 | 6 runtime control | todo | |
 | 7 dashboard | todo | |
@@ -49,9 +50,12 @@ Gap register: [gap_register.md](gap_register.md).
 
 ## Next step
 
-Phase 2 (tracking + count lines) and the Phase 3 recorder, so the morning session can run.
-Then Phase 1 (twin) and the retraining.
+Phase 6 (ai/control topic, safe controller switch) while the recordings and trainings run; at
+09:45 run the offline flows of the morning session and build the first camera-calibrated scenario
+(Phase 4).
 
 ## Open problems
 
-- None blocking.
+- The twin carries only ~30 % of the observed AM counts without gridlock (junction capacity at
+  unsignalised merges). Reported, not hidden; listed first in `simulation/HANDOFF.md`.
+- Open Images has no fire-engine box class: fire_truck needs another open source or stays null.
