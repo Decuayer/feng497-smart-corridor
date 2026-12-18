@@ -23,7 +23,10 @@ safety violations.
 - **Camera** (`edge/`): the public IZUM stream at Tekel Meydanı is read with one connection.
   Vehicles are detected (YOLOv8n, fine-tuned with ambulances), tracked and counted per lane.
   Camera counts may only set how many vehicles enter the twin (ADR 0008). They never choose a
-  signal phase.
+  signal phase. Recorded session 2026-12-18 12:00 (11 min; the server guard ended it): 344 and
+  184 veh/h on the two lanes; the twin meets GEH < 5 in 7 of 9 bins on the second lane and 0 of 9
+  on the first, where the IZUM profile alone already carries about 980 veh/h. On that scenario
+  DQN cuts waiting by 5.5 % against fixed timing (p 0.037).
 - **Operator dashboard** (`dashboard/`, `backend/`): live control of the simulation, a
   before/after replay, the green-wave time–space diagram, and results with a scorecard.
 

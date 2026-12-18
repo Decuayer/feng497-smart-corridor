@@ -38,8 +38,10 @@ taşıyabiliyor ve sinyal planları tahmin. Bu yüzden sonuçlar modelde göreli
 
 **5. Kamera → ikiz.** "Tekel kamerasında araçları takip edip şerit başına sayıyoruz. Bu sayılar
 sadece simülasyona kaç araç gireceğini belirliyor. Kamera hiçbir zaman bir ışığı seçmiyor; bunu
-testlerle de kanıtlıyoruz. Belediye sunucusu için tek bağlantı ve zaman sınırı var." Kayıtlı
-oturumun GEH değerini burada söyle (`simulation/scenarios/izmir_twin_v1/camera_calibrated_*/calibration.json`).
+testlerle de kanıtlıyoruz. Belediye sunucusu için tek bağlantı ve zaman sınırı var. 18 Aralık
+öğle oturumu (11 dk): iki şeritte saatte 344 ve 184 araç; ikiz ikinci şeritte 9 dilimin 7'sinde
+GEH < 5, birincide 0/9 (IZUM profili orada zaten ~980 araç/sa taşıyor; kamera ekler, çıkaramaz)."
+Kaynak: `simulation/scenarios/izmir_twin_v1/camera_calibrated_20261218_midday/calibration.json`.
 
 **6. Öğrenen kontrolcüler.** "DQN ve IPPO ikizde eğitildi, her biri üç farklı tohumla.
 Değerlendirmede tohum seçmedik, üçünün ortalamasını raporluyoruz. 400 değerlendirme koşusunda

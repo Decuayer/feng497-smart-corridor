@@ -12,7 +12,8 @@ make demo-check    # backend, dashboard, AI kontrolcüsü (dqn), demo verisi: he
 
 **Canlı kamera yok:** Sunucu kuralları gereği canlı kamera yalnızca hafta içi 09:00–17:00
 arasında açılabilir. Sunum cumartesi ise canlı kamera **kapalı** kalır; "Camera → twin"
-bölümünde kayıtlı oturum (18 Aralık) gösterilir.
+bölümünde kayıtlı oturum (18 Aralık 12:00, 11 dk; sunucu koruması bağlantı hatasında oturumu
+durdurdu) gösterilir.
 
 ## Akış, dakika dakika
 
@@ -74,7 +75,10 @@ olarak mümkün değil. Biz bu %34'ün yarısından fazlasını alıyoruz. Yoğu
 **"Tek kamera ile ne yapılabilir?"**
 Bir kavşağın iki girişi. Kamera sadece simülasyona kaç araç gireceğini ayarlıyor; ağın geri
 kalanı IZUM profilinde kalıyor. Kalibrasyonun kalitesi her 5 dakikalık dilim için GEH ile
-ölçülüyor. Daha fazla kamera, daha fazla giriş demek.
+ölçülüyor. 18 Aralık öğle oturumunda: Ziya Gökalp bağlantısında 9 dilimin 7'sinde GEH < 5,
+Talatpaşa'da 0/9, çünkü IZUM profili orada zaten saatte ~980 araç taşıyor, kamera 344 saydı;
+kamera araç ekleyebilir, çıkaramaz. Bu senaryoda DQN beklemeyi sabit zamanlamaya göre %5,5
+azaltıyor (p 0,037). Daha fazla kamera, daha fazla giriş demek.
 
 **"Ambulansı kamerada tanıyabiliyor musunuz?"**
 Açık veri kümesindeki görüntülerde evet: AP50 0,85. İzmir görüntülerinde henüz test edilmedi,
