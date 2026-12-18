@@ -39,8 +39,14 @@ was done this way, and what is open. Rebuild and checks: [README.md](README.md).
 4. **Network-capacity factor** (`demand.entry_scale` in `build_config.yaml`, chosen by
    `python -m corridor_twin scan`). At the full assumed entry load the twin gridlocks even
    in the evening hour (thousands of teleports, half the vehicles never enter). The factor
-   is the largest one that runs without gridlock. **This is the main weakness of v1**: see the
-   validation report for what it means for the GEH and travel-time targets.
+   is the largest one that runs without gridlock. A second factor, `demand.observed_scale`,
+   sets the share of the IZUM counts (chosen by `scan --knob observed`). Current values:
+   entry am 0.15 / pm 0.15 / off-peak 0.38, observed 0.25 / 0.25 / 0.5. **This is the main
+   weakness of v1**: see the validation report for what it means for the GEH and travel-time
+   targets.
+   - Every route file is sorted by departure (`scenarios.sort_by_depart`). SUMO reads route
+     files incrementally; an unsorted file silently loses vehicles (fixed 2026-12-18, the
+     validation report explains the effect). Keep this when adding demand sources.
 5. **Scenarios** (`scenarios/izmir_twin_v1/`): base, am_peak, pm_peak, incident_sair_esref,
    emergency. Each has `.sumocfg`, gzipped routes and a `scenario.yaml` (hour, warm-up 900 s +
    1 h, seeds). The incident is a broken-down vehicle stopped on one lane of Şair Eşref Blv.

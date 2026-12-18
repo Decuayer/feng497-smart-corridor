@@ -118,3 +118,28 @@ def test_bus_flow_xml():
     lines = D.bus_xml({"g": {"in": 12, "out": 0}}, {"g": {"in": ["a", "b"], "out": []}}, 4500)
     assert any('period="exp(0.003333)"' in x for x in lines)
     assert not any("bus_g_out" in x for x in lines)
+
+
+def test_route_elements_are_sorted_by_departure():
+    """SUMO reads route files incrementally: a late-listed element with an earlier begin is
+    reached too late (a vehicle is dropped, a flow starts late)."""
+    import re
+
+    from corridor_twin.scenarios import sort_by_depart
+
+    xml = (
+        '<?xml version="1.0"?>\n<!-- h -->\n<routes>\n'
+        '    <vType id="car"/>\n'
+        '    <flow id="b" begin="900.00" end="1800" period="exp(0.1)"><route edges="x"/></flow>\n'
+        '    <flow id="a" begin="0.00" end="900" period="exp(0.1)">\n'
+        '        <route edges="x y"/>\n    </flow>\n'
+        '    <route id="r" edges="x"/>\n'
+        '    <flow id="bus" route="r" begin="0" end="4500" period="exp(0.001)"/>\n'
+        '    <vehicle id="inc" depart="300"><route edges="x"/><stop lane="x_0" duration="9"/>'
+        "</vehicle>\n</routes>\n"
+    )
+    out = sort_by_depart(xml)
+    ids = re.findall(r'<(?:flow|vehicle) id="(\w+)"', out)
+    assert ids == ["a", "bus", "inc", "b"]  # stable for equal begins
+    assert out.index('<route id="r"') < out.index('id="bus"')
+    assert out.count("<route") == xml.count("<route") and out.startswith("<?xml")

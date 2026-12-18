@@ -10,8 +10,8 @@ clock:
 - 08:30
 warmup_s: 900
 measure_s: 3600
-entry_scale: 0.2
-observed_scale: 0.3
+entry_scale: 0.15
+observed_scale: 0.25
 seeds:
   train:
   - 0

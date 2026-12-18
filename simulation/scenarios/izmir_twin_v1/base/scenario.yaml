@@ -11,7 +11,7 @@ clock:
 warmup_s: 900
 measure_s: 3600
 entry_scale: 0.38
-observed_scale: 0.65
+observed_scale: 0.5
 seeds:
   train:
   - 0

@@ -1,24 +1,36 @@
 # Validation report: izmir_twin_v1
 
-2026-12-18. Seeds 1000, 1001, 1002. Each run is 15 min of warm-up plus 1 h of measurement, with
-counts compared per 15-min interval. Data: `results.json` (runnable scenarios) and
-`results_full_observed_demand.json` (the same build with `observed_scale` 1.0 for every hour).
-Rebuild: `python -m corridor_twin build && python -m corridor_twin validate [--tag ...]`.
+2026-12-18 (rebuilt the same day after a route-file ordering fix, see below). Seeds 1000, 1001,
+1002. Each run is 15 min of warm-up plus 1 h of measurement, with counts compared per 15-min
+interval. Data: `results.json`; scans in `../network/izmir_twin_v1/generated/*_scan.json`.
+Rebuild: `python -m corridor_twin build && python -m corridor_twin validate`.
 
 ## Summary
 
 | Target | Result | Status |
 |---|---|---|
-| Flows: GEH < 5 for ≥ 85 % of the observed count points and intervals | AM peak, the only hour with observed counts: **0 %** of 24 point-intervals (runnable scenario and full demand). Evening hour against profile-derived targets: 54 % at full demand. | **not met** |
-| Travel times (IZBB segment speeds, MAPE) | Marina Kavşağı ↔ Konak Pier: model 43–61 km/h against observed 26–33 km/h; MAPE **86 %** (runnable), **73 %** (full demand) | **not met** |
-| No gridlock or excessive teleports at base demand | base: 0 teleports, 0 vehicles left uninserted (3 seeds), also at demand ×1.3 | **met** |
+| Flows: GEH < 5 for ≥ 85 % of the observed count points and intervals | AM peak, the only hour with observed counts: **0 %** of 24 point-intervals. The runnable scenarios carry only 25 % of the observed counts (see capacity). | **not met** |
+| Travel times (IZBB segment speeds, MAPE) | Marina Kavşağı ↔ Konak Pier: APE 45 % (08:15), 16 % (09:15), 103 % (19:05); MAPE **55 %** | **not met** |
+| No gridlock or excessive teleports | all five scenarios gridlock-free on 3 seeds (≤ 1.0 % never inserted, ≤ 8 teleports) | **met** |
 
 **In plain words:** the twin's road layout, signals and routes are fit for testing controllers.
-Its traffic volume is not yet Izmir's. Without gridlock it carries only about **30 % of the
-observed morning-peak counts** at the two IZUM points. It also runs too fast: the simulated
-vehicles have no delays from the junctions, parking and bus stops that slow real traffic. Every
+Its traffic volume is not yet Izmir's. Without gridlock it carries only about **25 % of the
+observed morning-peak counts** at the two IZUM points. Morning speeds on the Konak approach are
+now close to the observed ones (16–45 % too fast); the evening is still twice too fast. Every
 result on this twin is therefore a result for a **lighter-than-real demand**, and the reports
 say so.
+
+### Correction made on 2026-12-18 (route-file ordering)
+
+The first build of the day wrote route files whose flows were **not sorted by begin time**
+(observed-point flows, then the remaining-entry flows, then the ESHOT buses). SUMO reads route
+files incrementally and expects that order: elements further down started late or were dropped
+without a warning. The effect was large: only ~40 % of the sampled demand entered the network,
+the bus lines started in the last ~20 min, and the incident blocker never appeared (the incident
+scenario was identical to the AM peak). The build now sorts every route file by departure
+(`scenarios.sort_by_depart`, unit test in `tests/test_demand.py`); both capacity scans, the
+scale knobs, the Webster plans and this validation were redone. Earlier numbers of the day
+(e.g. "30 % of the counts", "MAPE 86 %") are superseded.
 
 ## What is compared
 
@@ -40,43 +52,36 @@ say so.
 
 ### Counts
 
-| Scenario (runnable) | Hour | Points < GEH 5 | Max GEH | Model veh/h (Fevzipaşa / Alsancak) | Target veh/h |
+| Scenario (runnable) | Hour | Points < GEH 5 | Max GEH | Model veh/h (Fevzipaşa / Alsancak), mean of 3 seeds | Target veh/h (full counts) |
 |---|---|---|---|---|---|
-| base | 19:00–20:00 (profile-scaled) | 0 / 24 | 17.5 | 939 / 493 | 1,486 / 803 |
-| am_peak | 07:30–08:30 (observed) | 0 / 24 | 53.8 | 1,000 / 524 | 3,463 / 1,872 |
-| pm_peak | 17:00–18:00 (profile-scaled) | 0 / 24 | 57.6 | 1,122 / 605 | 3,941 / 2,130 |
+| base | 19:00–20:00 (profile-scaled) | 0 / 24 | 26.8 | 711 / 396 | 1,486 / 803 |
+| am_peak | 07:30–08:30 (observed) | 0 / 24 | 59.5 | 829 / 431 | 3,463 / 1,872 |
+| pm_peak | 17:00–18:00 (profile-scaled) | 0 / 24 | 63.9 | 917 / 513 | 3,941 / 2,130 |
 
-The runnable scenarios carry these shares of the counts **on purpose** (`observed_scale`: am 0.3,
-pm 0.3, off-peak 0.65), so they cannot meet a GEH target against the full counts. The table
-shows how far they are from Izmir.
-
-| Full observed demand (`observed_scale` 1.0) | Points < GEH 5 | Max GEH | Model veh/h | Vehicles never inserted | Teleports |
-|---|---|---|---|---|---|
-| base (profile-scaled) | 13 / 24 (54 %) | 9.7 | 1,237 / 734 | 4.6 % | 0–4 |
-| am_peak (observed) | 0 / 24 | 57.2 | 1,342 / 1,426 | 29 % | 377–434 |
-| pm_peak (profile-scaled) | 0 / 24 | 59.4 | 1,453 / 1,476 | 35 % | 435–453 |
+The runnable scenarios carry these shares of the counts **on purpose** (`observed_scale`: am
+0.25, pm 0.25, off-peak 0.5), so they cannot meet a GEH target against the full counts. Against
+the scaled targets they are close (AM Fevzipaşa: 829 against 0.25 × 3,463 = 866 veh/h). At the
+full counts the twin gridlocks: in the AM peak 26 % of the vehicles are never inserted and 920
+teleport (scan, seed 1000).
 
 ![GEH, runnable scenarios](figures/geh_scatter.png)
-![GEH, full observed demand](figures/geh_scatter_full_observed_demand.png)
 
 ### Travel times
 
-| Segment (part inside the twin) | Snapshot | Observed km/h (days) | Model km/h, runnable / full demand | APE runnable / full |
+| Segment (part inside the twin) | Snapshot | Observed km/h (days) | Model km/h | APE |
 |---|---|---|---|---|
-| Marina Kavşağı → Konak Pier | 08:15 | 26.0 (689) | 49.0 / 43.5 | 89 % / 67 % |
-| Marina Kavşağı → Konak Pier | 09:15 | 32.5 (684) | 49.0 / 43.5 | 51 % / 34 % |
-| Konak Pier → Marina Kavşağı | 19:05 | 27.9 (687) | 61.0 / 61.0 | 119 % / 119 % |
+| Marina Kavşağı → Konak Pier | 08:15 | 26.0 (689) | 37.7 | 45 % |
+| Marina Kavşağı → Konak Pier | 09:15 | 32.5 (684) | 37.7 | 16 % |
+| Konak Pier → Marina Kavşağı | 19:05 | 27.9 (687) | 56.7 | 103 % |
 
 ### Network capacity (why the demand is scaled)
 
 ![Capacity scans](figures/capacity_scan.png)
 
-- **Left:** the first calibration matched the assumed entry rates and the IZUM points in one
-  routeSampler run. At the full entry load the twin jams in every hour: 20–60 % of the vehicles
-  are never inserted.
-- **Right:** the final method matches the observed points first, then fills the remaining
-  entries (two-stage sampling). It stays gridlock-free up to 0.85 of the evening counts but only
-  0.3 of the AM and PM counts.
+- **Right:** share of the observed counts, entries at the configured load. AM and PM stay under
+  the 2 % limit only up to 0.25 (AM only with the entry load lowered to 0.15); the evening hour
+  up to 0.75.
+- **Left:** AM entry load with the observed share at 0.25: gridlock-free up to 0.15 (chosen).
 - A diagnostic run (AM, entries ×0.5) put the largest delays at **unsignalised priority
   junctions**:
   - trunk-link merges into Yeşildere Cd. and Gazi Blv.;
@@ -91,9 +96,9 @@ shows how far they are from Izmir.
 
 - **Gridlock criterion:** teleports ≤ 1 % of inserted vehicles, and vehicles never inserted ≤ 2 %
   of loaded ones (`calibrate.gridlock_free`).
-- **Training headroom:** the AI trains on `base` with demand ×0.8–1.3. Base uses 0.65 of the
-  evening counts and 0.38 of the entry load, so ×1.3 (0.85) stays inside the tested range. It is
-  checked: 0 teleports and 4 of 3,516 vehicles never inserted at ×1.3, seed 1000.
+- **Training headroom:** the AI trains on `base` with demand ×0.8–1.3. Base uses 0.5 of the
+  evening counts (gridlock-free up to 0.75) and 0.38 of the entry load. The ×1.5 evaluation
+  scenario is a deliberate stress test beyond that range.
 - **Signals:** Webster plans from the AM design demand of the runnable scenario. ASSUMPTION:
   estimated, not field plans.
 

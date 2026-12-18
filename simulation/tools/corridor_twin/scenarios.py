@@ -85,10 +85,51 @@ def emergency_xml(spec: dict[str, Any], corridor: dict[str, Any], end_s: int) ->
 
 
 def insert_before_end(routes_xml: str, extra: list[str]) -> str:
-    """Add elements at the end of a routes document (flows need no order; a single extra
-    vehicle such as the incident blocker is fine anywhere after the vTypes)."""
+    """Add elements at the end of a routes document; call sort_by_depart afterwards."""
     i = routes_xml.rindex("</routes>")
     return routes_xml[:i] + "\n".join(extra) + "\n" + routes_xml[i:]
+
+
+def sort_by_depart(routes_xml: str) -> str:
+    """Definitions (vType, vTypeDistribution, route) first, then flows and vehicles sorted by
+    begin/depart (stable). SUMO reads route files incrementally and expects this order: an
+    element further down with an earlier begin is reached late, so a vehicle is dropped and a
+    flow starts late (before this fix the ESHOT bus flows at the end of the file only started
+    in the last ~20 min, and the incident blocker never appeared)."""
+    import re
+
+    head_end = routes_xml.index("<routes")
+    head_end = routes_xml.index(">", head_end) + 1
+    tail_start = routes_xml.rindex("</routes>")
+    body = routes_xml[head_end:tail_start]
+    # top-level elements: self-closing or with a body (<flow ...>...</flow>), plus comments
+    pat = re.compile(
+        r"\s*(<!--.*?-->|<(vType|vTypeDistribution|route|flow|vehicle|trip|person)\b"
+        r"(?:[^>]*/>|.*?</\2>))",
+        re.S,
+    )
+    defs, timed, pos = [], [], 0
+    for m in pat.finditer(body):
+        if body[pos : m.start()].strip():
+            raise ValueError(f"unexpected content in routes: {body[pos:m.start()][:80]!r}")
+        pos = m.end()
+        el, tag = m.group(1), m.group(2)
+        if tag in ("flow", "vehicle", "trip", "person"):
+            t = re.search(r'\b(?:begin|depart)="([0-9.]+)"', el)
+            timed.append((float(t.group(1)) if t else 0.0, len(timed), el))
+        else:
+            defs.append(el)
+    if body[pos:].strip():
+        raise ValueError(f"unexpected content in routes: {body[pos:][:80]!r}")
+    timed.sort(key=lambda x: (x[0], x[1]))
+    items = defs + [el for _, _, el in timed]
+    return (
+        routes_xml[:head_end]
+        + "\n"
+        + "\n".join("    " + e.strip() if not e.startswith(" ") else e for e in items)
+        + "\n"
+        + routes_xml[tail_start:]
+    )
 
 
 def write_scenario(

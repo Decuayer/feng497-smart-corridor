@@ -36,8 +36,9 @@ def _cfg_file(cfg: TwinConfig, routes: Path, out: Path, end_s: int) -> Path:
 def scan(
     cfg: TwinConfig, hours: list[str], factors: list[float], seed: int = 1000, knob: str = "entry"
 ) -> dict:
-    """knob "entry": factor on the assumed entry load (observed points at their counts);
-    knob "observed": factor on the observed points, entries at the configured entry_scale."""
+    """knob "entry": factor on the assumed entry load, observed points at the configured
+    observed_scale; knob "observed": factor on the observed points, entries at the configured
+    entry_scale."""
     import sumolib
 
     net = sumolib.net.readNet(str(cfg.net_out), withPrograms=True)
@@ -55,7 +56,9 @@ def scan(
         for f in sorted(factors, reverse=True):
             routes = cfg.work_dir / f"scan_{h}_{f:g}.rou.xml"
             if knob == "entry":
-                D.build_hour(cfg, net, cfg.net_out, cand, targets, h, routes, entry_scale=f)
+                os_ = float(cfg.raw["demand"].get("observed_scale", {}).get(h, 1.0))
+                D.build_hour(cfg, net, cfg.net_out, cand, targets, h, routes, entry_scale=f,
+                             obs_scale=os_)  # fmt: skip
             else:
                 es = float(cfg.raw["demand"]["entry_scale"][h])
                 D.build_hour(cfg, net, cfg.net_out, cand, targets, h, routes, entry_scale=es,
@@ -148,8 +151,8 @@ def scan_figure(cfg: TwinConfig) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    files = [("capacity_scan.json", "entry load factor (one-stage sampling)"),
-             ("observed_scan.json", "observed-count share (two-stage sampling)")]  # fmt: skip
+    files = [("capacity_scan.json", "entry load factor (observed share as configured)"),
+             ("observed_scan.json", "observed-count share (entries as configured)")]  # fmt: skip
     have = [(cfg.generated_dir / f, t) for f, t in files if (cfg.generated_dir / f).exists()]
     if not have:
         return
@@ -160,7 +163,7 @@ def scan_figure(cfg: TwinConfig) -> None:
             runs = sorted(r["runs"], key=lambda x: x["factor"])
             ax.plot([x["factor"] for x in runs],
                     [100 * x["backlog"] / max(x["loaded"], 1) for x in runs],
-                    marker="o", label=f"{h} (chosen {r['chosen']})")  # fmt: skip
+                    marker="o", label=f"{h} (largest OK: {r['chosen']})")  # fmt: skip
         ax.axhline(100 * MAX_BACKLOG_SHARE, color="#888", ls="--", lw=1, label="limit 2 %")
         ax.set_xlabel(title)
         ax.set_ylabel("vehicles never inserted (% of loaded)")

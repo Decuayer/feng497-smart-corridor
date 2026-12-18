@@ -5,200 +5,200 @@
     "seed": 1000
   },
   "hours": {
-    "off_peak": {
-      "runs": [
-        {
-          "factor": 1.0,
-          "loaded": 3933.0,
-          "inserted": 3766.0,
-          "backlog": 167.0,
-          "teleports": 4.0,
-          "mean_speed_ms": 9.91,
-          "mean_timeloss_s": 125.79,
-          "ok": false
-        },
-        {
-          "factor": 0.85,
-          "loaded": 3503.0,
-          "inserted": 3486.0,
-          "backlog": 17.0,
-          "teleports": 1.0,
-          "mean_speed_ms": 10.23,
-          "mean_timeloss_s": 98.25,
-          "ok": true
-        },
-        {
-          "factor": 0.7,
-          "loaded": 3032.0,
-          "inserted": 3032.0,
-          "backlog": 0.0,
-          "teleports": 0.0,
-          "mean_speed_ms": 10.86,
-          "mean_timeloss_s": 59.3,
-          "ok": true
-        },
-        {
-          "factor": 0.55,
-          "loaded": 2619.0,
-          "inserted": 2618.0,
-          "backlog": 1.0,
-          "teleports": 0.0,
-          "mean_speed_ms": 11.13,
-          "mean_timeloss_s": 53.55,
-          "ok": true
-        },
-        {
-          "factor": 0.4,
-          "loaded": 2201.0,
-          "inserted": 2201.0,
-          "backlog": 0.0,
-          "teleports": 0.0,
-          "mean_speed_ms": 11.41,
-          "mean_timeloss_s": 48.33,
-          "ok": true
-        },
-        {
-          "factor": 0.3,
-          "loaded": 1925.0,
-          "inserted": 1925.0,
-          "backlog": 0.0,
-          "teleports": 0.0,
-          "mean_speed_ms": 11.4,
-          "mean_timeloss_s": 50.15,
-          "ok": true
-        }
-      ],
-      "chosen": 0.85
-    },
     "am": {
       "runs": [
         {
           "factor": 1.0,
-          "loaded": 7893.0,
-          "inserted": 5650.0,
-          "backlog": 2243.0,
-          "teleports": 377.0,
-          "mean_speed_ms": 8.77,
-          "mean_timeloss_s": 215.39,
+          "loaded": 13559.0,
+          "inserted": 10023.0,
+          "backlog": 3536.0,
+          "teleports": 920.0,
+          "mean_speed_ms": 8.48,
+          "mean_timeloss_s": 423.66,
           "ok": false
         },
         {
-          "factor": 0.85,
-          "loaded": 6960.0,
-          "inserted": 5244.0,
-          "backlog": 1716.0,
-          "teleports": 251.0,
-          "mean_speed_ms": 8.67,
-          "mean_timeloss_s": 228.87,
+          "factor": 0.75,
+          "loaded": 12119.0,
+          "inserted": 9518.0,
+          "backlog": 2601.0,
+          "teleports": 656.0,
+          "mean_speed_ms": 8.79,
+          "mean_timeloss_s": 361.47,
           "ok": false
         },
         {
-          "factor": 0.7,
-          "loaded": 6003.0,
-          "inserted": 4963.0,
-          "backlog": 1040.0,
-          "teleports": 130.0,
-          "mean_speed_ms": 8.95,
-          "mean_timeloss_s": 204.51,
+          "factor": 0.5,
+          "loaded": 10727.0,
+          "inserted": 9429.0,
+          "backlog": 1298.0,
+          "teleports": 379.0,
+          "mean_speed_ms": 9.1,
+          "mean_timeloss_s": 258.43,
           "ok": false
         },
         {
-          "factor": 0.55,
-          "loaded": 5022.0,
-          "inserted": 4505.0,
-          "backlog": 517.0,
-          "teleports": 44.0,
-          "mean_speed_ms": 9.13,
-          "mean_timeloss_s": 185.06,
+          "factor": 0.35,
+          "loaded": 9801.0,
+          "inserted": 9339.0,
+          "backlog": 462.0,
+          "teleports": 60.0,
+          "mean_speed_ms": 9.26,
+          "mean_timeloss_s": 235.35,
           "ok": false
         },
         {
-          "factor": 0.4,
-          "loaded": 3997.0,
-          "inserted": 3882.0,
-          "backlog": 115.0,
-          "teleports": 0.0,
-          "mean_speed_ms": 10.17,
-          "mean_timeloss_s": 94.73,
+          "factor": 0.25,
+          "loaded": 9184.0,
+          "inserted": 8960.0,
+          "backlog": 224.0,
+          "teleports": 1.0,
+          "mean_speed_ms": 9.67,
+          "mean_timeloss_s": 196.22,
           "ok": false
         },
         {
-          "factor": 0.3,
-          "loaded": 3323.0,
-          "inserted": 3323.0,
-          "backlog": 0.0,
-          "teleports": 0.0,
-          "mean_speed_ms": 10.68,
-          "mean_timeloss_s": 65.43,
-          "ok": true
+          "factor": 0.15,
+          "loaded": 8524.0,
+          "inserted": 8278.0,
+          "backlog": 246.0,
+          "teleports": 1.0,
+          "mean_speed_ms": 10.32,
+          "mean_timeloss_s": 161.85,
+          "ok": false
         }
       ],
-      "chosen": 0.3
+      "chosen": null
     },
     "pm": {
       "runs": [
         {
           "factor": 1.0,
-          "loaded": 8589.0,
-          "inserted": 5539.0,
-          "backlog": 3050.0,
-          "teleports": 440.0,
-          "mean_speed_ms": 8.15,
-          "mean_timeloss_s": 272.0,
+          "loaded": 13403.0,
+          "inserted": 9311.0,
+          "backlog": 4092.0,
+          "teleports": 951.0,
+          "mean_speed_ms": 8.04,
+          "mean_timeloss_s": 519.29,
           "ok": false
         },
         {
-          "factor": 0.85,
-          "loaded": 7415.0,
-          "inserted": 5171.0,
-          "backlog": 2244.0,
-          "teleports": 333.0,
-          "mean_speed_ms": 8.49,
-          "mean_timeloss_s": 271.55,
+          "factor": 0.75,
+          "loaded": 11583.0,
+          "inserted": 9298.0,
+          "backlog": 2285.0,
+          "teleports": 653.0,
+          "mean_speed_ms": 8.59,
+          "mean_timeloss_s": 360.96,
           "ok": false
         },
         {
-          "factor": 0.7,
-          "loaded": 6393.0,
-          "inserted": 5002.0,
-          "backlog": 1391.0,
-          "teleports": 248.0,
-          "mean_speed_ms": 8.94,
-          "mean_timeloss_s": 205.81,
+          "factor": 0.5,
+          "loaded": 9902.0,
+          "inserted": 8537.0,
+          "backlog": 1365.0,
+          "teleports": 448.0,
+          "mean_speed_ms": 9.15,
+          "mean_timeloss_s": 279.94,
           "ok": false
         },
         {
-          "factor": 0.55,
-          "loaded": 5274.0,
-          "inserted": 4473.0,
-          "backlog": 801.0,
-          "teleports": 120.0,
-          "mean_speed_ms": 8.82,
-          "mean_timeloss_s": 211.31,
+          "factor": 0.35,
+          "loaded": 8851.0,
+          "inserted": 8595.0,
+          "backlog": 256.0,
+          "teleports": 94.0,
+          "mean_speed_ms": 9.47,
+          "mean_timeloss_s": 198.63,
           "ok": false
         },
         {
-          "factor": 0.4,
-          "loaded": 4165.0,
-          "inserted": 3892.0,
-          "backlog": 273.0,
-          "teleports": 14.0,
-          "mean_speed_ms": 9.63,
-          "mean_timeloss_s": 156.63,
-          "ok": false
+          "factor": 0.25,
+          "loaded": 8197.0,
+          "inserted": 8159.0,
+          "backlog": 38.0,
+          "teleports": 10.0,
+          "mean_speed_ms": 9.7,
+          "mean_timeloss_s": 181.41,
+          "ok": true
         },
         {
-          "factor": 0.3,
-          "loaded": 3340.0,
-          "inserted": 3340.0,
-          "backlog": 0.0,
+          "factor": 0.15,
+          "loaded": 7517.0,
+          "inserted": 7497.0,
+          "backlog": 20.0,
           "teleports": 0.0,
-          "mean_speed_ms": 10.45,
-          "mean_timeloss_s": 73.26,
+          "mean_speed_ms": 10.7,
+          "mean_timeloss_s": 110.55,
           "ok": true
         }
       ],
-      "chosen": 0.3
+      "chosen": 0.25
+    },
+    "off_peak": {
+      "runs": [
+        {
+          "factor": 1.0,
+          "loaded": 8645.0,
+          "inserted": 8324.0,
+          "backlog": 321.0,
+          "teleports": 153.0,
+          "mean_speed_ms": 9.59,
+          "mean_timeloss_s": 207.51,
+          "ok": false
+        },
+        {
+          "factor": 0.75,
+          "loaded": 8048.0,
+          "inserted": 8048.0,
+          "backlog": 0.0,
+          "teleports": 8.0,
+          "mean_speed_ms": 9.77,
+          "mean_timeloss_s": 180.27,
+          "ok": true
+        },
+        {
+          "factor": 0.5,
+          "loaded": 7468.0,
+          "inserted": 7429.0,
+          "backlog": 39.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.66,
+          "mean_timeloss_s": 106.35,
+          "ok": true
+        },
+        {
+          "factor": 0.35,
+          "loaded": 7037.0,
+          "inserted": 7029.0,
+          "backlog": 8.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.75,
+          "mean_timeloss_s": 103.68,
+          "ok": true
+        },
+        {
+          "factor": 0.25,
+          "loaded": 6848.0,
+          "inserted": 6801.0,
+          "backlog": 47.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.78,
+          "mean_timeloss_s": 111.57,
+          "ok": true
+        },
+        {
+          "factor": 0.15,
+          "loaded": 6602.0,
+          "inserted": 6585.0,
+          "backlog": 17.0,
+          "teleports": 0.0,
+          "mean_speed_ms": 10.93,
+          "mean_timeloss_s": 108.38,
+          "ok": true
+        }
+      ],
+      "chosen": 0.75
     }
   },
   "knob": "observed"

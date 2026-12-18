@@ -462,7 +462,9 @@ def merge_routes(sampled: Path | list[Path], bus_lines: list[str], out: Path, he
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f"<!-- {header} -->\n<routes>\n{VTYPES}\n" + "\n".join(body + bus_lines) + "\n</routes>\n"
     )
-    out.write_text(text, "utf-8")
+    from .scenarios import sort_by_depart  # stage A + stage B + buses: SUMO needs one order
+
+    out.write_text(sort_by_depart(text), "utf-8")
 
 
 def build_hour(

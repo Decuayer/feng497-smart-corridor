@@ -100,6 +100,7 @@ def build(cfg: TwinConfig, log=print) -> dict[str, Any]:
         extra = None
         if "incident" in spec:
             xml = S.insert_before_end(xml, S.incident_xml(spec["incident"], net))
+        xml = S.sort_by_depart(xml)
         if "emergency" in spec:
             extra = S.emergency_xml(spec["emergency"], corridor, end_s)
         meta = {

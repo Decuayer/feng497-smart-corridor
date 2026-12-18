@@ -174,7 +174,7 @@ demand:
   # (seed 1000): largest gridlock-free factor am 0.2, pm 0.15, off_peak 0.5.
   # off_peak (the `base` scenario the AI trains on) uses 0.38 = 0.5 / 1.3, so the training's
   # demand scale up to 1.3 stays inside the tested gridlock-free range.
-  entry_scale: {am: 0.2, pm: 0.15, off_peak: 0.38}
+  entry_scale: {am: 0.15, pm: 0.15, off_peak: 0.38}
   # Share of the observed counts in the runnable scenarios. The observed points are matched
   # first (two-stage routeSampler: observations before assumptions). ASSUMPTION: the twin
   # cannot carry the full observed peak without gridlock; `python -m corridor_twin scan
@@ -182,7 +182,7 @@ demand:
   # gridlock-free share: am 0.3, pm 0.3, off_peak 0.85. off_peak takes 0.65 (~0.85 / 1.3) so
   # the training's demand scale up to 1.3 stays inside the tested range. The validation
   # compares with the full counts, not with these shares (simulation/validation/REPORT.md).
-  observed_scale: {am: 0.3, pm: 0.3, off_peak: 0.65}
+  observed_scale: {am: 0.25, pm: 0.25, off_peak: 0.5}
   local_classes: [unclassified, residential, living_street, service]
   candidates:                        # candidate routes for routeSampler (randomTrips)
     seed: 42
