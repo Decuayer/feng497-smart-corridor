@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cameraScenarios, errorText, runtimeLine, type AiRuntime } from "../src/lib/aiControl";
 import { activePreclears } from "../src/lib/greenwave";
 import { vehiclesAt, type ReplayRun } from "../src/lib/replay";
-import { metricRows, type Results } from "../src/lib/results";
+import { defaultScenario, metricRows, scenarioLabel, type Results } from "../src/lib/results";
 import { saving, stateRuns, type GreenWave } from "../src/lib/timespace";
 import type { LogEvent } from "../src/lib/types";
 
@@ -121,5 +121,18 @@ describe("camera-calibrated scenarios", () => {
     ]);
     expect(cameraScenarios(null)).toEqual([]);
     expect(cameraScenarios({ camera_calibrated: "x" })).toEqual([]);
+  });
+});
+
+describe("results scenarios", () => {
+  it("names scenarios for people and opens on the scorecard's scenario", () => {
+    expect(scenarioLabel("am_peak")).toBe("Morning peak (IZUM)");
+    expect(scenarioLabel("camera_calibrated_20261218_midday")).toBe(
+      "Camera session 2026-12-18 midday",
+    );
+    expect(scenarioLabel("other")).toBe("other");
+    const r = { scenarios: { "base_1.0": {}, am_peak: {} } } as unknown as Results;
+    expect(defaultScenario(r)).toBe("am_peak");
+    expect(defaultScenario({ scenarios: { x: {} } } as unknown as Results)).toBe("x");
   });
 });

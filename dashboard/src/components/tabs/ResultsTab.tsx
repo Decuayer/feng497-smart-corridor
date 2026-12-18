@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ErrorBar,
   ResponsiveContainer,
   Tooltip,
@@ -12,7 +13,14 @@ import {
   YAxis,
 } from "recharts";
 import { Card, Empty } from "@/components/Card";
-import { metricRows, type Results, STATUS_LABEL } from "@/lib/results";
+import {
+  CONTROLLER_COLOUR,
+  defaultScenario,
+  metricRows,
+  type Results,
+  scenarioLabel,
+  STATUS_LABEL,
+} from "@/lib/results";
 
 const METRICS: { id: string; label: string; unit: string }[] = [
   { id: "mean_waiting_time_s", label: "Waiting time", unit: "s / vehicle" },
@@ -36,7 +44,7 @@ export function ResultsTab() {
       .then((x) => (x.ok ? x.json() : null))
       .then((d: Results | null) => {
         setR(d);
-        if (d) setScenario(Object.keys(d.scenarios)[0] ?? "");
+        if (d) setScenario(defaultScenario(d));
       })
       .catch(() => setR(null));
   }, []);
@@ -92,7 +100,7 @@ export function ResultsTab() {
           >
             {Object.keys(r.scenarios).map((s) => (
               <option key={s} value={s}>
-                {s}
+                {scenarioLabel(s)}
               </option>
             ))}
           </select>
@@ -115,7 +123,13 @@ export function ResultsTab() {
                     <XAxis dataKey="name" stroke="var(--muted)" fontSize={12} />
                     <YAxis stroke="var(--muted)" fontSize={12} />
                     <Tooltip formatter={(v: number) => v.toFixed(2)} />
-                    <Bar dataKey="mean" fill="var(--accent)" isAnimationActive={false}>
+                    <Bar dataKey="mean" isAnimationActive={false}>
+                      {rows.map((x) => (
+                        <Cell
+                          key={x.controller}
+                          fill={CONTROLLER_COLOUR[x.controller] ?? "var(--accent)"}
+                        />
+                      ))}
                       <ErrorBar dataKey="ci" width={6} stroke="var(--text)" />
                     </Bar>
                   </BarChart>
@@ -151,7 +165,15 @@ export function ResultsTab() {
               ))}
             </tbody>
           </table>
-          <p className="sub">Proposal target: ≥ 50 %.</p>
+          <p className="sub">
+            Proposal target: ≥ 50 %.
+            {r.greenwave_ceiling &&
+              ` Ceiling measured on a near-empty corridor with every light green: at most ${Object.entries(
+                r.greenwave_ceiling.max_saving_pct,
+              )
+                .map(([s, v]) => `${v.toFixed(1)} % at ×${s}`)
+                .join(", ")}, whatever the lights do.`}
+          </p>
         </Card>
       )}
     </>
