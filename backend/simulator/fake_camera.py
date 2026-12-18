@@ -69,6 +69,12 @@ def camera_part(cam: dict) -> dict:
     }
 
 
+def _fps(sampling: dict | None) -> float:
+    if sampling and sampling.get("mode") == "snapshot":
+        return round(3 / max(float(sampling["expected_interval_s"]), 1.0), 3)
+    return 12.0
+
+
 def observation(cam: dict, t: float, sampling: dict | None = None) -> dict:
     phase = (t % CYCLE_S) / CYCLE_S
     red = phase < 0.5
@@ -102,7 +108,9 @@ def observation(cam: dict, t: float, sampling: dict | None = None) -> dict:
     body = camera_part(cam) | {
         "frame_captured_at": now_iso(),
         "frame_age_ms": random.randint(15, 60),
-        "health": {"state": "ONLINE", "fps": 12.0, "availability": 1.0},
+        # pictures per second as the edge measures them: a snapshot camera sends a 3-picture burst
+        # every expected_interval_s, not a 12 fps stream (gap G18)
+        "health": {"state": "ONLINE", "fps": _fps(sampling), "availability": 1.0},
         "counts_by_class": counts,
         "stopped": sum(x["stopped"] for x in lanes) if lanes else round(fill * counts["car"]),
         "detections": detections,
