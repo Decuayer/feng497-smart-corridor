@@ -23,7 +23,7 @@ from pathlib import Path
 
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.registry import Fixture
-from corridor_ai.sim.demand import build_demand
+from corridor_ai.sim.demand import bake_scale, build_demand
 from corridor_ai.sim.metrics import parse_tripinfo
 from corridor_ai.sim.phase_machine import PhaseMachine
 from corridor_ai.sim.safety_monitor import SafetyMonitor
@@ -69,9 +69,8 @@ class CorridorSim:
     def start(self) -> None:
         demand = build_demand(self.fixture, self.scale, self.seed, self.end_s)
         if self.extra_route_files and demand.sumo_scale != 1.0:
-            raise ValueError(
-                "extra route files (e.g. emergency vehicles) need scale baked into demand"
-            )
+            # emergency vehicles must not be scaled: bake the scale into the flows instead
+            demand = bake_scale(demand, self.fixture.name)
         route_files = ",".join(str(p) for p in [demand.route_file, *self.extra_route_files])
         args = [
             "-n", str(self.fixture.net),

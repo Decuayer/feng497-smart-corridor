@@ -136,6 +136,11 @@ class Client:
             topic, text = self._kept.popleft()
             self.client.publish(f"{self.settings.prefix}/{topic}", text, qos=1)
 
+    def publish_status(self) -> None:
+        """Send the status now (e.g. the answer to a command), not only with the heartbeat."""
+        if self.status_topic and self.connected:
+            self.send(self.status_topic, self._status("online", "heartbeat"), retain=True)
+
     def tick(self) -> None:
         """Call about once per second: heartbeat, and the log events that were kept."""
         if not self.connected:

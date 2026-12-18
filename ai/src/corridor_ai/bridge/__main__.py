@@ -2,6 +2,11 @@
 
     python -m corridor_ai.bridge --env-file .env                       # Webster control
     python -m corridor_ai.bridge --env-file .env --policy <model.pt>   # trained IPPO / DQN
+    python -m corridor_ai.bridge --env-file .env --controller dqn      # AI_CHECKPOINT_DQN
+
+Runtime commands (DRAFT ``ai/control``, ADR 0009) come from the backend's REST API: controller
+(switched at a phase boundary), scenario, speed, an emergency vehicle, reset. The answer and the
+current state go out in ``ai/status`` (``runtime``).
 
 Needs a running broker and backend (backend/README.md). SUMO stands in for the streets: the
 bridge also plays the cameras and the emergency transponders, each with its own broker account.
@@ -19,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import signal
 import sys
 import threading
@@ -28,6 +34,7 @@ from pathlib import Path
 from corridor_ai.bridge.link import Client, LinkMonitor, MqttSettings, environment
 from corridor_ai.bridge.messages import build, parse
 from corridor_ai.bridge.runner import Bridge
+from corridor_ai.bridge.runtime import Runtime
 from corridor_ai.bridge.world import Transponders
 from corridor_ai.common.config import load_experiment_config
 from corridor_ai.common.registry import load_fixture
@@ -39,8 +46,15 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--fixture", default="osm_corridor_v1")
-    ap.add_argument("--policy", default="webster", help="webster, or a checkpoint (.pt)")
+    ap.add_argument("--fixture", default="izmir_twin_v1")
+    ap.add_argument("--policy", default=None, help="a checkpoint (.pt); sets --controller")
+    ap.add_argument(
+        "--controller",
+        choices=("fixed_time", "webster", "dqn", "ippo"),
+        default=None,
+        help="start controller (default: AI_CONTROLLER, else webster); dqn/ippo use "
+        "AI_CHECKPOINT_DQN / AI_CHECKPOINT_IPPO and fall back to Webster without them",
+    )
     ap.add_argument("--config", type=Path, nargs="*", default=[Path("ai/configs/emergency.yaml")])
     ap.add_argument("--control-mode", choices=("six", "corridor", "network"), default="six")
     ap.add_argument("--seed", type=int, default=0)
@@ -83,12 +97,24 @@ def main(argv: list[str] | None = None) -> int:
     keys = Transponders.parse_keys(env.get("V2I_KEYS", ""))
     if not keys:
         log.warning("V2I_KEYS is empty: emergency vehicles get no priority")
-    bridge = Bridge(load_fixture(args.fixture), cfg, args.policy, keys)
+    checkpoints = {
+        k: env.get(f"AI_CHECKPOINT_{k.upper()}") or os.environ.get(f"AI_CHECKPOINT_{k.upper()}")
+        for k in ("dqn", "ippo")
+    }
+    checkpoints = {k: v for k, v in checkpoints.items() if v}
+    start = args.policy or args.controller or env.get("AI_CONTROLLER") or "webster"
+    if start in ("dqn", "ippo") and start not in checkpoints:
+        log.warning("no %s checkpoint: starting with Webster", start.upper())
+        start = "webster"
+    bridge = Bridge(load_fixture(args.fixture), cfg, start, keys, checkpoints)
+    runtime = Runtime(args.fixture, speed=args.speed)
+    sim_time = lambda: bridge.sim.time_s if bridge.sim is not None else None  # noqa: E731
 
     ai = Client(
         settings, "ai", password(env, "ai"), "ai/status",
-        lambda s, r: {"device_id": "ai-bridge", "status": s, "reason": r},
-        ("emergency/request", "backend/status"),
+        lambda s, r: {"device_id": "ai-bridge", "status": s, "reason": r,
+                      "runtime": runtime.payload(bridge, sim_time())},
+        ("emergency/request", "backend/status", "ai/control"),
     )  # fmt: skip
     v2i = Client(
         settings, "v2i", password(env, "v2i"), "v2i/status",
@@ -117,12 +143,18 @@ def main(argv: list[str] | None = None) -> int:
     episode = 0
     try:
         while not stop.is_set() and (args.episodes == 0 or episode < args.episodes):
+            if bridge.fixture.name != runtime.fixture:
+                bridge.fixture = load_fixture(runtime.fixture)
             log.info(
-                "starting SUMO: %s, seed %d (warm-up first)", args.fixture, args.seed + episode
+                "starting SUMO: %s, seed %d (warm-up first)", runtime.fixture, args.seed + episode
             )
             bridge.start(args.seed + episode)
-            run(bridge, args.speed, stop, monitor, ai, v2i, cameras, ambulance)
+            ai.publish_status()
+            run(bridge, runtime, stop, monitor, ai, v2i, cameras, ambulance)
             log.info("simulation ended: %s", bridge.close())
+            if runtime.restart:  # scenario change or reset: same seed, new SUMO
+                runtime.restart = False
+                continue
             episode += 1
     finally:
         bridge.close()
@@ -131,11 +163,21 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def receive(monitor: LinkMonitor, ai: Client, bridge: Bridge | None) -> None:
+def receive(
+    monitor: LinkMonitor, ai: Client, bridge: Bridge | None, runtime: Runtime | None = None
+) -> None:
     for topic, raw in ai.messages():
         try:
             if topic == "backend/status":
                 monitor.backend_status(parse(raw, "device_status")["payload"]["status"])
+            elif topic == "ai/control":
+                msg = parse(raw, "ai_control")
+                if msg["source"] != "backend":
+                    raise ValueError("ai/control must come from the backend")
+                if bridge is None or runtime is None:
+                    raise ValueError("not running yet")
+                runtime.apply(bridge, msg["payload"])
+                ai.publish_status()
             elif bridge is not None:
                 bridge.emergency(parse(raw, "emergency_request"))
         except ValueError as exc:
@@ -153,14 +195,14 @@ def wait_for_backend(monitor: LinkMonitor, ai: Client, stop, timeout_s: float = 
 
 
 def run(
-    bridge: Bridge, speed: float, stop, monitor: LinkMonitor, ai, v2i, cameras, ambulance
+    bridge: Bridge, runtime: Runtime, stop, monitor: LinkMonitor, ai, v2i, cameras, ambulance
 ) -> None:
     sim, clients = bridge.sim, [ai, v2i, *cameras.values()]
     next_step = time.monotonic()
     last_tick = last_camera = 0.0
     sent = 0
-    while not sim.done and not stop.is_set():
-        receive(monitor, ai, bridge)
+    while not sim.done and not stop.is_set() and not runtime.restart:
+        receive(monitor, ai, bridge, runtime)
         if (change := monitor.update(ai.connected)) is not None:
             log.warning("backend link %s", "up" if change else "lost: local Webster control")
         ai.hold = not monitor.up
@@ -170,6 +212,9 @@ def run(
             log.info("ambulance on demand: %s", bridge.add_emergency())
 
         out, t = bridge.step(), sim.time_s
+        if bridge.switched:
+            runtime.switched(bridge.switched)
+            ai.publish_status()
         for body in out.commands:
             corr = body.get("emergency_request_id")
             msg = build("signal_command", body, correlation_id=corr, sim_time_s=t)
@@ -198,7 +243,7 @@ def run(
         if int(t) % 60 == 0:
             log.info("t=%ds control=%s commands=%d", t, bridge.commands.mode, sent)
 
-        next_step += 1.0 / speed
+        next_step += 1.0 / runtime.speed
         delay = next_step - time.monotonic()
         if delay > 0:
             stop.wait(delay)
