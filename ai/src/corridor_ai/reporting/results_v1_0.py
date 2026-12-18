@@ -167,7 +167,7 @@ def figures(summary: dict, gw: list[dict], out: Path, seeds: list[int]) -> dict[
             ax.bar(np.arange(len(scen)) + (i - 1.5) * w, [y.get("mean", np.nan) for y in ys], w,
                    yerr=[y.get("ci95", 0) for y in ys], capsize=3, label=NAMES[c],
                    color=colours[c])  # fmt: skip
-        ax.set_xticks(np.arange(len(scen)), [SCEN_NAMES.get(s, s) for s in scen], fontsize=8)
+        ax.set_xticks(np.arange(len(scen)), [scen_name(s) for s in scen], fontsize=8)
         ax.set_ylabel(f"{label} ({unit})")
         ax.legend(ncols=4, fontsize=8, frameon=False)
         ax.spines[["top", "right"]].set_visible(False)
@@ -204,7 +204,7 @@ def figures(summary: dict, gw: list[dict], out: Path, seeds: list[int]) -> dict[
         ax.set_xticks(x, labels, fontsize=7)
         ax.set_ylabel("EV transit, median (min / 3 km)")
         ax.set_ylim(0, None)
-        ax.legend(fontsize=8, frameon=False)
+        ax.legend(fontsize=8, frameon=False, ncols=2, loc="lower center", bbox_to_anchor=(0.5, 1.0))
         ax.spines[["top", "right"]].set_visible(False)
         gseeds = df.seeds.iloc[0]
         _save(fig, out, "ev_transit_with_without",
@@ -279,14 +279,16 @@ def safety_figure(summary: dict, out: Path, seeds: list[int], captions: dict[str
     scen = list(summary["scenarios"])
     viol = np.array([[violations(summary, s, c) for c in CONTROLLERS] for s in scen])
     fig, ax = plt.subplots(figsize=(7.5, 2.8))
-    ax.imshow(np.where(np.isnan(viol), 0, viol > 0), cmap="RdYlGn_r", vmin=0, vmax=1.6,
-              aspect="auto")  # fmt: skip
+    from matplotlib.colors import ListedColormap
+
+    ax.imshow(np.where(np.isnan(viol), 0, viol > 0), cmap=ListedColormap(["#d9f2de", "#f8d0cf"]),
+              vmin=0, vmax=1, aspect="auto")  # fmt: skip
     for i in range(len(scen)):
         for j in range(len(CONTROLLERS)):
             v = viol[i, j]
             ax.text(j, i, "–" if np.isnan(v) else f"{v:.0f}", ha="center", va="center", fontsize=10)
     ax.set_xticks(range(len(CONTROLLERS)), [NAMES[c] for c in CONTROLLERS])
-    ax.set_yticks(range(len(scen)), [SCEN_NAMES.get(s, s) for s in scen], fontsize=8)
+    ax.set_yticks(range(len(scen)), [scen_name(s) for s in scen], fontsize=8)
     ax.set_title("Signal safety violations (count over all runs)", fontsize=10)
     _save(fig, out, "safety_summary",
           "Safety rule violations counted by the phase machine (min green 10 s, max green 60 s, "
@@ -418,6 +420,100 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
     return results
 
 
+def scen_name(s: str) -> str:
+    if s in SCEN_NAMES:
+        return SCEN_NAMES[s]
+    if s.startswith("camera_calibrated_"):  # camera_calibrated_<YYYYMMDD>_<label>
+        _, _, date, *label = s.split("_")
+        return f"Camera session {date[:4]}-{date[4:6]}-{date[6:]} {' '.join(label)}".strip()
+    return s
+
+
+def executive_summary(summary: dict, gw: list[dict], card: list[dict]) -> list[str]:
+    """Plain-language summary for non-experts, computed from the same numbers as the tables."""
+    count = {
+        k: sum(r["status"] == k for r in card) for k in ("met", "partial", "not_met", "pending")
+    }
+    runs = sum(r["n"] for s in summary["scenarios"].values() for c, r in s.items()
+               if c not in summary["config"].get("groups", {}))  # fmt: skip
+    peak = summary["scenarios"][PEAK][PRIMARY]["vs_fixed_time"]
+    wait, travel = peak["mean_waiting_time_s"], peak["mean_travel_time_s"]
+    better, unclear = [], []
+    for s, ctrls in summary["scenarios"].items():
+        v = ctrls.get(PRIMARY, {}).get("vs_fixed_time", {}).get("mean_waiting_time_s")
+        if not v:
+            continue
+        p = v.get("p_wilcoxon")
+        (better if v["rel_pct"] < 0 and p is not None and p < 0.05 else unclear).append(
+            f"{scen_name(s)} ({v['rel_pct']:+.1f} %)"
+        )
+    best_gw = max(gw, key=lambda g: g["improvement_pct"]) if gw else None
+    L = ["## In short (for non-experts)", "",
+         "- **What was tested:** four ways of running the 24 traffic lights of the Alsancak–Konak "
+         "model: today's fixed timing, the classic Webster method, and two learned (AI) "
+         f"controllers, DQN and IPPO, in {runs} one-hour simulation runs on traffic the AI had "
+         "never seen during training. Computer simulation only.",
+         f"- **Morning peak:** the main AI controller (DQN) cut the average waiting at lights by "
+         f"{-wait['rel_pct']:.1f} % and the travel time by {-travel['rel_pct']:.1f} % compared "
+         f"with fixed timing. The proposal aimed for {100 * (1 - TARGETS['mean_waiting_time_s'][2] / TARGETS['mean_waiting_time_s'][1]):.1f} % "
+         f"and {100 * (1 - TARGETS['mean_travel_time_s'][2] / TARGETS['mean_travel_time_s'][1]):.1f} %: the direction is right and "
+         "the effect is statistically clear, but it is much smaller than planned.",
+         "- **Where the AI helps:** waiting clearly lower in " + (", ".join(better) or "no scenario")
+         + "; no clear difference in " + (", ".join(unclear) or "no scenario") + ".",
+    ]  # fmt: skip
+    if best_gw:
+        normal = [g for g in gw if g["scale"] == 1.0]
+        best_1 = max(normal, key=lambda g: g["improvement_pct"]) if normal else best_gw
+        L.append(
+            f"- **Ambulance green wave:** {best_1['improvement_pct']:.1f} % shorter trips through "
+            f"the corridor at normal demand, up to {best_gw['improvement_pct']:.1f} % at "
+            f"demand ×{best_gw['scale']:g} (median over 10 held-out seeds); the target of 50 % "
+            "was not reached."
+        )
+    safe = all(r["status"] == "met" for r in card if r["kpi"].startswith("Signal safety"))
+    if safe:
+        safety = (
+            "- **Safety:** 0 rule violations (minimum/maximum green, yellow, all-red, "
+            f"conflicting greens) in all {runs} runs."
+        )
+    else:
+        safety = "- **Safety:** violations were found; see the safety figure."
+    L += [
+        safety,
+        f"- **Scorecard:** {count['met']} met, {count['partial']} partly met, "
+        f"{count['not_met']} not met, {count['pending']} pending (owned by other team "
+        "members). Partly met means: right direction and statistically clear, target missed.",
+        "- **Caveat:** the model carries only part of the real counted traffic without "
+        "gridlock and uses estimated signal plans, so these are relative results on the "
+        "model, not predictions for Izmir.",
+        "",
+    ]
+    return L
+
+
+CHANGES_SINCE_V03 = [
+    "## Changes since v0.3",
+    "",
+    "- **Network:** v0.3 ran on `osm_corridor_v1` (AI-side placeholder). v1.0 runs on the "
+    "digital twin `izmir_twin_v1` built in `simulation/`: OSM network, IZUM-calibrated demand, "
+    "ESHOT buses, an incident scenario, routes sorted by departure (an unsorted file had lost "
+    "about 60 % of the demand). Absolute numbers are therefore not comparable with v0.3.",
+    "- **Policies:** DQN and IPPO retrained from scratch on the twin with the v0.3 settings "
+    "(3 seeds each); every AI row is the mean over the three seeds.",
+    "- **Webster:** saturation flow swept (1500–1900 veh/h/lane) on training seeds per scenario "
+    "instead of the fixed ASSUMPTION of 1800.",
+    "- **KPIs in proposal units:** minutes per 3 km, g/km CO₂, l/100 km fuel, stops, "
+    "completed and unfinished trips, and a scorecard against the proposal targets.",
+    "- **Green wave:** v0.3's best was 38 % against fixed-time on `osm_corridor_v1` with all "
+    "11 lights. v1.0 measures against Webster on the twin, selects variants on training seeds "
+    "and reports them on held-out seeds; the base, the network and the selection differ, so "
+    "the two numbers are not a trend.",
+    "- **Not rerun:** the 15-min forecast (TASK-303) is still evaluated on the toy corridor "
+    "only (gap G17).",
+    "",
+]
+
+
 def report_md(summary: dict, gw: list[dict], card: list[dict], captions: dict) -> str:
     seeds = summary["config"]["eval_seeds"]
     cfg = summary["config"]
@@ -438,6 +534,7 @@ def report_md(summary: dict, gw: list[dict], card: list[dict], captions: dict) -
         )
         + ". 95 % CIs from the t-distribution; paired tests on the same seeds.",
         "",
+        *executive_summary(summary, gw, card),
         "## Scorecard against the proposal",
         "",
         "Rule, fixed before reading the numbers: **met** = the target change is reached; "
@@ -452,7 +549,7 @@ def report_md(summary: dict, gw: list[dict], card: list[dict], captions: dict) -
         L.append(f"| {r['kpi']} | {r['target']} | {res} | **{r['status'].replace('_', ' ')}** |")
     L += ["", "## Controllers by scenario", ""]
     for s, ctrls in summary["scenarios"].items():
-        L += [f"### {SCEN_NAMES.get(s, s)}", "",
+        L += [f"### {scen_name(s)}", "",
               "| Controller | Travel time (s) | min per 3 km | Waiting (s) | Stops | CO₂ (g/km) | Fuel (l/100 km) | Arrived / unfinished | Waiting vs fixed-time | Waiting vs Webster |",
               "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
         for c in CONTROLLERS:
@@ -492,13 +589,17 @@ def report_md(summary: dict, gw: list[dict], card: list[dict], captions: dict) -
     L += ["## Figures", ""]
     for stem, cap in captions.items():
         L += [f"![{stem}](figures/{stem}.png)", "", f"*{cap}*", ""]
-    L += ["## Limits", "",
+    L += [*CHANGES_SINCE_V03, "## Limits", "",
           "- The twin's demand is the IZUM counts scaled to what the network carries without "
           "gridlock (simulation/validation/REPORT.md): GEH < 5 is not reached against the full "
           "counts, so absolute travel times are not Izmir's.",
           "- Signal plans are estimated with Webster, not the municipality's field plans.",
           "- Policies were trained on the same twin (training seeds) and tested on unseen seeds; "
-          "they were not tested on another network.", ""]  # fmt: skip
+          "they were not tested on another network.",
+          "- Camera-calibrated scenarios cover only the two twin edges the Tekel camera sees; "
+          "the rest of the demand is the IZUM profile (ADR 0008).",
+          "- Edge latency was measured on the development laptop; the Jetson/TensorRT target "
+          "was not reachable.", ""]  # fmt: skip
     return "\n".join(L)
 
 

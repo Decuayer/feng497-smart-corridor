@@ -45,6 +45,14 @@ SCENARIOS = [
     ("pm_peak", "izmir_twin_v1_pm_peak", 1.0),
     ("incident", "izmir_twin_v1_incident", 1.0),
 ]
+# Camera-calibrated scenarios (ADR 0008) that simulation/ built from recorded Tekel sessions join
+# the evaluation automatically: same controllers, seeds and protocol.
+_TWIN_SCEN = Path(__file__).resolve().parents[4] / "simulation" / "scenarios" / "izmir_twin_v1"
+SCENARIOS += [
+    (d.name, f"izmir_twin_v1_{d.name}", 1.0)
+    for d in sorted(_TWIN_SCEN.glob("camera_calibrated_*"))
+    if (d / f"{d.name}.rou.xml.gz").exists()
+]
 CKPT = Path(__file__).resolve().parents[3] / "checkpoints"
 POLICIES = {
     **{f"dqn_s{i}": CKPT / f"dqn/izmir_twin_v1/twin1_dqn_seed{i}/model_final.pt" for i in range(3)},
