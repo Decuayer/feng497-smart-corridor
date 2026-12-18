@@ -336,3 +336,49 @@ def test_completed_bins_are_valid_contract_blocks_sent_once():
     import jsonschema
 
     jsonschema.validate(first, schema)
+
+
+# ---- `run --budget-id`: the live demo is counted and limited like the recorder -----------------
+def _run_cli(monkeypatch, tmp_path, when: datetime, args: list[str]):
+    """`corridor_edge run` with the camera files replaced and the clock fixed; records whether a
+    pipeline (a connection) was ever built."""
+    from typer.testing import CliRunner
+
+    import corridor_edge.cameras.registry as registry
+    import corridor_edge.detect.detector as detector
+    import corridor_edge.flow.recorder as recorder
+    import corridor_edge.ingest.config as ingest
+    import corridor_edge.pipeline as pipeline
+    from corridor_edge import paths
+    from corridor_edge.cli import app
+
+    built = []
+    monkeypatch.setattr(paths, "LIVE_LEDGER", tmp_path / "ledger.json")
+    monkeypatch.setattr(recorder, "now_utc", lambda: when)
+    monkeypatch.setattr(registry, "load_registry", lambda p: None)
+    monkeypatch.setattr(registry, "load_streams", lambda p: None)
+    monkeypatch.setattr(ingest, "select_sources", lambda reg, streams, settings: [])
+    monkeypatch.setattr(detector, "make_detector", lambda *a, **k: built.append("detector"))
+    monkeypatch.setattr(pipeline, "Pipeline", lambda *a, **k: built.append("pipeline"))
+    monkeypatch.delenv("EDGE_MQTT_HOST", raising=False)
+    result = CliRunner().invoke(app, ["run", *args])
+    return result, built
+
+
+def test_live_run_with_a_budget_refuses_outside_the_window(monkeypatch, tmp_path):
+    saturday = datetime(2026, 12, 19, 12, 0, tzinfo=IST)
+    result, built = _run_cli(
+        monkeypatch, tmp_path, saturday, ["--live", "--budget-id", "presentation-test"]
+    )
+    assert result.exit_code != 0 and "weekend" in result.output
+    assert built == []  # nothing was loaded or contacted
+    assert not (tmp_path / "ledger.json").exists()  # and nothing charged
+
+
+def test_live_run_with_a_spent_budget_refuses(monkeypatch, tmp_path):
+    Ledger(tmp_path / "ledger.json", "presentation-test", 120).add({"minutes": 120.0})
+    friday_noon = datetime(2026, 12, 18, 12, 0, tzinfo=IST)
+    result, built = _run_cli(
+        monkeypatch, tmp_path, friday_noon, ["--live", "--budget-id", "presentation-test"]
+    )
+    assert result.exit_code != 0 and built == []

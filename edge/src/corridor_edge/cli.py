@@ -198,6 +198,14 @@ def run(
     ),
     preview: bool = typer.Option(False, help="Serve http://127.0.0.1:8090 (port in live.yaml)."),
     json_logs: bool = typer.Option(False, help="One JSON object per log line."),
+    budget_id: str = typer.Option(
+        "",
+        help="Count this run in the live-minute ledger and apply the recorder's limits: weekdays "
+        "09:00-17:00 Istanbul, one camera and one connection, stop at the first drop, at most "
+        "--max-session-min and the budget's remaining minutes (e.g. presentation-2026-12).",
+    ),
+    budget_min: float = typer.Option(120, help="Total live minutes of the budget."),
+    max_session_min: float = typer.Option(45, help="Longest allowed session with --budget-id."),
     config: Path = paths.LIVE_CONFIG,
 ) -> None:
     """Live ingestion, detection and telemetry until Ctrl+C or a server-side problem."""
@@ -212,8 +220,21 @@ def run(
 
     if json_logs:
         use_json_logs()
+    ledger = None
     try:
         settings = LiveSettings.load(config)
+        if budget_id:
+            from .flow.guard import Ledger
+
+            # The recorder's limits (task limits): only the persistent stream, one connection,
+            # and the first counted drop stops everything.
+            settings.selection.ids, settings.selection.tags = list(settings.stream_ids[:1]), []
+            settings.stream_ids = settings.stream_ids[:1]
+            settings.gate.max_connections = 1
+            settings.gate.stop_same_camera = 1
+            settings.gate.stop_cameras = 1
+            ledger = Ledger(paths.LIVE_LEDGER, budget_id, budget_min)
+            typer.echo(f"budget '{budget_id}': {ledger.used_min():.1f} of {budget_min:g} min used")
         registry = load_registry(paths.REGISTRY)
         sources = select_sources(registry, load_streams(paths.STREAMS_LOCAL), settings)
         mqtt = MqttSettings.from_env() if settings.sinks.mqtt else None
@@ -232,6 +253,16 @@ def run(
         if not live:
             typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
             return
+        if ledger is not None:
+            from .flow.guard import plan_minutes
+            from .flow.recorder import now_utc
+
+            allowed, why = plan_minutes(now_utc(), minutes or max_session_min, max_session_min,
+                                        ledger)  # fmt: skip
+            if why:
+                raise ValueError(why)
+            minutes = allowed
+            typer.echo(f"live for at most {minutes:.1f} min (ledger, window, session limit)")
         classes = load_class_map(settings.model, paths.CLASS_MAP)
         detector = make_detector(settings.model, classes, paths.MODELS)
         sinks = [
@@ -242,21 +273,36 @@ def run(
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         samples = Samples(paths.ANNOTATED / today, samples_every) if samples_every else None
         # The probe's lock: both together would open more connections than allowed.
-        with single_instance(paths.PROBE_RAW / ".lock"):
-            pipeline = Pipeline(
-                sources,
-                settings,
-                registry,
-                classes,
-                detector,
-                Sinks(sinks),
-                states=CameraStates.load(paths.CAMERA_STATE),
-                on_state=lambda states: states.save(paths.CAMERA_STATE),
-                samples=samples,
-                drop_log=paths.DROP_LOG,
-                rois=rois,
-            )
-            asyncio.run(_until_signal(pipeline, minutes * 60, preview=preview))
+        t0 = datetime.now(timezone.utc)
+        pipeline = None
+        try:
+            with single_instance(paths.PROBE_RAW / ".lock"):
+                pipeline = Pipeline(
+                    sources,
+                    settings,
+                    registry,
+                    classes,
+                    detector,
+                    Sinks(sinks),
+                    states=CameraStates.load(paths.CAMERA_STATE),
+                    on_state=lambda states: states.save(paths.CAMERA_STATE),
+                    samples=samples,
+                    drop_log=paths.DROP_LOG,
+                    rois=rois,
+                )
+                asyncio.run(_until_signal(pipeline, minutes * 60, preview=preview))
+        finally:
+            if ledger is not None:  # every live minute counts, also after an error
+                used = (datetime.now(timezone.utc) - t0).total_seconds() / 60
+                guard = pipeline.summary().get("stopped_by_guard") if pipeline else "did not start"
+                entry = {
+                    "session": f"run_{t0:%Y%m%dT%H%MZ}",
+                    "minutes": round(used, 2),
+                    "started_at": t0.isoformat(timespec="seconds"),
+                    "stop_reason": guard,
+                }
+                ledger.add(entry)
+                typer.echo(f"ledger: {used:.1f} min added to '{budget_id}'")
         summary = pipeline.summary()
         stamp = pipeline.started_at.strftime("%Y%m%dT%H%M%SZ")
         out = paths.TELEMETRY / f"run_{stamp}.json"
