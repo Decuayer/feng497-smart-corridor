@@ -35,14 +35,14 @@ Gap register: [gap_register.md](gap_register.md).
 | Phase | Status | Notes |
 |---|---|---|
 | 0 inventory, gap register | done | baseline green except G19 (fixed); wip branch reviewed: ramp report, fleet fix, compose fix kept; nothing in it was a local-only hack |
-| 1 digital twin (`simulation/`) | done, validation NOT met | `izmir_twin_v1` committed (e410fd2). Scans: gridlock-free at 0.3 of AM/PM counts, 0.85 evening; runnable scenarios use am/pm 0.3, base 0.65 (×1.3 checked). GEH 0 % (AM), MAPE 86 %. REPORT: `simulation/validation/REPORT.md` |
-| 1 retraining | running | `_local/run_training.sh` (lock `_local/locks/training.lock`), logs `_local/logs/train_twin1_*`; DQN 150 ep, IPPO 300 ep (horizon 3600), seeds 0–2, ~2 s/episode |
+| 1 digital twin (`simulation/`) | done, validation NOT met | `izmir_twin_v1` (e410fd2). **Route-ordering bug found and fixed (2b0041d):** unsorted route files lost ~60 % of the demand, the buses and the incident. Rescanned: entry am 0.15 / pm 0.15 / off-peak 0.38, observed share 0.25 / 0.25 / 0.5. Validation (3 seeds): all scenarios gridlock-free; GEH<5 0 % vs full counts; travel-time APE 45 / 16 / 103 %. Deviation: the netbuild pipeline was reused in `simulation/tools/corridor_twin`, ai consumes the built files (ASSUMPTION, reported) |
+| 1 retraining | running (2nd time) | first run (02:24–04:28) was on the buggy demand and is discarded; rerun since 06:02, all six in parallel (`_local/run_training.sh`), logs `_local/logs/train_twin1_*` |
 | 2 flow counting (`edge/`) | code done | tracking + count lines (a9a2cd7), contract `flow` (7dd1904), backend (0015b47), dashboard (d5cf927), live edge (8711b80). Accuracy: pending hand count of the recordings |
-| 2b detection model | running | dataset `edge/scripts/detection/build_dataset.py` → `data/raw/detection/izmir_v1` (Open Images V7: 2,176 train / 242 val / 369 test images; 94 real ambulance boxes in test; **no fire-truck class in Open Images**). Training `_local/run_det_train.sh --name izmir_v1_public` (log `_local/logs/det_train_public.log`) |
+| 2b detection model | done except Tekel | 34dc708: fine-tune on Open Images (ambulance recall 0.80, AP50 0.85; cars worse than COCO 0.50 vs 0.59), ONNX/CoreML export + parity (211/211), Mac latency p95 15.7–19.8 ms, TensorRT scripts (pending hardware), runtime switch. Ambulance seen → backend log event only (f3f9525). Pending: Tekel pseudo-labels + hand-checked sample, fire-truck data |
 | 3 live recording | scheduled | recorder task waits for 09:00 (sessions 09:00, 12:00, 16:10); log `data/raw/tekel_flows/recorder_2026-12-18.log` |
 | 4 camera → twin | todo | `demand.build_hour(series=...)` takes per-interval camera counts; ADR 0008 written |
-| 5 evaluation v1.0 | todo | |
-| 6 runtime control | in progress | contract `ai_control` + `device_status.runtime`, backend endpoint, ACL, ADR 0009 committed (2eb03c3). NEXT: ai-bridge side (subscribe `ai/control`, controller switch at a phase boundary, checkpoints from AI_CHECKPOINT_DQN/IPPO with Webster fallback, scenario restart, speed, dispatch, runtime in `ai/status`), e2e tests |
+| 5 evaluation v1.0 | waiting for training | driver `corridor_ai.reporting.eval_v1_0` (sweep on training seeds 0–4, 10 held-out seeds, 1 h); a first run on the buggy demand is discarded |
+| 6 runtime control | done (core) | contract + backend (2eb03c3), bridge (a6fed1e): switch at phase boundary, checkpoint fallback to Webster, scenario/speed/dispatch/reset, runtime in ai/status. Pending: e2e through the broker (Phase 8) |
 | 7 dashboard | todo | |
 | 8 one-command demo | todo | |
 | 9 presentation pack | todo | |
