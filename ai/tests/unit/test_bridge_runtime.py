@@ -38,3 +38,17 @@ def test_runtime_block_is_a_valid_device_status():
     p = rt.payload(FakeBridge(), 61.0)
     assert p["speed"] == 8.0 and p["controller_pending"] == "dqn"
     build("device_status", {"device_id": "ai-bridge", "status": "online", "runtime": p})
+
+
+def test_camera_calibrated_scenario_needs_its_built_demand(tmp_path, monkeypatch):
+    """A recorded camera session becomes a fixture only once simulation/ built its demand."""
+    import corridor_ai.common.registry as R
+
+    with pytest.raises(KeyError, match="no camera-calibrated scenario"):
+        R.load_fixture("izmir_twin_v1_camera_calibrated_20991231_never")
+    routes = tmp_path / "x.rou.xml.gz"
+    routes.write_bytes(b"")
+    monkeypatch.setattr(R, "resolve", lambda p, base: routes if "camera" in str(p) else
+                        R.Path(base, p).resolve())  # fmt: skip
+    fx = R.load_fixture("izmir_twin_v1_camera_calibrated_20261218_morning")
+    assert fx.demand["path"] == str(routes) and fx.agents == R.load_fixture("izmir_twin_v1").agents

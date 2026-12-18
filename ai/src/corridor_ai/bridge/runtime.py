@@ -23,8 +23,8 @@ SCENARIO_FIXTURES = {
     "am_peak": "izmir_twin_v1_am_peak",
     "pm_peak": "izmir_twin_v1_pm_peak",
     "incident": "izmir_twin_v1_incident",
-    # ASSUMPTION: until the live demand follower runs (Phase 4), live_camera starts from the
-    # base demand; the demand source says which input is used.
+    # live_camera: the base demand plus the live twin's extra vehicles on the camera's lanes
+    # (bridge/live_demand.py, ADR 0008); without recent camera bins it stays on the profile.
     "live_camera": "izmir_twin_v1",
 }
 

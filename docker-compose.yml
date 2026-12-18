@@ -87,6 +87,10 @@ services:
       MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:?missing - run scripts/init_env.py}
       MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:?missing - run scripts/init_env.py}
       V2I_KEYS: ${V2I_KEYS:-}
+      # Live twin (scenario live_camera, ADR 0008): read-only viewer login for the backend's
+      # stored camera bins; scripts/demo.sh fills it from AUTH_USERS. Empty: profile only.
+      BACKEND_URL: http://backend:8000
+      LIVE_TWIN_API_LOGIN: ${LIVE_TWIN_API_LOGIN:-}
     volumes:
       - ./ai/checkpoints:/app/ai/checkpoints:ro
 

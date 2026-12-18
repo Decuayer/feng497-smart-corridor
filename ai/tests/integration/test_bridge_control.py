@@ -129,3 +129,34 @@ def test_start_with_a_missing_checkpoint_runs_webster_with_a_notice(tmp_path):
         assert issuers == {"webster"}
     finally:
         b.close()
+
+
+def test_live_twin_adds_simulated_vehicles_and_signals_stay_safe():
+    """Live twin (ADR 0008): a camera bin above the profile puts extra vehicles into SUMO; the
+    signals still come only from the controllers within the limits (checked by run())."""
+    from datetime import UTC, datetime
+
+    from corridor_ai.bridge import live_demand as L
+
+    now = datetime.now(UTC).timestamp()
+    start = datetime.fromtimestamp(now - 360, UTC).isoformat()
+    bins = [{"bin_start": start, "window_s": 300, "lanes": [
+        {"lane_id": "north_east_1", "flow_veh_h": 900.0},
+        {"lane_id": "north_east_2", "flow_veh_h": 900.0},
+    ]}]  # fmt: skip
+    b = Bridge(load_fixture(FIXTURE), config(**{"sim.demand_scale": 1.0}), "webster", {})
+    b.start(7)
+    try:
+        lanes = L.lane_edges()
+        live = L.LiveDemand(lambda: bins, L.read_flows(b.fixture.demand["path"], {"1304275014"}),
+                            lanes)  # fmt: skip
+        assert live.flows, "the base scenario has flows over Talatpasa inbound"
+        live.refresh()
+        assert live.online and live.targets == {"1304275014": 1800.0}
+        for _ in range(120):
+            live.step(b.sim.api, b.sim.time_s)
+            _, issuers = run(b, 1)
+            assert issuers <= {"webster", "fixed_time"}
+        assert live.inserted > 20  # vehicle.add raises if SUMO refuses a vehicle
+    finally:
+        b.close()

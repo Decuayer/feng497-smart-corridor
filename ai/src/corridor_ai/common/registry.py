@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -66,8 +67,25 @@ def intersection_ids() -> list[str]:
     return [i.id for i in load_intersections()]
 
 
+# A camera-calibrated scenario built by `python -m corridor_twin camera` (ADR 0008) is a fixture
+# of its own: the twin's network with that scenario's demand.
+CAMERA_FIXTURE = re.compile(r"izmir_twin_v1_(camera_calibrated_[a-z0-9_]{1,48})")
+
+
+def camera_fixture(base: dict, scenario: str) -> dict:
+    path = f"../simulation/scenarios/izmir_twin_v1/{scenario}/{scenario}.rou.xml.gz"
+    if not resolve(path, AI_DIR).exists():
+        raise KeyError(f"no camera-calibrated scenario '{scenario}' (build it in simulation/)")
+    return base | {
+        "description": f"Digital twin, demand of the recorded camera session {scenario}.",
+        "demand": {"type": "file", "path": path},
+    }
+
+
 def load_fixture(name: str, fixtures_file: Path | None = None) -> Fixture:
     data = yaml.safe_load((fixtures_file or CONFIG_DIR / "fixtures.yaml").read_text("utf-8"))
+    if name not in data and (m := CAMERA_FIXTURE.fullmatch(name)):
+        data[name] = camera_fixture(data["izmir_twin_v1"], m.group(1))
     if name not in data:
         raise KeyError(f"unknown fixture '{name}'; available: {sorted(data)}")
     raw = data[name]

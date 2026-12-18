@@ -112,6 +112,10 @@ up() {
     export AI_CHECKPOINT_IPPO="${AI_CHECKPOINT_IPPO:-/app/$IPPO_CKPT}"
     say "presentation mode: start controller $AI_CONTROLLER, no simulated camera outages"
   fi
+  # read-only login for the live twin (camera bins -> simulated demand only, ADR 0008)
+  local viewer
+  viewer=$(env_value AUTH_USERS | tr ';' '\n' | awk -F: '$3 == "viewer" {print $1":"$2; exit}')
+  export LIVE_TWIN_API_LOGIN="${LIVE_TWIN_API_LOGIN:-$viewer}"
   data
   say "build and start (first time: several minutes)"
   "${DC[@]}" --profile demo up --build -d --wait

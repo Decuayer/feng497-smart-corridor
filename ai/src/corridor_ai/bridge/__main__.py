@@ -31,6 +31,7 @@ import threading
 import time
 from pathlib import Path
 
+from corridor_ai.bridge import live_demand
 from corridor_ai.bridge.link import Client, LinkMonitor, MqttSettings, environment
 from corridor_ai.bridge.messages import build, parse
 from corridor_ai.bridge.runner import Bridge
@@ -139,6 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     for c in clients:
         c.start()
     monitor = LinkMonitor()
+    live = LiveTwin(env, stop)
     wait_for_backend(monitor, ai, stop)
     episode = 0
     try:
@@ -150,7 +152,8 @@ def main(argv: list[str] | None = None) -> int:
             )
             bridge.start(args.seed + episode)
             ai.publish_status()
-            run(bridge, runtime, stop, monitor, ai, v2i, cameras, ambulance)
+            live.prepare(bridge, runtime)
+            run(bridge, runtime, stop, monitor, ai, v2i, cameras, ambulance, live)
             log.info("simulation ended: %s", bridge.close())
             if runtime.restart:  # scenario change or reset: same seed, new SUMO
                 runtime.restart = False
@@ -194,8 +197,67 @@ def wait_for_backend(monitor: LinkMonitor, ai: Client, stop, timeout_s: float = 
         log.warning("no backend yet: starting with local Webster control")
 
 
+class LiveTwin:
+    """The live twin mode around :class:`live_demand.LiveDemand`: a reader thread for the
+    backend's stored camera bins and the per-second insertion, only in scenario live_camera.
+    Camera numbers set the simulated demand and nothing else (ADR 0008)."""
+
+    def __init__(self, env: dict[str, str], stop: threading.Event) -> None:
+        login = env.get("LIVE_TWIN_API_LOGIN") or os.environ.get("LIVE_TWIN_API_LOGIN", "")
+        url = env.get("BACKEND_URL") or os.environ.get("BACKEND_URL", "http://localhost:8000")
+        self.fetch = live_demand.rest_fetch(url.rstrip("/"), login) if login else None
+        self.stop, self.demand = stop, None
+        self.messages: list[str] = []
+        self._thread: threading.Thread | None = None
+
+    def prepare(self, bridge: Bridge, runtime: Runtime) -> None:
+        self.demand = None
+        if runtime.scenario != "live_camera":
+            return
+        if self.fetch is None:
+            self.messages.append("Live twin: LIVE_TWIN_API_LOGIN is not set; the simulated "
+                                 "demand stays on the IZUM profile.")  # fmt: skip
+            return
+        lanes = live_demand.lane_edges()
+        path = Path(bridge.fixture.demand["path"])
+        self.demand = live_demand.LiveDemand(
+            self.fetch, live_demand.read_flows(path, set(lanes.values())), lanes
+        )
+        if self._thread is None:
+            self._thread = threading.Thread(target=self._read, daemon=True, name="live-twin")
+            self._thread.start()
+
+    def _read(self) -> None:
+        while not self.stop.is_set():
+            if (d := self.demand) is not None and (msg := d.refresh()):
+                self.messages.append(msg)
+            self.stop.wait(30.0)
+
+    def step(self, api, t: float) -> None:
+        if self.demand is not None:
+            self.demand.step(api, t)
+
+    def events(self) -> list[dict]:
+        """v0.2 system_log_event payloads of the mode changes since the last call."""
+        out = [
+            {"component": "ai", "severity": "info" if "follows" in m else "warning",
+             "event_type": "other", "message": m, "data": {"kind": "live_twin_demand"}}
+            for m in self.messages
+        ]  # fmt: skip
+        self.messages.clear()
+        return out
+
+
 def run(
-    bridge: Bridge, runtime: Runtime, stop, monitor: LinkMonitor, ai, v2i, cameras, ambulance
+    bridge: Bridge,
+    runtime: Runtime,
+    stop,
+    monitor: LinkMonitor,
+    ai,
+    v2i,
+    cameras,
+    ambulance,
+    live: LiveTwin | None = None,
 ) -> None:
     sim, clients = bridge.sim, [ai, v2i, *cameras.values()]
     next_step = time.monotonic()
@@ -212,6 +274,10 @@ def run(
             log.info("ambulance on demand: %s", bridge.add_emergency())
 
         out, t = bridge.step(), sim.time_s
+        if live is not None:  # live twin: camera bins -> simulated demand only (ADR 0008)
+            live.step(sim.api, t)
+            for body in live.events():
+                ai.send("logs/ai", build("system_log_event", body, sim_time_s=t), keep=True)
         if bridge.switched:
             runtime.switched(bridge.switched)
             ai.publish_status()
