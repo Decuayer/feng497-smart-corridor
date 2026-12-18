@@ -21,6 +21,8 @@ sys.path.insert(0, str(ROOT / "integration"))
 from testbench.link import Link, environment  # noqa: E402
 
 API = os.getenv("E2E_API", "http://localhost:8000")
+DASHBOARD_URL = os.getenv("E2E_DASHBOARD", "http://localhost:3000/")
+
 ENV_FILE = Path(os.getenv("E2E_ENV_FILE", ROOT / ".env"))
 
 
@@ -40,13 +42,17 @@ def wait_for(check, timeout_s, what):
 
 
 def compose(*args):
-    cmd = ["docker", "compose", "--env-file", str(ENV_FILE), "--profile", "demo", *args]
+    # E2E_PROJECT: compose project of the stack under test (unset: the demo's own name)
+    project = ["-p", os.environ["E2E_PROJECT"]] if os.getenv("E2E_PROJECT") else []
+    cmd = ["docker", "compose", *project, "--env-file", str(ENV_FILE), "--profile", "demo", *args]
     subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True)
 
 
 class Api:
-    def __init__(self, env):
-        name, password, _role = env["AUTH_USERS"].split(";")[0].split(":")
+    def __init__(self, env, role=None):
+        """Logged in as the first user of AUTH_USERS, or the first one with `role`."""
+        users = [u.split(":") for u in env["AUTH_USERS"].split(";")]
+        name, password, _role = next(u for u in users if role in (None, u[2]))
         self.token = None
         self.token = self.post("/auth/login", {"username": name, "password": password})[
             "access_token"

@@ -39,11 +39,19 @@ services:
     extends:
       file: backend/docker-compose.yml
       service: mosquitto
+    # no fixed container names, so a test stack can run next to the demo (-p other-name)
+    container_name: !reset null
+    ports: !override
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_MQTT_PORT:-1883}:1883"
+      - "127.0.0.1:${DEMO_MQTT_WS_PORT:-9001}:9001"  # MQTT over WebSocket (debugging)
 
   backend:
     extends:
       file: backend/docker-compose.yml
       service: backend
+    container_name: !reset null
+    ports: !override
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_API_PORT:-8000}:8000"
 
   dashboard:
     build:
@@ -51,7 +59,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:3000:3000"
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_DASHBOARD_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy
@@ -121,6 +129,7 @@ services:
     extends:
       file: backend/docker-compose.yml
       service: simulator
+    container_name: !reset null
     profiles: !override [bench]
     command: [python, /sim/fake_edge.py, --host, mosquitto]
 
@@ -130,5 +139,11 @@ services:
     extends:
       file: backend/docker-compose.yml
       service: camera-simulator
+    container_name: !reset null
     profiles: !override [demo, bench]
-    command: [python, /sim/fake_camera.py, --host, mosquitto]
+    # FAKE_CAMERA_OUTAGE_EVERY_S=0 (presentation mode, scripts/demo.sh): no simulated outages
+    command:
+      - python
+      - /sim/fake_camera.py
+      - --host=mosquitto
+      - --outage-every=${FAKE_CAMERA_OUTAGE_EVERY_S:-120}

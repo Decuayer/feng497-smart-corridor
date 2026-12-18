@@ -6,7 +6,7 @@ import urllib.request
 import uuid
 
 import pytest
-from conftest import API, backend_ready, compose, wait_for
+from conftest import API, DASHBOARD_URL, backend_ready, compose, wait_for
 from testbench.contracts import build, parse, pilots
 from testbench.fake_v2i import ATTACKS, Transponder, attack, read_keys
 from websockets.sync.client import connect
@@ -48,7 +48,7 @@ def signal_command(yellow_s=3):
 
 
 def test_dashboard_is_served():
-    with urllib.request.urlopen("http://localhost:3000/", timeout=10) as r:
+    with urllib.request.urlopen(DASHBOARD_URL, timeout=10) as r:
         assert r.status == 200 and b"<html" in r.read()
 
 
