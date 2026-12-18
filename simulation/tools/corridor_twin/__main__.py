@@ -1,4 +1,4 @@
-"""CLI: python -m corridor_twin {build,scan,validate} (run in simulation/).
+"""CLI: python -m corridor_twin {build,scan,validate,camera} (run in simulation/).
 
 The contract registry (lane_map.json, phase_plans.json) is exported from the twin by
 `python ai/scripts/export_contract_registry.py [--check]` (repo root)."""
@@ -22,11 +22,22 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("validate", help="GEH, travel times, network state; writes the report")
     v.add_argument("--seeds", nargs="*", type=int, default=[1000, 1001, 1002])
     v.add_argument("--tag", default="", help="output suffix, e.g. _full_observed_demand")
+    c = sub.add_parser("camera", help="camera-calibrated scenario from a recorded Tekel session")
+    c.add_argument("session", help="session folder with flows_5min.jsonl (corridor_edge flows)")
+    c.add_argument("--seeds", nargs="*", type=int, default=[1000, 1001, 1002])
+    c.add_argument("--scale", type=float, default=1.0, help="factor on the measured flows")
     args = ap.parse_args(argv)
 
     from corridor_twin.config import load_config
 
     cfg = load_config(getattr(args, "config", None))
+    if args.cmd == "camera":
+        from pathlib import Path
+
+        from corridor_twin.camera import build_camera
+
+        res = build_camera(cfg, Path(args.session), args.seeds, scale=args.scale)
+        return 0 if res["geh_bins"] else 1
     if args.cmd == "build" and not args.check:
         from corridor_twin.build import build
 
