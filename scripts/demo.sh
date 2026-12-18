@@ -119,9 +119,26 @@ data() {
   ok "replay ($controllers) and green wave written to $DATA"
 }
 
+# The dashboard calls the API from the browser (URL fixed at build time) and the backend allows
+# only the dashboard's origin. On other ports both follow the ports, unless set by hand.
+follow_ports() {
+  local api web v
+  api=$(port_of DEMO_API_PORT 8000); web=$(port_of DEMO_DASHBOARD_PORT 3000)
+  if [ -z "${NEXT_PUBLIC_API_URL:-}" ]; then
+    v=$(env_value NEXT_PUBLIC_API_URL)
+    case "$v" in ""|http://localhost:8000) export NEXT_PUBLIC_API_URL="http://localhost:$api" ;; esac
+  fi
+  if [ -z "${CORS_ORIGINS:-}" ]; then
+    v=$(env_value CORS_ORIGINS)
+    case "$v" in ""|http://localhost:3000,http://127.0.0.1:3000)
+      export CORS_ORIGINS="http://localhost:$web,http://127.0.0.1:$web" ;; esac
+  fi
+}
+
 up() {
   local t0=$SECONDS
   preflight
+  follow_ports
   if [ "${DEMO_PRESENTATION:-1}" = "1" ]; then
     export AI_CONTROLLER="${AI_CONTROLLER:-dqn}" FAKE_CAMERA_OUTAGE_EVERY_S=0
     export AI_CHECKPOINT_DQN="${AI_CHECKPOINT_DQN:-/app/$DQN_CKPT}"
