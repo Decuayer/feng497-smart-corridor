@@ -52,21 +52,20 @@ loads seed 0 (ASSUMPTION: seed 0 chosen before the evaluation, not the best seed
 | 1 retraining | done | first run (02:24–04:28) was on the buggy demand and is discarded; rerun 06:02–07:08, six policies rc=0, sha256 above |
 | 2 flow counting (`edge/`) | code done | tracking + count lines (a9a2cd7), contract `flow` (7dd1904), backend (0015b47), dashboard (d5cf927), live edge (8711b80). Accuracy: pending hand count of the recordings |
 | 2b detection model | done except Tekel | 34dc708: fine-tune on Open Images (ambulance recall 0.80, AP50 0.85; cars worse than COCO 0.50 vs 0.59), ONNX/CoreML export + parity (211/211), Mac latency p95 15.7–19.8 ms, TensorRT scripts (pending hardware), runtime switch. Ambulance seen → backend log event only (f3f9525). Pending: Tekel pseudo-labels + hand-checked sample, fire-truck data |
-| 3 live recording | scheduled | recorder task waits for 09:00 (sessions 09:00, 12:00, 16:10); log `data/raw/tekel_flows/recorder_2026-12-18.log` |
+| 3 live recording | midday + afternoon scheduled | morning session lost: the Mac slept 07:40–10:38 and macOS `sleep` does not count sleep time, so the recorder never started at 09:00 (no contact with IZUM). Restarted 10:54 under `caffeinate -i -s`: midday 12:00–12:30, afternoon 16:10–16:55 |
 | 4 camera → twin | code done, waiting for data | `corridor_twin camera <session>` builds `camera_calibrated_<date>_<session>` with GEH per 5-min bin (33c30b3; tested on a synthetic session only: GEH<5 in 67 % of bins, 26.9 % of entering demand from the camera); ai fixtures derived automatically; live twin mode (1086f7a): REST bins → extra vehicles on the camera edges, offline → profile + log event, isolation tests (unit + SUMO) |
-| 5 evaluation v1.0 | green wave done; controller eval running | **Green wave** (6922e22): 7 variants on training seeds 2000–2009, kept by rule `eta_margin_6` + `preclear_all_11`; held-out 1000–1009: reference 10.4 %, best `combined` **19.4 %** (×1.0) / 22.4 % (×1.5) median EV transit saved, p = 0.002; **≥ 50 % not reached**; 0 safety violations, 0 induced gridlocks. `eta_lead_4` and `flush_long` had no effect. Webster sweep done (best 1600 veh/h/lane base ×1.0 and am_peak, 1800 otherwise); held-out eval started 07:10 (`_local/logs/eval_v1.log`) |
+| 5 evaluation v1.0 | done | results v1.0 (f89265c, 819fd05): 400 held-out runs, 0 safety violations; scorecard 1 met / 5 partial / 2 pending; morning peak DQN waiting −12.4 %, travel −3.6 %, CO₂ −2.3 %; evening peak and base not significant; green wave 19.8 % (×1.0) / 23.2 % (×1.5), empty-corridor ceiling 34.0 % / 62.3 %. G17 forecast not rerun (reason in gap register). Camera-calibrated scenarios join the eval automatically |
 | 6 runtime control | done (core) | contract + backend (2eb03c3), bridge (a6fed1e): switch at phase boundary, checkpoint fallback to Webster, scenario/speed/dispatch/reset, runtime in ai/status. e2e through the broker done (b525c16, `test_control.py`) |
 | 7 dashboard | done (core) | 452bb9f: tabs Overview / Live control (control bar, ETA) / Before-after (canvas replay, 60 fps interpolation) / Green wave (time–space) / Camera → twin (badges, no images) / Results (scorecard, CIs); light/dark/system, EN/TR; lint, typecheck, 106 vitest, build pass. Note: 337ab76 already carried the `git mv` of Dashboard.tsx, so the dashboard does not build at that single commit |
 | 8 one-command demo | done (fresh clone test pending) | c7e8b02 `make demo/demo-check/demo-stop/demo-data/demo-live-camera/checkpoints`; G18 fixed (ca6658a, b525c16); configurable ports, no fixed container names; 19/19 e2e on the demo profile (project corridor-pr, ports 18000/13000/11883) |
-| 9 presentation pack | tooling done | `make presentation` (e81e74c, dd2b48a): architecture, pipeline, Tekel lane map, time–space, scorecard, learning curves, EV with/without, safety matrix, detection, latency, twin validation; GIFs drawn from recorded runs (no ffmpeg / sumo-gui). Time–space distance bug fixed (e89d614). Texts (summary, Turkish demo script, slides) after the numbers |
-| 10 QA, PR, merge | todo | |
+| 9 presentation pack | done | `make presentation` (39 s): 17 figures PNG+SVG with captions (d797e70), byte-identical on rebuild (698efbd); summary, Turkish demo script, slide outline (4a254c2); GIFs local |
+| 10 QA, PR, merge | in progress | unit tests all modules green (py3.14; simulation/integration/backend/edge also py3.10), contracts valid; fresh clone `git clone` → healthy in 35 s with warm Docker cache (`--no-cache` build 36 s with warm BuildKit pip/npm caches; a first build on a new machine not measured), demo-check OK with DQN; e2e 19/19 from the fresh clone on other ports after two fixes (4a10a27 broker port, 448fac8 API URL/CORS follow ports); 24 screenshots in `_local/screenshots/presentation/`, Results tab improved (a46891c); docs: README, runbook, CHANGELOG, module READMEs |
 
 ## Next step
 
-When the evaluation finishes: `python -m corridor_ai.reporting.results_v1_0`, commit
-`ai/reports/results_v1.0`, regenerate demo data with DQN, `make presentation`, write the texts.
-At 09:45 / 12:30 / 16:55 count the recorder sessions offline and build the camera-calibrated
-scenarios (Phase 4 data).
+12:30–12:45: offline count of the midday session → `corridor_twin camera` → evaluate the
+camera scenario (eval `all` is resumable) → results v1.0 rebuild. Same after 16:55. Then
+final screenshots, PROGRESS, push, PR, CI, merge.
 
 ## Open problems
 
