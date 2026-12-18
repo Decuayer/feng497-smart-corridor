@@ -10,6 +10,8 @@ greenwave_timespace.gif (the ambulance's path with and without the green wave). 
 gitignored; `make presentation` rebuilds them.
 """
 
+# ruff: noqa: E501  (diagram labels and captions)
+
 from __future__ import annotations
 
 import argparse
@@ -124,13 +126,211 @@ FIG_OUT = REPO_ROOT / "presentation" / "figures"
 RESULTS = REPO_ROOT / "ai" / "reports" / "results_v1.0"
 TWIN = REPO_ROOT / "simulation" / "validation" / "results.json"
 DETECTION = REPO_ROOT / "edge" / "reports" / "detection"
+NET = REPO_ROOT / "simulation" / "network" / "izmir_twin_v1" / "twin.net.xml.gz"
+CAMERA_SCENARIOS = REPO_ROOT / "simulation" / "scenarios" / "izmir_twin_v1"
+CAMERA_EDGES = {"1304275014": "Talatpaşa Blv. inbound", "634192220": "Ziya Gökalp Blv. link"}
+STATUS_COLOURS = {"met": "#3fb950", "partial": "#d29922", "not_met": "#d1242f",
+                  "pending": "#8a94a6"}  # fmt: skip
+
+
+def _boxes(ax, boxes, arrows, title: str) -> None:
+    """A box-and-arrow diagram: boxes = {key: (x, y, w, h, text, colour)}, arrows = [(a, b, label)]."""
+    from matplotlib.patches import FancyBboxPatch
+
+    for x, y, w, h, text, colour in boxes.values():
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.08",
+                                    fc=colour, ec="#30363d", lw=1))  # fmt: skip
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=8, wrap=True)
+    for a, b, label in arrows:
+        xa, ya, wa, ha, *_ = boxes[a]
+        xb, yb, wb, hb, *_ = boxes[b]
+        p0, p1 = (xa + wa / 2, ya + ha / 2), (xb + wb / 2, yb + hb / 2)
+        # leave each box at its edge facing the other box
+        if abs(p1[0] - p0[0]) > abs(p1[1] - p0[1]):
+            s = 1 if p1[0] > p0[0] else -1
+            p0, p1 = (p0[0] + s * wa / 2, p0[1]), (p1[0] - s * wb / 2, p1[1])
+        else:
+            s = 1 if p1[1] > p0[1] else -1
+            p0, p1 = (p0[0], p0[1] + s * ha / 2), (p1[0], p1[1] - s * hb / 2)
+        ax.annotate("", p1, p0, arrowprops={"arrowstyle": "-|>", "color": "#444", "lw": 1.2})
+        if label:
+            ax.text((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + 0.12, label, ha="center",
+                    fontsize=7, color="#444")  # fmt: skip
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+    ax.set_title(title, fontsize=11)
+
+
+def architecture(save) -> None:
+    import matplotlib.pyplot as plt
+
+    sim, ai, be, hw, ui, cam = "#dbe8fb", "#d9f2de", "#fbefd5", "#eceff3", "#f3e1f7", "#fde2e1"
+    fig, ax = plt.subplots(figsize=(10, 5))
+    boxes = {
+        "sumo": (0.3, 3.6, 2.6, 1.3, "SUMO digital twin\nizmir_twin_v1\n(OSM network, IZUM demand)", sim),
+        "bridge": (4.2, 3.6, 2.8, 1.3, "ai-bridge\nfixed-time · Webster · DQN · IPPO\nphase machine, green wave", ai),
+        "mqtt": (4.2, 1.2, 2.8, 1.2, "MQTT broker (Mosquitto)\nACL per service", be),
+        "backend": (8.3, 3.6, 3.2, 1.3, "Backend (FastAPI)\nvalidation, gateway, REST, WebSocket", be),
+        "ui": (8.3, 1.2, 3.2, 1.2, "Operator dashboard\n(Next.js)", ui),
+        "hw": (0.3, 1.2, 2.6, 1.2, "Simulated ESP32 controllers\n+ V2I transponders", hw),
+        "cam": (0.3, 0.05, 2.6, 0.8, "Tekel camera (edge, counts only)", cam),
+    }  # fmt: skip
+    arrows = [("sumo", "bridge", "TraCI"), ("bridge", "mqtt", "signal commands"),
+              ("mqtt", "hw", "control/<id>"), ("mqtt", "backend", ""), ("backend", "ui", "REST + WS"),
+              ("cam", "mqtt", "observability")]  # fmt: skip
+    _boxes(ax, boxes, arrows, "System architecture (simulation and testbench only)")
+    ax.text(6, -0.25, "Camera counts never reach control/… or a controller (ADR 0006); they may "
+            "only set the twin's simulated demand (ADR 0008).", ha="center", fontsize=7.5)  # fmt: skip
+    save(fig, "system_architecture",
+         "System architecture of the demo stack: every signal decision is made by the ai-bridge on "
+         "the SUMO digital twin and checked by the phase machine and the backend gateway; the "
+         "ESP32 controllers and V2I transponders are simulators. Drawn from the repository's "
+         "docker-compose.yml and ADRs 0006/0008/0009.")  # fmt: skip
+
+
+def pipeline(save) -> None:
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(10, 3.2))
+    c = "#dbe8fb"
+    boxes = {
+        "cam": (0.1, 2.2, 2.0, 1.6, "Public IZUM stream\nTekel Meydanı\n(1 connection, budget)", "#fde2e1"),
+        "edge": (2.6, 2.2, 2.2, 1.6, "Edge: YOLOv8n +\ntracking, count line\nper lane", c),
+        "bins": (5.3, 2.2, 2.0, 1.6, "5-min counts\nby class\n(numbers only)", c),
+        "twin": (7.8, 2.2, 2.0, 1.6, "Twin demand on\nTalatpaşa / Ziya\nGökalp entries", "#d9f2de"),
+        "geh": (10.1, 2.2, 1.8, 1.6, "GEH per\n5-min bin\nvs target", "#fbefd5"),
+        "off": (5.3, 0.2, 4.5, 1.1, "Camera offline or no recent bin → IZUM profile (logged)", "#eceff3"),
+    }  # fmt: skip
+    arrows = [("cam", "edge", ""), ("edge", "bins", ""), ("bins", "twin", ""), ("twin", "geh", ""),
+              ("bins", "off", "")]  # fmt: skip
+    _boxes(ax, boxes, arrows, "Camera → digital twin (ADR 0008): counts set demand, never signals")
+    ax.set_ylim(0, 4.3)
+    save(fig, "camera_twin_pipeline",
+         "Camera → twin pipeline: recorded or live 5-min counts of the Tekel camera set how many "
+         "vehicles enter the twin on the two edges the camera sees; every other entry keeps the "
+         "IZUM profile. No frame or image leaves the edge. Source: ADR 0008, "
+         "simulation/tools/corridor_twin/camera.py, ai/src/corridor_ai/bridge/live_demand.py.")  # fmt: skip
+
+
+def lane_map(save) -> None:
+    import matplotlib.pyplot as plt
+    import sumolib
+
+    net = sumolib.net.readNet(str(NET))
+    centre = net.getEdge("1304275014").getShape()[-1]
+    radius = 450.0
+    fig, ax = plt.subplots(figsize=(6.5, 6.5))
+    for e in net.getEdges():
+        shp = e.getShape()
+        if min((x - centre[0]) ** 2 + (y - centre[1]) ** 2 for x, y in shp) > radius**2:
+            continue
+        xs, ys = zip(*shp, strict=True)
+        hit = e.getID() in CAMERA_EDGES
+        ax.plot(
+            xs,
+            ys,
+            color="#d1242f" if hit else "#b8c0cc",
+            lw=4 if hit else 1,
+            zorder=3 if hit else 1,
+        )
+    for tls in net.getTrafficLights():
+        x, y = tls.getConnections()[0][0].getEdge().getToNode().getCoord()
+        if (x - centre[0]) ** 2 + (y - centre[1]) ** 2 < radius**2:
+            ax.plot(x, y, "o", ms=4, color="#2f6fdb", zorder=4)
+    sessions = sorted(CAMERA_SCENARIOS.glob("camera_calibrated_*/calibration.json"))
+    flows = json.loads(sessions[-1].read_text())["edges"] if sessions else {}
+    for i, (eid, name) in enumerate(CAMERA_EDGES.items()):
+        x, y = net.getEdge(eid).getShape()[0]
+        f = flows.get(eid, {}).get("measured_mean_vph")
+        label = (
+            f"{name}\n{f:.0f} veh/h measured"
+            if f is not None
+            else f"{name}\n(no recorded session yet)"
+        )
+        ax.annotate(label, (x, y), (x + (60 if i else -320), y + 120 + 80 * i), fontsize=8,
+                    arrowprops={"arrowstyle": "-", "color": "#d1242f"})  # fmt: skip
+    ax.set_xlim(centre[0] - radius, centre[0] + radius)
+    ax.set_ylim(centre[1] - radius, centre[1] + radius)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.set_title("Tekel camera lanes in the digital twin (Alsancak)", fontsize=11)
+    src = (f"latest session {sessions[-1].parent.name}" if sessions
+           else "no camera-calibrated session built yet")  # fmt: skip
+    save(fig, "tekel_lanes_map",
+         "The two twin edges the tekel-meydani camera counts (red; contract lane map "
+         "shared/contracts/registry/lane_map.json), signalised junctions in blue, 450 m around "
+         f"Alsancak Station. Measured flows: {src} (mean of its 5-min bins). Source: SUMO network "
+         "simulation/network/izmir_twin_v1 (OpenStreetMap).")  # fmt: skip
+
+
+def timespace(data: Path, save) -> None:
+    import matplotlib.pyplot as plt
+
+    d = json.loads((data / "greenwave.json").read_text())
+    colours = {"G": "#2da44e", "g": "#2da44e", "y": "#d29922", "r": "#d1242f"}
+    fig, ax = plt.subplots(figsize=(9, 4.6))
+    w, wo = d["runs"]["with"], d["runs"]["without"]
+    t_end = max(w["trajectory"][-1][0], wo["trajectory"][-1][0])
+    for light in d["lights"]:
+        s = w["states"][light["tls"]]
+        km = light["pos_m"] / 1000
+        for t0 in range(0, min(len(s), t_end)):
+            ax.plot([t0, t0 + 1], [km, km], color=colours.get(s[t0], "#d1242f"), lw=3,
+                    solid_capstyle="butt")  # fmt: skip
+    for run, style, label in ((w, "-", f"with green wave ({w['transit_s']} s)"),
+                              (wo, "--", f"without ({wo['transit_s']} s)")):  # fmt: skip
+        t, x = zip(*run["trajectory"], strict=True)
+        ax.plot(t, [v / 1000 for v in x], style, color="#2f6fdb" if style == "-" else "#57606a",
+                lw=2, label=label)  # fmt: skip
+    ax.set_xlabel("time since the EV entered the route (s)")
+    ax.set_ylabel("distance along the route (km)")
+    ax.legend(fontsize=8, frameon=False, loc="upper left")
+    ax.spines[["top", "right"]].set_visible(False)
+    m = d["meta"]
+    save(fig, "greenwave_timespace",
+         f"Green-wave time–space diagram: one ambulance on the {m['route']} route "
+         f"({m['route_length_m'] / 1000:.1f} km), base controller {m['controller']}, seed "
+         f"{m['seed']}; bands show the signal the ambulance faces at each light in the run with "
+         "the green wave. One run only; the 10-seed results are in ev_transit_with_without. "
+         f"Source: {m['source']}.")  # fmt: skip
+
+
+def scorecard_figure(save) -> None:
+    import matplotlib.pyplot as plt
+
+    res = json.loads((RESULTS / "results.json").read_text())
+    rows = res["scorecard"]
+    fig, ax = plt.subplots(figsize=(11, 0.45 * len(rows) + 0.9))
+    ax.axis("off")
+    cells = [[r["kpi"], r.get("target", ""), (r.get("result") or "–")[:70],
+              r["status"].replace("_", " ") + (f" ({r['owner']})" if r.get("owner") else "")]
+             for r in rows]  # fmt: skip
+    tab = ax.table(cells, colLabels=["Proposal KPI", "Target", "Measured (simulation)", "Status"],
+                   loc="center", cellLoc="left", colWidths=[0.24, 0.22, 0.38, 0.16])  # fmt: skip
+    tab.auto_set_font_size(False)
+    tab.set_fontsize(7.5)
+    tab.scale(1, 1.35)
+    for i, r in enumerate(rows, start=1):
+        tab[i, 3].set_facecolor(STATUS_COLOURS.get(r["status"], "#ffffff") + "55")
+    for j in range(4):
+        tab[0, j].set_facecolor("#eceff3")
+        tab[0, j].set_text_props(weight="bold")
+    seeds = res["meta"]["seeds"]
+    save(fig, "kpi_scorecard",
+         "KPI scorecard against the proposal targets (met / partial / not met / pending, rule in "
+         f"ai/reports/results_v1.0/REPORT.md). Held-out seeds {seeds[0]}–{seeds[-1]}; each row "
+         "names its scenario in REPORT.md. Source: ai/reports/results_v1.0/results.json (SUMO "
+         "digital twin izmir_twin_v1, simulation).")  # fmt: skip
+
+
 STATIONS = {
     "649742760#0": "Cumhuriyet Blv. → Fevzipaşa",
     "1557925054#2": "Cumhuriyet Blv. → Alsancak",
 }
 
 
-def figures(out: Path = FIG_OUT) -> dict[str, str]:
+def figures(out: Path = FIG_OUT, data: Path = DATA) -> dict[str, str]:
     """All presentation figures with their captions; writes out/FIGURES.md."""
     import shutil
 
@@ -149,7 +349,15 @@ def figures(out: Path = FIG_OUT) -> dict[str, str]:
         plt.close(fig)
         captions[stem] = caption
 
+    architecture(save)
+    pipeline(save)
+    if NET.exists():
+        lane_map(save)
+    if (data / "greenwave.json").exists():
+        timespace(data, save)
     res = RESULTS / "results.json"
+    if res.exists():
+        scorecard_figure(save)
     if res.exists():  # the evaluation's own figures, as the report builder drew them
         for stem, cap in json.loads(res.read_text())["figures"].items():
             for ext in ("png", "svg"):
@@ -233,9 +441,10 @@ def main(argv: list[str] | None = None) -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
     ap.add_argument("--data", type=Path, default=DATA)
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--figures", type=Path, default=FIG_OUT)
     ap.add_argument("--figures-only", action="store_true")
     args = ap.parse_args(argv)
-    print(f"figures: {', '.join(figures())}")
+    print(f"figures: {', '.join(figures(args.figures, args.data))}")
     if args.figures_only:
         return
     for make in (replay_gif, greenwave_gif):

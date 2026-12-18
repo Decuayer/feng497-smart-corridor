@@ -21,6 +21,7 @@ is the mean of its three training seeds per held-out seed, so no policy seed is 
 from __future__ import annotations
 
 import argparse
+import io
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -107,6 +108,32 @@ def greenwave(gw_dir: Path) -> list[dict[str, Any]]:
     return rows
 
 
+# ---- learning curves -------------------------------------------------------------------------
+TRAIN_RUNS = {"dqn": ("dqn", "twin1_dqn_seed{}"), "ippo": ("ppo_ippo", "twin1_ppo_seed{}")}
+
+
+def learning_curves(runs: Path = RUNS_DIR, fixture: str = "izmir_twin_v1") -> dict:
+    """Per-episode return and simulated waiting time of the training runs (episodes.csv).
+
+    A run folder can hold rows of earlier, aborted attempts; only the rows after the last
+    restart (each attempt writes its own header line) belong to the evaluated checkpoint."""
+    out: dict[str, dict[str, list]] = {}
+    for algo, (folder, name) in TRAIN_RUNS.items():
+        for seed in (0, 1, 2):
+            f = runs / folder / fixture / name.format(seed) / "episodes.csv"
+            if not f.exists():
+                continue
+            lines = f.read_text("utf-8").splitlines()
+            head = max(i for i, line in enumerate(lines) if line.startswith("episode,"))
+            df = pd.read_csv(io.StringIO("\n".join(lines[head:])))
+            out.setdefault(algo, {})[str(seed)] = [
+                [int(r.episode), round(float(r.return_mean), 4),
+                 round(float(r.sim_mean_waiting_time_s), 2)]
+                for r in df.itertuples()
+            ]  # fmt: skip
+    return out
+
+
 # ---- figures ---------------------------------------------------------------------------------
 def _save(fig, out: Path, stem: str, caption: str, captions: dict[str, str]) -> None:
     fig.tight_layout()
@@ -167,7 +194,24 @@ def figures(summary: dict, gw: list[dict], out: Path, seeds: list[int]) -> dict[
     _save(fig, out, "peak_vs_fixed_time",
           f"Morning peak: paired change against fixed-time on the same seeds. {src}", captions)  # fmt: skip
     if gw:
+        # EV transit with and without the green wave, every variant, ×1.0 and ×1.5
         df = pd.DataFrame(gw)
+        fig, ax = plt.subplots(figsize=(8, 3.6))
+        labels = [f"{r.variant}\n×{r.scale:g}" for r in df.itertuples()]
+        x = np.arange(len(df))
+        ax.bar(x - 0.2, df.base_min_per_3km, 0.4, label="without green wave", color="#8a94a6")
+        ax.bar(x + 0.2, df.pre_min_per_3km, 0.4, label="with green wave", color="#2f6fdb")
+        ax.set_xticks(x, labels, fontsize=7)
+        ax.set_ylabel("EV transit, median (min / 3 km)")
+        ax.set_ylim(0, None)
+        ax.legend(fontsize=8, frameon=False)
+        ax.spines[["top", "right"]].set_visible(False)
+        gseeds = df.seeds.iloc[0]
+        _save(fig, out, "ev_transit_with_without",
+              "Emergency vehicle transit over the corridor route, scaled to 3 km, median of 10 "
+              f"EVs per run on held-out seeds {gseeds[0]}–{gseeds[-1]}, with and without the "
+              "green wave, Webster base control. Source: SUMO digital twin izmir_twin_v1 "
+              "(simulation), corridor_ai.reporting.greenwave_v1_0.", captions)  # fmt: skip
         fig, ax = plt.subplots(figsize=(7, 3.4))
         variants = list(dict.fromkeys(df.variant))
         for i, sc in enumerate(sorted(df.scale.unique())):
@@ -186,6 +230,69 @@ def figures(summary: dict, gw: list[dict], out: Path, seeds: list[int]) -> dict[
               f"seeds, on held-out seeds {gseeds[0]}–{gseeds[-1]}, 10 EVs per run, Webster "
               "base control. Source: SUMO digital twin izmir_twin_v1 (simulation).", captions)  # fmt: skip
     return captions
+
+
+def learning_figure(curves: dict, out: Path, captions: dict[str, str]) -> None:
+    if not curves:
+        return
+    import matplotlib.pyplot as plt
+
+    colours = {"dqn": "#2f6fdb", "ippo": "#3fb950"}
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
+    for algo, seeds in curves.items():
+        for i, (_, rows) in enumerate(sorted(seeds.items())):
+            a = np.array(rows)
+            k = max(1, len(a) // 30)  # moving mean over ~1/30 of the run
+            for ax, col in zip(axes, (1, 2), strict=True):
+                ax.plot(a[k - 1 :, 0], np.convolve(a[:, col], np.ones(k) / k, mode="valid"),
+                        color=colours[algo], alpha=0.85, lw=1.2,
+                        label=f"{NAMES[algo]}" if i == 0 else None)  # fmt: skip
+    axes[0].set_ylabel("episode return (mean per agent)")
+    axes[1].set_ylabel("simulated waiting time (s / vehicle)")
+    for ax in axes:
+        ax.set_xlabel("training episode")
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].legend(fontsize=8, frameon=False)
+    seeds = sorted({s for v in curves.values() for s in v})
+    _save(fig, out, "learning_curves",
+          "Training on the digital twin: return and waiting time per episode (moving mean), one "
+          f"line per training seed ({', '.join(seeds)}); DQN episodes simulate 30 min, IPPO "
+          "episodes 1 h, so the two returns are not on one scale; episodes use randomised "
+          "demand, so they are not the held-out evaluation. Source: ai/runs/*/izmir_twin_v1/*/episodes.csv "
+          "(SUMO izmir_twin_v1, simulation).", captions)  # fmt: skip
+
+
+def violations(summary: dict, scen: str, ctrl: str) -> float:
+    """Safety violations summed over every run of a controller in a scenario. DQN/IPPO rows are
+    means over their policies (summary config "groups"), so their members are counted instead."""
+    rows = summary["scenarios"][scen]
+    members = summary["config"].get("groups", {}).get(ctrl, [ctrl])
+    got = [rows[m] for m in members if m in rows and "safety_violations" in rows[m]]
+    if not got:
+        return float("nan")
+    return float(sum(r["safety_violations"]["mean"] * r["n"] for r in got))
+
+
+def safety_figure(summary: dict, out: Path, seeds: list[int], captions: dict[str, str]) -> None:
+    import matplotlib.pyplot as plt
+
+    scen = list(summary["scenarios"])
+    viol = np.array([[violations(summary, s, c) for c in CONTROLLERS] for s in scen])
+    fig, ax = plt.subplots(figsize=(7.5, 2.8))
+    ax.imshow(np.where(np.isnan(viol), 0, viol > 0), cmap="RdYlGn_r", vmin=0, vmax=1.6,
+              aspect="auto")  # fmt: skip
+    for i in range(len(scen)):
+        for j in range(len(CONTROLLERS)):
+            v = viol[i, j]
+            ax.text(j, i, "–" if np.isnan(v) else f"{v:.0f}", ha="center", va="center", fontsize=10)
+    ax.set_xticks(range(len(CONTROLLERS)), [NAMES[c] for c in CONTROLLERS])
+    ax.set_yticks(range(len(scen)), [SCEN_NAMES.get(s, s) for s in scen], fontsize=8)
+    ax.set_title("Signal safety violations (count over all runs)", fontsize=10)
+    _save(fig, out, "safety_summary",
+          "Safety rule violations counted by the phase machine (min green 10 s, max green 60 s, "
+          "yellow 3 s, all-red 1 s, no conflicting greens) over every evaluation run, held-out "
+          f"seeds {seeds[0]}–{seeds[-1]}; DQN/IPPO cells cover all three training seeds. "
+          "Source: SUMO digital twin izmir_twin_v1 (simulation).", captions)  # fmt: skip
 
 
 # ---- scorecard -------------------------------------------------------------------------------
@@ -241,8 +348,8 @@ def scorecard(summary: dict, gw: list[dict]) -> list[dict[str, Any]]:
     rows.append({"kpi": "Fail-safe response", "target": "under 35 ms", "result": "",
                  "status": "pending", "owner": "Tolga (hardware/)",
                  "note": "Needs the ESP32 board and interlock; the simulator shows the logic only."})  # fmt: skip
-    viol = sum(int(c.get("safety_violations", {}).get("mean", 0) * c.get("n", 0))
-               for s in summary["scenarios"].values() for c in s.values())  # fmt: skip
+    viol = int(round(np.nansum([violations(summary, s, c) for s in summary["scenarios"]
+                                for c in CONTROLLERS])))  # fmt: skip
     rows.append({"kpi": "Signal safety violations", "target": "0 (min green 10 s, max 60 s, yellow 3 s, all-red 1 s, no conflicts)",
                  "result": f"{viol} in all evaluation runs", "status": "met" if viol == 0 else "not_met"})  # fmt: skip
     rows.append({"kpi": "Queueing, Webster from field values, CAPEX/OPEX", "target": "analysis report",
@@ -263,6 +370,9 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
     gw = greenwave(gw_dir) if (gw_dir / "heldout.json").exists() else []
     out.mkdir(parents=True, exist_ok=True)
     captions = figures(summary, gw, out / "figures", seeds)
+    curves = learning_curves()
+    learning_figure(curves, out / "figures", captions)
+    safety_figure(summary, out / "figures", seeds, captions)
     card = scorecard(summary, gw)
     tables = out / "tables"
     tables.mkdir(exist_ok=True)
@@ -299,6 +409,7 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
         "greenwave": [{k: g[k] for k in ("variant", "description", "scale", "improvement_pct",
                                          "base_min_per_3km", "pre_min_per_3km", "p_wilcoxon")}
                       for g in gw],
+        "learning_curves": curves,
         "figures": captions,
     }  # fmt: skip
     (out / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), "utf-8")
