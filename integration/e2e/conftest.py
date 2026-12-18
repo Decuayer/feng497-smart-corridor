@@ -88,7 +88,12 @@ def env():
         pytest.exit(f"{ENV_FILE} is missing: run `python scripts/init_env.py`", returncode=2)
     if not backend_ready():
         pytest.exit("the stack is not running: docker compose --profile demo up -d", returncode=2)
-    return environment(ENV_FILE)
+    env = dict(environment(ENV_FILE))
+    # a stack on other ports (scripts/demo.sh, DEMO_MQTT_PORT): the broker is published there
+    port = os.getenv("DEMO_MQTT_PORT") or env.get("DEMO_MQTT_PORT")
+    if port:
+        env["MQTT_PORT"] = port
+    return env
 
 
 @pytest.fixture(scope="session")
