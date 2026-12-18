@@ -26,9 +26,9 @@ def test_every_enabled_camera_with_a_position_and_no_urls():
     tekel = cams["tekel-meydani"]
     assert tekel["intersection"]["id"] == "alsancak_station"
     assert [lane["lane_map_id"] for lane in tekel["lanes"]] == [
-        "north_east_2_1",
-        "north_east_2_2",
         "north_east_1",
+        "north_east_2",
+        "north_east_2_1",
     ]
     assert tekel["roi"]["homography"] is False  # queue_m is an estimate
     assert tekel["sampling"]["mode"] == "stream" and tekel["priority_tier"] == 1

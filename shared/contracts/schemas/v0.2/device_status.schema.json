@@ -50,6 +50,104 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 200
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "DRAFT (ADR 0009), ai-bridge only: what the simulation and its control run now, and the answer to the last ai_control command.",
+      "required": [
+        "controller",
+        "scenario",
+        "demand_source",
+        "speed"
+      ],
+      "properties": {
+        "controller": {
+          "enum": [
+            "fixed_time",
+            "webster",
+            "dqn",
+            "ippo"
+          ]
+        },
+        "controller_pending": {
+          "enum": [
+            "fixed_time",
+            "webster",
+            "dqn",
+            "ippo",
+            null
+          ],
+          "description": "Requested, waits for a phase boundary."
+        },
+        "notice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "e.g. why a learned policy is not used."
+        },
+        "scenario": {
+          "type": "string",
+          "pattern": "^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$"
+        },
+        "fixture": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]{1,64}$"
+        },
+        "demand_source": {
+          "enum": [
+            "live_camera",
+            "recorded_camera",
+            "izum_profile",
+            "synthetic"
+          ]
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 8
+        },
+        "sim_time_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "last_command": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "command_id",
+            "command",
+            "result"
+          ],
+          "properties": {
+            "command_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "command": {
+              "enum": [
+                "set_controller",
+                "set_scenario",
+                "set_speed",
+                "dispatch_emergency",
+                "reset"
+              ]
+            },
+            "result": {
+              "enum": [
+                "applied",
+                "pending",
+                "rejected"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      }
     }
   }
 }

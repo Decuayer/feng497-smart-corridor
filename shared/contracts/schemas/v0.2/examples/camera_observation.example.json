@@ -38,8 +38,8 @@
     ],
     "lanes": [
       {
-        "id": "north_east_2_1",
-        "approach": "north_east_2",
+        "id": "north_east_1",
+        "approach": "north_east",
         "direction": "TBD",
         "count": 2,
         "by_class": { "car": 2 },
@@ -48,8 +48,8 @@
         "queue_method": "count_x_spacing"
       },
       {
-        "id": "north_east_2_2",
-        "approach": "north_east_2",
+        "id": "north_east_2",
+        "approach": "north_east",
         "direction": "TBD",
         "count": 1,
         "by_class": { "car": 1 },
@@ -58,8 +58,8 @@
         "queue_method": "count_x_spacing"
       },
       {
-        "id": "north_east_1",
-        "approach": "north_east",
+        "id": "north_east_2_1",
+        "approach": "north_east_2",
         "direction": "left",
         "count": 4,
         "by_class": { "car": 3, "light_commercial": 1 },
@@ -77,6 +77,49 @@
       "conf": 0.25
     },
     "timing": { "inference_ms": 17.4 },
-    "sampling": { "mode": "stream", "expected_interval_s": 0.5 }
+    "sampling": { "mode": "stream", "expected_interval_s": 0.5 },
+    "flow": {
+      "method": "tracking_count_line",
+      "window_s": 300,
+      "bin_start": "2026-12-12T12:30:00Z",
+      "observed_s": 288.5,
+      "coverage": 0.962,
+      "gaps": 1,
+      "lanes": [
+        {
+          "lane_id": "north_east_1",
+          "inbound": 31,
+          "outbound": 0,
+          "inbound_by_class": {
+            "car": 28,
+            "light_commercial": 2,
+            "motorcycle": 1
+          },
+          "flow_veh_h": 386.8,
+          "mean_queue_m": 15.0
+        },
+        {
+          "lane_id": "north_east_2",
+          "inbound": 27,
+          "outbound": 1,
+          "inbound_by_class": {
+            "car": 25,
+            "bus": 2
+          },
+          "flow_veh_h": 336.9,
+          "mean_queue_m": 7.5
+        },
+        {
+          "lane_id": "north_east_2_1",
+          "inbound": 12,
+          "outbound": 0,
+          "inbound_by_class": {
+            "car": 12
+          },
+          "flow_veh_h": 149.7,
+          "mean_queue_m": null
+        }
+      ]
+    }
   }
 }

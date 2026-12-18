@@ -14,6 +14,8 @@ import {
   isStale,
   lastKnownText,
   formatDuration,
+  flowBinText,
+  flowRows,
   laneLabel,
   mergeHistory,
   NOT_DETECTABLE,
@@ -52,9 +54,9 @@ function lane(id: string, approach: string, queue: number, extra = {}): CameraLa
 
 function camera(over: Partial<CameraView> = {}): CameraView {
   const lanes = [
-    lane("north_east_2_1", "north_east_2", 15),
-    lane("north_east_2_2", "north_east_2", 7.5),
-    lane("north_east_1", "north_east", 22.5),
+    lane("north_east_1", "north_east", 15),
+    lane("north_east_2", "north_east", 7.5),
+    lane("north_east_2_1", "north_east_2", 22.5),
   ];
   return {
     camera_id: "tekel-meydani",
@@ -228,7 +230,7 @@ describe("lanes", () => {
   it("labels lanes and estimates", () => {
     expect(armOf("north_east_2")).toBe("NE2");
     expect(armOf("west")).toBe("W");
-    expect(laneLabel({ lane_map_id: "north_east_1", lane_id: "x" })).toBe("north_east_1");
+    expect(laneLabel({ lane_map_id: "north_east_2_1", lane_id: "x" })).toBe("north_east_2_1");
     expect(laneLabel({ lane_map_id: null, lane_id: "roi_3" })).toBe("roi_3 (not in lane map)");
     expect(queueText(22.5, true)).toBe("22.5 m ≈ estimate");
     expect(queueText(22.5, false)).toBe("22.5 m");
@@ -241,14 +243,14 @@ describe("live vs simulation", () => {
     expect(rows).toEqual([
       {
         arm: "NE",
-        laneMapIds: ["north_east_1"],
-        live: { queue_m: 22.5, stopped: 3, vehicles: 3, estimate: true },
+        laneMapIds: ["north_east_1", "north_east_2"],
+        live: { queue_m: 15, stopped: 3, vehicles: 6, estimate: true },
         sim: { queue_m: 40 },
       },
       {
         arm: "NE2",
-        laneMapIds: ["north_east_2_1", "north_east_2_2"],
-        live: { queue_m: 15, stopped: 3, vehicles: 6, estimate: true },
+        laneMapIds: ["north_east_2_1"],
+        live: { queue_m: 22.5, stopped: 3, vehicles: 3, estimate: true },
         sim: { queue_m: 12 },
       },
     ]); // SW has no camera lane: not shown
@@ -297,11 +299,11 @@ describe("history from camera events", () => {
   it("appends each lane of an observation, per camera", () => {
     const h1 = appendObservation({}, camera());
     expect(Object.keys(h1["tekel-meydani"])).toEqual([
-      "north_east_2_1",
-      "north_east_2_2",
       "north_east_1",
+      "north_east_2",
+      "north_east_2_1",
     ]);
-    expect(h1["tekel-meydani"].north_east_1).toEqual([
+    expect(h1["tekel-meydani"].north_east_2_1).toEqual([
       { ts: "2027-01-15T08:00:00Z", count: 3, stopped: 3, queue_m: 22.5 },
     ]);
     expect(appendObservation(h1, camera({ observation: null }))).toBe(h1);
@@ -350,5 +352,48 @@ describe("chart ticks", () => {
       expect(t.at(-1)!).toBeGreaterThanOrEqual(max);
       expect(t.length).toBeLessThanOrEqual(5);
     }
+  });
+});
+
+describe("flow counts", () => {
+  const bin = {
+    method: "tracking_count_line" as const,
+    window_s: 300 as const,
+    bin_start: "2026-12-12T12:30:00Z",
+    observed_s: 288,
+    coverage: 0.96,
+    gaps: 1,
+    lanes: [
+      {
+        lane_id: "north_east_1",
+        inbound: 31,
+        outbound: 0,
+        inbound_by_class: { car: 28, bus: 3 },
+        flow_veh_h: 387.5,
+      },
+      {
+        lane_id: "north_east_2_1",
+        inbound: 2,
+        outbound: 1,
+        inbound_by_class: {},
+        flow_veh_h: null,
+      },
+    ],
+  };
+
+  it("shows nothing for cameras without tracking", () => {
+    expect(flowRows(camera())).toBeNull();
+  });
+
+  it("lists passed vehicles per lane, null flow as a dash", () => {
+    const v = { ...camera(), flow: { last_1min: null, last_5min: bin } };
+    const out = flowRows(v)!;
+    expect(out.rows.map((r) => [r.label, r.inbound, r.flowText])).toEqual([
+      ["north_east_1", 31, "388 veh/h"],
+      ["north_east_2_1", 2, "—"],
+    ]);
+    expect(out.rows[0].classes).toContain("28");
+    expect(out.rows[1].classes).toBe("—");
+    expect(flowBinText(bin)).toMatch(/^5-min bin from .*96 % observed, 1 gap$/);
   });
 });

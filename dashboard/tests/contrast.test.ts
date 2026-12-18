@@ -20,7 +20,7 @@ function vars(block: string): Record<string, string> {
 const LIGHT = vars(/^:root\s*\{([^}]*)\}/m.exec(CSS)![1]);
 const DARK = {
   ...LIGHT,
-  ...vars(/prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}/.exec(CSS)![1]),
+  ...vars(/prefers-color-scheme:\s*dark\)\s*\{\s*:root[^{]*\{([^}]*)\}/.exec(CSS)![1]),
 };
 
 /** Declarations of the top-level rules (outside @media) whose selector list has `selector`. */
@@ -78,6 +78,17 @@ const PAIRS: [string, string, string][] = [
   ["last known notice", decl(".cam-lastknown", "color")!, decl(".cam-lastknown", "background")!],
   ["LIVE badge", decl(".prov-live", "color")!, decl(".prov-live", "background")!],
   ["SYNTHETIC badge", decl(".prov-synth", "color")!, decl(".prov-synth", "background")!],
+  // presentation tabs
+  ["demand LIVE badge", decl(".badge-live", "color")!, decl(".badge-live", "background")!],
+  ["demand RECORDED badge", decl(".badge-rec", "color")!, decl(".badge-rec", "background")!],
+  ["demand SYNTHETIC badge", decl(".badge-syn", "color")!, decl(".badge-syn", "background")!],
+  ["scorecard met", decl(".status-met", "color")!, CARD],
+  ["scorecard partial", decl(".status-partial", "color")!, CARD],
+  ["scorecard not met", decl(".status-not_met", "color")!, CARD],
+  ["selected button", decl(".btn-on", "color")!, decl(".btn-on", "background")!],
+  ["ETA countdown", decl(".eta-time", "color")!, CARD],
+  ["emergency buttons", decl(".btn-alert", "color")!, CARD],
+  ["unselected buttons", decl(".btn-ghost", "color")!, CARD],
   ["own/proxy badge", decl(".badge-plain", "color")!, decl(".badge", "background")!],
   ["mapping badge", decl(".badge-warn", "color")!, decl(".badge-warn", "background")!],
   ["camera column headers", decl(".table th", "color")!, decl(".lvs .src-live", "background")!],

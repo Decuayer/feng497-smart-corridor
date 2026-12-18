@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "corridor-twin"
+version = "1.0.0"
+description = "Izmir Smart Corridor digital twin (izmir_twin_v1): build pipeline and TraCI layer"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["tools", "traci"]
+
+[tool.pytest.ini_options]
+markers = ["sumo: needs SUMO (netconvert, sumo, libsumo)"]
+pythonpath = ["tools", "traci"]

@@ -25,6 +25,7 @@ from corridor_edge.fleet.pipeline import FleetPipeline
 from corridor_edge.fleet.runner import FleetSupervisor
 from corridor_edge.ingest.config import LiveSettings, Source
 from corridor_edge.preview.fleet import FleetPreview, select
+from corridor_edge.stream.failure import Failure
 from corridor_edge.telemetry.messages import validate
 from corridor_edge.telemetry.sinks import JsonlSink, Sinks
 
@@ -200,6 +201,31 @@ async def test_server_down_stops_the_fleet_after_the_reference_fails(server):
     reason = sup.gate.trip_reason or ""
     assert "failures on 2 cameras" in reason or f"failures of {REFERENCE}" in reason
     assert sup.gate.open_now == 0
+
+
+def test_persistent_stream_drop_pauses_snapshot_workers(server):
+    srcs = sources(server, {REFERENCE: "normal", "fake-snap": "normal"})
+    now = 100.0
+    sup = FleetSupervisor(srcs, fast(1), plan_for(srcs), clock=lambda: now)
+    sup.log_drop(sup.streams[0], Failure("session_rotation"), wait_s=5.0, counted=False)
+    assert sup.pause_until == 0.0
+    sup.log_drop(sup.streams[0], Failure("closed_by_server", server_drop=True), wait_s=60.0)
+    assert sup.pause_until == 160.0
+
+
+async def test_reference_check_resets_frozen_detector_between_checks(server):
+    from corridor_edge.stream.reader import make_client
+
+    srcs = sources(server, {REFERENCE: "frozen", "fake-snap": "normal"}, streams=())
+    live = fast(1).model_copy(
+        update={"freeze": fast(1).freeze.model_copy(update={"window_s": 0.1})}
+    )
+    sup = FleetSupervisor(srcs, live, plan_for(srcs))
+    async with make_client(live.stream, 1) as client:
+        sup.client = client
+        assert await sup.reference_ok("fake-snap", "closed_by_server") is True
+        await asyncio.sleep(0.15)
+        assert await sup.reference_ok("fake-snap", "closed_by_server") is True
 
 
 async def test_http_429_on_three_cameras_stops_and_403_is_not_asked_again(server):

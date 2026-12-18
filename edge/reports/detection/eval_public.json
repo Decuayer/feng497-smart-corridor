@@ -1,0 +1,284 @@
+{
+ "dataset": {
+  "split": "test (real images only, Open Images validation+test)",
+  "manifest_sha256": "c95c2619e2d749fcfb4bddae63b0fc85d28919af2d9ed18000e267c2bd35bcf6"
+ },
+ "models": {
+  "after": {
+   "weights_sha256": "4937123c16e1e0b92c14463634b09809d88133b83cd3fe2f1a8ac1e2daf68330",
+   "coco_mapped": false,
+   "images": 369,
+   "conf": 0.25,
+   "per_class": {
+    "car": {
+     "instances": 209,
+     "recall": 0.507177033492823,
+     "precision": 0.507177033492823,
+     "ap50": 0.5030259269825914,
+     "ap50_95": 0.366966979638426,
+     "precision_maxf1": 0.5845617991142795,
+     "recall_maxf1": 0.45933014354066987
+    },
+    "bus": {
+     "instances": 161,
+     "recall": 0.7950310559006211,
+     "precision": 0.757396449704142,
+     "ap50": 0.7936438759801824,
+     "ap50_95": 0.685472959580917,
+     "precision_maxf1": 0.8022591029636068,
+     "recall_maxf1": 0.782608695652174
+    },
+    "light_commercial": {
+     "instances": 160,
+     "recall": 0.64375,
+     "precision": 0.7054794520547946,
+     "ap50": 0.6241477186667077,
+     "ap50_95": 0.5181118669987088,
+     "precision_maxf1": 0.7825336279622555,
+     "recall_maxf1": 0.5622539656462923
+    },
+    "motorcycle": {
+     "instances": 156,
+     "recall": 0.7884615384615384,
+     "precision": 0.6910112359550562,
+     "ap50": 0.7779211608700008,
+     "ap50_95": 0.5673126590161195,
+     "precision_maxf1": 0.7739694017645758,
+     "recall_maxf1": 0.7756410256410257
+    },
+    "ambulance": {
+     "instances": 94,
+     "recall": 0.7978723404255319,
+     "precision": 0.75,
+     "ap50": 0.8517204126330742,
+     "ap50_95": 0.7449257642442448,
+     "precision_maxf1": 0.8395841596787067,
+     "recall_maxf1": 0.776595744680851
+    },
+    "fire_truck": {
+     "instances": 0
+    }
+   },
+   "mean": {
+    "precision": 0.6822128342413631,
+    "recall": 0.7064583936561029,
+    "ap50": 0.7100918190265113,
+    "ap50_95": 0.5765580458956834
+   },
+   "confusion_matrix": {
+    "labels": [
+     "car",
+     "bus",
+     "light_commercial",
+     "motorcycle",
+     "ambulance",
+     "fire_truck",
+     "background"
+    ],
+    "rows_truth": [
+     [
+      108,
+      1,
+      6,
+      2,
+      0,
+      0,
+      92
+     ],
+     [
+      1,
+      134,
+      10,
+      0,
+      1,
+      0,
+      15
+     ],
+     [
+      17,
+      2,
+      91,
+      0,
+      6,
+      0,
+      44
+     ],
+     [
+      2,
+      1,
+      0,
+      130,
+      0,
+      0,
+      23
+     ],
+     [
+      1,
+      2,
+      9,
+      0,
+      77,
+      0,
+      5
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      80,
+      29,
+      30,
+      46,
+      16,
+      0,
+      0
+     ]
+    ]
+   }
+  },
+  "before": {
+   "weights_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+   "coco_mapped": true,
+   "images": 369,
+   "conf": 0.25,
+   "per_class": {
+    "car": {
+     "instances": 209,
+     "recall": 0.6698564593301436,
+     "precision": 0.5109489051094891,
+     "ap50": 0.5893797581938305,
+     "ap50_95": 0.44968395848248977,
+     "precision_maxf1": 0.6258851747171685,
+     "recall_maxf1": 0.5550239234449761
+    },
+    "bus": {
+     "instances": 161,
+     "recall": 0.8322981366459627,
+     "precision": 0.73224043715847,
+     "ap50": 0.8208828817131314,
+     "ap50_95": 0.7066200517234413,
+     "precision_maxf1": 0.8113519145812453,
+     "recall_maxf1": 0.8198757763975155
+    },
+    "light_commercial": {
+     "instances": 160,
+     "recall": 0.66875,
+     "precision": 0.5631578947368421,
+     "ap50": 0.5761245531967852,
+     "ap50_95": 0.5002691800130753,
+     "precision_maxf1": 0.6863390194260441,
+     "recall_maxf1": 0.58125
+    },
+    "motorcycle": {
+     "instances": 156,
+     "recall": 0.7628205128205128,
+     "precision": 0.7212121212121212,
+     "ap50": 0.7892316937633943,
+     "ap50_95": 0.6403997980584719,
+     "precision_maxf1": 0.8202683528257931,
+     "recall_maxf1": 0.7051282051282052
+    },
+    "ambulance": {
+     "instances": 94,
+     "recall": 0.0,
+     "precision": 0.0,
+     "ap50": 0.0,
+     "ap50_95": 0.0,
+     "precision_maxf1": 0.0,
+     "recall_maxf1": 0.0
+    },
+    "fire_truck": {
+     "instances": 0
+    }
+   },
+   "mean": {
+    "precision": 0.5055118716433844,
+    "recall": 0.5867450217593237,
+    "ap50": 0.5551237773734283,
+    "ap50_95": 0.45939459765549573
+   },
+   "confusion_matrix": {
+    "labels": [
+     "car",
+     "bus",
+     "light_commercial",
+     "motorcycle",
+     "ambulance",
+     "fire_truck",
+     "background"
+    ],
+    "rows_truth": [
+     [
+      145,
+      2,
+      4,
+      1,
+      0,
+      0,
+      57
+     ],
+     [
+      4,
+      138,
+      11,
+      0,
+      0,
+      0,
+      8
+     ],
+     [
+      7,
+      8,
+      51,
+      0,
+      0,
+      0,
+      94
+     ],
+     [
+      0,
+      1,
+      0,
+      130,
+      0,
+      0,
+      25
+     ],
+     [
+      5,
+      15,
+      64,
+      0,
+      0,
+      0,
+      10
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      113,
+      19,
+      60,
+      34,
+      0,
+      0,
+      0
+     ]
+    ]
+   }
+  }
+ }
+}

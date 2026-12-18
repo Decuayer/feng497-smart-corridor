@@ -133,6 +133,8 @@ class Hub:
             "last_seen": time.time(),
             "outage": outage if status == "offline" else None,
         }
+        if kind == "ai":
+            await self._ai_runtime(msg)
         if kind == "edge":
             (self.state.offline.add if status == "offline" else self.state.offline.discard)(iid)
             await self.ws.broadcast("status", {"intersection_id": iid, "status": status})
@@ -157,6 +159,40 @@ class Hub:
                 data,
                 outage,
             )
+
+    async def _ai_runtime(self, msg: Message) -> None:
+        """The ai-bridge's runtime block: shown, and the answer to a command is audited."""
+        rt = msg.body.runtime
+        if rt is None:
+            return
+        new = rt.model_dump(mode="json", exclude_none=True)
+        new["status"] = msg.body.status
+        old = self.state.ai_runtime or {}
+        self.state.ai_runtime = new
+        if new != old:
+            await self.ws.broadcast("ai_runtime", new)
+        cmd, before = new.get("last_command"), old.get("last_command")
+        if cmd and cmd != before and cmd["result"] != "pending":
+            text = f"ai-bridge {cmd['result']} {cmd['command']}"
+            if cmd.get("reason"):
+                text += f": {cmd['reason']}"
+            severity = "info" if cmd["result"] == "applied" else "warning"
+            await self.emit(
+                "operator_command", severity, text, data=dict(cmd), correlation_id=cmd["command_id"]
+            )
+
+    async def control(self, body: dict, user: str) -> bool:
+        """Audit and publish an `ai_control` command (already validated)."""
+        args = {k: v for k, v in body.items() if k not in ("command_id", "requested_by", "role")}
+        await self.emit(
+            "operator_command",
+            "info",
+            f"{user} sent {body['command']} to the AI",
+            data=args | {"user": user, "role": body["role"]},
+            correlation_id=body["command_id"],
+        )
+        msg = build("ai_control", body, correlation_id=body["command_id"])
+        return await self.publisher.publish("ai/control", msg)
 
     # ---- emergencies ---------------------------------------------------------------------
     async def _v2i_raw(self, payload: bytes) -> None:
@@ -265,6 +301,16 @@ class Hub:
             await self.ws.broadcast("camera_health", changes.health)
         if changes.transition:
             self._camera_transitions.append(changes.transition)
+        for s in changes.sightings:
+            name = s["class"].replace("_", " ")
+            kind = "Synthetic camera" if s["synthetic"] else "Camera"
+            await self.emit(
+                "other",
+                "info",
+                f"{kind} {s['camera_id']} saw {s['count']} {name}(s). Observability only: "
+                "no preemption, the green corridor needs a verified V2I request.",
+                data={"kind": "camera_emergency_vehicle_seen", **s},
+            )
 
     async def _camera_tick(self, ticked: list[Changes]) -> None:
         """Once per second: one `camera_batch` event when several cameras changed (one camera

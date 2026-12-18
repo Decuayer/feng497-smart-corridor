@@ -1,0 +1,109 @@
+# Detection report: izmir_v1 (YOLOv8n fine-tune on public data)
+
+2026-12-18. Author: Demir Cücü (project manager, on behalf of the edge module; handoff to Nihat in
+[`../../docs/HANDOFF_detection.md`](../../docs/HANDOFF_detection.md)).
+Data: [`eval_public.json`](eval_public.json), [`export.json`](export.json),
+[`benchmark.json`](benchmark.json). Charts: [`figures/`](figures/). Dataset:
+[`../../docs/dataset.md`](../../docs/dataset.md).
+
+## Summary
+
+| Question | Answer |
+|---|---|
+| Does the fine-tuned model see ambulances? | **Yes on public photos:** recall 0.80, precision 0.75, AP50 0.85 on 94 held-out real test boxes. Stock COCO YOLOv8n cannot (no such class). |
+| Fire trucks? | **No.** Open Images has no fire-engine class; there is no training or test data. `fire_truck` stays `null` (unknown), never 0. |
+| Is it better than COCO on the common classes? | **No.** Mean AP50 over car, bus, light commercial and motorcycle: 0.675 after against 0.694 before; **cars are worse** (AP50 0.50 against 0.59). Light commercial is better (0.62 against 0.58). |
+| Does it work on the Tekel camera? | **Not measured.** The Tekel daylight pseudo-label set and its hand-checked sample are pending (see Limits). |
+| Fast enough (85 ms per frame)? | **Yes on the development Mac** for every runtime: p95 from 15.7 ms (PyTorch MPS) to 19.8 ms (PyTorch CPU). **Jetson / TensorRT: pending hardware.** |
+| ONNX parity | **Pass:** 211 of 211 boxes matched, mean confidence difference 6 × 10⁻⁷ (100 test images). |
+
+**Recommendation.** For counting, keep the stock COCO model (better on cars, which dominate the
+traffic). Use the fine-tuned model only where an ambulance observation is wanted, and only as
+an observability event: camera data never drives signal control (ADR 0006, ADR 0008). Before
+either goes into the edge config, the Tekel day sample must be checked (pending).
+
+## Setup
+
+- **Model:** YOLOv8n from the COCO weights, 60 epochs, 640 px, batch 16, seed 0, deterministic,
+  MPS (Apple M-series), ultralytics 8.4.245, torch 2.16
+  ([`../../configs/detection/train_izmir_v1.yaml`](../../configs/detection/train_izmir_v1.yaml)).
+  2.0 h. One training run (seed 0): no seed variance is reported.
+- **Weights (gitignored):** `best.pt` sha256 `4937123c16e1e0b92c14463634b09809d88133b83cd3fe2f1a8ac1e2daf68330`.
+- **Test set:** 369 real photos from the Open Images V7 *validation and test* splits, 780 boxes.
+  Training and validation images come from the *train* split only, so test images were never
+  seen. No synthetic images and no Tekel frames are in the test set.
+- **Metrics** ([`../../scripts/detection/evaluate.py`](../../scripts/detection/evaluate.py), the
+  same code for both models): precision and recall at the deployment confidence 0.25 and IoU 0.5;
+  AP50 and AP50-95 (ultralytics `ap_per_class`); confusion matrix at conf 0.25 and IoU 0.45.
+  The COCO model's classes are mapped as in `configs/class_map.yaml` (truck → light commercial,
+  an ASSUMPTION).
+
+## Results per class (held-out real-only test split)
+
+| Class | Test boxes | P before | R before | AP50 before | AP50-95 before | P after | R after | AP50 after | AP50-95 after |
+|---|---|---|---|---|---|---|---|---|---|
+| car | 209 | 0.51 | 0.67 | 0.59 | 0.45 | 0.51 | 0.51 | 0.50 | 0.37 |
+| bus | 161 | 0.73 | 0.83 | 0.82 | 0.71 | 0.76 | 0.80 | 0.79 | 0.69 |
+| light_commercial | 160 | 0.56 | 0.67 | 0.58 | 0.50 | 0.71 | 0.64 | 0.62 | 0.52 |
+| motorcycle | 156 | 0.72 | 0.76 | 0.79 | 0.64 | 0.69 | 0.79 | 0.78 | 0.57 |
+| ambulance | 94 | 0 | 0 | 0 | 0 | 0.75 | 0.80 | 0.85 | 0.74 |
+| fire_truck | 0 | – | – | – | – | – | – | – | – |
+| **mean of the 4 common classes** | 686 | 0.63 | 0.73 | **0.69** | 0.57 | 0.67 | 0.68 | **0.68** | 0.53 |
+
+"Before" = stock COCO YOLOv8n with mapped classes. "After" = fine-tuned izmir_v1.
+
+![AP50 per class](figures/ap50_per_class.png)
+
+![Confusion matrix](figures/confusion_matrix.png)
+
+- The fine-tuned model misses more cars (92 of 209 left as background against 57) and confuses
+  ambulances with light commercial vehicles (9 of 94). About 2,000 training images cannot
+  replace the COCO training on cars.
+- COCO calls most ambulances "truck" (64 of 94), which the class map turns into light
+  commercial. That is why the "before" light-commercial precision is low.
+
+## Model supports (rule: real-test recall ≥ 0.6)
+
+| Class | Real-test recall | In `model.supports` |
+|---|---|---|
+| ambulance | 0.80 | yes, with [`class_map_izmir_v1.yaml`](../../configs/detection/class_map_izmir_v1.yaml) |
+| fire_truck | no test data | **no** (stays `null`) |
+
+The rule is applied to public photos. Ambulances seen by the Tekel camera are a different
+viewpoint (high, far, night): the rule has to be re-checked on the Tekel sample (pending).
+
+## Runtimes and latency (development Mac, Apple M-series, 640×640, one frame at a time)
+
+| Runtime | Inference p50 / p95 (ms) | Frame total p50 / p95 (ms) | 85 ms target |
+|---|---|---|---|
+| PyTorch, MPS | 4.6 / 8.0 | 6.9 / 15.7 | met |
+| PyTorch, CPU | 18.7 / 19.2 | 19.3 / 19.8 | met |
+| CoreML (mlpackage) | 16.2 / 16.8 | 16.7 / 17.4 | met |
+| ONNX Runtime, CPU EP | 11.7 / 16.7 | 12.4 / 18.2 | met |
+| ONNX Runtime, CoreML EP | 11.1 / 16.6 | 11.8 / 18.2 | met |
+| TensorRT FP16, Jetson | – | – | **pending hardware** |
+| TensorRT INT8, Jetson | – | – | **pending hardware** |
+
+- 300 frames after 20 warm-up frames, letterboxed to 640×640 beforehand; total = pre-processing
+  + inference + NMS. A Mac is not the edge device: these numbers only show that the exports
+  work and are in the right range.
+- **Exports** ([`export.json`](export.json)): ONNX opset 17 (pinned), static 1×3×640×640,
+  simplified; CoreML mlpackage without embedded NMS. They are built in a separate Python 3.12
+  venv: coremltools has no native build for Python 3.14 (ASSUMPTION, see the handoff).
+- **TensorRT:** `trt_build.py` (FP16, and INT8 calibrated on ≥ 100 Tekel daylight frames) and
+  `trt_benchmark.py` are written and untested; the edge runtime can load an `.engine`
+  (`model.runtime: tensorrt`, mocked tests).
+
+## Limits
+
+1. **No Tekel evaluation.** The plan was to pseudo-label Tekel daylight frames with a larger YOLO
+   teacher, check a sample by hand and fine-tune again. This is pending: it needs the frames of
+   today's recording and a person to check the sample. Until then nothing here says how the
+   model does on Izmir cameras.
+2. **No fire-truck data.** A source is needed (e.g. openly licensed photos of Turkish fire
+   engines, labelled and checked by hand).
+3. **No synthetic composites yet** for the rare classes. If added later they go to train/val
+   only and are marked synthetic in the manifest; the test set stays real-only.
+4. **One seed.** The differences between the models are single runs on 369 images; small gaps
+   (e.g. bus 0.79 against 0.82) are within what another seed could change.
+5. **Open Images is not traffic-camera footage:** close-up photos, many parked vehicles.

@@ -13,6 +13,51 @@ class Model(RootModel[Any]):
     root: Any
 
 
+class AiControl(BaseModel):
+    """
+    DRAFT v0.2.0 (ADR 0009). Runtime command for the AI bridge and its SIMULATION, on `ai/control` (QoS 1, not retained). Published only by the backend, after an admin or operator called the REST API; the ai-bridge acknowledges on `ai/status` (device_status.runtime.last_command). It never reaches controllers directly: a controller switch takes effect at a phase boundary through the PhaseMachine, which keeps every signal limit.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    command_id: UUID
+    command: Literal[
+        'set_controller', 'set_scenario', 'set_speed', 'dispatch_emergency', 'reset'
+    ]
+    controller: Annotated[
+        Literal['fixed_time', 'webster', 'dqn', 'ippo'] | None,
+        Field(description='set_controller: the control of the six pilot lights.'),
+    ] = None
+    scenario: Annotated[
+        str | None,
+        Field(
+            description='set_scenario: a twin scenario, a recorded camera-calibrated one, or live_camera (simulated demand follows the Tekel camera; ADR 0008).',
+            pattern='^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$',
+        ),
+    ] = None
+    speed: Annotated[
+        int | None,
+        Field(description='set_speed: simulated seconds per real second.', ge=1, le=8),
+    ] = None
+    route_id: Annotated[
+        str | None,
+        Field(
+            description='dispatch_emergency: route of the emergency vehicle (`corridor` = the 3 km pilot route).',
+            pattern='^[a-z0-9_]{1,48}$',
+        ),
+    ] = None
+    vehicle_type: Literal['ambulance', 'fire_truck'] | None = None
+    requested_by: Annotated[
+        str,
+        Field(
+            description='Login name of the user (audit).',
+            pattern='^[A-Za-z0-9_.@-]{1,64}$',
+        ),
+    ]
+    role: Literal['admin', 'operator']
+
+
 class CameraId(RootModel[str]):
     root: Annotated[str, Field(max_length=64, pattern='^[a-z0-9]+(-[a-z0-9]+)*$')]
 
@@ -265,6 +310,104 @@ class CameraTiming(BaseModel):
     inference_ms: Annotated[float, Field(ge=0.0)]
 
 
+class InboundByClass(BaseModel):
+    """
+    Inbound crossings per class (classes the model cannot detect are absent).
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    car: Annotated[int | None, Field(ge=0)] = None
+    bus: Annotated[int | None, Field(ge=0)] = None
+    light_commercial: Annotated[int | None, Field(ge=0)] = None
+    motorcycle: Annotated[int | None, Field(ge=0)] = None
+    ambulance: Annotated[int | None, Field(ge=0)] = None
+    fire_truck: Annotated[int | None, Field(ge=0)] = None
+
+
+class CameraLaneFlow(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    lane_id: Annotated[
+        str,
+        Field(
+            description='Lane id of the ROI file (lane_map id where the light has one).',
+            pattern='^[A-Za-z0-9_-]{1,64}$',
+        ),
+    ]
+    inbound: Annotated[
+        int,
+        Field(
+            description='Vehicles that crossed the count line in the inbound direction.',
+            ge=0,
+        ),
+    ]
+    outbound: Annotated[
+        int,
+        Field(
+            description='Crossings against the inbound direction (a direction check; expected small).',
+            ge=0,
+        ),
+    ]
+    inbound_by_class: Annotated[
+        InboundByClass,
+        Field(
+            description='Inbound crossings per class (classes the model cannot detect are absent).'
+        ),
+    ]
+    flow_veh_h: Annotated[
+        float | None,
+        Field(
+            description='inbound / observed_s x 3600; null when coverage < 0.5.', ge=0.0
+        ),
+    ]
+    mean_queue_m: Annotated[
+        float | None,
+        Field(
+            description='Mean stopped vehicles x 7.5 m in the bin (estimate).', ge=0.0
+        ),
+    ] = None
+
+
+class CameraFlow(BaseModel):
+    """
+    Optional (DRAFT, additive): vehicles that PASSED each lane's count line in the last completed bin, from tracking on a persistent stream (edge/docs/flow_counting.md). Observability only, like the rest of this message (ADR 0006): it never reaches ai/ or control/. Only the simulated demand of the twin may be calibrated from recorded flows (ADR 0008).
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    method: Annotated[
+        Literal['tracking_count_line'],
+        Field(description='ByteTrack-style tracking + one count line per lane.'),
+    ]
+    window_s: Annotated[
+        Literal[60, 300], Field(description='Bin length: 1 or 5 minutes.')
+    ]
+    bin_start: Annotated[AwareDatetime, Field(description='Start of the bin (UTC).')]
+    observed_s: Annotated[
+        float,
+        Field(
+            description='Seconds of the bin with pictures; reconnect gaps are not observed time.',
+            ge=0.0,
+            le=300.0,
+        ),
+    ]
+    coverage: Annotated[
+        float, Field(description='observed_s / window_s.', ge=0.0, le=1.0)
+    ]
+    gaps: Annotated[
+        int,
+        Field(
+            description='Reconnects or pauses in the bin (nothing is counted across a gap).',
+            ge=0,
+        ),
+    ]
+    lanes: Annotated[list[CameraLaneFlow], Field(max_length=32)]
+
+
 class CameraObservation(BaseModel):
     """
     DRAFT v0.2.0. edge/ (Nihat Efe Kargı) -> backend only. Topic edge/cameras/{camera_id}/observation, QoS 0, not retained: about 2 Hz for a stream camera, one per visit (every few minutes, see sampling) for a snapshot camera. Analysis of one picture of a public IZUM camera. OBSERVABILITY ONLY: never an input to ai/, control/ or the emergency logic, and never republished to edge/{intersection_id}/queue. No pictures and no stream URLs, only numbers and box coordinates.
@@ -342,6 +485,13 @@ class CameraObservation(BaseModel):
             title='CameraSampling',
         ),
     ] = None
+    flow: Annotated[
+        CameraFlow | None,
+        Field(
+            description="Optional (DRAFT, additive): vehicles that PASSED each lane's count line in the last completed bin, from tracking on a persistent stream (edge/docs/flow_counting.md). Observability only, like the rest of this message (ADR 0006): it never reaches ai/ or control/. Only the simulated demand of the twin may be calibrated from recorded flows (ADR 0008).",
+            title='CameraFlow',
+        ),
+    ] = None
 
 
 class CommandResult(BaseModel):
@@ -388,6 +538,54 @@ class ControllerState(BaseModel):
     watchdog_ok: bool | None = True
 
 
+class LastCommand(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    command_id: UUID
+    command: Literal[
+        'set_controller', 'set_scenario', 'set_speed', 'dispatch_emergency', 'reset'
+    ]
+    result: Literal['applied', 'pending', 'rejected']
+    reason: Annotated[str | None, Field(max_length=200, min_length=1)] = None
+
+
+class Runtime(BaseModel):
+    """
+    DRAFT (ADR 0009), ai-bridge only: what the simulation and its control run now, and the answer to the last ai_control command.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    controller: Literal['fixed_time', 'webster', 'dqn', 'ippo']
+    controller_pending: Annotated[
+        Literal['fixed_time', 'webster', 'dqn', 'ippo'] | None,
+        Field(description='Requested, waits for a phase boundary.'),
+    ] = None
+    notice: Annotated[
+        str | None,
+        Field(
+            description='e.g. why a learned policy is not used.',
+            max_length=200,
+            min_length=1,
+        ),
+    ] = None
+    scenario: Annotated[
+        str,
+        Field(
+            pattern='^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$'
+        ),
+    ]
+    fixture: Annotated[str | None, Field(pattern='^[a-z0-9_]{1,64}$')] = None
+    demand_source: Literal[
+        'live_camera', 'recorded_camera', 'izum_profile', 'synthetic'
+    ]
+    speed: Annotated[float, Field(gt=0.0, le=8.0)]
+    sim_time_s: Annotated[float | None, Field(ge=0.0)] = None
+    last_command: LastCommand | None = None
+
+
 class DeviceStatus(BaseModel):
     """
     DRAFT v0.2.0. Heartbeat and last will. DRAFT owners: Nihat Efe Kargı (edge), Tolga Uçar (controllers). Retained, QoS 1, every 10 s. Each device has its own MQTT connection and registers one last will with status=offline on its own topic.
@@ -416,6 +614,12 @@ class DeviceStatus(BaseModel):
     uptime_s: Annotated[float | None, Field(ge=0.0)] = None
     software_version: Annotated[str | None, Field(max_length=64, min_length=1)] = None
     detail: Annotated[str | None, Field(max_length=200, min_length=1)] = None
+    runtime: Annotated[
+        Runtime | None,
+        Field(
+            description='DRAFT (ADR 0009), ai-bridge only: what the simulation and its control run now, and the answer to the last ai_control command.'
+        ),
+    ] = None
 
 
 class Position(BaseModel):
@@ -508,6 +712,7 @@ class Envelope(BaseModel):
         'operator_briefing',
         'camera_observation',
         'camera_health',
+        'ai_control',
     ]
     source: Annotated[
         str,
@@ -790,6 +995,7 @@ class SystemLogEvent(BaseModel):
         'sensor_online',
         'forecast_alert',
         'anomaly_detected',
+        'operator_command',
         'other',
     ]
     intersection_id: Annotated[

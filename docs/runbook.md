@@ -2,6 +2,53 @@
 
 For a demo on one computer. Needs Docker Desktop; the first build takes several minutes.
 
+## Presentation demo (one command)
+
+Needs Docker, `make` and bash (macOS, Linux, or Git Bash/WSL on Windows). From the repository
+root:
+
+```bash
+python3 scripts/init_env.py   # once: random secrets in .env
+make checkpoints              # once, if ai/checkpoints/ is empty: DQN + IPPO seed 0 (~25 + 50 min)
+make demo                     # build, start, wait until healthy, print URL and logins
+make demo-check               # health of backend, dashboard, AI controller, demo data
+make demo-stop                # stop the stack (data volumes kept)
+```
+
+`make demo` runs `scripts/demo.sh up`. It:
+
+- uses the compose project `smart-corridor` (`COMPOSE_PROJECT_NAME` to change it);
+- reads the ports from `DEMO_API_PORT`, `DEMO_DASHBOARD_PORT`, `DEMO_MQTT_PORT` and
+  `DEMO_MQTT_WS_PORT` (env, then `.env`, then the defaults 8000/3000/1883/9001);
+- in presentation mode (`DEMO_PRESENTATION=1`, the default) starts with the DQN controller and
+  turns off the simulated camera outages;
+- generates the dashboard's replay and green-wave data if they are missing
+  (`make demo-data` regenerates them);
+- copies `ai/reports/results_v1.0/results.json` for the Results tab.
+
+Without a DQN checkpoint the bridge falls back to Webster and says so in the control bar.
+
+| Show | Where | Expect |
+|---|---|---|
+| What the system does | Overview tab | 5 steps, what is real and what is simulated |
+| Controller switch | Live control → Fixed-time / Webster / DQN / IPPO | "applied" after the next phase boundary; never mid-yellow |
+| Scenario | Live control → scenario list | Morning/evening peak, incident, live camera, and each camera-calibrated session that `simulation/` built |
+| Ambulance | Live control → "Send ambulance" | ETA countdown, the lights on its route turn green one after the other, event log `preemption_started` |
+| Before / after | Before / after tab | Same seed, fixed-time and DQN side by side |
+| Green wave | Green wave tab | Time–space diagram with and without the green wave |
+| Camera → twin | Camera → twin tab | Demand source badge (`IZUM profile`, `recorded camera`, `live camera`) |
+| Results | Results tab | Scorecard with met / partial / not met / pending and 95 % CIs |
+
+**If something fails during the talk:** the Before / after, Green wave and Results tabs run
+from files and do not need the simulation. Switch to them and continue.
+
+**Live camera (optional, weekdays 09:00–17:00 Istanbul only):** `make demo-live-camera` runs
+the edge for at most `LIVE_MINUTES` (default 20) against `tekel-meydani` with one connection,
+charged to the budget `LIVE_BUDGET_ID`. It refuses outside the window or when the budget is
+spent, and stops on 403/429 or a server-side drop. Select scenario "Live camera" in the
+control bar: the twin's demand on the camera's lanes then follows the latest 5-min bin
+(ADR 0008). Camera data never reaches a controller.
+
 ## Start
 
 | Step | macOS / Linux | Windows PowerShell |
@@ -37,7 +84,7 @@ $env:DEMO_SPEED = "4"; docker compose --profile demo up -d
 
 The fallback itself is visible in the controllers' reports, not on the dashboard, because the dashboard needs the backend.
 
-**Trained policy.** Set `AI_WITH_TORCH=true` and `BRIDGE_POLICY=ai/checkpoints/<algo>/osm_corridor_v1/<run>/model_final.pt` in `.env`, then start with `--build`. The policy must be trained on `osm_corridor_v1` in control mode `six`.
+**Trained policy.** `make demo` does this for you. By hand: set `AI_WITH_TORCH=true`, `AI_CONTROLLER=dqn` and `AI_CHECKPOINT_DQN=/app/ai/checkpoints/dqn/izmir_twin_v1/twin1_dqn_seed0/model_final.pt` (and `AI_CHECKPOINT_IPPO` likewise) in `.env`, then start with `--build`. The policies must be trained on the fixture the bridge runs (`izmir_twin_v1`); a missing or mismatched checkpoint falls back to Webster with a log event.
 
 **Local LLM.** Install Ollama on the host, run `ollama pull qwen3:4b-instruct`, and set `LLM_PROVIDER=ollama` in `.env`. Text that fails the grounding check is replaced by the template.
 

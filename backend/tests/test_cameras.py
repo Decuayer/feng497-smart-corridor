@@ -121,9 +121,9 @@ def test_examples_are_accepted_and_keep_null(rig):
         "label": "LIVE · IZUM camera",
     }
     assert [x["lane_map_id"] for x in view["observation"]["lanes"]] == [
-        "north_east_2_1",
-        "north_east_2_2",
         "north_east_1",
+        "north_east_2",
+        "north_east_2_1",
     ]
     assert len(view["detections"]) == 3
 
@@ -217,7 +217,7 @@ def test_history_is_a_1hz_ring_buffer(rig, monkeypatch):
         lanes[0]["count"] = i
         feed(topic("observation"), obs(lanes=lanes))
         clock.t += 0.5
-    rows = hub.cameras.history(CAM, "north_east_2_1", 1000)
+    rows = hub.cameras.history(CAM, "north_east_1", 1000)
     # One sample per second, the last observation of each second, at most 5.
     assert [r.count for r in rows] == [11, 13, 15, 17, 19]
     assert hub.cameras.history(CAM, "1", 2) == rows[-2:]
@@ -501,7 +501,7 @@ def test_camera_endpoints(client):
     detail = client.get(f"/api/v1/cameras/{CAM}", headers=h).json()
     assert detail["observation"]["counts_by_class"]["fire_truck"] is None
     assert len(detail["detections"]) == 3
-    hist = client.get(f"/api/v1/cameras/{CAM}/history?lane=north_east_1", headers=h).json()
+    hist = client.get(f"/api/v1/cameras/{CAM}/history?lane=north_east_2_1", headers=h).json()
     assert hist and set(hist[0]) == {"ts", "count", "stopped", "queue_m"}
     assert client.get(f"/api/v1/cameras/{CAM}/history?lane=3", headers=h).json() == hist
     assert client.get("/api/v1/cameras/nope", headers=h).status_code == 404
@@ -764,3 +764,81 @@ def test_fake_camera_fleet_mode():
     body = parse(json.dumps(msg), "camera_observation").body
     assert body.sampling.expected_interval_s == 20.0 and body.lanes == []
     assert sum(fake.due(other, s, 20.0) for s in range(100)) == 5
+
+
+# ---- flow counts (tracking cameras) ----------------------------------------------------------
+def _flow(start, window=300, inbound=31):
+    f = copy.deepcopy(OBS["payload"]["flow"])
+    f.update(window_s=window, bin_start=start)
+    f["lanes"][0]["inbound"] = inbound
+    return f
+
+
+def test_flow_bins_are_kept_per_window_and_a_resent_bin_replaces(rig):
+    hub, _, _, _, feed, _ = rig
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:25:00Z")))
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:30:00Z", inbound=5)))
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:30:00Z", inbound=6)))  # re-sent
+    feed(topic("observation"), obs(flow=_flow("2026-12-12T12:34:00Z", window=60)))
+    plain = obs()
+    del plain["payload"]["flow"]
+    before = hub.cameras.received
+    feed(topic("observation"), plain)  # observations without a bin keep the bins
+    assert hub.cameras.received == before + 1 and not hub.cameras.rejected
+    five = hub.cameras.flows(CAM, 300, 100)
+    assert [f.lanes[0].inbound for f in five] == [31, 6]
+    assert len(hub.cameras.flows(CAM, 60, 100)) == 1
+    s = hub.cameras.summary(CAM)
+    assert s.flow.last_5min.lanes[0].inbound == 6 and s.flow.last_1min.window_s == 60
+
+
+def test_cameras_without_tracking_have_no_flow(rig):
+    hub, _, _, _, feed, _ = rig
+    msg = obs()
+    del msg["payload"]["flow"]
+    feed(topic("observation"), msg)
+    assert hub.cameras.summary(CAM).flow is None
+    assert hub.cameras.flows(CAM, 300, 10) == []
+
+
+def test_flow_endpoint(client):
+    h = _login(client)
+    _feed_app(client, topic("observation"), obs(flow=_flow("2026-12-12T13:00:00Z")))
+    rows = client.get(f"/api/v1/cameras/{CAM}/flows", headers=h).json()
+    assert rows[-1]["bin_start"].startswith("2026-12-12T13:00") and rows[-1]["lanes"]
+    assert client.get(f"/api/v1/cameras/{CAM}/flows?window_s=120", headers=h).status_code == 422
+    assert client.get("/api/v1/cameras/nope/flows", headers=h).status_code == 404
+    assert client.get(f"/cameras/{CAM}/flows").status_code == 401
+
+
+# ---- emergency vehicles seen by a camera: observability only (ADR 0006, ADR 0008) ----------
+def _seen(ws):
+    return [e for e in ws.of("log") if (e.get("data") or {}).get("kind")
+            == "camera_emergency_vehicle_seen"]  # fmt: skip
+
+
+def test_an_ambulance_seen_is_a_log_event_and_never_a_preemption(rig):
+    hub, ws, pub, clock, feed, tick = rig
+    counts = copy.deepcopy(OBS["payload"]["counts_by_class"])
+    feed("edge/lozan/queue", demo.queue_message("lozan", 0.0, 0.0))
+    before = _control_state(hub)
+    for _ in range(5):  # one event per class and camera within the cool-down
+        feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": 1}))
+        tick(1.0)
+    events = _seen(ws)
+    assert len(events) == 1 and events[0]["severity"] == "info"
+    assert events[0]["data"]["class"] == "ambulance" and "no preemption" in events[0]["message"]
+    assert _control_state(hub) == before  # no emergency, no trip, no command
+    assert set(pub.topics) == {"logs/backend"}  # nothing to control/... or ai/...
+    clock.t += config.CAMERA_EV_SIGHTING_COOLDOWN_S
+    feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": 2}))
+    assert len(_seen(ws)) == 2
+
+
+def test_unknown_or_zero_emergency_counts_say_nothing(rig):
+    _, ws, _, _, feed, tick = rig
+    counts = copy.deepcopy(OBS["payload"]["counts_by_class"])
+    feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": None}))
+    feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": 0, "fire_truck": 0}))
+    tick(1.0)
+    assert _seen(ws) == []

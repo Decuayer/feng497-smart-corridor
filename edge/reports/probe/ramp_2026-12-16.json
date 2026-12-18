@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-16",
+  "finished_at": "2026-12-16T07:02:23+00:00",
+  "ceiling": 3,
+  "clean_minutes": 3.0,
+  "levels": [
+    {
+      "level": 1,
+      "cameras": [
+        "tekel-meydani"
+      ],
+      "seconds": 180.1,
+      "clean": true,
+      "rotations": 0,
+      "counted_drops": 0,
+      "stop_reason": null
+    },
+    {
+      "level": 2,
+      "cameras": [
+        "tekel-meydani",
+        "alsancak-gar"
+      ],
+      "seconds": 180.2,
+      "clean": true,
+      "rotations": 0,
+      "counted_drops": 0,
+      "stop_reason": null
+    },
+    {
+      "level": 3,
+      "cameras": [
+        "tekel-meydani",
+        "alsancak-gar",
+        "ege-universitesi-hastanesi"
+      ],
+      "seconds": 180.2,
+      "clean": true,
+      "rotations": 3,
+      "counted_drops": 0,
+      "stop_reason": null
+    }
+  ],
+  "highest_clean_level": 3,
+  "recommended_budget": 2,
+  "stopped": null,
+  "settings": {
+    "connect_gap_s": 5.0,
+    "pause_s": 30.0
+  }
+}

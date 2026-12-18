@@ -16,6 +16,7 @@ from corridor_edge.cameras.state import CameraStates
 from corridor_edge.detect.classes import ClassMap
 from corridor_edge.detect.detector import Detection, Detector
 from corridor_edge.detect.loop import InferenceLoop
+from corridor_edge.flow.engine import FlowEngine
 from corridor_edge.health.machine import Change
 from corridor_edge.ingest.config import LiveSettings, Source
 from corridor_edge.ingest.slots import Frame
@@ -134,6 +135,16 @@ class Pipeline:
             for camera_id, roi in (rois or {}).items()
             if camera_id in self.health
         }
+        # Flow counting needs tracking, so a persistent stream (not snapshots) and count lines.
+        self.flows = {
+            camera_id: FlowEngine(roi)
+            for camera_id, roi in (rois or {}).items()
+            if settings.flow_counting
+            and roi.count_lines
+            and camera_id in self.health
+            and camera_id in settings.stream_ids
+        }
+        self.pending_flow: dict[str, list[dict]] = {}
         self.latest: dict[str, tuple[Frame, list[Detection], list[dict] | None]] = {}
         self.counts: Counter[str] = Counter()
         self.invalid = 0
@@ -160,10 +171,25 @@ class Pipeline:
         if estimator:
             height, width = frame.image.shape[:2]
             lanes = estimator.estimate(detections, width, height, frame.received)
-        self._send(self.messages.observation(frame, detections, inference_ms, health, lanes))
+        flow = self._flow(frame, detections)
+        self._send(
+            self.messages.observation(frame, detections, inference_ms, health, lanes, flow=flow)
+        )
         self.latest[frame.camera_id] = (frame, detections, lanes)
         if self.samples:
             self.samples.offer(frame, detections, estimator, lanes)
+
+    def _flow(self, frame: Frame, detections: list[Detection]) -> dict | None:
+        """Track and count; returns at most one completed bin per observation."""
+        engine = self.flows.get(frame.camera_id)
+        if engine is None:
+            return None
+        height, width = frame.image.shape[:2]
+        t = frame.captured_at.timestamp()
+        engine.process(detections, t, width, height)
+        pending = self.pending_flow.setdefault(frame.camera_id, [])
+        pending += engine.completed(t)
+        return pending.pop(0) if pending else None
 
     async def run(self, stop: asyncio.Event) -> None:
         worker = asyncio.create_task(self.inference.run(), name="inference")

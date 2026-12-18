@@ -18,6 +18,8 @@ from corridor_edge.fleet.plan import (
     stream_groups,
 )
 from corridor_edge.fleet.scheduler import Rotation
+from corridor_edge.fleet.sources import check_budget
+from corridor_edge.ingest.config import LiveSettings
 
 
 def cam(cid, lat=38.40, lon=27.10, **kw) -> Camera:
@@ -126,7 +128,10 @@ def test_committed_plan_is_up_to_date():
     result = CliRunner().invoke(app, ["fleet-plan", "--check"])
     assert result.exit_code == 0, result.output
     loaded = load_plan(paths.FLEET_PLAN)
-    assert loaded.budget == 1
+    # The committed budget follows configs/live.yaml and must be proven by the newest ramp test.
+    budget = LiveSettings.load(paths.LIVE_CONFIG).gate.max_connections
+    assert loaded.budget == budget
+    check_budget(budget, paths.PROBE_REPORTS)  # raises if the ramp test does not allow it
     assert {e.id for e in loaded.entries if e.mode == "stream"} == {"tekel-meydani"}
 
 

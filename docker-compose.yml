@@ -39,11 +39,19 @@ services:
     extends:
       file: backend/docker-compose.yml
       service: mosquitto
+    # no fixed container names, so a test stack can run next to the demo (-p other-name)
+    container_name: !reset null
+    ports: !override
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_MQTT_PORT:-1883}:1883"
+      - "127.0.0.1:${DEMO_MQTT_WS_PORT:-9001}:9001"  # MQTT over WebSocket (debugging)
 
   backend:
     extends:
       file: backend/docker-compose.yml
       service: backend
+    container_name: !reset null
+    ports: !override
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_API_PORT:-8000}:8000"
 
   dashboard:
     build:
@@ -51,7 +59,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:3000:3000"
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_DASHBOARD_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy
@@ -66,13 +74,23 @@ services:
       - -m
       - corridor_ai.bridge
       - --speed=${DEMO_SPEED:-1}
-      - --policy=${BRIDGE_POLICY:-webster}
+      - --fixture=${BRIDGE_FIXTURE:-izmir_twin_v1}
+      - --policy=${BRIDGE_POLICY:-}
     environment:
       <<: *mqtt
+      # Start controller and checkpoints (ADR 0009). dqn/ippo need AI_WITH_TORCH=true and the
+      # checkpoint file; without them the bridge runs Webster and says so in ai/status.
+      AI_CONTROLLER: ${AI_CONTROLLER:-dqn}
+      AI_CHECKPOINT_DQN: ${AI_CHECKPOINT_DQN:-}
+      AI_CHECKPOINT_IPPO: ${AI_CHECKPOINT_IPPO:-}
       MQTT_AI_PASSWORD: ${MQTT_AI_PASSWORD:?missing - run scripts/init_env.py}
       MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:?missing - run scripts/init_env.py}
       MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:?missing - run scripts/init_env.py}
       V2I_KEYS: ${V2I_KEYS:-}
+      # Live twin (scenario live_camera, ADR 0008): read-only viewer login for the backend's
+      # stored camera bins; scripts/demo.sh fills it from AUTH_USERS. Empty: profile only.
+      BACKEND_URL: http://backend:8000
+      LIVE_TWIN_API_LOGIN: ${LIVE_TWIN_API_LOGIN:-}
     volumes:
       - ./ai/checkpoints:/app/ai/checkpoints:ro
 
@@ -115,6 +133,7 @@ services:
     extends:
       file: backend/docker-compose.yml
       service: simulator
+    container_name: !reset null
     profiles: !override [bench]
     command: [python, /sim/fake_edge.py, --host, mosquitto]
 
@@ -124,5 +143,11 @@ services:
     extends:
       file: backend/docker-compose.yml
       service: camera-simulator
+    container_name: !reset null
     profiles: !override [demo, bench]
-    command: [python, /sim/fake_camera.py, --host, mosquitto]
+    # FAKE_CAMERA_OUTAGE_EVERY_S=0 (presentation mode, scripts/demo.sh): no simulated outages
+    command:
+      - python
+      - /sim/fake_camera.py
+      - --host=mosquitto
+      - --outage-every=${FAKE_CAMERA_OUTAGE_EVERY_S:-120}

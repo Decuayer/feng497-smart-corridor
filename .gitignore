@@ -107,6 +107,12 @@ data/processed/*
 !docs/**/*.png
 !docs/**/*.jpg
 !docs/**/*.svg
+# Generated charts of reports (plots only: camera frames and images never go into git)
+!simulation/validation/figures/*.png
+!ai/reports/**/figures/*.png
+!edge/reports/detection/figures/*.png
+!presentation/figures/*.png
+!presentation/figures/*.svg
 
 # ---------- OS / IDE ----------
 .DS_Store
@@ -135,3 +141,9 @@ edge/reports/probe/raw/
 !edge/reports/probe/summary_*.csv
 !edge/reports/pilot_candidates/candidates.csv
 # --- end edge (live vision) ---
+
+# Generated demo data (simulation output: replay, green wave, results copy)
+dashboard/public/data/
+
+# Generated animations of the presentation (make presentation)
+presentation/video/*.gif

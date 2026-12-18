@@ -7,6 +7,8 @@ import {
   cameraStatus,
   classMix,
   countText,
+  flowBinText,
+  flowRows,
   formatAge,
   formatClock,
   isCurrent,
@@ -236,6 +238,8 @@ function CameraDetailView({
             </div>
           )}
 
+          <FlowTable view={v} />
+
           <div className="mini-title">
             Class mix (whole picture){lastKnown ? " · last known" : ""}
           </div>
@@ -278,6 +282,57 @@ function CameraDetailView({
         Observability only: never used for signal control.
         {v.queue_is_estimate && ` ${ESTIMATE}: stopped vehicles × 7.5 m, no homography yet.`}
       </p>
+    </div>
+  );
+}
+
+/** Vehicles that passed each lane's count line in the latest completed bin (tracking cameras). */
+function FlowTable({ view }: { view: Parameters<typeof flowRows>[0] }) {
+  const flow = flowRows(view);
+  if (!flow) return null;
+  return (
+    <div className="cam-table">
+      <div className="mini-title">Vehicles that passed · {flowBinText(flow.bin)}</div>
+      <table className="table stack-table">
+        <caption className="sr-only">
+          Flow counts of {view.display_name}: {flowBinText(flow.bin)}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Lane</th>
+            <th scope="col" className="num">
+              Passed
+            </th>
+            <th scope="col" className="num">
+              Flow
+            </th>
+            <th scope="col">Classes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {flow.rows.map((r) => (
+            <tr key={r.laneId}>
+              <td className="stack-head">
+                <code>{r.label}</code>
+                {r.outbound > 0 && (
+                  <div className="cam-desc">{r.outbound} counted against the direction</div>
+                )}
+              </td>
+              <td className="num" data-label="Passed">
+                {r.inbound}
+              </td>
+              <td
+                className="num"
+                data-label="Flow"
+                title={r.flowText === "—" ? "less than half of the bin observed" : undefined}
+              >
+                {r.flowText}
+              </td>
+              <td data-label="Classes">{r.classes}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

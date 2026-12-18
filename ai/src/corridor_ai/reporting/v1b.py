@@ -102,10 +102,12 @@ def row_302(data: dict, label: str, scale: float, keep: set | None = None) -> di
         "censored": int(len(rec) - len(done)),
         "recovery_median_s": float(np.median(done)) if len(done) else np.nan,
         "recovery_p90_s": float(np.percentile(done, 90)) if len(done) else np.nan,
-        "non_ev_travel_delta_pct": pct(pr[("non_ev_travel_s", False)].mean(),
-                                       pr[("non_ev_travel_s", True)].mean()),  # fmt: skip
-        "non_ev_waiting_delta_pct": pct(pr[("non_ev_waiting_s", False)].mean(),
-                                        pr[("non_ev_waiting_s", True)].mean()),  # fmt: skip
+        "non_ev_travel_delta_pct": pct(
+            pr[("non_ev_travel_s", False)].mean(), pr[("non_ev_travel_s", True)].mean()
+        ),
+        "non_ev_waiting_delta_pct": pct(
+            pr[("non_ev_waiting_s", False)].mean(), pr[("non_ev_waiting_s", True)].mean()
+        ),
         "gridlocked_base": int(glb.sum()), "gridlocked_pre": int(glp.sum()),
         "induced_gridlocks": int((glp & ~glb).sum()),
         "safety_violations": int(runs.safety_violations.sum()), "drift": int(runs.drift.sum()),

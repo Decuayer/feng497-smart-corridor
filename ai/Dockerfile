@@ -8,7 +8,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY ai/requirements.txt ai/
 # The bridge needs only these packages; the versions come from requirements.txt.
-RUN grep -E '^(eclipse-sumo|traci|sumolib|libsumo|numpy|PyYAML|jsonschema|paho-mqtt)==' \
+RUN grep -E '^(eclipse-sumo|traci|sumolib|libsumo|sumo-data|numpy|PyYAML|jsonschema|paho-mqtt)==' \
       ai/requirements.txt > bridge.txt \
  && pip install --no-cache-dir -r bridge.txt
 # Only for a trained policy (BRIDGE_POLICY): CPU build of PyTorch, about 1 GB.
@@ -21,6 +21,8 @@ RUN if [ "$WITH_TORCH" = "true" ]; then \
 COPY shared/contracts shared/contracts
 COPY ai/configs ai/configs
 COPY ai/sim_fixtures ai/sim_fixtures
+COPY simulation/network simulation/network
+COPY simulation/scenarios simulation/scenarios
 COPY ai/src ai/src
 RUN useradd --system --no-create-home app && mkdir -p ai/runs && chown app ai/runs
 USER app

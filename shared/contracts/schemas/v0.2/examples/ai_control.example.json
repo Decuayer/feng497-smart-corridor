@@ -1,0 +1,15 @@
+{
+  "message_id": "7b1f7b0e-3c55-4c1e-9d0e-5a2f8d1e6c01",
+  "schema_version": "0.2.0",
+  "type": "ai_control",
+  "source": "backend",
+  "timestamp": "2026-12-10T08:15:00.120Z",
+  "correlation_id": "7b1f7b0e-3c55-4c1e-9d0e-5a2f8d1e6c01",
+  "payload": {
+    "command_id": "0b7e5d4a-8a3c-4a3f-9f0e-2c6d1b9e7a11",
+    "command": "set_controller",
+    "controller": "dqn",
+    "requested_by": "operator",
+    "role": "operator"
+  }
+}

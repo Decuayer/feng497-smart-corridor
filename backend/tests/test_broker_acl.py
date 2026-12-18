@@ -43,6 +43,7 @@ def test_acl_write_rights():
     assert _writers("emergency/request") == {"backend"}
     assert _writers("v2i/emergency/raw") == {"v2i", "simulator"}
     assert _writers("backend/status") == {"backend"}
+    assert _writers("ai/control") == {"backend"}  # DRAFT, ADR 0009
     assert not any(t.startswith("#") for rs in _rules().values() for _, t in rs)
 
 

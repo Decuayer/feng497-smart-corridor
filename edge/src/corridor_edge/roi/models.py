@@ -11,6 +11,8 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from corridor_edge.flow.counter import CountLine
+
 Point = tuple[float, float]
 
 
@@ -51,12 +53,19 @@ class Roi(Strict):
     lanes: list[Lane] = Field(min_length=1)
     stop_line: list[Point] | None = Field(None, min_length=2, max_length=2)
     homography: Homography | None = None
+    # Virtual count lines for flow counting (corridor_edge.flow.counter), one or more per lane.
+    count_lines: list[CountLine] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _unique(self) -> "Roi":
         ids = [lane.id for lane in self.lanes]
         if len(ids) != len(set(ids)):
             raise ValueError(f"lane ids must be unique: {ids}")
+        line_ids = [line.id for line in self.count_lines]
+        if len(line_ids) != len(set(line_ids)):
+            raise ValueError(f"count line ids must be unique: {line_ids}")
+        if unknown := {line.lane for line in self.count_lines} - set(ids):
+            raise ValueError(f"count lines name unknown lanes: {sorted(unknown)}")
         return self
 
     @classmethod

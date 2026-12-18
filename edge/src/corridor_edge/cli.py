@@ -198,13 +198,20 @@ def run(
     ),
     preview: bool = typer.Option(False, help="Serve http://127.0.0.1:8090 (port in live.yaml)."),
     json_logs: bool = typer.Option(False, help="One JSON object per log line."),
+    budget_id: str = typer.Option(
+        "",
+        help="Count this run in the live-minute ledger and apply the recorder's limits: weekdays "
+        "09:00-17:00 Istanbul, one camera and one connection, stop at the first drop, at most "
+        "--max-session-min and the budget's remaining minutes (e.g. presentation-2026-12).",
+    ),
+    budget_min: float = typer.Option(120, help="Total live minutes of the budget."),
+    max_session_min: float = typer.Option(45, help="Longest allowed session with --budget-id."),
     config: Path = paths.LIVE_CONFIG,
 ) -> None:
     """Live ingestion, detection and telemetry until Ctrl+C or a server-side problem."""
     from .cameras.registry import load_registry, load_streams
     from .cameras.state import CameraStates
-    from .detect.classes import ClassMap
-    from .detect.detector import make_detector
+    from .detect.detector import load_class_map, make_detector
     from .ingest.config import LiveSettings, select_sources
     from .pipeline import Pipeline, Samples
     from .probe.store import AlreadyRunning, single_instance
@@ -213,8 +220,21 @@ def run(
 
     if json_logs:
         use_json_logs()
+    ledger = None
     try:
         settings = LiveSettings.load(config)
+        if budget_id:
+            from .flow.guard import Ledger
+
+            # The recorder's limits (task limits): only the persistent stream, one connection,
+            # and the first counted drop stops everything.
+            settings.selection.ids, settings.selection.tags = list(settings.stream_ids[:1]), []
+            settings.stream_ids = settings.stream_ids[:1]
+            settings.gate.max_connections = 1
+            settings.gate.stop_same_camera = 1
+            settings.gate.stop_cameras = 1
+            ledger = Ledger(paths.LIVE_LEDGER, budget_id, budget_min)
+            typer.echo(f"budget '{budget_id}': {ledger.used_min():.1f} of {budget_min:g} min used")
         registry = load_registry(paths.REGISTRY)
         sources = select_sources(registry, load_streams(paths.STREAMS_LOCAL), settings)
         mqtt = MqttSettings.from_env() if settings.sinks.mqtt else None
@@ -233,7 +253,17 @@ def run(
         if not live:
             typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
             return
-        classes = ClassMap.load(paths.CLASS_MAP)
+        if ledger is not None:
+            from .flow.guard import plan_minutes
+            from .flow.recorder import now_utc
+
+            allowed, why = plan_minutes(now_utc(), minutes or max_session_min, max_session_min,
+                                        ledger)  # fmt: skip
+            if why:
+                raise ValueError(why)
+            minutes = allowed
+            typer.echo(f"live for at most {minutes:.1f} min (ledger, window, session limit)")
+        classes = load_class_map(settings.model, paths.CLASS_MAP)
         detector = make_detector(settings.model, classes, paths.MODELS)
         sinks = [
             *([JsonlSink(paths.TELEMETRY)] if settings.sinks.jsonl else []),
@@ -243,21 +273,36 @@ def run(
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         samples = Samples(paths.ANNOTATED / today, samples_every) if samples_every else None
         # The probe's lock: both together would open more connections than allowed.
-        with single_instance(paths.PROBE_RAW / ".lock"):
-            pipeline = Pipeline(
-                sources,
-                settings,
-                registry,
-                classes,
-                detector,
-                Sinks(sinks),
-                states=CameraStates.load(paths.CAMERA_STATE),
-                on_state=lambda states: states.save(paths.CAMERA_STATE),
-                samples=samples,
-                drop_log=paths.DROP_LOG,
-                rois=rois,
-            )
-            asyncio.run(_until_signal(pipeline, minutes * 60, preview=preview))
+        t0 = datetime.now(timezone.utc)
+        pipeline = None
+        try:
+            with single_instance(paths.PROBE_RAW / ".lock"):
+                pipeline = Pipeline(
+                    sources,
+                    settings,
+                    registry,
+                    classes,
+                    detector,
+                    Sinks(sinks),
+                    states=CameraStates.load(paths.CAMERA_STATE),
+                    on_state=lambda states: states.save(paths.CAMERA_STATE),
+                    samples=samples,
+                    drop_log=paths.DROP_LOG,
+                    rois=rois,
+                )
+                asyncio.run(_until_signal(pipeline, minutes * 60, preview=preview))
+        finally:
+            if ledger is not None:  # every live minute counts, also after an error
+                used = (datetime.now(timezone.utc) - t0).total_seconds() / 60
+                guard = pipeline.summary().get("stopped_by_guard") if pipeline else "did not start"
+                entry = {
+                    "session": f"run_{t0:%Y%m%dT%H%MZ}",
+                    "minutes": round(used, 2),
+                    "started_at": t0.isoformat(timespec="seconds"),
+                    "stop_reason": guard,
+                }
+                ledger.add(entry)
+                typer.echo(f"ledger: {used:.1f} min added to '{budget_id}'")
         summary = pipeline.summary()
         stamp = pipeline.started_at.strftime("%Y%m%dT%H%M%SZ")
         out = paths.TELEMETRY / f"run_{stamp}.json"
@@ -376,6 +421,138 @@ class _Recording:
             from .timing import cancel_and_wait
 
             await cancel_and_wait([task])
+
+
+# ---- flow counting (docs/flow_counting.md) --------------------------------------------------
+@app.command("record-flows")
+def record_flows(
+    live: bool = typer.Option(False, "--live", help="Really connect to the municipal server."),
+    session: str = typer.Option(..., help="Session name, e.g. morning, midday, afternoon."),
+    minutes: float = typer.Option(45, help="Length; clipped to the limits below and 17:00."),
+    hz: float = typer.Option(8.0, min=1, max=12, help="Pictures analysed and saved per second."),
+    camera: str = typer.Option("tekel-meydani", help="The persistent-stream camera."),
+    budget_id: str = typer.Option("presentation-2026-12", help="Live-minute budget (ledger)."),
+    budget_min: float = typer.Option(120, help="Total live minutes of this budget."),
+    max_session_min: float = typer.Option(45, help="Longest allowed session."),
+    wait: bool = typer.Option(False, help="Wait for the live window to open instead of failing."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Record one camera's pictures at 6-10 Hz for flow counting, within the live limits:
+    weekdays 09:00-17:00 Istanbul time, one connection, at most `max_session_min` per session
+    and `budget_min` in total (ledger), stop at the first server-side drop that is not a
+    session rotation, and on HTTP 403/429."""
+    import time as _time
+
+    from .cameras.registry import load_registry, load_streams
+    from .cameras.state import CameraStates
+    from .flow.guard import Ledger, next_opening, plan_minutes, window_reason
+    from .flow.recorder import FlowRecording, FrameWriter, now_utc, write_session
+    from .ingest.config import LiveSettings, select_sources
+    from .ingest.supervisor import Supervisor
+    from .probe.store import AlreadyRunning, single_instance
+
+    try:
+        settings = LiveSettings.load(config)
+        settings.selection.ids, settings.selection.tags = [camera], []
+        settings.stream_ids = [camera]
+        # One connection, and the first counted drop stops everything (task limits).
+        settings.gate.max_connections = 1
+        settings.gate.stop_same_camera = 1
+        settings.gate.stop_cameras = 1
+        sources = select_sources(
+            load_registry(paths.REGISTRY), load_streams(paths.STREAMS_LOCAL), settings
+        )
+        # ASSUMPTION: decoding more of the ~12 pictures/s the server sends anyway does not add
+        # load on the server; only the number of connections does.
+        sources = [s.model_copy(update={"hz": hz}) for s in sources]
+        ledger = Ledger(paths.LIVE_LEDGER, budget_id, budget_min)
+        typer.echo(
+            f"{camera}: stream, {hz:g} pictures/s; budget '{budget_id}': "
+            f"{ledger.used_min():.1f} of {budget_min:g} min used"
+        )
+        if not live:
+            why = window_reason(now_utc())
+            typer.echo(f"live window: {'open' if why is None else why}")
+            typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
+            return
+        if wait and window_reason(now_utc()):
+            opens = next_opening(now_utc())
+            typer.echo(f"waiting for the live window: {opens:%Y-%m-%d %H:%M} Istanbul time")
+            while window_reason(now_utc()):
+                _time.sleep(20)
+        allowed, why = plan_minutes(now_utc(), minutes, max_session_min, ledger)
+        if why:
+            raise ValueError(why)
+        stamp = now_utc().strftime("%Y%m%dT%H%MZ")
+        directory = paths.FLOW_SESSIONS / f"{stamp}_{session}"
+        directory.mkdir(parents=True, exist_ok=False)
+        started = now_utc()
+        write_session(directory, {
+            "camera_id": camera, "session": session, "hz": hz, "planned_min": round(allowed, 2),
+            "started_at": started.isoformat(timespec="seconds"), "budget_id": budget_id,
+            "note": "pictures show people and plates; stream licence unconfirmed; never share",
+        })  # fmt: skip
+        typer.echo(f"recording {allowed:.1f} min to {directory} (local only)")
+        writer = FrameWriter(directory)
+        t0 = _time.time()
+        recording = None
+        try:
+            with single_instance(paths.PROBE_RAW / ".lock"):
+                supervisor = Supervisor(
+                    sources,
+                    settings,
+                    states=CameraStates.load(paths.CAMERA_STATE),
+                    on_state=lambda states: states.save(paths.CAMERA_STATE),
+                    drop_log=paths.DROP_LOG,
+                )
+                recording = FlowRecording(supervisor, writer, camera)
+                asyncio.run(_until_signal(recording, allowed * 60))
+        finally:
+            used = round((_time.time() - t0) / 60, 2)
+            writer.close()
+            reason = recording.stop_reason if recording else "did not start"
+            ledger.add({"session": directory.name, "started_at": started.isoformat(
+                timespec="seconds"), "minutes": used, "stop_reason": reason})  # fmt: skip
+            write_session(directory, {
+                "ended_at": now_utc().isoformat(timespec="seconds"), "minutes": used,
+                "pictures": writer.saved, "dropped_writes": writer.dropped,
+                "stop_reason": reason,
+                "connections": recording._task().connections if recording else 0,
+                "drops_logged": recording.supervisor.drops if recording else 0,
+            })  # fmt: skip
+            typer.echo(f"saved {writer.saved} pictures in {used:.1f} min; stop: {reason or 'end'}")
+        if recording and recording.stop_reason:
+            raise RuntimeError(f"stopped: {recording.stop_reason}")
+    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+        raise _fail(exc) from exc
+
+
+@app.command("flows")
+def flows(
+    session_dir: Annotated[Path, typer.Argument(help="A folder written by record-flows.")],
+    camera: str = typer.Option("tekel-meydani"),
+    device: str = typer.Option("", help="Override model.device (cpu, mps, cuda)."),
+    config: Path = paths.LIVE_CONFIG,
+) -> None:
+    """Track and count a recorded session offline: flows per lane and class in 1- and 5-min
+    bins, crossings and a summary, written into the session folder."""
+    from .detect.detector import load_class_map, make_detector
+    from .flow.offline import run_offline
+    from .ingest.config import LiveSettings
+    from .roi.models import Roi
+
+    try:
+        settings = LiveSettings.load(config)
+        if device:
+            settings.model.device = device
+        roi = Roi.load(paths.ROI / f"{camera}.yaml")
+        detector = make_detector(
+            settings.model, load_class_map(settings.model, paths.CLASS_MAP), paths.MODELS
+        )
+        summary = run_offline(session_dir, roi, detector)
+        typer.echo(json.dumps(summary, indent=2, ensure_ascii=False))
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise _fail(exc) from exc
 
 
 @app.command()
@@ -634,8 +811,7 @@ def fleet_command(
     import statistics
 
     from .cameras.state import CameraStates
-    from .detect.classes import ClassMap
-    from .detect.detector import make_detector
+    from .detect.detector import load_class_map, make_detector
     from .fleet.killswitch import KillSwitch
     from .fleet.pipeline import FleetPipeline
     from .pipeline import Samples
@@ -669,7 +845,7 @@ def fleet_command(
             typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
             return
         kill.check_clear()
-        classes = ClassMap.load(paths.CLASS_MAP)
+        classes = load_class_map(settings.model, paths.CLASS_MAP)
         detector = make_detector(settings.model, classes, paths.MODELS)
         sinks = [
             *([JsonlSink(paths.TELEMETRY)] if settings.sinks.jsonl else []),

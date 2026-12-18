@@ -5,6 +5,9 @@ eclipse-sumo==1.28.0
 traci==1.28.0
 sumolib==1.28.0
 libsumo==1.28.0
+# eclipse-sumo/libsumo 1.28 depend on sumo-data without an upper bound; 1.29 breaks libsumo
+# (libfmt.12.2.0.dylib not found). Pin it with the other SUMO packages.
+sumo-data==1.28.0
 # RL / numerics
 torch==2.14.1
 numpy==2.5.4

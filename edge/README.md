@@ -85,6 +85,8 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 | `.venv/bin/python -m corridor_edge probe ramp` | Ramp test for the connection budget: 1, 2, 3 connections, stops at the first counted drop, writes `reports/probe/ramp_<date>.md`. Only `--live` connects |
 | `.venv/bin/python -m corridor_edge fleet-snapshots` | One daytime picture per camera to `data/raw/izum_snapshots/` for `roi-tool` (same budget and guards). Only `--live` connects |
 | `.venv/bin/python scripts/pilot_candidates.py` | Pilot expansion analysis from OSM signals and the cameras: [reports/pilot_candidates/](reports/pilot_candidates/README.md). `--refresh` asks Overpass again |
+| `.venv/bin/python -m corridor_edge record-flows --live --session <name>` | Flow recording of `tekel-meydani` at 8 pictures/s for vehicle counting (weekdays 09:00–17:00, ≤ 45 min per session, live-minute ledger, stops at the first counted drop); `scripts/record_flows.sh` runs the three daily sessions. Pictures stay in `data/raw/tekel_flows/` (local only). See [docs/flow_counting.md](docs/flow_counting.md) |
+| `.venv/bin/python -m corridor_edge flows <session dir>` | Offline tracking and count lines: veh/h per lane and class in 1- and 5-min bins, crossings, summary |
 | `.venv/bin/python -m pytest tests` | Offline tests. `--run-live` (or `EDGE_RUN_LIVE=1`) also contacts one real camera |
 
 ### Drawing lanes with roi-tool
@@ -96,7 +98,7 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
    .venv/bin/python -m corridor_edge roi-tool tekel-meydani --image <snapshot.jpg> --drawn-on "snapshot 2026-12-12 11:40"
    ```
 
-   The terminal prints the controls and the lane ids that `lane_map.json` already has for the camera's intersection (for Alsancak Station: `north_east_1`, `south_west_1`, `west_1`, ...). Then a window opens. **Click into the window once** so it gets the keys.
+   The terminal prints the controls and the lane ids that `lane_map.json` already has for the camera's intersection (for Alsancak Station: `north_east_2_1`, `south_west_1`, `west_1`, ...). Then a window opens. **Click into the window once** so it gets the keys.
 3. **Draw in the window:**
 
    | Action | What it does |
@@ -111,8 +113,8 @@ Run them in `edge/`. They need Nihat's camera list at `data/raw/IZUM_Kamera_List
 
    Draw each lane from the stop line back along the queue. A vehicle belongs to a lane when the bottom centre of its box is inside, so include the whole width of the lane.
 4. **Answer in the terminal**, per lane in window order:
-   - `approach`: the side of the intersection the traffic comes from, 8-point compass: `north`, `north_east`, `east`, `south_east`, `south`, `south_west`, `west`, `north_west`. A second arm on the same side gets `_2` (`north_east_2`). `TBD` if unsure.
-   - `lane id`: Enter takes the proposal `{approach}_{n}`, with n = 1 at the kerb. Type another id to match `lane_map.json` (e.g. `north_east_2_1`).
+   - `approach`: the side of the intersection the traffic comes from, 8-point compass: `north`, `north_east_2`, `east`, `south_east`, `south`, `south_west`, `west`, `north_west`. A second arm on the same side gets `_2` (`north_east`). `TBD` if unsure.
+   - `lane id`: Enter takes the proposal `{approach}_{n}`, with n = 1 at the kerb. Type another id to match `lane_map.json` (e.g. `north_east_1`).
      The proposal counts lanes in drawing order, so draw the kerb lane of each approach first. The tool says which lane is the kerb lane (`-> south_west_1 is the kerb lane of south_west`), warns with `!` if an id is not in `lane_map.json`, and ends with a lane list plus any warnings. `roi-render` labels the kerb lane `(kerb)`.
    - `direction`: `straight`, `left`, `right`, `straight_left`, `straight_right` or `TBD`.
    - `description`: free text, e.g. "Gazi Bulvari towards the station".
@@ -149,14 +151,19 @@ export $(grep -E '^EDGE_MQTT_' ../.env | xargs)     # only the EDGE_MQTT_* lines
 .venv/bin/python -m corridor_edge run --live --minutes 10   # contacts IZUM: ask Demir first
 ```
 
+With `--budget-id NAME` (used by `make demo-live-camera`) the run takes the recorder's limits:
+only the first stream, one connection, weekdays 09:00–17:00 Istanbul, at most `--max-session-min`
+(45) per session and `--budget-min` (120) in total for that budget id, charged to the ledger
+even when the run fails. Outside the window or with a spent budget it refuses before connecting.
+
 The backend shows the camera on the dashboard ("Live cameras", observability only) and at `GET /api/v1/cameras/{camera_id}`. Step by step, with PowerShell and the checks: [docs/runbook.md](../docs/runbook.md#live-cameras-observability-only). The backend rejects messages with another `schema_version` than `0.2.0` (older `0.1.0-draft` builds), a topic id that differs from `camera_id`, or a `source` that disagrees with the envelope's `synthetic`; `/api/v1/metrics` → `cameras.rejected_by_reason` counts them.
 
 ### Camera fleet
 
 Every usable IZUM camera, without overloading the municipal server ([ADR 0007](../docs/decisions/0007-camera-fleet.md)). Settings: `fleet:` in `configs/live.yaml`; plan: `configs/fleet_plan.yaml`.
 
-- **One connection budget** for everything: `gate.max_connections` (1). Above 1 only after a ramp test (`probe ramp`) recommended it, never above 3. The fleet refuses anything else.
-- **Stream** cameras (`fleet.persistent_ids`, only `tekel-meydani`) keep a connection; with budget 1 they hold the slot 120 s and then yield it 120 s. **Snapshot** cameras get a visit: connect, 3 pictures within 3 s, disconnect. No camera more often than every 60 s.
+- **One connection budget** for everything: `gate.max_connections` (**2** since the ramp test of 2026-12-16, [report](reports/probe/ramp_2026-12-16.md): levels 1–3 clean, recommended 2). Above 1 only after a ramp test (`probe ramp`) recommended it, never above 3. The fleet refuses anything else. Single-camera commands (`run`, `record`) still open one connection.
+- **Stream** cameras (`fleet.persistent_ids`, only `tekel-meydani`) keep a connection; with budget 1 they hold the slot 120 s and then yield it 120 s (with budget 2 the stream keeps its slot and one snapshot worker uses the other). **Snapshot** cameras get a visit: connect, 3 pictures within 3 s, disconnect. No camera more often than every 60 s.
 - **Order:** stride scheduling, tier 1 (pilot and pilot-candidate cameras) weight 3, tier 2 (within 400 m of a signalised junction) 2, tier 3 1. Probe evidence decides the mode: a working camera is a snapshot camera, `channel_disabled` is disabled and asked again once a day, the rest are on probation (asked once a day until they answer).
 - **Guards:** the drop rule of the probe and the live run, plus: a snapshot camera's failure is checked against the reference camera at once; if the reference works, it is the camera's own failure (6 of them in 5 minutes stop everything). After a counted drop all workers pause. HTTP 403/429 as before. Kill switch: `fleet-kill`, `kill -USR1 <pid>` or the file `data/raw/edge_telemetry/KILL`.
 - **Detection:** one batched detector for all cameras, bounded queue, pictures older than `model.max_frame_age_s` dropped. Cameras without lanes publish whole-picture counts and `lanes: []`; `stopped` is `null` when it cannot be estimated (one picture), never 0. Messages carry `sampling` (mode, expected interval).

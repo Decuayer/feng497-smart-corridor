@@ -8,8 +8,8 @@ drawn_on: snapshot 2026-12-12 15:31
 drawn_by: Demir
 drawn_at: '2026-12-12'
 lanes:
-- id: north_east_2_1
-  approach: north_east_2
+- id: north_east_1
+  approach: north_east
   direction: TBD
   description: Talatpasa Blv inbound, kerb lane
   polygon:
@@ -33,8 +33,8 @@ lanes:
     - 210.0
   - - 187.0
     - 149.0
-- id: north_east_2_2
-  approach: north_east_2
+- id: north_east_2
+  approach: north_east
   direction: TBD
   description: Talatpasa Blv inbound, median lane
   polygon:
@@ -62,8 +62,8 @@ lanes:
     - 169.0
   - - 280.0
     - 146.0
-- id: north_east_1
-  approach: north_east
+- id: north_east_2_1
+  approach: north_east_2
   direction: left
   description: Ziya Gokalp Blv link (unnamed in OSM), left turn
   polygon:
@@ -125,3 +125,36 @@ stop_line:
 - - 686.0
   - 476.0
 homography: null
+# Count lines for flow counting (added 2026-12-18 by hand, see docs/flow_counting.md).
+# ASSUMPTION: the Talatpasa lines run parallel to the stop line, 75 px (picture) before it,
+# because the stop line lies on the bottom edge of the picture where boxes are cut off; no
+# vehicle leaves or enters the lanes between the two lines. The link line crosses the
+# Ziya Gokalp link at its middle, perpendicular to the lane. Directions: see docs.
+count_lines:
+- id: tp_kerb
+  lane: north_east_1
+  points:
+  - - 206.0
+    - 400.0
+  - - 404.0
+    - 400.0
+  inbound: positive
+  description: Talatpasa Blv inbound, kerb lane; inbound = down the picture (towards the camera)
+- id: tp_median
+  lane: north_east_2
+  points:
+  - - 404.0
+    - 400.0
+  - - 593.0
+    - 400.0
+  inbound: positive
+  description: Talatpasa Blv inbound, median lane; inbound = down the picture (towards the camera)
+- id: zg_link
+  lane: north_east_2_1
+  points:
+  - - 556.0
+    - 140.0
+  - - 484.0
+    - 260.0
+  inbound: negative
+  description: Ziya Gokalp link; inbound = towards the lower right of the picture

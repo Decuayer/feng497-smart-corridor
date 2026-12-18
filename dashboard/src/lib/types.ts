@@ -1,6 +1,7 @@
 import type {
   CameraClassCounts,
   CameraDetection,
+  CameraFlow,
   CameraIntersectionLink,
   CameraLane,
   CameraModel,
@@ -63,6 +64,8 @@ export interface LogEvent {
   message: string;
   intersection_id?: string;
   correlation_id: string;
+  sim_time_s?: number;
+  data?: Record<string, unknown>;
 }
 
 export type Briefing = OperatorBriefing & { briefing_id: string; ts: string };
@@ -169,6 +172,13 @@ export interface CameraView {
   last_seen: string | null;
   age_s: number | null;
   observation: CameraObservationView | null;
+  /** Latest count bins (vehicles that passed); absent/null without tracking. */
+  flow?: CameraFlowLatest | null;
+}
+
+export interface CameraFlowLatest {
+  last_1min: CameraFlow | null;
+  last_5min: CameraFlow | null;
 }
 
 /** GET /cameras/{id}: also the boxes of the latest picture (numbers only). */

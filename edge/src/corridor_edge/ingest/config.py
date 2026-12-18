@@ -110,6 +110,11 @@ class LiveSettings(Section):
     queue: QueueSettings = Field(default_factory=QueueSettings)
     preview: PreviewSettings = Field(default_factory=PreviewSettings)
     fleet: FleetSettings = Field(default_factory=FleetSettings)
+    flow_counting: bool = Field(
+        True,
+        description="count vehicles that pass the ROI count lines on persistent-stream cameras "
+        "(stream_ids) and send each completed 1-/5-minute bin as `flow` (observability only)",
+    )
     synthetic: bool = Field(
         False,
         description="the pictures are not from IZUM (fake server, tests): messages say "

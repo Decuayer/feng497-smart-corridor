@@ -22,6 +22,7 @@ class TrafficState:
         self.emergencies: dict[str, EmergencyEvent] = {}
         self.signals: dict[str, dict] = {}  # iid -> last command and controller state
         self.devices: dict[str, dict] = {}  # "edge/lozan", "ai", ... -> last heartbeat
+        self.ai_runtime: dict | None = None  # the ai-bridge's `runtime` block (ADR 0009)
         self.links: dict[str, Link] = {}
         self.mqtt_connected = False
         self.msg_count = 0

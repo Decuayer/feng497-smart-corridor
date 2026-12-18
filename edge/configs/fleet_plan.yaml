@@ -4,12 +4,12 @@
 # expected_interval_s: planned seconds between two observations at this budget (ASSUMPTION:
 # a visit costs fleet.visit_cost_s; the real figures are in the fleet run summary).
 version: 1
-budget: 1
+budget: 2
 entries:
 - id: 2-kordon
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 120
@@ -36,7 +36,7 @@ entries:
 - id: alsancak-gar
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 74
@@ -45,7 +45,7 @@ entries:
 - id: altinyol
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 166
@@ -72,7 +72,7 @@ entries:
 - id: ayyildiz-kavsagi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: null
@@ -135,7 +135,7 @@ entries:
 - id: bornova-hukumet-konagi
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 4
@@ -207,7 +207,7 @@ entries:
 - id: cigli-itfaiye
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 66
@@ -216,7 +216,7 @@ entries:
 - id: cumhuriyet-meydani
   mode: snapshot
   tier: 2
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 38
@@ -235,7 +235,7 @@ entries:
 - id: denizmen-kavsagi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 701
@@ -253,7 +253,7 @@ entries:
 - id: ege-universitesi-hastanesi
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 42
@@ -262,7 +262,7 @@ entries:
 - id: egekent
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 28
@@ -289,7 +289,7 @@ entries:
 - id: esrefpasa
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 103
@@ -361,7 +361,7 @@ entries:
 - id: goztepe
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 19
@@ -370,7 +370,7 @@ entries:
 - id: gumruk-borsa
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 28
@@ -389,7 +389,7 @@ entries:
 - id: guzelbahce-girisi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: null
@@ -434,7 +434,7 @@ entries:
 - id: homeros-bulvari
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 985
@@ -452,7 +452,7 @@ entries:
 - id: islam-enstitusu
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 17
@@ -470,7 +470,7 @@ entries:
 - id: kahramanlar-kapisi
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 28
@@ -497,7 +497,7 @@ entries:
 - id: karsiyaka-naldoken-koprusu
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 134
@@ -506,7 +506,7 @@ entries:
 - id: karya-evleri
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 53
@@ -515,7 +515,7 @@ entries:
 - id: konak-dis-hastanesi
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 120
@@ -533,7 +533,7 @@ entries:
 - id: kostence-koprusu-kavsagi
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 24
@@ -542,7 +542,7 @@ entries:
 - id: kucukyali
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 4
@@ -569,7 +569,7 @@ entries:
 - id: marina-kavsagi
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 39
@@ -596,7 +596,7 @@ entries:
 - id: meslek-fabrikasi
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 139
@@ -614,7 +614,7 @@ entries:
 - id: mithatpasa-end-mes-lis
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 684
@@ -641,7 +641,7 @@ entries:
 - id: murselpasa-bulvari
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 294
@@ -650,7 +650,7 @@ entries:
 - id: narlidere-atik-su-artima-tesisi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: null
@@ -659,7 +659,7 @@ entries:
 - id: narlidere-folkart
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 552
@@ -677,7 +677,7 @@ entries:
 - id: orcaner
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: null
@@ -695,7 +695,7 @@ entries:
 - id: pehlivanoglu-kavsagi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 1496
@@ -758,7 +758,7 @@ entries:
 - id: sirinyer-tapu
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 259
@@ -776,7 +776,7 @@ entries:
 - id: sogukkuyu-kavsagi
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 81
@@ -785,7 +785,7 @@ entries:
 - id: taypark
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: null
@@ -794,7 +794,7 @@ entries:
 - id: tekel-meydani
   mode: stream
   tier: 1
-  expected_interval_s: 135.0
+  expected_interval_s: 0.5
   probation: false
   reason: persistent stream (fleet.persistent_ids)
   nearest_signal_m: 12
@@ -803,7 +803,7 @@ entries:
 - id: tepecik-kavsagi
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 26
@@ -839,7 +839,7 @@ entries:
 - id: ucyol-kavsagi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 565
@@ -875,7 +875,7 @@ entries:
 - id: yeni-girne-kavsagi
   mode: snapshot
   tier: 2
-  expected_interval_s: 800.0
+  expected_interval_s: 400.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 275
@@ -884,7 +884,7 @@ entries:
 - id: yesildere-caddesi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 1407
@@ -893,7 +893,7 @@ entries:
 - id: yesillik-caddesi-buca-ayrimi
   mode: snapshot
   tier: 3
-  expected_interval_s: 1600.0
+  expected_interval_s: 800.0
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 529
@@ -902,7 +902,7 @@ entries:
 - id: yesilyurt-kavsagi
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 58
@@ -911,7 +911,7 @@ entries:
 - id: zubeyde-hanim-kavsagi
   mode: snapshot
   tier: 1
-  expected_interval_s: 533.3
+  expected_interval_s: 266.7
   probation: false
   reason: 'probe: ONLINE'
   nearest_signal_m: 27

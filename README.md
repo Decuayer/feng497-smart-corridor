@@ -151,16 +151,23 @@ sumo --version
 
 With the pip package, `SUMO_HOME` is `<venv>/lib/python<X.Y>/site-packages/sumo`. Activating the venv puts the `sumo` binaries on `PATH`. Do **not** point `SUMO_HOME` at a Homebrew or system SUMO path unless that install actually exists. To make this permanent, add the `export` line to `.venv/bin/activate` or to your shell profile.
 
-## Run the whole system
+## Run the demo
 
-Needs Docker. SUMO, cameras, radios and controllers are simulated:
+Needs Docker and `make`. SUMO, cameras, radios and signal controllers are simulated; nothing
+here ever commands a real traffic light.
 
 ```bash
-python3 scripts/init_env.py                     # once: random secrets in .env
-docker compose --profile demo up --build -d     # dashboard: http://localhost:3000
+python3 scripts/init_env.py   # once: random secrets in .env
+make demo                     # build + start; prints the dashboard URL (http://localhost:3000) and logins
+make demo-check               # backend, dashboard, AI controller and demo data healthy?
 ```
 
-Logins, demo steps, Windows commands and troubleshooting: [`docs/runbook.md`](docs/runbook.md).
+`make demo-stop` stops it. Without trained policies in `ai/checkpoints/`, run `make checkpoints`
+once (about 75 min on a laptop CPU) or the demo starts with Webster. The plain compose command
+still works: `docker compose --profile demo up --build -d`.
+
+Demo flow, logins, Windows commands and troubleshooting: [`docs/runbook.md`](docs/runbook.md).
+Presentation pack (figures, Turkish demo script, slide outline): [`presentation/`](presentation/README.md).
 
 ## Quick start per module
 

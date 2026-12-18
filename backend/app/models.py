@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from .contracts.models import (
     CameraClassCounts,
     CameraDetection,
+    CameraFlow,
     CameraIntersectionLink,
     CameraModel,
     CameraTiming,
@@ -113,6 +114,15 @@ class CameraSamplingView(BaseModel):
     expected_interval_s: float = Field(gt=0)
 
 
+class CameraFlowLatest(BaseModel):
+    """The latest completed count bins (vehicles that passed each lane's count line).
+    Observability only (ADR 0006); recorded flows may calibrate only the twin's demand
+    (ADR 0008)."""
+
+    last_1min: CameraFlow | None
+    last_5min: CameraFlow | None
+
+
 class CameraSummary(BaseModel):
     """GET /cameras and the `camera` WebSocket event (no detections)."""
 
@@ -139,6 +149,9 @@ class CameraSummary(BaseModel):
     last_seen: datetime | None = Field(description="arrival of the last observation")
     age_s: float | None
     observation: CameraObservationView | None
+    flow: CameraFlowLatest | None = Field(
+        default=None, description="latest count bins; None for cameras without tracking"
+    )
 
 
 class CameraDetail(CameraSummary):

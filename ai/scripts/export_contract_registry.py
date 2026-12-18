@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export phase plans and the camera-lane map of osm_alsancak_v1 to shared/contracts/registry/.
+"""Export the phase plans and camera-lane map of the twin izmir_twin_v1 to the contract registry.
 
     python ai/scripts/export_contract_registry.py [--check]
 
@@ -9,7 +9,11 @@ writing them.
 
 * ``phase_plans.json``: per light, ``P1``, ``P2``, ... in the order of the network's green
   phases. ``sumo_index`` is the index the AI's PhaseMachine uses.
-* ``lane_map.json``: camera lane id ``{approach}_{n}`` (n = 1 at the kerb) -> SUMO lane id.
+* ``lane_map.json``: camera lane id ``{approach}_{n}`` (n = 1 at the kerb) -> SUMO lane id, with
+  the street name. ``approach`` is the compass side the arm comes from; when two arms come from
+  the same side, the one with more lanes (then the higher road class, a ``*_link`` ranking
+  after its road) keeps the plain name and the other gets ``_2`` (Talatpaşa Blv. at Alsancak
+  Station is ``north_east``, its 1-lane slip road to Ziya Gökalp Blv. ``north_east_2``).
 
 DRAFT: the controller side of the phase plans (relay channels) is Tolga's, the camera lanes are
 Nihat's, the network is Öykü's.
@@ -29,7 +33,9 @@ from corridor_ai.common.config import SignalLimits
 from corridor_ai.common.paths import AI_DIR, CONTRACTS_DIR
 from corridor_ai.sim.tls_model import load_tls_models
 
-NET = AI_DIR / "sim_fixtures" / "osm_alsancak_v1" / "osm.net.xml.gz"
+NET = AI_DIR.parent / "simulation" / "network" / "izmir_twin_v1" / "twin.net.xml.gz"
+CLASS_RANK = {"trunk": 0, "primary": 1, "secondary": 2, "tertiary": 3, "unclassified": 4,
+              "residential": 5}  # fmt: skip
 OUT = CONTRACTS_DIR / "registry"
 SIDES = ["north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"]
 BEARING_M = 30.0  # the arm's direction is taken from its last 30 m before the stop line
@@ -56,13 +62,22 @@ def arm_bearing(edge) -> float:
     return math.degrees(math.atan2(x0 - x1, y0 - y1)) % 360
 
 
+def _rank(edge) -> tuple:
+    kind = edge.getType().removeprefix("highway.")
+    base = kind.removesuffix("_link")
+    lanes = sum(1 for ln in edge.getLanes() if ln.allows("passenger"))
+    return (-lanes, CLASS_RANK.get(base, 9), kind.endswith("_link"), edge.getID())
+
+
 def approaches(edges) -> dict[str, str]:
-    """Edge id -> approach name; a second arm on the same side gets the suffix _2."""
-    out, used = {}, {}
-    for bearing, eid in sorted((arm_bearing(e), e.getID()) for e in edges):
-        side = SIDES[round(bearing / 45) % 8]
-        used[side] = used.get(side, 0) + 1
-        out[eid] = side if used[side] == 1 else f"{side}_{used[side]}"
+    """Edge id -> approach name; on a shared side the main arm keeps the plain name."""
+    by_side: dict[str, list] = {}
+    for e in edges:
+        by_side.setdefault(SIDES[round(arm_bearing(e) / 45) % 8], []).append(e)
+    out = {}
+    for side, arms in by_side.items():
+        for k, e in enumerate(sorted(arms, key=_rank)):
+            out[e.getID()] = side if k == 0 else f"{side}_{k + 1}"
     return out
 
 
@@ -72,9 +87,9 @@ def build() -> dict[str, dict]:
     limits = SignalLimits()
     head = {
         "status": "DRAFT",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "generated_by": "ai/scripts/export_contract_registry.py",
-        "fixture": "ai/sim_fixtures/osm_alsancak_v1",
+        "fixture": "simulation/network/izmir_twin_v1",
     }
     plans, lanes = {}, {}
     for cid, tid in lights().items():
@@ -88,6 +103,7 @@ def build() -> dict[str, dict]:
                 lanes[cid][f"{names[edge.getID()]}_{n}"] = {
                     "approach": names[edge.getID()],
                     "sumo_lane_id": lane.getID(),
+                    "street": edge.getName() or "(unnamed)",
                 }
         by_sumo = {v["sumo_lane_id"]: k for k, v in lanes[cid].items()}
         plans[cid] = {

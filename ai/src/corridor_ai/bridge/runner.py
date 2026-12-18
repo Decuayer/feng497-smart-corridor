@@ -29,6 +29,8 @@ log = logging.getLogger("bridge")
 _Detector = namedtuple("_Detector", "detector_id intersection_id approach edge lanes")
 # The backend logs these itself when it verifies a request.
 BACKEND_EVENTS = {"emergency_request_received"}
+CONTROLLERS = ("fixed_time", "webster", "dqn", "ippo")
+LEARNED = ("dqn", "ippo")
 
 
 @dataclass
@@ -61,8 +63,25 @@ class Bridge:
         cfg: ExperimentConfig,
         policy: str = "webster",
         v2i_keys: dict[str, bytes] | None = None,
+        checkpoints: dict[str, str] | None = None,
     ) -> None:
-        self.fixture, self.cfg, self.policy_name = fixture, cfg, policy
+        """``policy``: "webster", "fixed_time", "dqn", "ippo" (needs ``checkpoints``) or a
+        checkpoint path (as before). ``checkpoints``: {"dqn": path, "ippo": path}."""
+        self.fixture, self.cfg = fixture, cfg
+        self.checkpoints = dict(checkpoints or {})
+        self._strict = policy not in CONTROLLERS  # an explicit checkpoint must load
+        if policy not in CONTROLLERS:  # a checkpoint path: its algorithm names the controller
+            from pathlib import Path
+
+            from corridor_ai.marl.evaluate import checkpoint_algo
+
+            name = "dqn" if checkpoint_algo(Path(policy)) == "dqn" else "ippo"
+            self.checkpoints[name], policy = policy, name
+        self.active = policy  # fixed_time | webster | dqn | ippo
+        self.pending: str | None = None  # requested, waits for a phase boundary
+        self.notice: str | None = None
+        self._learned: dict[str, MarlController] = {}
+        self.switched: str | None = None  # controller that took over in the last step
         self.lights = load_lights()
         self.agent_tls = controlled_lights(fixture, cfg.env.control_mode)
         missing = [t for t in self.agent_tls.values() if t not in self.lights]
@@ -77,7 +96,6 @@ class Bridge:
         self.commands = CommandStream(self.lights, tls_ids, valid_for_ms=15_000)
         self.sim: CorridorSim | None = None
         self.link_up = True
-        self.policy: MarlController | None = None
         self.policy_failed = False
         self._inserted = 0  # emergency vehicles added on demand
 
@@ -97,12 +115,11 @@ class Bridge:
             sim.models, cfg.limits, [t for t in sim.models if t not in set(tls_ids)]
         )
         self.webster = OnlineWebster(sim.models, cfg.limits, tls_ids)
-        if self.policy_name != "webster" and self.policy is None:
-            self.policy = MarlController(self.policy_name, cfg, sim.models, self.agent_tls)
-            if self.policy.fixture != self.fixture.name:
-                log.warning(
-                    "policy was trained on %s, not %s", self.policy.fixture, self.fixture.name
-                )
+        self.fixed = fixed_time_controller(sim.models, cfg.limits, tls_ids)
+        if self.active in LEARNED:
+            self._load(self.active, strict=self._strict)
+            if self.active not in self._learned:
+                self.active = "webster"
         self.manager = PreemptionManager(self.fixture, cfg, enabled=True, auto_intake=False)
         self.queues = QueueMonitor(queue_detectors(self.pilots), SyntheticLogConfig(), [])
         self._seen_events = {id(self.manager): 0, id(self.queues): 0}
@@ -121,8 +138,63 @@ class Bridge:
 
     # ---- control mode --------------------------------------------------------------------
     @property
+    def policy(self) -> MarlController | None:
+        """The learned policy in use (None for fixed-time and Webster)."""
+        return self._learned.get(self.active)
+
+    @property
     def fallback(self) -> bool:
         return not self.link_up or self.policy_failed
+
+    def _load(self, name: str, strict: bool = False) -> MarlController | None:
+        """The learned controller `name`, loaded once. strict: errors raise (start-up with an
+        explicit checkpoint); otherwise None and a notice."""
+        if name in self._learned:
+            return self._learned[name]
+        path = self.checkpoints.get(name)
+        try:
+            if not path:
+                raise ValueError(f"no {name.upper()} checkpoint configured")
+            policy = MarlController(path, self.cfg, self.sim.models, self.agent_tls)
+        except (ImportError, OSError, ValueError, RuntimeError, KeyError) as exc:
+            if strict:
+                raise
+            self.notice = f"{name.upper()} not available ({str(exc)[:120]}): Webster instead"
+            log.warning("%s", self.notice)
+            return None
+        if policy.fixture != self.fixture.name:
+            log.warning("policy was trained on %s, not %s", policy.fixture, self.fixture.name)
+        self._learned[name] = policy
+        return policy
+
+    def request_controller(self, name: str) -> tuple[str, str | None]:
+        """Ask for another controller. It takes over at the next phase boundary (no light in
+        yellow or all-red); the PhaseMachine keeps every limit anyway. A learned controller
+        without a usable checkpoint is refused and Webster runs instead.
+        Returns (result, reason): "pending", "applied" or "rejected"."""
+        if name not in CONTROLLERS:
+            return "rejected", f"unknown controller {name}"
+        if name in LEARNED and self._load(name) is None:
+            self.pending = "webster" if self.active != "webster" else None
+            self._event("warning", "fallback_webster_engaged", self.notice or "Webster")
+            return "rejected", self.notice
+        self.notice = None
+        if name == self.active and self.pending is None:
+            return "applied", None
+        self.pending = name
+        return "pending", None
+
+    def _switch_if_safe(self) -> str | None:
+        """Apply a pending switch at a phase boundary. Returns the new controller or None."""
+        if self.pending is None:
+            return None
+        if any(self.sim.machines[t].in_transition for t in self.agent_tls.values()):
+            return None
+        old, self.active, self.pending = self.active, self.pending, None
+        self.policy_failed = False
+        self._event("info", "other", f"Controller switched from {old} to {self.active}.")
+        self._select()
+        return self.active
 
     def _select(self) -> None:
         """Choose the controller and describe its commands."""
@@ -130,6 +202,9 @@ class Bridge:
         if self.policy is not None and not self.fallback:
             self.controller = self.policy
             c.issuer, c.mode, c.planned = self.policy.issuer, "adaptive", None
+        elif self.active == "fixed_time" and not self.fallback:
+            self.controller = self.fixed
+            c.issuer, c.mode, c.planned = "fixed_time", "fixed_time", None
         else:
             self.controller = self.webster
             c.issuer = "webster"
@@ -195,6 +270,7 @@ class Bridge:
     # ---- one second ----------------------------------------------------------------------
     def step(self) -> Outbox:
         sim, out = self.sim, Outbox()
+        self.switched = self._switch_if_safe()
         try:
             requests = self.controller.act(sim)
         except PolicyError as exc:

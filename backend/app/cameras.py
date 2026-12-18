@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from typing import NamedTuple
 
 from . import config
-from .contracts.models import CameraHealth, CameraObservation
+from .contracts.models import CameraFlow, CameraHealth, CameraObservation
 from .messages import Message
 from .models import (
     CameraDetail,
@@ -59,12 +59,16 @@ class Transition(NamedTuple):
     synthetic: bool
 
 
+EMERGENCY_CLASSES = ("ambulance", "fire_truck")
+
+
 class Changes(NamedTuple):
     """What the hub sends after a camera message or a housekeeping tick."""
 
     camera: dict | None = None  # `camera` WebSocket event
     health: dict | None = None  # `camera_health` WebSocket event
     transition: Transition | None = None  # one backend log event
+    sightings: tuple = ()  # emergency vehicles the camera saw: observability log events only
 
 
 @dataclass
@@ -90,6 +94,9 @@ class _Camera:
     group: str | None = None  # "up" / "down" / None (not known yet)
     outage: str | None = None
     sampling: dict | None = None  # the latest `sampling` block the edge sent
+    flow: dict[int, dict] = field(default_factory=dict)  # window_s -> latest flow bin
+    flow_bins: dict[int, deque] = field(default_factory=dict)  # window_s -> bins, oldest first
+    sighted: dict[str, float] = field(default_factory=dict)  # class -> clock of the last event
 
 
 class CameraStore:
@@ -170,10 +177,37 @@ class CameraStore:
             "timing": body.timing,
         }
         cam.detections = [d.model_dump(mode="json") for d in body.detections]
+        if body.flow is not None:  # a completed count bin (tracking cameras only)
+            self._store_flow(cam, body.flow.model_dump(mode="json"))
         self._sample(cam, msg.env.timestamp, now)
         transition, health = self._update_state(cam)
         cam.dirty = True
-        return Changes(self._ws_camera(cam, now), health, transition)
+        sightings = self._sightings(cam, body, msg.env.timestamp, now)
+        return Changes(self._ws_camera(cam, now), health, transition, sightings)
+
+    def _intersection_id(self, cam: _Camera) -> str | None:
+        reg = self.registry.get(cam.camera_id)
+        inter = (reg or {}).get("intersection") or cam.link or {}
+        return inter.get("intersection_id") if isinstance(inter, dict) else None
+
+    def _sightings(self, cam: _Camera, body, ts, now: float) -> tuple:
+        """An ambulance or fire truck in the picture, at most one event per class and camera
+        per CAMERA_EV_SIGHTING_COOLDOWN_S. Only a model that supports the class can report it
+        (null counts stay unknown). OBSERVABILITY ONLY: nothing here reaches control/..., the
+        preemption manager or the AI (ADR 0006, ADR 0008)."""
+        out = []
+        counts = body.counts_by_class or {}
+        for cls in EMERGENCY_CLASSES:
+            n = counts.get(cls) if isinstance(counts, dict) else getattr(counts, cls, None)
+            if not n:
+                continue
+            if now - cam.sighted.get(cls, float("-inf")) < config.CAMERA_EV_SIGHTING_COOLDOWN_S:
+                continue
+            cam.sighted[cls] = now
+            out.append({"camera_id": cam.camera_id, "class": cls, "count": int(n),
+                        "observed_at": str(ts), "synthetic": cam.synthetic,
+                        "intersection_id": self._intersection_id(cam)})  # fmt: skip
+        return tuple(out)
 
     def on_health(self, camera_id: str, msg: Message) -> Changes:
         """Store a parsed camera_health. Retained, so it comes again after every reconnect: no
@@ -375,7 +409,29 @@ class CameraStore:
             "last_seen": _utc(cam.last_obs) if cam else None,
             "age_s": round(now - cam.last_obs, 1) if cam and cam.last_obs is not None else None,
             "observation": obs,
+            "flow": (
+                {"last_1min": cam.flow.get(60), "last_5min": cam.flow.get(300)}
+                if cam and cam.flow
+                else None
+            ),
         }
+
+    def _store_flow(self, cam: _Camera, flow: dict) -> None:
+        """Keep the latest bin per window and a bounded history; a re-sent bin (same start)
+        replaces the stored one instead of being counted twice."""
+        w = int(flow["window_s"])
+        bins = cam.flow_bins.setdefault(w, deque(maxlen=config.CAMERA_FLOW_BINS))
+        if bins and bins[-1]["bin_start"] == flow["bin_start"]:
+            bins[-1] = flow
+        else:
+            bins.append(flow)
+        cam.flow[w] = flow
+
+    def flows(self, camera_id: str, window_s: int, limit: int) -> list[CameraFlow]:
+        """Stored count bins of one window (60 or 300 s), oldest first."""
+        cam = self.cams.get(camera_id)
+        rows = list(cam.flow_bins.get(window_s, ())) if cam else []
+        return [CameraFlow(**r) for r in rows[-limit:]]
 
     def _lanes(self, camera_id: str) -> list[CameraLaneInfo]:
         reg = self.registry.get(camera_id)

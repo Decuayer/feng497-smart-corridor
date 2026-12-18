@@ -1,0 +1,209 @@
+# =====================================================================
+# Build configuration of the digital twin izmir_twin_v1 (Alsancak–Konak).
+# One command rebuilds the network, the signal plans and every scenario:
+#   python -m corridor_twin build            (in simulation/, ai venv; see README.md)
+#   python -m corridor_twin build --check    (rebuild in a temp dir, compare outputs)
+# Map data © OpenStreetMap contributors, ODbL 1.0 (see ATTRIBUTION.md).
+# The network part (stages 1-3: joins, one controller per pilot intersection,
+# compliant programs) is the osm_alsancak_v1 pipeline of ai/, reused unchanged;
+# the twin adds patches, Webster plans, O/D demand, scenarios and validation.
+# =====================================================================
+
+osm:
+  # pilot bbox 38.4150-38.4410 N, 27.1250-27.1550 E plus ~300 m margin
+  bbox: {west: 27.1216, south: 38.4123, east: 27.1584, north: 38.4437}
+  file: data/raw/osm/alsancak_v1/alsancak_v1_bbox.osm.xml.gz   # repo-relative, gitignored
+  sha256: 87cd45a0441c584de9efbf916f477b0994ece5a937282f7809a936af7f2b8b48
+  osm_base: "2026-12-10T10:29:21Z"   # Overpass data timestamp of the extract above
+  downloaded: "2026-12-10T10:32:30Z"
+
+# Untagged urban arterials: 50 km/h (general urban limit in Turkey, ASSUMPTION).
+# OSM maxspeed tags always win (netconvert uses them over the type speed).
+urban_speed:
+  kmh: 50
+  types: [trunk, trunk_link, primary, primary_link, secondary, secondary_link,
+          tertiary, tertiary_link]
+
+netconvert:
+  # Stage 1: OSM -> network. Every option checked against `netconvert --help` (SUMO 1.28).
+  keep-edges.by-type: [highway.trunk, highway.trunk_link, highway.primary, highway.primary_link,
+                       highway.secondary, highway.secondary_link, highway.tertiary,
+                       highway.tertiary_link, highway.unclassified, highway.residential]
+  keep-edges.by-vclass: [passenger]
+  remove-edges.isolated: true
+  osm.turn-lanes: true
+  osm.lane-access: true
+  geometry.remove: true
+  junctions.join: true
+  junctions.join-dist: 10     # tuned: 10 / 15 / 20 compared; 10 gives the fewest <2 m multi-lane edges
+  junctions.corner-detail: 5
+  roundabouts.guess: true
+  ramps.guess: true
+  no-turnarounds.except-deadend: true
+  tls.guess-signals: true
+  tls.guess-signals.dist: 25
+  tls.join: true
+  tls.join-dist: 25
+  tls.discard-simple: true
+  tls.default-type: static
+  tls.layout: opposites
+  tls.yellow.time: 3          # project limits (CLAUDE.md): yellow 3 s, all-red 1 s,
+  tls.allred.time: 1          # min green 10 s, max green 60 s
+  tls.min-dur: 10
+  tls.left-green.time: 10     # protected-left phases are at least min green
+  output.street-names: true
+  output.original-names: true
+
+tls_rules:
+  # Separate controllers whose signalised nodes are closer than this become one
+  # joined controller (one controller per physical intersection).
+  merge_within_m: 25
+  # Nodes linked to a pilot or signalised junction by an edge shorter than this are
+  # joined into it (a queue cannot fit on such a link; v0's 0.1 m edge caused 56
+  # wrong-lane teleports). Applied repeatedly to netconvert's + the manual joins.
+  absorb_short_links_m: 10
+  # Lights with a single green phase (e.g. mid-block pedestrian signals; no
+  # pedestrians are simulated) control no conflicting vehicle streams: unset them.
+  unset_single_phase: true
+  # Phase plans of EVERY light are rebuilt from the distinct green states:
+  # green (clamped to [min, max]) -> yellow 3 s -> all-red 1 s, as the PhaseMachine shows.
+  # A green state is a near-duplicate if its green links are a subset of another
+  # state's green links and the two differ by at most this many links; it is dropped.
+  near_duplicate_max_links: 2
+  # Phase synthesis by approach groups (corridor_ai.netbuild.synth): used for a light
+  # when it needs fewer green phases than netconvert's plan (e.g. large joined
+  # junctions), with the cycle split equally between its greens.
+  # The cycle split here only gives the build a first program; the final greens come
+  # from Webster (section `webster`).
+  synthesis: {enabled: true, cycle_s: 90}
+  green_s: {min: 10, max: 60}
+
+# The six named contract intersections (reporting/KPI points in every control mode).
+# `seed` = OSM node ids inside the joined junction (see patches/nodes.nod.xml).
+# alsancak_station (A1) and konak_pier (K1) chosen at checkpoint 1: DRAFT for Öykü.
+pilot:
+  alsancak_station: {seed: ["1080419133", "1080419144"], name: "Şair Eşref Blv. × Talatpaşa Blv."}
+  lozan: {seed: ["1886774622", "1886774641"], name: "Lozan Meydanı"}
+  montro: {seed: ["13283235321", "71240389"], name: "Montrö Meydanı"}
+  basmane: {seed: ["14455445", "14456558"], name: "9 Eylül Meydanı (Basmane)"}
+  cankaya: {seed: ["12610689253", "2503083465"], name: "Gazi Blv. × Şair Eşref Blv. (Çankaya)"}
+  konak_pier: {seed: ["14456360", "255783303"], name: "Gazi Blv. × Cumhuriyet Blv."}
+
+corridor:
+  # Each route passes its lights in the given order. The route search weights edge
+  # length by road class so it follows the arterials, never passes through a pilot
+  # junction other than the next one, and fails the build on repeated edges (loops).
+  # Gazi Blv. is one-way westbound (Basmane -> Çankaya -> Konak), so the northbound
+  # route reaches Basmane via Fevzi Paşa Blv. (see the build report for the streets).
+  routes:
+    alsancak_to_konak:
+      order: [alsancak_station, lozan, montro, basmane, cankaya, konak_pier]
+    konak_to_alsancak:
+      order: [konak_pier, cankaya, basmane, montro, lozan, alsancak_station]
+  kpi_route: konak_to_alsancak
+  class_weight: {trunk: 1.0, primary: 1.0, secondary: 1.0, trunk_link: 1.5, primary_link: 1.5,
+                 secondary_link: 1.5, tertiary: 2.0, tertiary_link: 2.0, default: 5.0}
+
+patches:
+  nodes: patches/nodes.nod.xml              # joins (copied from osm_alsancak_v1)
+  edges: patches/edges.edg.xml              # names (Ziya Gökalp link)
+  connections: patches/connections.con.xml  # Talatpaşa median lane: no left turn
+  tllogic: null
+
+outputs:
+  net: twin.net.xml.gz
+  corridor: corridor.yaml
+  generated_dir: generated          # build report, plans, counts (committed, small)
+  work_dir: .cache/build            # simulation-relative, gitignored intermediates
+
+# Camera approaches that must match what the camera shows (checked by the build and
+# the tests): edge -> lanes.
+camera_approaches:
+  tekel-meydani:
+    light: alsancak_station
+    edges: {"1304275014": 2, "634192220": 1}   # Talatpaşa inbound 2 lanes + 1-lane link
+
+# Approach names in the lane map: the compass side the arm comes from (contract enum).
+# When two arms come from the same side, the arm with more lanes (then the higher road
+# class) gets the plain name and the other one the suffix _2: Talatpaşa Blv. is
+# `north_east`, its slip road `north_east_2`.
+
+# ---------------------------------------------------------------- signal plans
+# ASSUMPTION: estimated, not field plans. Real controller plans of the municipality are
+# not available. Webster's method on the design-hour demand (am_peak lane flows from
+# the sampled routes), within the project limits.
+webster:
+  design_scenario: am_peak
+  saturation_veh_h_per_lane: 1800    # ASSUMPTION: urban arterial, no heavy-vehicle data
+  lost_time_per_phase_s: 4           # yellow 3 s + all-red 1 s (no start-up loss model)
+  max_y_total: 0.9                   # Y is capped below 1 so the formula stays finite
+  cycle_s: {min: 40, max: 120}       # ASSUMPTION: usual urban cycle range
+  # A lane served in k green phases counts 1/k of its flow in each of them.
+
+# ---------------------------------------------------------------- demand
+demand:
+  izum:
+    file_env: IZUM_COUNTS_PATH       # raw counts stay local; aggregates go to generated/
+    default_file: data/raw/izbb-izum-anaarter-arac-sayim-guncel.xlsx
+    since: "2024-01-01"              # recent weekdays only
+    weekdays_only: true
+    # Cumhuriyet Blv. count station: direction -> twin edge (ASSUMPTION, as in
+    # osm_alsancak_v1: the station location is not published). "Marina" is not mapped.
+    points:
+      cumhuriyet_fevzipasa: {artery: Cumhuriyet Bulvarı, direction: Fevzipaşa, edge: "649742760#0"}
+      cumhuriyet_alsancak: {artery: Cumhuriyet Bulvarı, direction: Alsancak, edge: "1557925054#2"}
+    # Time-of-day profile relative to the AM peak hour. Only Anadolu Cd. (outside the
+    # network) is counted in both peaks and the evening shoulder, so its ratios scale
+    # the Cumhuriyet AM counts to the other hours (ASSUMPTION: same daily shape).
+    profile_artery: Anadolu Caddesi
+    am_window: ["07:00", "09:00"]    # mean of 07-08 and 08-09 on the profile artery
+  # Unobserved boundary entries: lanes x per-lane rate of the road class (ASSUMPTION:
+  # rate = capacity at g/C 0.5) x the load factor of the observed points (their flow /
+  # their own lanes x rate, at most `max_load`) x the hour's profile ratio. Local
+  # streets cut by the bounding box get small fixed rates (x profile ratio only).
+  entry_rate_veh_h_per_lane: {trunk: 900, primary: 900, secondary: 700, tertiary: 500,
+                              unclassified: 20, residential: 10, living_street: 5, default: 10}
+  max_load: 1.0
+  # Network-capacity factor per hour on the boundary entries (not on the observed points).
+  # ASSUMPTION: the OSM-built junctions carry less than the real streets (joined squares,
+  # priority junctions without signals, no field lane use), so the assumed entry load
+  # jams the twin. `python -m corridor_twin scan` runs each hour at several factors and
+  # reports the largest one without gridlock (teleports <= 1 % of inserted vehicles,
+  # backlog <= 2 % of loaded); the values below come from that scan (see
+  # generated/capacity_scan.json and simulation/validation/REPORT.md). Scan of 2026-12-18
+  # (seed 1000): largest gridlock-free factor am 0.2, pm 0.15, off_peak 0.5.
+  # off_peak (the `base` scenario the AI trains on) uses 0.38 = 0.5 / 1.3, so the training's
+  # demand scale up to 1.3 stays inside the tested gridlock-free range.
+  entry_scale: {am: 0.15, pm: 0.15, off_peak: 0.38}
+  # Share of the observed counts in the runnable scenarios. The observed points are matched
+  # first (two-stage routeSampler: observations before assumptions). ASSUMPTION: the twin
+  # cannot carry the full observed peak without gridlock; `python -m corridor_twin scan
+  # --knob observed` (generated/observed_scan.json, 2026-12-18, seed 1000) gives the largest
+  # gridlock-free share: am 0.3, pm 0.3, off_peak 0.85. off_peak takes 0.65 (~0.85 / 1.3) so
+  # the training's demand scale up to 1.3 stays inside the tested range. The validation
+  # compares with the full counts, not with these shares (simulation/validation/REPORT.md).
+  observed_scale: {am: 0.25, pm: 0.25, off_peak: 0.5}
+  local_classes: [unclassified, residential, living_street, service]
+  candidates:                        # candidate routes for routeSampler (randomTrips)
+    seed: 42
+    trips: 30000
+    fringe-factor: 20
+    min-distance: 300
+  interval_s: 900                    # count intervals (15 min)
+  buses:
+    lines_file: data/raw/eshot-otobus-hatlari.csv
+    times_file: data/raw/eshot-otobus-hareketsaatleri.csv
+
+# ---------------------------------------------------------------- scenarios
+# Every scenario: warm-up + 1 h measured hour, Poisson flows, fixed seeds.
+scenarios:
+  warmup_s: 900
+  hour_s: 3600
+  list:
+    base: {label: "Weekday off-peak (19:00-20:00 profile)", hour: off_peak}
+    am_peak: {label: "AM peak 07:30-08:30", hour: am}
+    pm_peak: {label: "PM peak 17:00-18:00", hour: pm}
+    incident_sair_esref: {label: "AM peak, one lane of Şair Eşref Blv. blocked for 20 min",
+                          hour: am, incident: {edge: "510687711#2", lane: 1, begin_s: 1500, duration_s: 1200}}
+    emergency: {label: "AM peak + ambulances and fire trucks on the 3 km corridor",
+                hour: am, emergency: {route: konak_to_alsancak, every_s: 360, types: [ambulance, fire_truck]}}

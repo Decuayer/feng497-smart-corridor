@@ -24,6 +24,16 @@ The registry's `cameras` grows from 1 to all enabled cameras with a position (`m
 each with a required `sampling` and `priority_tier`. Waiting for approval by Nihat (edge) and
 Ario (backend, dashboard).
 
+**DRAFT change for flow counting ([ADR 0008](../../docs/decisions/0008-camera-flows-calibrate-twin-demand.md)), still v0.2.0:**
+`camera_observation` gains an optional `flow` block. It is sent once per completed 1- or 5-minute
+bin by persistent-stream cameras whose ROI has count lines: `method`
+(`tracking_count_line`), `window_s` (60|300), `bin_start`, `observed_s`, `coverage`, `gaps`, and
+per lane `inbound`, `outbound`, `inbound_by_class`, `flow_veh_h` (`null` when less than half the
+bin was observed, never 0) and `mean_queue_m`. Additive: older edges and consumers stay valid.
+Like the rest of the message it is observability only. Recorded flows may set the twin's
+*simulated demand* and nothing else (ADR 0008). Waiting for approval by Nihat (edge), Ario
+(backend, dashboard) and Öykü (simulation).
+
 The schemas use JSON Schema draft 2020-12. Each `examples/` folder holds one valid example per message. `schemas/v0.2/examples/invalid/<type>.<case>.json` holds messages that must be **rejected**: the validator and the backend tests check that.
 
 ## Rules

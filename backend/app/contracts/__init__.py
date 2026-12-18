@@ -3,9 +3,26 @@
 Update models.py and registry.json with scripts/generate_contract_models.py.
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from . import models
+
+
+class AiControlChecked(models.AiControl):
+    """AiControl plus the schema's if/then rules, which the generated model cannot express."""
+
+    @model_validator(mode="after")
+    def _needed(self):
+        need = {
+            "set_controller": ("controller",),
+            "set_scenario": ("scenario",),
+            "set_speed": ("speed",),
+            "dispatch_emergency": ("route_id", "vehicle_type"),
+        }.get(getattr(self.command, "value", self.command), ())
+        if missing := [f for f in need if getattr(self, f) is None]:
+            raise ValueError(f"{self.command} needs {', '.join(missing)}")
+        return self
+
 
 PAYLOADS: dict[str, type[BaseModel]] = {
     "queue_telemetry": models.QueueTelemetry,
@@ -19,4 +36,6 @@ PAYLOADS: dict[str, type[BaseModel]] = {
     # DRAFT: live IZUM camera telemetry, observability only (app/cameras.py).
     "camera_observation": models.CameraObservation,
     "camera_health": models.CameraHealth,
+    # DRAFT (ADR 0009): runtime commands, backend -> ai-bridge (app/ai_control.py).
+    "ai_control": AiControlChecked,
 }
