@@ -275,9 +275,12 @@ def timespace(data: Path, save) -> None:
     for light in d["lights"]:
         s = w["states"][light["tls"]]
         km = light["pos_m"] / 1000
-        for t0 in range(0, min(len(s), t_end)):
-            ax.plot([t0, t0 + 1], [km, km], color=colours.get(s[t0], "#d1242f"), lw=3,
-                    solid_capstyle="butt")  # fmt: skip
+        start = 0
+        for t1 in range(1, min(len(s), t_end) + 1):  # one segment per run of equal states
+            if t1 == min(len(s), t_end) or s[t1] != s[start]:
+                ax.plot([start, t1], [km, km], color=colours.get(s[start], "#d1242f"), lw=3,
+                        solid_capstyle="butt")  # fmt: skip
+                start = t1
     for run, style, label in ((w, "-", f"with green wave ({w['transit_s']} s)"),
                               (wo, "--", f"without ({wo['transit_s']} s)")):  # fmt: skip
         t, x = zip(*run["trajectory"], strict=True)
@@ -301,16 +304,26 @@ def scorecard_figure(save) -> None:
 
     res = json.loads((RESULTS / "results.json").read_text())
     rows = res["scorecard"]
-    fig, ax = plt.subplots(figsize=(11, 0.45 * len(rows) + 0.9))
-    ax.axis("off")
-    cells = [[r["kpi"], r.get("target", ""), (r.get("result") or "–")[:70],
-              r["status"].replace("_", " ") + (f" ({r['owner']})" if r.get("owner") else "")]
+    import textwrap
+
+    def cell(text: str, width: int) -> str:
+        return textwrap.fill(text, width)
+
+    cells = [[cell(r["kpi"], 26), cell(r.get("target", ""), 24),
+              cell(r.get("result") or "–", 52),
+              cell(r["status"].replace("_", " ") + (f": {r['owner']}" if r.get("owner") else ""), 16)]
              for r in rows]  # fmt: skip
+    lines = [max(c.count("\n") + 1 for c in row) for row in cells]
+    fig, ax = plt.subplots(figsize=(12, 0.3 * sum(lines) + 0.3 * len(rows) + 0.6))
+    ax.axis("off")
     tab = ax.table(cells, colLabels=["Proposal KPI", "Target", "Measured (simulation)", "Status"],
-                   loc="center", cellLoc="left", colWidths=[0.24, 0.22, 0.38, 0.16])  # fmt: skip
+                   loc="upper center", cellLoc="left", colWidths=[0.2, 0.19, 0.45, 0.16])  # fmt: skip
     tab.auto_set_font_size(False)
-    tab.set_fontsize(7.5)
-    tab.scale(1, 1.35)
+    tab.set_fontsize(8)
+    unit = 1.0 / (sum(lines) + len(rows) + 1.5)
+    for (i, _), c in tab.get_celld().items():
+        c.set_height(unit * (1.5 if i == 0 else lines[i - 1] + 1))
+        c.PAD = 0.03
     for i, r in enumerate(rows, start=1):
         tab[i, 3].set_facecolor(STATUS_COLOURS.get(r["status"], "#ffffff") + "55")
     for j in range(4):
@@ -342,10 +355,12 @@ def figures(out: Path = FIG_OUT, data: Path = DATA) -> dict[str, str]:
     out.mkdir(parents=True, exist_ok=True)
     captions: dict[str, str] = {}
 
+    plt.rcParams["svg.hashsalt"] = "corridor"  # stable element ids: no diff on rebuild
+
     def save(fig, stem: str, caption: str) -> None:
         fig.tight_layout()
-        fig.savefig(out / f"{stem}.png", dpi=160)
-        fig.savefig(out / f"{stem}.svg")
+        fig.savefig(out / f"{stem}.png", dpi=160, metadata={"Software": None})
+        fig.savefig(out / f"{stem}.svg", metadata={"Date": None})
         plt.close(fig)
         captions[stem] = caption
 

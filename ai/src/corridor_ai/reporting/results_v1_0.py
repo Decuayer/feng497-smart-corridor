@@ -136,9 +136,12 @@ def learning_curves(runs: Path = RUNS_DIR, fixture: str = "izmir_twin_v1") -> di
 
 # ---- figures ---------------------------------------------------------------------------------
 def _save(fig, out: Path, stem: str, caption: str, captions: dict[str, str]) -> None:
+    import matplotlib.pyplot as plt
+
+    plt.rcParams["svg.hashsalt"] = "corridor"  # stable element ids: no diff on rebuild
     fig.tight_layout()
-    fig.savefig(out / f"{stem}.png", dpi=160)
-    fig.savefig(out / f"{stem}.svg")
+    fig.savefig(out / f"{stem}.png", dpi=160, metadata={"Software": None})
+    fig.savefig(out / f"{stem}.svg", metadata={"Date": None})
     captions[stem] = caption
     import matplotlib.pyplot as plt
 
@@ -400,7 +403,10 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
             "source": "SUMO digital twin izmir_twin_v1 (simulation), corridor_ai.reporting.eval_v1_0 / greenwave_v1_0",
             "seeds": seeds, "horizon_s": summary["config"]["horizon_s"],
             "note": "Simulation only. Relative results on an OSM twin with IZUM-calibrated demand at a network-capacity factor and estimated (Webster) signal plans, not field plans.",
-            "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            # time of the newest input, not of the build: a rebuild changes nothing
+            "built_at": datetime.fromtimestamp(max(p.stat().st_mtime for p in (
+                eval_dir / "summary.json", gw_dir / "heldout.json") if p.exists()), UTC
+            ).isoformat(timespec="seconds"),
             "webster_saturation_flow": summary["config"].get("webster_saturation_flow"),
         },
         "scorecard": card,

@@ -16,7 +16,7 @@
   ],
   "horizon_s": 3600,
   "note": "Simulation only. Relative results on an OSM twin with IZUM-calibrated demand at a network-capacity factor and estimated (Webster) signal plans, not field plans.",
-  "built_at": "2026-12-18T04:22:16+00:00",
+  "built_at": "2026-12-18T04:19:23+00:00",
   "webster_saturation_flow": {
    "base_1.0": 1600.0,
    "base_1.5": 1800.0,
