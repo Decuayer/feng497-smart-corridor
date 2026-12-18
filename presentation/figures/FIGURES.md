@@ -18,7 +18,7 @@ Camera → twin pipeline: recorded or live 5-min counts of the Tekel camera set 
 
 ![tekel_lanes_map](tekel_lanes_map.png)
 
-The two twin edges the tekel-meydani camera counts (red; contract lane map shared/contracts/registry/lane_map.json), signalised junctions in blue, 450 m around Alsancak Station. Measured flows: no camera-calibrated session built yet (mean of its 5-min bins). Source: SUMO network simulation/network/izmir_twin_v1 (OpenStreetMap).
+The two twin edges the tekel-meydani camera counts (red; contract lane map shared/contracts/registry/lane_map.json), signalised junctions in blue, 450 m around Alsancak Station. Measured flows: latest session camera_calibrated_20261218_midday (mean of its 5-min bins). Source: SUMO network simulation/network/izmir_twin_v1 (OpenStreetMap).
 
 ## greenwave_timespace
 
