@@ -9,7 +9,7 @@ Built by `python -m corridor_ai.reporting.results_v1_0` from `ai/runs/eval/v1_0/
 - **What was tested:** four ways of running the 24 traffic lights of the Alsancak–Konak model: today's fixed timing, the classic Webster method, and two learned (AI) controllers, DQN and IPPO, in 400 one-hour simulation runs on traffic the AI had never seen during training. Computer simulation only.
 - **Morning peak:** the main AI controller (DQN) cut the average waiting at lights by 12.4 % and the travel time by 3.6 % compared with fixed timing. The proposal aimed for 35.3 % and 30.6 %: the direction is right and the effect is statistically clear, but it is much smaller than planned.
 - **Where the AI helps:** waiting clearly lower in Morning peak (IZUM) (-12.4 %); no clear difference in Base demand ×1.0 (-3.5 %), Base demand ×1.5 (+0.4 %), Evening peak (IZUM) (+5.1 %), Incident (lane blocked) (-7.4 %).
-- **Ambulance green wave:** 19.8 % shorter trips through the corridor at normal demand, up to 23.2 % at demand ×1.5 (median over 10 held-out seeds); the target of 50 % was not reached.
+- **Ambulance green wave:** 19.8 % shorter trips through the corridor at normal demand, up to 23.2 % at demand ×1.5 (median over 10 held-out seeds); the target of 50 % was not reached. Even with every light green on an empty road the ambulance cannot be more than 34 % faster at normal demand, so 50 % is out of reach on this route.
 - **Safety:** 0 rule violations (minimum/maximum green, yellow, all-red, conflicting greens) in all 400 runs.
 - **Scorecard:** 1 met, 5 partly met, 0 not met, 2 pending (owned by other team members). Partly met means: right direction and statistically clear, target missed.
 - **Caveat:** the model carries only part of the real counted traffic without gridlock and uses estimated signal plans, so these are relative results on the model, not predictions for Izmir.
@@ -23,7 +23,7 @@ Rule, fixed before reading the numbers: **met** = the target change is reached; 
 | Average travel time (peak) | 24.5 → 17 min (-30.6 %) vs fixed-time | DQN -3.6 % ± 1.7 (p 0.002); IPPO -4.3 % ± 2.1 (p 0.006) vs fixed-time, Morning peak (IZUM) | **partial** |
 | Intersection waiting time | 85 → 55 s (-35.3 %) vs fixed-time | DQN -12.4 % ± 6.2 (p 0.004); IPPO -15.5 % ± 7.2 (p 0.004) vs fixed-time, Morning peak (IZUM) | **partial** |
 | CO₂ emissions | 185 → 148 g/km (-20.0 %) vs fixed-time | DQN -2.3 % ± 1.1 (p 0.004); IPPO -2.7 % ± 1.3 (p 0.004) vs fixed-time, Morning peak (IZUM) | **partial** |
-| Emergency transit over 3 km | 12 → 4.5 min (-62.5 %); at least −50 % | best variant 'combined': −19.8 % median (5.1 → 4.1 min per 3 km, p < 0.001); this is the ceiling reached here | **partial** |
+| Emergency transit over 3 km | 12 → 4.5 min (-62.5 %); at least −50 % | best variant 'combined': −19.8 % median (5.1 → 4.1 min per 3 km, p < 0.001); empty-corridor ceiling 34.0 % | **partial** |
 | Edge inference latency | under 85 ms per frame | p95 15.7 ms per frame on the development laptop (Apple M-series, fine-tuned YOLOv8n) | **partial** |
 | Fail-safe response | under 35 ms | *in progress: Tolga (hardware/)* | **pending** |
 | Signal safety violations | 0 (min green 10 s, max 60 s, yellow 3 s, all-red 1 s, no conflicts) | 0 in all evaluation runs | **met** |
@@ -91,7 +91,9 @@ Variants were chosen on training seeds 2000–2009 (`gw_v1_0/kept.json`: a varia
 | combined: all kept variants together | ×1 | 69 | 430 → 345 | 5.1 → 4.1 | **19.8 %** | < 0.001 |
 | combined: all kept variants together | ×1.5 | 65 | 754 → 579 | 9.0 → 6.9 | **23.2 %** | < 0.001 |
 
-The ≥ 50 % target is **not reached**: the best held-out result is 23.2 %, the ceiling of the variants tried here.
+The ≥ 50 % target is **not reached**: the best held-out result is 23.2 %.
+
+**Ceiling (empty corridor).** The combined variant on a near-empty network (demand ×0.01, same held-out seeds, 69 EVs) needs 284 s (median; 358 s without the green wave). No signal strategy can beat that, so against the no-preemption transit the most this route allows is 34.0 % at ×1, 62.3 % at ×1.5. At normal demand the 50 % target is therefore out of reach on this route with these speed limits, whatever the lights do.
 
 ## Figures
 

@@ -2,14 +2,17 @@
 
     python -m corridor_ai.reporting.greenwave_v1_0 select --jobs 6     # training seeds 2000-2009
     python -m corridor_ai.reporting.greenwave_v1_0 heldout --jobs 6    # held-out 1000-1009
-    python -m corridor_ai.reporting.greenwave_v1_0 summary
+    python -m corridor_ai.reporting.greenwave_v1_0 ceiling --jobs 6    # empty-corridor bound
 
 Every variant changes ONE setting of ai/configs/emergency.yaml against the reference (Webster
 base controller, 10 EVs per run, paired runs without preemption). ``select`` runs all variants
 on the training seeds; a variant is kept if its median EV-transit improvement beats the
 reference there. ``heldout`` runs the reference, the kept variants and their combination on the
 held-out seeds (scales 1.0 and 1.5). Nothing is chosen on held-out seeds. All variants are
-reported, kept or not. Shards: ai/runs/emergency/izmir_twin_v1/gw_v1_0/... (gitignored).
+reported, kept or not. ``ceiling`` runs the combined variant on a near-empty network (demand
+x0.01) on the held-out seeds: the EV transit there is what no signal strategy can beat, so
+1 - (empty, with green wave) / (normal demand, without) is the most this route allows.
+Shards: ai/runs/emergency/izmir_twin_v1/gw_v1_0/... (gitignored).
 """
 
 from __future__ import annotations
@@ -100,6 +103,7 @@ def _improvement(merged_dir: str) -> tuple[float, float]:
 # at least 90 % of the releases within 180 s. drivers_yield is never kept: it changes the
 # drivers, not the controller, so its baseline differs (reported as a sensitivity).
 MIN_GAIN, MIN_RECOVERED = 0.005, 0.90
+EMPTY_SCALE = 0.01  # ASSUMPTION: x0.01 of the demand stands for an empty corridor
 
 
 def select_kept(merged: dict) -> dict:
@@ -122,7 +126,7 @@ def select_kept(merged: dict) -> dict:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
-    ap.add_argument("step", choices=("select", "heldout"))
+    ap.add_argument("step", choices=("select", "heldout", "ceiling"))
     ap.add_argument("--merge-only", action="store_true", help="merge existing runs, run nothing")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 8))
     ap.add_argument(
@@ -141,6 +145,25 @@ def main(argv: list[str] | None = None) -> None:
         kept = select_kept(merged)
         (ROOT / "kept.json").write_text(json.dumps(kept, indent=1))
         print(json.dumps(kept, indent=1))
+        return
+    if args.step == "ceiling":
+        keep = json.loads((ROOT / "kept.json").read_text())["kept"]
+        extra = sorted({c for k in keep for c in VARIANTS[k][0]})
+        sets = [s for k in keep for s in VARIANTS[k][1]]
+        if not args.merge_only:
+            _run("ceiling", {"combined": (extra, sets, "")}, EVAL_SEEDS, [EMPTY_SCALE], args.jobs)
+        m = _merge("ceiling", "combined", extra, sets)
+        import pandas as pd
+
+        ev = pd.read_csv(Path(m["dir"]) / "ev_trips.csv", comment="#")
+        ev = ev[ev.vtype == "emergency"]
+        out = {"scale": EMPTY_SCALE, "seeds": EVAL_SEEDS, "variant": "combined", "kept": keep,
+               "evs": int((ev.run != "base").sum()),
+               "empty_without_median_s": float(ev[ev.run == "base"].duration_s.median()),
+               "empty_with_median_s": float(ev[ev.run != "base"].duration_s.median()),
+               "merged": m}  # fmt: skip
+        (ROOT / "ceiling.json").write_text(json.dumps(out, indent=1))
+        print(json.dumps(out, indent=1))
         return
     keep = args.keep
     if keep is None:

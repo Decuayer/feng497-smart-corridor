@@ -81,6 +81,21 @@ def _fmt_p(p: float | None) -> str:
 
 
 # ---- green wave ------------------------------------------------------------------------------
+def ceiling(gw_dir: Path, gw: list[dict]) -> dict[str, Any] | None:
+    """Empty-corridor bound of the green wave (greenwave_v1_0 ceiling): per demand scale, the
+    most any signal strategy could save against that scale's no-preemption transit."""
+    f = gw_dir / "ceiling.json"
+    if not f.exists() or not gw:
+        return None
+    c = json.loads(f.read_text())
+    bases = {g["scale"]: g["base_median_s"] for g in gw if g["variant"] == "reference"}
+    return {"empty_with_median_s": c["empty_with_median_s"],
+            "empty_without_median_s": c["empty_without_median_s"], "evs": c["evs"],
+            "scale": c["scale"], "seeds": c["seeds"],
+            "max_saving_pct": {f"{s:g}": round(100 * (1 - c["empty_with_median_s"] / b), 1)
+                               for s, b in sorted(bases.items())}}  # fmt: skip
+
+
 def greenwave(gw_dir: Path) -> list[dict[str, Any]]:
     """Per kept variant and demand scale: EV transit with and without the green wave (held-out)."""
     from scipy import stats
@@ -301,7 +316,7 @@ def safety_figure(summary: dict, out: Path, seeds: list[int], captions: dict[str
 
 
 # ---- scorecard -------------------------------------------------------------------------------
-def scorecard(summary: dict, gw: list[dict]) -> list[dict[str, Any]]:
+def scorecard(summary: dict, gw: list[dict], ceil: dict | None = None) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for metric, (kpi, base, target, unit) in TARGETS.items():
         scen = PEAK
@@ -333,7 +348,9 @@ def scorecard(summary: dict, gw: list[dict]) -> list[dict[str, Any]]:
             "target": f"{base:g} → {target:g} {unit} ({tgt_pct:+.1f} %); at least −50 %",
             "result": (f"best variant '{best.variant}': −{best.improvement_pct:.1f} % median "
                        f"({best.base_min_per_3km:.1f} → {best.pre_min_per_3km:.1f} min per 3 km, "
-                       f"p {_fmt_p(best.p_wilcoxon)}); this is the ceiling reached here"),
+                       f"p {_fmt_p(best.p_wilcoxon)})"
+                       + (f"; empty-corridor ceiling {ceil['max_saving_pct']['1']:.1f} %"
+                          if ceil else "")),
             "status": st,
             "note": "Held-out seeds, demand ×1.0, Webster base control; EVs obey red lights and other drivers do not yield (ASSUMPTION).",
         })  # fmt: skip
@@ -378,7 +395,8 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
     curves = learning_curves()
     learning_figure(curves, out / "figures", captions)
     safety_figure(summary, out / "figures", seeds, captions)
-    card = scorecard(summary, gw)
+    ceil = ceiling(gw_dir, gw)
+    card = scorecard(summary, gw, ceil)
     tables = out / "tables"
     tables.mkdir(exist_ok=True)
     flat = []
@@ -414,6 +432,7 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
         "scenarios": {s: {c: {m: v for m, v in r.items() if isinstance(v, dict) and "mean" in v}
                           for c, r in ctrls.items() if c in CONTROLLERS}
                       for s, ctrls in summary["scenarios"].items()},
+        "greenwave_ceiling": ceil,
         "greenwave": [{k: g[k] for k in ("variant", "description", "scale", "improvement_pct",
                                          "base_min_per_3km", "pre_min_per_3km", "p_wilcoxon")}
                       for g in gw],
@@ -421,7 +440,7 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
         "figures": captions,
     }  # fmt: skip
     (out / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), "utf-8")
-    (out / "REPORT.md").write_text(report_md(summary, gw, card, captions), "utf-8")
+    (out / "REPORT.md").write_text(report_md(summary, gw, card, captions, ceil), "utf-8")
     print(f"written {out}")
     return results
 
@@ -435,7 +454,9 @@ def scen_name(s: str) -> str:
     return s
 
 
-def executive_summary(summary: dict, gw: list[dict], card: list[dict]) -> list[str]:
+def executive_summary(
+    summary: dict, gw: list[dict], card: list[dict], ceil: dict | None = None
+) -> list[str]:
     """Plain-language summary for non-experts, computed from the same numbers as the tables."""
     count = {
         k: sum(r["status"] == k for r in card) for k in ("met", "partial", "not_met", "pending")
@@ -475,6 +496,13 @@ def executive_summary(summary: dict, gw: list[dict], card: list[dict]) -> list[s
             f"the corridor at normal demand, up to {best_gw['improvement_pct']:.1f} % at "
             f"demand ×{best_gw['scale']:g} (median over 10 held-out seeds); the target of 50 % "
             "was not reached."
+            + (
+                f" Even with every light green on an empty road the ambulance cannot be more than "
+                f"{ceil['max_saving_pct']['1']:.0f} % faster at normal demand, so 50 % is out of "
+                "reach on this route."
+                if ceil
+                else ""
+            )
         )
     safe = all(r["status"] == "met" for r in card if r["kpi"].startswith("Signal safety"))
     if safe:
@@ -520,7 +548,9 @@ CHANGES_SINCE_V03 = [
 ]
 
 
-def report_md(summary: dict, gw: list[dict], card: list[dict], captions: dict) -> str:
+def report_md(
+    summary: dict, gw: list[dict], card: list[dict], captions: dict, ceil: dict | None = None
+) -> str:
     seeds = summary["config"]["eval_seeds"]
     cfg = summary["config"]
     L = [
@@ -540,7 +570,7 @@ def report_md(summary: dict, gw: list[dict], card: list[dict], captions: dict) -
         )
         + ". 95 % CIs from the t-distribution; paired tests on the same seeds.",
         "",
-        *executive_summary(summary, gw, card),
+        *executive_summary(summary, gw, card, ceil),
         "## Scorecard against the proposal",
         "",
         "Rule, fixed before reading the numbers: **met** = the target change is reached; "
@@ -591,7 +621,17 @@ def report_md(summary: dict, gw: list[dict], card: list[dict], captions: dict) -
                      f"**{g['improvement_pct']:.1f} %** | {_fmt_p(g['p_wilcoxon'])} |")  # fmt: skip
         best = max(g["improvement_pct"] for g in gw)
         L += ["", f"The ≥ 50 % target is {'reached' if best >= 50 else '**not reached**'}: the best "
-              f"held-out result is {best:.1f} %, the ceiling of the variants tried here.", ""]  # fmt: skip
+              f"held-out result is {best:.1f} %.", ""]  # fmt: skip
+        if ceil:
+            m = ceil["max_saving_pct"]
+            L += [f"**Ceiling (empty corridor).** The combined variant on a near-empty network "
+                  f"(demand ×{ceil['scale']:g}, same held-out seeds, {ceil['evs']} EVs) needs "
+                  f"{ceil['empty_with_median_s']:.0f} s (median; {ceil['empty_without_median_s']:.0f} s "
+                  "without the green wave). No signal strategy can beat that, so against the "
+                  "no-preemption transit the most this route allows is "
+                  + ", ".join(f"{v:.1f} % at ×{k}" for k, v in m.items())
+                  + ". At normal demand the 50 % target is therefore out of reach on this route "
+                  "with these speed limits, whatever the lights do.", ""]  # fmt: skip
     L += ["## Figures", ""]
     for stem, cap in captions.items():
         L += [f"![{stem}](figures/{stem}.png)", "", f"*{cap}*", ""]
