@@ -34,6 +34,7 @@ python -m corridor_twin build            # network, plans, demand, scenarios (~2
 python -m corridor_twin build --check    # rebuild in .cache/check and compare with the committed files
 python -m corridor_twin scan             # network-capacity factor per hour (~20 min)
 python -m corridor_twin validate         # GEH / travel times / teleports -> validation/results.json
+python -m corridor_twin camera ../data/raw/tekel_flows/<session>   # camera-calibrated scenario + GEH (ADR 0008)
 sumo -c scenarios/izmir_twin_v1/am_peak/am_peak.sumocfg --seed 1000      # any scenario, headless
 sumo-gui -c scenarios/izmir_twin_v1/base/base.sumocfg                    # with the GUI
 

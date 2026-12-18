@@ -94,6 +94,10 @@ python -m corridor_ai.bridge --env-file .env --policy <model_final.pt> --control
 
 **Fallback.** If the broker or the backend is gone for 2 s, or the policy gives an illegal action or fails, every controlled light runs a local adaptive Webster plan (flows of the last 5 min). Without the link no command is sent and no emergency green is held; log events are kept and sent later.
 
+**Runtime control (ADR 0009).** `ai/control` (from the backend only) switches the controller at the next phase boundary, the scenario, the speed, dispatches an ambulance or fire truck, or resets; the state is in `ai/status` → `runtime`. A missing checkpoint falls back to Webster.
+
+**Live twin (ADR 0008).** In scenario `live_camera`, `bridge/live_demand.py` reads the backend's stored 5-min bins of `tekel-meydani` over REST (viewer login `LIVE_TWIN_API_LOGIN`) and inserts extra simulated vehicles on the camera's two edges, so that profile + extra = the latest bin. No recent bin → IZUM profile and one log event. It only calls `route.add`/`vehicle.add`; the tests check that it cannot reach a controller.
+
 **Time.** `timestamp` is real UTC, simulation time is in `sim_time_s`, and every message is marked `synthetic`.
 
 ## Experiments (one line each)
@@ -136,6 +140,8 @@ Any config value can be overridden with `--set key=value`, e.g. `--set env.rewar
 
 ## Results
 
+> **Current: [`reports/results_v1.0/REPORT.md`](reports/results_v1.0/REPORT.md)** on the digital twin `izmir_twin_v1` (plain-language summary, scorecard against the proposal, 400 held-out runs, green-wave variants and the empty-corridor ceiling). Rebuild: `python -m corridor_ai.reporting.eval_v1_0 all`, `greenwave_v1_0 select|heldout|ceiling`, then `results_v1_0`. The sections below are the history on older networks.
+>
 > The consolidated results report for the supervisor, with the scorecard, every experiment family, figures, per-seed tables and the inconsistencies found between the PRs and the raw data, is [`reports/results_v0.3/REPORT.md`](reports/results_v0.3/REPORT.md). v0.3 adds the emergency corridor and the calibrated morning peaks on `osm_corridor_v1`; [v0.2](reports/results_v0.2/REPORT.md) and [v0.1](reports/results_v0.1/REPORT.md) are kept for comparison. Where it differs from this README, the report follows the raw data.
 
 ### 301 on osm_corridor_v1: main result (2026-12-11)

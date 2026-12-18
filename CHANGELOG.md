@@ -4,6 +4,19 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added: presentation-ready demo (simulation only)
+- **Simulation:** digital twin `izmir_twin_v1` (OSM network, IZUM-calibrated demand, ESHOT buses, incident) with one-command build and a validation report; route files sorted by departure (an unsorted file had silently lost about 60 % of the demand). `corridor_twin camera <session>` builds camera-calibrated scenarios with GEH per 5-min bin ([ADR 0008](docs/decisions/0008-camera-flows-calibrate-twin-demand.md)). Handoff: `simulation/HANDOFF.md`.
+- **AI:** DQN and IPPO retrained on the twin (3 seeds each); results v1.0 (`ai/reports/results_v1.0/`) with a plain-language summary, a scorecard against the proposal, Webster saturation-flow sweep, green-wave variants selected on training seeds, and the measured empty-corridor ceiling (34 % at normal demand). Runtime control of the bridge: controller switch at a phase boundary, scenario, speed, dispatch, reset ([ADR 0009](docs/decisions/0009-runtime-control.md)). Live twin mode: the backend's stored camera bins set the simulated demand on the camera's lanes, never the signals; isolation tests in unit and SUMO suites.
+- **Edge:** tracking and per-lane count lines (`flow` block), detection fine-tune with ambulances (AP50 0.85), ONNX/CoreML exports and latency benchmark, guarded live runs with a minute budget (`--budget-id`). Handoff: `edge/docs/HANDOFF_detection.md`.
+- **Dashboard:** tabs Overview, Live control, Before / after (replay), Green wave (time–space), Camera → twin, Results; English/Turkish; light/dark/system theme.
+- **Integration:** `make demo`, `demo-check`, `demo-stop`, `demo-data`, `demo-live-camera`, `checkpoints`, `presentation`; configurable ports and project name; e2e control tests; `presentation/` pack (figures, Turkish demo script, slide outline, summary).
+
+### Fixed
+- Fake snapshot cameras report their real rate; e2e dashboard URL and broker port configurable; `v1b.py` parses the same under black 25 and 26 (G18).
+- `sumo-data` pinned to the `eclipse-sumo` version (G19); compose `CAMERA_MAX_TRACKED` 150 (G20); fleet pause on stream drops (G21).
+- Green-wave time–space distance measured like the light positions (the line had run about 0.6 km ahead).
+- A demo on non-default ports now reaches its own backend (API URL and CORS follow the ports).
+
 ### Added: camera fleet and pilot expansion analysis (DRAFT, observability only)
 - **Edge:** `fleet`, `fleet-plan`, `fleet-kill`, `fleet-snapshots` and `probe ramp`. Every usable IZUM camera through one shared connection budget (default 1): `tekel-meydani` as a stream, the others as 3-picture snapshot visits, at most one per camera per minute, priority-weighted fair rotation, reference-camera attribution of failures, global pause after a drop, kill switch (closes all within 2 s). A budget above 1 needs a ramp test report, never above 3. One batched detector; whole-picture counts for cameras without lanes. Fleet preview grid and detail pages on 127.0.0.1. `configs/fleet_plan.yaml` (generated). [ADR 0007](docs/decisions/0007-camera-fleet.md).
 - **Contracts (DRAFT, still v0.2.0):** optional `sampling` on `camera_observation` and `camera_health`, optional whole-picture `stopped`; lane `stopped` and `queue_m` may be `null`. `registry/cameras.json` lists every enabled camera with a position (65), with `sampling` and `priority_tier`.

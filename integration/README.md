@@ -13,7 +13,12 @@ Runs the whole system on one computer, without cameras, radios or ESP32 boards.
 
 ## Demo stack
 
-The root [`docker-compose.yml`](../docker-compose.yml) starts everything; the [runbook](../docs/runbook.md) has the steps.
+`make demo` (`scripts/demo.sh up`) is the one-command way: preflight (Docker, ports, `.env`),
+demo data, build, start, wait until healthy. `make demo-check`, `make demo-stop`; the project
+name and the host ports come from `COMPOSE_PROJECT_NAME` and `DEMO_*_PORT`, and the dashboard's
+API URL and the backend's CORS origin follow those ports. The root
+[`docker-compose.yml`](../docker-compose.yml) starts everything; the [runbook](../docs/runbook.md)
+has the demo flow.
 
 | Profile | Contains |
 |---|---|
@@ -34,6 +39,21 @@ docker compose --profile "*" down -v
 They check that telemetry reaches the WebSocket, controllers apply the AI's commands, an emergency keeps one `correlation_id` from the signed frame to the controller, a 6 s yellow and five forged V2I frames are rejected, the AI cannot write to `control/...`, the briefing is grounded, and a backend outage means local control.
 
 The outage test stops and restarts the backend, so its log history is lost.
+
+Against a second stack next to the demo (other project name and ports), run the tests from the
+same checkout that started it:
+
+```bash
+export COMPOSE_PROJECT_NAME=corridor-pr DEMO_API_PORT=18000 DEMO_DASHBOARD_PORT=13000 \
+       DEMO_MQTT_PORT=11883 DEMO_MQTT_WS_PORT=19001
+bash scripts/demo.sh up
+E2E_API=http://localhost:18000 E2E_DASHBOARD=http://localhost:13000/ E2E_PROJECT=corridor-pr \
+  python -m pytest integration/e2e -q
+bash scripts/demo.sh stop
+```
+
+`test_control.py` covers the runtime control (ADR 0009): controller switch at a phase boundary,
+"Send ambulance" with a pre-clear, and 422/403 for an unknown controller or a viewer.
 
 ## Simulators
 
