@@ -2,15 +2,15 @@
 
 > **Simulation only.** SUMO digital twin of the Alsancak–Konak corridor (OSM network, IZUM-calibrated demand at a network-capacity factor, estimated Webster signal plans, not field plans). Numbers are relative results on this model, not measurements in Izmir.
 
-Built by `python -m corridor_ai.reporting.results_v1_0` from `ai/runs/eval/v1_0/` and `ai/runs/emergency/izmir_twin_v1/gw_v1_0/`. Held-out seeds 1000–1009 (n = 10), 60 min after a 300 s warm-up. DQN and IPPO rows are the mean of three training seeds (0, 1, 2) per held-out seed. Webster uses the saturation flow that was best on training seeds 0–4 per scenario: base_1.0 1600 veh/h/lane, base_1.5 1800 veh/h/lane, am_peak 1600 veh/h/lane, pm_peak 1800 veh/h/lane, incident 1800 veh/h/lane. 95 % CIs from the t-distribution; paired tests on the same seeds.
+Built by `python -m corridor_ai.reporting.results_v1_0` from `ai/runs/eval/v1_0/` and `ai/runs/emergency/izmir_twin_v1/gw_v1_0/`. Held-out seeds 1000–1009 (n = 10), 60 min after a 300 s warm-up. DQN and IPPO rows are the mean of three training seeds (0, 1, 2) per held-out seed. Webster uses the saturation flow that was best on training seeds 0–4 per scenario: base_1.0 1600 veh/h/lane, base_1.5 1800 veh/h/lane, am_peak 1600 veh/h/lane, pm_peak 1800 veh/h/lane, incident 1800 veh/h/lane, camera_calibrated_20261218_midday 1700 veh/h/lane. 95 % CIs from the t-distribution; paired tests on the same seeds.
 
 ## In short (for non-experts)
 
-- **What was tested:** four ways of running the 24 traffic lights of the Alsancak–Konak model: today's fixed timing, the classic Webster method, and two learned (AI) controllers, DQN and IPPO, in 400 one-hour simulation runs on traffic the AI had never seen during training. Computer simulation only.
+- **What was tested:** four ways of running the 24 traffic lights of the Alsancak–Konak model: today's fixed timing, the classic Webster method, and two learned (AI) controllers, DQN and IPPO, in 480 one-hour simulation runs on traffic the AI had never seen during training. Computer simulation only.
 - **Morning peak:** the main AI controller (DQN) cut the average waiting at lights by 12.4 % and the travel time by 3.6 % compared with fixed timing. The proposal aimed for 35.3 % and 30.6 %: the direction is right and the effect is statistically clear, but it is much smaller than planned.
-- **Where the AI helps:** waiting clearly lower in Morning peak (IZUM) (-12.4 %); no clear difference in Base demand ×1.0 (-3.5 %), Base demand ×1.5 (+0.4 %), Evening peak (IZUM) (+5.1 %), Incident (lane blocked) (-7.4 %).
+- **Where the AI helps:** waiting clearly lower in Morning peak (IZUM) (-12.4 %), Camera session 2026-12-18 midday (-5.5 %); no clear difference in Base demand ×1.0 (-3.5 %), Base demand ×1.5 (+0.4 %), Evening peak (IZUM) (+5.1 %), Incident (lane blocked) (-7.4 %).
 - **Ambulance green wave:** 19.8 % shorter trips through the corridor at normal demand, up to 23.2 % at demand ×1.5 (median over 10 held-out seeds); the target of 50 % was not reached. Even with every light green on an empty road the ambulance cannot be more than 34 % faster at normal demand, so 50 % is out of reach on this route.
-- **Safety:** 0 rule violations (minimum/maximum green, yellow, all-red, conflicting greens) in all 400 runs.
+- **Safety:** 0 rule violations (minimum/maximum green, yellow, all-red, conflicting greens) in all 480 runs.
 - **Scorecard:** 1 met, 5 partly met, 0 not met, 2 pending (owned by other team members). Partly met means: right direction and statistically clear, target missed.
 - **Caveat:** the model carries only part of the real counted traffic without gridlock and uses estimated signal plans, so these are relative results on the model, not predictions for Izmir.
 
@@ -76,6 +76,15 @@ Rule, fixed before reading the numbers: **met** = the target change is reached; 
 | DQN | 306.5 ± 16.8 | 5.54 ± 0.32 | 60.2 ± 12.5 | 3.39 ± 0.39 | 328.3 ± 12.0 | 14.24 ± 0.52 | 5296 / 569 | -7.4 % (p 0.131) | -10.3 % (p 0.037) |
 | IPPO | 305.9 ± 12.8 | 5.52 ± 0.24 | 58.8 ± 9.4 | 3.43 ± 0.32 | 328.1 ± 9.6 | 14.23 ± 0.42 | 5314 / 551 | -8.7 % (p 0.049) | -11.2 % (p 0.010) |
 
+### Camera session 2026-12-18 midday
+
+| Controller | Travel time (s) | min per 3 km | Waiting (s) | Stops | CO₂ (g/km) | Fuel (l/100 km) | Arrived / unfinished | Waiting vs fixed-time | Waiting vs Webster |
+|---|---|---|---|---|---|---|---|---|---|
+| Fixed-time | 306.7 ± 5.3 | 5.59 ± 0.10 | 63.6 ± 3.8 | 3.39 ± 0.16 | 311.1 ± 4.8 | 13.50 ± 0.21 | 5410 / 594 | — | -1.6 % (p 0.492) |
+| Webster | 308.2 ± 8.0 | 5.62 ± 0.15 | 65.2 ± 5.7 | 3.40 ± 0.20 | 312.6 ± 7.4 | 13.56 ± 0.32 | 5406 / 596 | +2.6 % (p 0.492) | — |
+| DQN | 302.3 ± 7.1 | 5.51 ± 0.13 | 60.2 ± 5.3 | 3.22 ± 0.18 | 308.2 ± 6.3 | 13.37 ± 0.27 | 5421 / 580 | -5.5 % (p 0.037) | -7.3 % (p 0.027) |
+| IPPO | 304.0 ± 9.3 | 5.54 ± 0.18 | 61.3 ± 6.9 | 3.31 ± 0.24 | 309.3 ± 7.6 | 13.42 ± 0.33 | 5420 / 582 | -4.0 % (p 0.322) | -6.0 % (p 0.105) |
+
 ## Emergency green corridor (held-out seeds)
 
 Variants were chosen on training seeds 2000–2009 (`gw_v1_0/kept.json`: a variant is kept when it adds at least 0.5 points of median improvement and still recovers at least 90 % of the releases within 180 s), then run once on held-out seeds 1000–1009 at demand ×1.0 and ×1.5. 10 EVs per run; EVs obey red lights; other drivers do not yield (ASSUMPTION).
@@ -94,6 +103,17 @@ Variants were chosen on training seeds 2000–2009 (`gw_v1_0/kept.json`: a varia
 The ≥ 50 % target is **not reached**: the best held-out result is 23.2 %.
 
 **Ceiling (empty corridor).** The combined variant on a near-empty network (demand ×0.01, same held-out seeds, 69 EVs) needs 284 s (median; 358 s without the green wave). No signal strategy can beat that, so against the no-preemption transit the most this route allows is 34.0 % at ×1, 62.3 % at ×1.5. At normal demand the 50 % target is therefore out of reach on this route with these speed limits, whatever the lights do.
+
+## Camera session 2026-12-18 12:00 (live data → twin demand)
+
+Tekel Meydanı camera, session `20261218T0900Z_midday`, 3 bins of 5 min (filled from the session mean: [2]). The counts set the demand on the two twin edges the camera sees (10 % of the entering demand); the rest is the IZUM profile (ADR 0008). They never choose a signal (ADR 0006). GEH < 5 in **39 %** of the edge-bins over seeds 1000, 1001, 1002.
+
+| Twin edge | Counted (veh/h, mean) | Twin (veh/h, mean) | Bins with GEH < 5 |
+|---|---|---|---|
+| 1304275014 | 344 | 980 | 0 / 9 |
+| 634192220 | 184 | 187 | 7 / 9 |
+
+The camera can only add simulated vehicles. Where the IZUM profile already puts more on an edge than the camera counted, the twin stays above the count; the counter itself is not checked against a hand count yet.
 
 ## Figures
 

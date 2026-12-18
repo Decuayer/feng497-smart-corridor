@@ -16,13 +16,14 @@
   ],
   "horizon_s": 3600,
   "note": "Simulation only. Relative results on an OSM twin with IZUM-calibrated demand at a network-capacity factor and estimated (Webster) signal plans, not field plans.",
-  "built_at": "2026-12-18T04:19:23+00:00",
+  "built_at": "2026-12-18T10:05:43+00:00",
   "webster_saturation_flow": {
    "base_1.0": 1600.0,
    "base_1.5": 1800.0,
    "am_peak": 1600.0,
    "pm_peak": 1800.0,
-   "incident": 1800.0
+   "incident": 1800.0,
+   "camera_calibrated_20261218_midday": 1700.0
   }
  },
  "scorecard": [
@@ -1099,6 +1100,208 @@
      "ci95": 0.0
     }
    }
+  },
+  "camera_calibrated_20261218_midday": {
+   "fixed_time": {
+    "mean_travel_time_s": {
+     "mean": 306.65542572682233,
+     "ci95": 5.343264740540469
+    },
+    "mean_waiting_time_s": {
+     "mean": 63.61819014816077,
+     "ci95": 3.839997673807784
+    },
+    "mean_stops": {
+     "mean": 3.3944474682471792,
+     "ci95": 0.1605654260445573
+    },
+    "co2_g_per_km": {
+     "mean": 311.09751470718635,
+     "ci95": 4.809744777089047
+    },
+    "fuel_l_per_100km": {
+     "mean": 13.499865115437188,
+     "ci95": 0.20799274315656488
+    },
+    "min_per_3km": {
+     "mean": 5.59159458402465,
+     "ci95": 0.10262317124363403
+    },
+    "trips": {
+     "mean": 6003.0,
+     "ci95": 32.958214366042675
+    },
+    "arrived": {
+     "mean": 5409.5,
+     "ci95": 37.63053847382351
+    },
+    "unfinished": {
+     "mean": 593.5,
+     "ci95": 38.841018168401476
+    },
+    "teleports": {
+     "mean": 1.1,
+     "ci95": 0.7113715997194988
+    },
+    "not_inserted": {
+     "mean": 46.3,
+     "ci95": 8.683396995429515
+    },
+    "safety_violations": {
+     "mean": 0.0,
+     "ci95": 0.0
+    }
+   },
+   "webster": {
+    "mean_travel_time_s": {
+     "mean": 308.2348413489497,
+     "ci95": 8.037345992091845
+    },
+    "mean_waiting_time_s": {
+     "mean": 65.17153428774506,
+     "ci95": 5.724769335112557
+    },
+    "mean_stops": {
+     "mean": 3.3952695487285327,
+     "ci95": 0.19976725296698844
+    },
+    "co2_g_per_km": {
+     "mean": 312.5661112430106,
+     "ci95": 7.439041628691985
+    },
+    "fuel_l_per_100km": {
+     "mean": 13.563487922769914,
+     "ci95": 0.32201123595801306
+    },
+    "min_per_3km": {
+     "mean": 5.620944923405312,
+     "ci95": 0.14721101594813044
+    },
+    "trips": {
+     "mean": 6001.9,
+     "ci95": 36.97387294225989
+    },
+    "arrived": {
+     "mean": 5406.2,
+     "ci95": 27.701138470800366
+    },
+    "unfinished": {
+     "mean": 595.7,
+     "ci95": 30.378205612175744
+    },
+    "teleports": {
+     "mean": 0.8,
+     "ci95": 0.5642811372151657
+    },
+    "not_inserted": {
+     "mean": 47.4,
+     "ci95": 10.100925075564497
+    },
+    "safety_violations": {
+     "mean": 0.0,
+     "ci95": 0.0
+    }
+   },
+   "dqn": {
+    "mean_travel_time_s": {
+     "mean": 302.31031760924907,
+     "ci95": 7.149314121356049
+    },
+    "mean_waiting_time_s": {
+     "mean": 60.194838158980644,
+     "ci95": 5.32303962948562
+    },
+    "mean_stops": {
+     "mean": 3.22055360508135,
+     "ci95": 0.18220050603414703
+    },
+    "co2_g_per_km": {
+     "mean": 308.2014346885678,
+     "ci95": 6.269065478725996
+    },
+    "fuel_l_per_100km": {
+     "mean": 13.374011611001952,
+     "ci95": 0.2713736334841663
+    },
+    "min_per_3km": {
+     "mean": 5.5060021144195135,
+     "ci95": 0.13382456340241283
+    },
+    "trips": {
+     "mean": 6001.4333333333325,
+     "ci95": 36.20691419891923
+    },
+    "arrived": {
+     "mean": 5421.133333333333,
+     "ci95": 32.85611609433054
+    },
+    "unfinished": {
+     "mean": 580.3,
+     "ci95": 29.39503229746811
+    },
+    "teleports": {
+     "mean": 0.6333333333333333,
+     "ci95": 0.41224595661750324
+    },
+    "not_inserted": {
+     "mean": 47.86666666666667,
+     "ci95": 10.874633433785862
+    },
+    "safety_violations": {
+     "mean": 0.0,
+     "ci95": 0.0
+    }
+   },
+   "ippo": {
+    "mean_travel_time_s": {
+     "mean": 304.0485190428393,
+     "ci95": 9.295917073972173
+    },
+    "mean_waiting_time_s": {
+     "mean": 61.3070805308854,
+     "ci95": 6.904024244035296
+    },
+    "mean_stops": {
+     "mean": 3.3057985676028174,
+     "ci95": 0.2447151591032123
+    },
+    "co2_g_per_km": {
+     "mean": 309.33364155570564,
+     "ci95": 7.6405575371568055
+    },
+    "fuel_l_per_100km": {
+     "mean": 13.423208698526162,
+     "ci95": 0.33102924913688764
+    },
+    "min_per_3km": {
+     "mean": 5.538998350165613,
+     "ci95": 0.17535947614464165
+    },
+    "trips": {
+     "mean": 6001.6,
+     "ci95": 35.14344366485647
+    },
+    "arrived": {
+     "mean": 5419.6,
+     "ci95": 32.30494354290546
+    },
+    "unfinished": {
+     "mean": 582.0,
+     "ci95": 35.11110621585239
+    },
+    "teleports": {
+     "mean": 0.6666666666666666,
+     "ci95": 0.40529098030308647
+    },
+    "not_inserted": {
+     "mean": 47.7,
+     "ci95": 9.4832560112156
+    },
+    "safety_violations": {
+     "mean": 0.0,
+     "ci95": 0.0
+    }
+   }
   }
  },
  "greenwave_ceiling": {
@@ -1123,6 +1326,38 @@
    "1.5": 62.3
   }
  },
+ "camera_sessions": [
+  {
+   "scenario": "camera_calibrated_20261218_midday",
+   "session": "20261218T0900Z_midday",
+   "start_local": "2026-12-18T12:00+03:00",
+   "bins": 3,
+   "filled_bins": [
+    2
+   ],
+   "seeds": [
+    1000,
+    1001,
+    1002
+   ],
+   "geh_share_below_5": 0.389,
+   "share_of_entering_demand": 0.1004,
+   "edges": {
+    "1304275014": {
+     "measured_mean_vph": 344.3,
+     "model_mean_vph": 980.0,
+     "geh_below_5": 0,
+     "bins": 9
+    },
+    "634192220": {
+     "measured_mean_vph": 184.5,
+     "model_mean_vph": 186.7,
+     "geh_below_5": 7,
+     "bins": 9
+    }
+   }
+  }
+ ],
  "greenwave": [
   {
    "variant": "reference",

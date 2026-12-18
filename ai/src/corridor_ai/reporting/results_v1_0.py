@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import textwrap
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -213,7 +214,9 @@ def figures(summary: dict, gw: list[dict], out: Path, seeds: list[int]) -> dict[
             ax.bar(np.arange(len(scen)) + (i - 1.5) * w, [y.get("mean", np.nan) for y in ys], w,
                    yerr=[y.get("ci95", 0) for y in ys], capsize=3, label=NAMES[c],
                    color=colours[c])  # fmt: skip
-        ax.set_xticks(np.arange(len(scen)), [scen_name(s) for s in scen], fontsize=8)
+        ax.set_xticks(
+            np.arange(len(scen)), [textwrap.fill(scen_name(s), 18) for s in scen], fontsize=8
+        )
         ax.set_ylabel(f"{label} ({unit})")
         ax.legend(ncols=4, fontsize=8, frameon=False)
         ax.spines[["top", "right"]].set_visible(False)
