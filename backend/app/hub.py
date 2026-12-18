@@ -301,6 +301,16 @@ class Hub:
             await self.ws.broadcast("camera_health", changes.health)
         if changes.transition:
             self._camera_transitions.append(changes.transition)
+        for s in changes.sightings:
+            name = s["class"].replace("_", " ")
+            kind = "Synthetic camera" if s["synthetic"] else "Camera"
+            await self.emit(
+                "other",
+                "info",
+                f"{kind} {s['camera_id']} saw {s['count']} {name}(s). Observability only: "
+                "no preemption, the green corridor needs a verified V2I request.",
+                data={"kind": "camera_emergency_vehicle_seen", **s},
+            )
 
     async def _camera_tick(self, ticked: list[Changes]) -> None:
         """Once per second: one `camera_batch` event when several cameras changed (one camera

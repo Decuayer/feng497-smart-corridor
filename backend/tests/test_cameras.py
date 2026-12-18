@@ -809,3 +809,36 @@ def test_flow_endpoint(client):
     assert client.get(f"/api/v1/cameras/{CAM}/flows?window_s=120", headers=h).status_code == 422
     assert client.get("/api/v1/cameras/nope/flows", headers=h).status_code == 404
     assert client.get(f"/cameras/{CAM}/flows").status_code == 401
+
+
+# ---- emergency vehicles seen by a camera: observability only (ADR 0006, ADR 0008) ----------
+def _seen(ws):
+    return [e for e in ws.of("log") if (e.get("data") or {}).get("kind")
+            == "camera_emergency_vehicle_seen"]  # fmt: skip
+
+
+def test_an_ambulance_seen_is_a_log_event_and_never_a_preemption(rig):
+    hub, ws, pub, clock, feed, tick = rig
+    counts = copy.deepcopy(OBS["payload"]["counts_by_class"])
+    feed("edge/lozan/queue", demo.queue_message("lozan", 0.0, 0.0))
+    before = _control_state(hub)
+    for _ in range(5):  # one event per class and camera within the cool-down
+        feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": 1}))
+        tick(1.0)
+    events = _seen(ws)
+    assert len(events) == 1 and events[0]["severity"] == "info"
+    assert events[0]["data"]["class"] == "ambulance" and "no preemption" in events[0]["message"]
+    assert _control_state(hub) == before  # no emergency, no trip, no command
+    assert set(pub.topics) == {"logs/backend"}  # nothing to control/... or ai/...
+    clock.t += config.CAMERA_EV_SIGHTING_COOLDOWN_S
+    feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": 2}))
+    assert len(_seen(ws)) == 2
+
+
+def test_unknown_or_zero_emergency_counts_say_nothing(rig):
+    _, ws, _, _, feed, tick = rig
+    counts = copy.deepcopy(OBS["payload"]["counts_by_class"])
+    feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": None}))
+    feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": 0, "fire_truck": 0}))
+    tick(1.0)
+    assert _seen(ws) == []

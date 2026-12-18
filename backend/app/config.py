@@ -79,6 +79,8 @@ CAMERA_STALE_AFTER_S = float(os.getenv("CAMERA_STALE_AFTER_S", "10"))
 CAMERA_STALE_K = float(os.getenv("CAMERA_STALE_K", "2.5"))
 AI_CONTROL_PER_MIN = int(os.getenv("AI_CONTROL_PER_MIN", "20"))  # ai/control commands per user
 CAMERA_FLOW_BINS = int(os.getenv("CAMERA_FLOW_BINS", "288"))  # count bins kept per window
+# At most one "emergency vehicle seen" log event per camera and class in this many seconds
+CAMERA_EV_SIGHTING_COOLDOWN_S = float(os.getenv("CAMERA_EV_SIGHTING_COOLDOWN_S", "60"))
 CAMERA_HISTORY_LEN = int(os.getenv("CAMERA_HISTORY_LEN", "600"))  # 1 Hz samples kept per lane
 # Cameras tracked in total (registered ones always are). The registry holds up to 200 cameras;
 # ASSUMPTION: 150 covers today's ~65 fleet cameras with room for unregistered test cameras.

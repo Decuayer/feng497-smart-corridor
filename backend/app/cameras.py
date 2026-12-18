@@ -59,12 +59,16 @@ class Transition(NamedTuple):
     synthetic: bool
 
 
+EMERGENCY_CLASSES = ("ambulance", "fire_truck")
+
+
 class Changes(NamedTuple):
     """What the hub sends after a camera message or a housekeeping tick."""
 
     camera: dict | None = None  # `camera` WebSocket event
     health: dict | None = None  # `camera_health` WebSocket event
     transition: Transition | None = None  # one backend log event
+    sightings: tuple = ()  # emergency vehicles the camera saw: observability log events only
 
 
 @dataclass
@@ -92,6 +96,7 @@ class _Camera:
     sampling: dict | None = None  # the latest `sampling` block the edge sent
     flow: dict[int, dict] = field(default_factory=dict)  # window_s -> latest flow bin
     flow_bins: dict[int, deque] = field(default_factory=dict)  # window_s -> bins, oldest first
+    sighted: dict[str, float] = field(default_factory=dict)  # class -> clock of the last event
 
 
 class CameraStore:
@@ -177,7 +182,32 @@ class CameraStore:
         self._sample(cam, msg.env.timestamp, now)
         transition, health = self._update_state(cam)
         cam.dirty = True
-        return Changes(self._ws_camera(cam, now), health, transition)
+        sightings = self._sightings(cam, body, msg.env.timestamp, now)
+        return Changes(self._ws_camera(cam, now), health, transition, sightings)
+
+    def _intersection_id(self, cam: _Camera) -> str | None:
+        reg = self.registry.get(cam.camera_id)
+        inter = (reg or {}).get("intersection") or cam.link or {}
+        return inter.get("intersection_id") if isinstance(inter, dict) else None
+
+    def _sightings(self, cam: _Camera, body, ts, now: float) -> tuple:
+        """An ambulance or fire truck in the picture, at most one event per class and camera
+        per CAMERA_EV_SIGHTING_COOLDOWN_S. Only a model that supports the class can report it
+        (null counts stay unknown). OBSERVABILITY ONLY: nothing here reaches control/..., the
+        preemption manager or the AI (ADR 0006, ADR 0008)."""
+        out = []
+        counts = body.counts_by_class or {}
+        for cls in EMERGENCY_CLASSES:
+            n = counts.get(cls) if isinstance(counts, dict) else getattr(counts, cls, None)
+            if not n:
+                continue
+            if now - cam.sighted.get(cls, float("-inf")) < config.CAMERA_EV_SIGHTING_COOLDOWN_S:
+                continue
+            cam.sighted[cls] = now
+            out.append({"camera_id": cam.camera_id, "class": cls, "count": int(n),
+                        "observed_at": str(ts), "synthetic": cam.synthetic,
+                        "intersection_id": self._intersection_id(cam)})  # fmt: skip
+        return tuple(out)
 
     def on_health(self, camera_id: str, msg: Message) -> Changes:
         """Store a parsed camera_health. Retained, so it comes again after every reconnect: no
