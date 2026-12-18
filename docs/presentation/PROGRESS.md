@@ -41,19 +41,19 @@ Gap register: [gap_register.md](gap_register.md).
 | 2b detection model | done except Tekel | 34dc708: fine-tune on Open Images (ambulance recall 0.80, AP50 0.85; cars worse than COCO 0.50 vs 0.59), ONNX/CoreML export + parity (211/211), Mac latency p95 15.7–19.8 ms, TensorRT scripts (pending hardware), runtime switch. Ambulance seen → backend log event only (f3f9525). Pending: Tekel pseudo-labels + hand-checked sample, fire-truck data |
 | 3 live recording | scheduled | recorder task waits for 09:00 (sessions 09:00, 12:00, 16:10); log `data/raw/tekel_flows/recorder_2026-12-18.log` |
 | 4 camera → twin | todo | `demand.build_hour(series=...)` takes per-interval camera counts; ADR 0008 written |
-| 5 evaluation v1.0 | waiting for training | driver `corridor_ai.reporting.eval_v1_0` (sweep on training seeds 0–4, 10 held-out seeds, 1 h); a first run on the buggy demand is discarded |
-| 6 runtime control | done (core) | contract + backend (2eb03c3), bridge (a6fed1e): switch at phase boundary, checkpoint fallback to Webster, scenario/speed/dispatch/reset, runtime in ai/status. Pending: e2e through the broker (Phase 8) |
-| 7 dashboard | todo | |
-| 8 one-command demo | todo | |
+| 5 evaluation v1.0 | green wave done; controllers waiting for training | **Green wave** (6922e22): 7 variants on training seeds 2000–2009, kept by rule `eta_margin_6` + `preclear_all_11`; held-out 1000–1009: reference 10.4 %, best `combined` **19.4 %** (×1.0) / 22.4 % (×1.5) median EV transit saved, p = 0.002; **≥ 50 % not reached**; 0 safety violations, 0 induced gridlocks. `eta_lead_4` and `flush_long` had no effect. Controller eval waits for PPO; builder `results_v1_0` ready |
+| 6 runtime control | done (core) | contract + backend (2eb03c3), bridge (a6fed1e): switch at phase boundary, checkpoint fallback to Webster, scenario/speed/dispatch/reset, runtime in ai/status. e2e through the broker done (b525c16, `test_control.py`) |
+| 7 dashboard | done (core) | 452bb9f: tabs Overview / Live control (control bar, ETA) / Before-after (canvas replay, 60 fps interpolation) / Green wave (time–space) / Camera → twin (badges, no images) / Results (scorecard, CIs); light/dark/system, EN/TR; lint, typecheck, 106 vitest, build pass. Note: 337ab76 already carried the `git mv` of Dashboard.tsx, so the dashboard does not build at that single commit |
+| 8 one-command demo | done (fresh clone test pending) | c7e8b02 `make demo/demo-check/demo-stop/demo-data/demo-live-camera/checkpoints`; G18 fixed (ca6658a, b525c16); configurable ports, no fixed container names; 19/19 e2e on the demo profile (project corridor-pr, ports 18000/13000/11883) |
 | 9 presentation pack | todo | |
 | 10 QA, PR, merge | todo | |
 
 ## Next step
 
-Finish Phase 6 (ai-bridge side; see the table) while the recordings and trainings run; check the
-training logs (`_local/logs/train_twin1_*`, `_local/logs/det_train_public.log`) and record the checkpoint sha256; at
-09:45 run the offline flows of the morning session and build the first camera-calibrated scenario
-(Phase 4).
+When PPO finishes: record checkpoint sha256, run `_local/run_eval_v1.sh all`, build
+`ai/reports/results_v1.0`, regenerate the demo data with DQN. Then Phase 9 (presentation pack).
+At 09:45 run the offline flows of the morning session and build the first camera-calibrated
+scenario (Phase 4).
 
 ## Open problems
 
