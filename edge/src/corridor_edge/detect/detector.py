@@ -25,6 +25,13 @@ class ModelSettings(BaseModel):
     kind: Literal["yolo", "stub"] = "yolo"
     # A bare name is looked for in edge/models/ (gitignored) and downloaded there if missing.
     weights: str = "yolov8n.pt"
+    # Inference runtime. pytorch: the .pt file; onnx/coreml/tensorrt: the exported file next
+    # to it (.onnx, .mlpackage, .engine; edge/scripts/detection/export.py, trt_build.py).
+    # tensorrt needs CUDA (Jetson): pending hardware, never selected automatically.
+    runtime: Literal["pytorch", "onnx", "coreml", "tensorrt"] = "pytorch"
+    # Model class -> project class map; None = configs/class_map.yaml (COCO weights).
+    # Fine-tuned weights: configs/detection/class_map_izmir_v1.yaml.
+    class_map: str | None = None
     device: Literal["auto", "cpu", "cuda", "mps"] = "auto"
     # MARL training shares the machine: few threads by default.
     threads: int = Field(2, ge=1)
@@ -86,11 +93,47 @@ def pick_device(wanted: str) -> str:
     return "cpu"
 
 
+RUNTIME_SUFFIX = {"pytorch": ".pt", "onnx": ".onnx", "coreml": ".mlpackage", "tensorrt": ".engine"}
+
+
+def runtime_weights(weights: Path, runtime: str) -> Path:
+    """The file of `runtime` for `weights` (same stem, runtime suffix)."""
+    return weights.with_suffix(RUNTIME_SUFFIX[runtime])
+
+
+def runtime_device(runtime: str, wanted: str) -> str:
+    """Device for ultralytics per runtime. Exported runtimes choose their own accelerator:
+    ONNX Runtime and CoreML get "cpu" (CoreML still uses the GPU/ANE itself), TensorRT "cuda"."""
+    if runtime == "tensorrt":
+        if wanted not in ("auto", "cuda"):
+            raise ValueError("runtime tensorrt needs device cuda (Jetson)")
+        return "cuda"
+    if runtime in ("onnx", "coreml"):
+        return "cpu"
+    return pick_device(wanted)
+
+
+def load_class_map(settings: "ModelSettings", default: Path) -> ClassMap:
+    path = Path(settings.class_map) if settings.class_map else default
+    if not path.is_absolute() and not path.exists():
+        path = default.parent / path
+    return ClassMap.load(path)
+
+
 def file_hash(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
             digest.update(block)
+    return digest.hexdigest()[:16]
+
+
+def _dir_hash(path: Path) -> str:
+    """Hash of a model directory (CoreML .mlpackage) over its files in a stable order."""
+    digest = hashlib.sha256()
+    for f in sorted(p for p in path.rglob("*") if p.is_file()):
+        digest.update(f.relative_to(path).as_posix().encode())
+        digest.update(f.read_bytes())
     return digest.hexdigest()[:16]
 
 
@@ -107,6 +150,13 @@ class YoloDetector:
         weights = Path(settings.weights)
         if not weights.is_absolute() and weights.parent == Path("."):
             weights = models_dir / weights
+        if settings.runtime != "pytorch":
+            weights = runtime_weights(weights, settings.runtime)
+            if not weights.exists():
+                raise RuntimeError(
+                    f"{weights.name} missing: export it first (edge/scripts/detection/export.py; "
+                    "TensorRT: trt_build.py on the Jetson)"
+                )
         if not weights.exists():
             from ultralytics.utils.downloads import attempt_download_asset
 
@@ -114,14 +164,15 @@ class YoloDetector:
             log.info("downloading %s", weights.name)
             attempt_download_asset(str(weights))
         self.settings = settings
-        self.device = pick_device(settings.device)
-        self.model = YOLO(str(weights))
-        self.name = weights.stem
-        self.weights_hash = file_hash(weights)
-        names = self.model.names  # COCO id -> name
+        self.device = runtime_device(settings.runtime, settings.device)
+        self.model = YOLO(str(weights), task="detect")
+        self.name = weights.stem if settings.runtime == "pytorch" else weights.name
+        self.weights_hash = file_hash(weights) if weights.is_file() else _dir_hash(weights)
+        names = self.model.names  # model id -> name (COCO or the fine-tuned project names)
         self._project = {i: classes.coco[n] for i, n in names.items() if n in classes.coco}
         self.predict([np.zeros((480, 800, 3), np.uint8)])  # warm-up: first call is slow
-        log.info("%s on %s, %d torch threads", self.name, self.device, settings.threads)
+        log.info("%s (%s) on %s, %d torch threads", self.name, settings.runtime, self.device,
+                 settings.threads)  # fmt: skip
 
     def predict(self, images: list[np.ndarray]) -> list[list[Detection]]:
         results = self.model.predict(

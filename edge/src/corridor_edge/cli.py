@@ -203,8 +203,7 @@ def run(
     """Live ingestion, detection and telemetry until Ctrl+C or a server-side problem."""
     from .cameras.registry import load_registry, load_streams
     from .cameras.state import CameraStates
-    from .detect.classes import ClassMap
-    from .detect.detector import make_detector
+    from .detect.detector import load_class_map, make_detector
     from .ingest.config import LiveSettings, select_sources
     from .pipeline import Pipeline, Samples
     from .probe.store import AlreadyRunning, single_instance
@@ -233,7 +232,7 @@ def run(
         if not live:
             typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
             return
-        classes = ClassMap.load(paths.CLASS_MAP)
+        classes = load_class_map(settings.model, paths.CLASS_MAP)
         detector = make_detector(settings.model, classes, paths.MODELS)
         sinks = [
             *([JsonlSink(paths.TELEMETRY)] if settings.sinks.jsonl else []),
@@ -491,8 +490,7 @@ def flows(
 ) -> None:
     """Track and count a recorded session offline: flows per lane and class in 1- and 5-min
     bins, crossings and a summary, written into the session folder."""
-    from .detect.classes import ClassMap
-    from .detect.detector import make_detector
+    from .detect.detector import load_class_map, make_detector
     from .flow.offline import run_offline
     from .ingest.config import LiveSettings
     from .roi.models import Roi
@@ -502,7 +500,9 @@ def flows(
         if device:
             settings.model.device = device
         roi = Roi.load(paths.ROI / f"{camera}.yaml")
-        detector = make_detector(settings.model, ClassMap.load(paths.CLASS_MAP), paths.MODELS)
+        detector = make_detector(
+            settings.model, load_class_map(settings.model, paths.CLASS_MAP), paths.MODELS
+        )
         summary = run_offline(session_dir, roi, detector)
         typer.echo(json.dumps(summary, indent=2, ensure_ascii=False))
     except (OSError, ValueError, RuntimeError) as exc:
@@ -765,8 +765,7 @@ def fleet_command(
     import statistics
 
     from .cameras.state import CameraStates
-    from .detect.classes import ClassMap
-    from .detect.detector import make_detector
+    from .detect.detector import load_class_map, make_detector
     from .fleet.killswitch import KillSwitch
     from .fleet.pipeline import FleetPipeline
     from .pipeline import Samples
@@ -800,7 +799,7 @@ def fleet_command(
             typer.echo("configuration is valid; nothing was contacted (add --live to connect)")
             return
         kill.check_clear()
-        classes = ClassMap.load(paths.CLASS_MAP)
+        classes = load_class_map(settings.model, paths.CLASS_MAP)
         detector = make_detector(settings.model, classes, paths.MODELS)
         sinks = [
             *([JsonlSink(paths.TELEMETRY)] if settings.sinks.jsonl else []),
