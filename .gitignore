@@ -144,3 +144,6 @@ edge/reports/probe/raw/
 
 # Generated demo data (simulation output: replay, green wave, results copy)
 dashboard/public/data/
+
+# Generated animations of the presentation (make presentation)
+presentation/video/*.gif
