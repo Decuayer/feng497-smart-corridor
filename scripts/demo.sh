@@ -80,6 +80,21 @@ preflight() {
   [ -f "$IPPO_CKPT" ] && ok "IPPO checkpoint present" || warn "no IPPO checkpoint: switching to IPPO falls back to Webster"
 }
 
+# Camera-calibrated scenarios built in simulation/ (ADR 0008) -> the control bar's list.
+scenario_list() {
+  python3 - "$DATA/scenarios.json" <<'PY'
+import json, pathlib, sys
+rows = []
+for cal in sorted(pathlib.Path("simulation/scenarios/izmir_twin_v1").glob("camera_calibrated_*/calibration.json")):
+    c = json.loads(cal.read_text("utf-8"))
+    name = cal.parent.name
+    rows.append({"id": name, "label": f"Camera session {c.get('start_local', name)[:16].replace('T', ' ')}",
+                 "geh_share_below_5": c.get("geh_share_below_5_vs_target")})
+pathlib.Path(sys.argv[1]).write_text(json.dumps({"camera_calibrated": rows}, indent=1), "utf-8")
+print(f"  camera-calibrated scenarios: {len(rows)}")
+PY
+}
+
 data() {
   say "demo data (simulation output, gitignored)"
   mkdir -p "$DATA"
@@ -89,6 +104,7 @@ data() {
   else
     warn "no ai/reports/results_v1.0/results.json: the Results tab says so"
   fi
+  scenario_list
   if [ -f "$DATA/replay.json.gz" ] && [ -f "$DATA/greenwave.json" ] && [ "${1:-}" != "--force" ]; then
     ok "replay and green-wave data present ($DATA)"
     return

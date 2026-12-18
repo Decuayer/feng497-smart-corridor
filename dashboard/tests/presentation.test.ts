@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorText, runtimeLine, type AiRuntime } from "../src/lib/aiControl";
+import { cameraScenarios, errorText, runtimeLine, type AiRuntime } from "../src/lib/aiControl";
 import { activePreclears } from "../src/lib/greenwave";
 import { vehiclesAt, type ReplayRun } from "../src/lib/replay";
 import { metricRows, type Results } from "../src/lib/results";
@@ -104,5 +104,22 @@ describe("results", () => {
       { controller: "fixed_time", mean: 20, ci: 2 },
       { controller: "dqn", mean: 17, ci: 1.5 },
     ]);
+  });
+});
+
+describe("camera-calibrated scenarios", () => {
+  it("lists only valid scenario names", () => {
+    const json = {
+      camera_calibrated: [
+        { id: "camera_calibrated_20261218_morning", label: "Camera session 2026-12-18 09:00" },
+        { id: "rm -rf", label: "bad" },
+        { id: "camera_calibrated_x" },
+      ],
+    };
+    expect(cameraScenarios(json)).toEqual([
+      { id: "camera_calibrated_20261218_morning", label: "Camera session 2026-12-18 09:00" },
+    ]);
+    expect(cameraScenarios(null)).toEqual([]);
+    expect(cameraScenarios({ camera_calibrated: "x" })).toEqual([]);
   });
 });

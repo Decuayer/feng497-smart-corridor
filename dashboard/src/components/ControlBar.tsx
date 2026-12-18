@@ -5,6 +5,7 @@ import {
   CONTROLLERS,
   type AiRuntime,
   type ControlCommand,
+  loadCameraScenarios,
   runtimeLine,
   SCENARIOS,
   sendControl,
@@ -39,6 +40,15 @@ export function ControlBar({
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+  const [sessions, setSessions] = useState<{ id: string; label: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    loadCameraScenarios().then((s) => live && setSessions(s));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const scenarios = [...SCENARIOS, ...sessions];
 
   const send = async (cmd: ControlCommand, label: string) => {
     setBusy(true);
@@ -94,12 +104,12 @@ export function ControlBar({
               send({ command: "set_scenario", scenario: e.target.value }, "Scenario")
             }
           >
-            {SCENARIOS.map((s) => (
+            {scenarios.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
-            {runtime && !SCENARIOS.some((s) => s.id === runtime.scenario) && (
+            {runtime && !scenarios.some((s) => s.id === runtime.scenario) && (
               <option value={runtime.scenario}>{runtime.scenario}</option>
             )}
           </select>

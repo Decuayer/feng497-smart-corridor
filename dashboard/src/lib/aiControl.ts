@@ -18,6 +18,29 @@ export const SCENARIOS: { id: string; label: string }[] = [
   { id: "incident", label: "Incident: lane blocked on Şair Eşref" },
   { id: "live_camera", label: "Live camera (Tekel)" },
 ];
+/** Camera-calibrated scenarios that simulation/ built (written by `scripts/demo.sh data`). */
+export function cameraScenarios(json: unknown): { id: string; label: string }[] {
+  const rows = (json as { camera_calibrated?: unknown })?.camera_calibrated;
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter(
+      (r): r is { id: string; label: string } =>
+        typeof r?.id === "string" &&
+        /^camera_calibrated_[a-z0-9_]{1,48}$/.test(r.id) &&
+        typeof r?.label === "string",
+    )
+    .map((r) => ({ id: r.id, label: r.label }));
+}
+
+export async function loadCameraScenarios(): Promise<{ id: string; label: string }[]> {
+  try {
+    const res = await fetch("/data/scenarios.json", { cache: "no-store" });
+    return res.ok ? cameraScenarios(await res.json()) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const DEMAND_LABEL: Record<string, string> = {
   live_camera: "live camera (Tekel)",
   recorded_camera: "recorded camera (Tekel)",
