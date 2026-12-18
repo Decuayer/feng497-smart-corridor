@@ -47,7 +47,7 @@ export function GreenWaveTab() {
         {(["with", "without"] as const).map((k) => (
           <button
             key={k}
-            className={run === k ? "btn btn-on" : "btn"}
+            className={run === k ? "btn btn-on" : "btn btn-ghost"}
             aria-pressed={run === k}
             onClick={() => setRun(k)}
           >

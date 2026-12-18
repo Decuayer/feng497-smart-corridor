@@ -1098,8 +1098,12 @@ select:focus-visible {
   color: var(--card);
 }
 .btn-alert {
-  border-color: var(--bad);
+  background: transparent;
+  border: 1px solid var(--bad);
   color: var(--bad);
+}
+.btn-alert:hover {
+  background: var(--grid);
 }
 .notice {
   color: var(--warn);

@@ -87,6 +87,8 @@ const PAIRS: [string, string, string][] = [
   ["scorecard not met", decl(".status-not_met", "color")!, CARD],
   ["selected button", decl(".btn-on", "color")!, decl(".btn-on", "background")!],
   ["ETA countdown", decl(".eta-time", "color")!, CARD],
+  ["emergency buttons", decl(".btn-alert", "color")!, CARD],
+  ["unselected buttons", decl(".btn-ghost", "color")!, CARD],
   ["own/proxy badge", decl(".badge-plain", "color")!, decl(".badge", "background")!],
   ["mapping badge", decl(".badge-warn", "color")!, decl(".badge-warn", "background")!],
   ["camera column headers", decl(".table th", "color")!, decl(".lvs .src-live", "background")!],

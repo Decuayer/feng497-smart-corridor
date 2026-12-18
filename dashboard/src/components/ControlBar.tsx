@@ -73,7 +73,7 @@ export function ControlBar({
             {CONTROLLERS.map((c) => (
               <button
                 key={c.id}
-                className={runtime?.controller === c.id ? "btn btn-on" : "btn"}
+                className={runtime?.controller === c.id ? "btn btn-on" : "btn btn-ghost"}
                 aria-pressed={runtime?.controller === c.id}
                 title={c.note}
                 onClick={() =>
@@ -110,7 +110,7 @@ export function ControlBar({
             {SPEEDS.map((s) => (
               <button
                 key={s}
-                className={runtime?.speed === s ? "btn btn-on" : "btn"}
+                className={runtime?.speed === s ? "btn btn-on" : "btn btn-ghost"}
                 aria-pressed={runtime?.speed === s}
                 onClick={() => send({ command: "set_speed", speed: s }, `Speed ×${s}`)}
               >
