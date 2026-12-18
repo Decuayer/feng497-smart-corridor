@@ -141,3 +141,6 @@ edge/reports/probe/raw/
 !edge/reports/probe/summary_*.csv
 !edge/reports/pilot_candidates/candidates.csv
 # --- end edge (live vision) ---
+
+# Generated demo data (simulation output: replay, green wave, results copy)
+dashboard/public/data/
