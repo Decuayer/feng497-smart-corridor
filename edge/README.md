@@ -151,6 +151,11 @@ export $(grep -E '^EDGE_MQTT_' ../.env | xargs)     # only the EDGE_MQTT_* lines
 .venv/bin/python -m corridor_edge run --live --minutes 10   # contacts IZUM: ask Demir first
 ```
 
+With `--budget-id NAME` (used by `make demo-live-camera`) the run takes the recorder's limits:
+only the first stream, one connection, weekdays 09:00–17:00 Istanbul, at most `--max-session-min`
+(45) per session and `--budget-min` (120) in total for that budget id, charged to the ledger
+even when the run fails. Outside the window or with a spent budget it refuses before connecting.
+
 The backend shows the camera on the dashboard ("Live cameras", observability only) and at `GET /api/v1/cameras/{camera_id}`. Step by step, with PowerShell and the checks: [docs/runbook.md](../docs/runbook.md#live-cameras-observability-only). The backend rejects messages with another `schema_version` than `0.2.0` (older `0.1.0-draft` builds), a topic id that differs from `camera_id`, or a `source` that disagrees with the envelope's `synthetic`; `/api/v1/metrics` → `cameras.rejected_by_reason` counts them.
 
 ### Camera fleet
