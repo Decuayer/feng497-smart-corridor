@@ -35,6 +35,7 @@ from corridor_ai.common.paths import AI_DIR, REPO_ROOT, RUNS_DIR
 EVAL_DIR = RUNS_DIR / "eval" / "v1_0"
 GW_DIR = RUNS_DIR / "emergency" / "izmir_twin_v1" / "gw_v1_0"
 OUT_DIR = AI_DIR / "reports" / "results_v1.0"
+SCEN_ROOT = REPO_ROOT / "simulation" / "scenarios" / "izmir_twin_v1"
 BENCH = REPO_ROOT / "edge" / "reports" / "detection" / "benchmark.json"
 
 PEAK = "am_peak"  # the proposal's travel-time KPI is a peak-hour KPI
@@ -94,6 +95,33 @@ def ceiling(gw_dir: Path, gw: list[dict]) -> dict[str, Any] | None:
             "scale": c["scale"], "seeds": c["seeds"],
             "max_saving_pct": {f"{s:g}": round(100 * (1 - c["empty_with_median_s"] / b), 1)
                                for s, b in sorted(bases.items())}}  # fmt: skip
+
+
+def camera_sessions(scenarios: list[str], root: Path = SCEN_ROOT) -> list[dict[str, Any]]:
+    """Calibration of each evaluated camera scenario (simulation/tools/corridor_twin camera):
+    GEH per twin edge over the seeds and the share of entering demand the camera sets."""
+    out = []
+    for s in scenarios:
+        f = root / s / "calibration.json"
+        if not s.startswith("camera_calibrated_") or not f.exists():
+            continue
+        c = json.loads(f.read_text())
+        edges = {}
+        for e, info in c["edges"].items():
+            rows = [r for r in c["rows"] if r["edge"] == e]
+            edges[e] = {
+                "measured_mean_vph": info["measured_mean_vph"],
+                "model_mean_vph": round(sum(r["model_vph"] for r in rows) / len(rows), 1),
+                "geh_below_5": sum(r["geh_target"] < 5 for r in rows),
+                "bins": len(rows),
+            }
+        out.append({
+            "scenario": s, "session": c["session"], "start_local": c["start_local"],
+            "bins": len({r["bin"] for r in c["rows"]}), "filled_bins": c["filled_bins"],
+            "seeds": c["seeds"], "geh_share_below_5": c["geh_share_below_5_vs_target"],
+            "share_of_entering_demand": c["share_of_entering_demand_observed"], "edges": edges,
+        })  # fmt: skip
+    return out
 
 
 def greenwave(gw_dir: Path) -> list[dict[str, Any]]:
@@ -397,6 +425,7 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
     safety_figure(summary, out / "figures", seeds, captions)
     ceil = ceiling(gw_dir, gw)
     card = scorecard(summary, gw, ceil)
+    cams = camera_sessions(list(summary["scenarios"]))
     tables = out / "tables"
     tables.mkdir(exist_ok=True)
     flat = []
@@ -433,6 +462,7 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
                           for c, r in ctrls.items() if c in CONTROLLERS}
                       for s, ctrls in summary["scenarios"].items()},
         "greenwave_ceiling": ceil,
+        "camera_sessions": cams,
         "greenwave": [{k: g[k] for k in ("variant", "description", "scale", "improvement_pct",
                                          "base_min_per_3km", "pre_min_per_3km", "p_wilcoxon")}
                       for g in gw],
@@ -440,7 +470,7 @@ def build(eval_dir: Path, gw_dir: Path, out: Path) -> dict:
         "figures": captions,
     }  # fmt: skip
     (out / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), "utf-8")
-    (out / "REPORT.md").write_text(report_md(summary, gw, card, captions, ceil), "utf-8")
+    (out / "REPORT.md").write_text(report_md(summary, gw, card, captions, ceil, cams), "utf-8")
     print(f"written {out}")
     return results
 
@@ -549,7 +579,12 @@ CHANGES_SINCE_V03 = [
 
 
 def report_md(
-    summary: dict, gw: list[dict], card: list[dict], captions: dict, ceil: dict | None = None
+    summary: dict,
+    gw: list[dict],
+    card: list[dict],
+    captions: dict,
+    ceil: dict | None = None,
+    cams: list[dict] | None = None,
 ) -> str:
     seeds = summary["config"]["eval_seeds"]
     cfg = summary["config"]
@@ -632,6 +667,23 @@ def report_md(
                   + ", ".join(f"{v:.1f} % at ×{k}" for k, v in m.items())
                   + ". At normal demand the 50 % target is therefore out of reach on this route "
                   "with these speed limits, whatever the lights do.", ""]  # fmt: skip
+    for c in cams or []:
+        L += [f"## Camera session {c['start_local'][:16].replace('T', ' ')} (live data → twin demand)",
+              "",
+              f"Tekel Meydanı camera, session `{c['session']}`, {c['bins']} bins of 5 min "
+              f"(filled from the session mean: {c['filled_bins'] or 'none'}). The counts set the "
+              f"demand on the two twin edges the camera sees ({c['share_of_entering_demand'] * 100:.0f} % "
+              "of the entering demand); the rest is the IZUM profile (ADR 0008). They never choose "
+              f"a signal (ADR 0006). GEH < 5 in **{c['geh_share_below_5'] * 100:.0f} %** of the "
+              f"edge-bins over seeds {', '.join(map(str, c['seeds']))}.", "",
+              "| Twin edge | Counted (veh/h, mean) | Twin (veh/h, mean) | Bins with GEH < 5 |",
+              "|---|---|---|---|"]  # fmt: skip
+        for e, v in c["edges"].items():
+            L.append(f"| {e} | {v['measured_mean_vph']:.0f} | {v['model_mean_vph']:.0f} | "
+                     f"{v['geh_below_5']} / {v['bins']} |")  # fmt: skip
+        L += ["", "The camera can only add simulated vehicles. Where the IZUM profile already "
+              "puts more on an edge than the camera counted, the twin stays above the count; the "
+              "counter itself is not checked against a hand count yet.", ""]  # fmt: skip
     L += ["## Figures", ""]
     for stem, cap in captions.items():
         L += [f"![{stem}](figures/{stem}.png)", "", f"*{cap}*", ""]
