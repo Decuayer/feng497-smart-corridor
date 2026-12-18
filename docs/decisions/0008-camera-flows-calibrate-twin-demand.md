@@ -35,7 +35,8 @@ only in simulation and hardware-in-the-loop.
 5. **Tested.** A test feeds camera observations (with `flow`) into the backend and the live-twin
    path and asserts that no `control/...` message, controller decision or signal command depends
    on them (`backend/tests/test_cameras.py::test_camera_data_never_changes_control_state`, the
-   live-twin isolation test in `ai/`).
+   live-twin isolation tests `ai/tests/unit/test_live_demand.py` and
+   `ai/tests/integration/test_bridge_control.py::test_live_twin_adds_simulated_vehicles_and_signals_stay_safe`).
 6. **Offline first.** The calibrated scenarios come from recordings, not from a running stream;
    the live twin mode reads the backend's stored bins (REST), never the camera server directly.
 

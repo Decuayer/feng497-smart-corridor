@@ -65,6 +65,21 @@ was done this way, and what is open. Rebuild and checks: [README.md](README.md).
    `ai/configs/fixtures.yaml`; the ai Docker image copies `simulation/network` and
    `simulation/scenarios`.
 
+9. **Camera-calibrated scenarios** (`tools/corridor_twin/camera.py`, ADR 0008), new
+   2026-12-18: `python -m corridor_twin camera ../data/raw/tekel_flows/<session>` (after
+   `corridor_edge flows` counted the session) builds `camera_calibrated_<date>_<session>`. The
+   two twin edges seen by `tekel-meydani` (Talatpaşa inbound `1304275014`, Ziya Gökalp link
+   `634192220`, from the contract lane map) follow the measured 5-min flows; every other
+   entry keeps the IZUM profile of the hour. `calibration.json` in the scenario folder holds
+   the GEH per 5-min bin, the share of the demand set by the camera and the assumptions.
+   The ai side loads such a scenario as fixture `izmir_twin_v1_camera_calibrated_*`, and
+   `set_scenario` accepts its name. Camera numbers only set how many vehicles enter; they
+   never reach a controller.
+   - ASSUMPTION worth checking: the measured flows are imposed unscaled (`--scale 1.0`)
+     because the twin already carries about 1,000 veh/h on Talatpaşa inbound at the am hour,
+     while the cordon counts are scaled by `observed_scale`.
+   - The twin keeps its fixed vehicle mix; the measured classes are only reported.
+
 ## Design decisions (and why)
 
 | Decision | Why | Alternative left open |
