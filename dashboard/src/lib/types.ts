@@ -64,6 +64,8 @@ export interface LogEvent {
   message: string;
   intersection_id?: string;
   correlation_id: string;
+  sim_time_s?: number;
+  data?: Record<string, unknown>;
 }
 
 export type Briefing = OperatorBriefing & { briefing_id: string; ts: string };

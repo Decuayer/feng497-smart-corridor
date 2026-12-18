@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { AiRuntime } from "./aiControl";
 import { apiFetch } from "./auth";
 import { allLights, isPilot, loadRegistry, type Light } from "./registry";
 import { mergeEvents } from "./signals";
@@ -30,6 +31,7 @@ export const TRAFFIC_TYPES: ReadonlySet<string> = new Set([
   "signal",
   "log",
   "briefing",
+  "ai_runtime",
 ]);
 
 type Arms = Record<Approach, Reading>;
@@ -48,6 +50,7 @@ export function useTrafficStream() {
   const [signals, setSignals] = useState<Record<string, Signal>>({});
   const [events, setEvents] = useState<LogEvent[]>([]);
   const [briefing, setBriefing] = useState<Briefing | null>(null);
+  const [runtime, setRuntime] = useState<AiRuntime | null>(null);
 
   const arms = useRef<Record<string, Arms>>({});
   const offline = useRef<Set<string>>(new Set());
@@ -117,6 +120,7 @@ export function useTrafficStream() {
           signalRef.current = Object.fromEntries(
             (msg.data.signals as Signal[]).map((s) => [s.intersection_id, s]),
           );
+          if (msg.data.ai_runtime) setRuntime(msg.data.ai_runtime as AiRuntime);
         } else if (msg.type === "telemetry") {
           const r = msg.data as Reading;
           (arms.current[r.intersection_id] ??= {})[r.approach] = r;
@@ -136,6 +140,8 @@ export function useTrafficStream() {
           signalRef.current = { ...signalRef.current, [s.intersection_id]: s };
         } else if (msg.type === "log") {
           newEvents.current.push(msg.data as LogEvent);
+        } else if (msg.type === "ai_runtime") {
+          setRuntime(msg.data as AiRuntime);
         } else if (msg.type === "briefing") {
           setBriefing(msg.data as Briefing);
         }
@@ -212,5 +218,16 @@ export function useTrafficStream() {
     return () => clearInterval(id);
   }, []);
 
-  return { connected, views, emergencies, history, metrics, lights, signals, events, briefing };
+  return {
+    connected,
+    views,
+    emergencies,
+    history,
+    metrics,
+    lights,
+    signals,
+    events,
+    briefing,
+    runtime,
+  };
 }

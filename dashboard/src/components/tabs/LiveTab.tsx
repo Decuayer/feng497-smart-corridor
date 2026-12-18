@@ -18,11 +18,10 @@ import { LatencyChart, ThroughputChart } from "@/components/PerformanceCharts";
 import { QueueTimeline } from "@/components/QueueTimeline";
 import { SignalPanel } from "@/components/SignalPanel";
 import { StatusList } from "@/components/StatusList";
-import { logout, useSession } from "@/lib/auth";
+import { ControlBar } from "@/components/ControlBar";
 import { API_URL } from "@/lib/config";
 import { prettyId } from "@/lib/locations";
-import { useCameraStream } from "@/lib/useCameraStream";
-import { useTrafficStream } from "@/lib/useTrafficStream";
+import type { CameraStream, TrafficStream } from "@/lib/streams";
 
 // Leaflet touches `window`, so it must only load in the browser.
 const MapView = dynamic(() => import("@/components/MapView"), {
@@ -30,11 +29,10 @@ const MapView = dynamic(() => import("@/components/MapView"), {
   loading: () => <Empty>Loading map...</Empty>,
 });
 
-export function Dashboard() {
-  const session = useSession();
-  const { connected, views, emergencies, history, metrics, lights, signals, events, briefing } =
-    useTrafficStream();
-  const cams = useCameraStream();
+/** The operator console: control bar, map, cameras, signals, events and analytics. */
+export function LiveTab({ traffic, cams }: { traffic: TrafficStream; cams: CameraStream }) {
+  const { views, emergencies, history, metrics, lights, signals, events, briefing, runtime } =
+    traffic;
   const [picked, setPicked] = useState<string | null>(null);
   const [pickedCamera, setPickedCamera] = useState<string | null>(null);
   const [showCandidates, setShowCandidates] = useState(false);
@@ -54,37 +52,8 @@ export function Dashboard() {
   };
 
   return (
-    <main className="page">
-      <header className="top">
-        <div>
-          <h1>Traffic Control Center</h1>
-          <p className="sub">
-            Izmir pilot: Alsancak - Çankaya - Konak. Simulated traffic (SUMO / synthetic edge) over
-            MQTT and WebSocket; live IZUM cameras are shown apart, read-only.
-          </p>
-        </div>
-        <div className="top-right">
-          {session && (
-            <div className="user">
-              <span>{session.username}</span>
-              <span className="badge">{session.role}</span>
-              <button className="btn btn-ghost" onClick={logout}>
-                Sign out
-              </button>
-            </div>
-          )}
-          <div className={connected ? "pill pill-ok" : "pill pill-bad"}>
-            <span className="dot" /> {connected ? "Connected" : "Disconnected"}
-          </div>
-        </div>
-      </header>
-
-      {!connected && (
-        <div className="banner">
-          No connection to the backend at <code>{API_URL}</code>. Start it (demo mode needs no
-          Docker, see README) and this page will reconnect by itself.
-        </div>
-      )}
+    <>
+      <ControlBar runtime={runtime} events={events} emergencies={emergencies} />
 
       <KpiTiles views={views} history={history} metrics={metrics} emergencies={emergencies} />
 
@@ -289,6 +258,6 @@ export function Dashboard() {
       </Card>
 
       <footer className="foot">Backend: {API_URL}</footer>
-    </main>
+    </>
   );
 }

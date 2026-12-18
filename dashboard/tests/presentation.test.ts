@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { errorText, runtimeLine, type AiRuntime } from "../src/lib/aiControl";
+import { activePreclears } from "../src/lib/greenwave";
+import { vehiclesAt, type ReplayRun } from "../src/lib/replay";
+import { metricRows, type Results } from "../src/lib/results";
+import { saving, stateRuns, type GreenWave } from "../src/lib/timespace";
+import type { LogEvent } from "../src/lib/types";
+
+describe("runtime control", () => {
+  const rt = {
+    controller: "dqn",
+    controller_pending: "webster",
+    scenario: "am_peak",
+    demand_source: "izum_profile",
+    speed: 2,
+  } as AiRuntime;
+  it("describes what runs, including a pending switch", () => {
+    expect(runtimeLine(rt)).toBe(
+      "DQN (AI) → webster at the next phase end · Morning peak (IZUM) · demand: IZUM profile · ×2",
+    );
+    expect(runtimeLine(null)).toBe("AI simulation not reporting");
+  });
+  it("turns API errors into plain words", () => {
+    expect(errorText(403, {})).toContain("operator or admin");
+    expect(errorText(429, {})).toContain("too many");
+    expect(errorText(422, { detail: [{ msg: "speed too high" }] })).toBe("speed too high");
+  });
+});
+
+describe("green wave ETA", () => {
+  const ev = (type: string, ts: string, eta?: number) =>
+    ({
+      event_id: ts,
+      ts,
+      component: "ai",
+      severity: "info",
+      event_type: type,
+      message: "Pre-clearing for ambulance demand1: ETA 30 s",
+      intersection_id: "lozan",
+      correlation_id: "r1",
+      data: eta === undefined ? {} : { eta_s: eta },
+    }) as LogEvent;
+  it("counts down in simulated time and ends with the release", () => {
+    const start = ev("preemption_started", "2026-12-18T10:00:00Z", 30);
+    const now = Date.parse("2026-12-18T10:00:05Z");
+    const [p] = activePreclears([start], now, 2); // 5 s wall at ×2 = 10 s simulated
+    expect(p).toMatchObject({ intersectionId: "lozan", vehicle: "demand1", etaS: 20 });
+    expect(activePreclears([start], now + 60_000, 1)[0].etaS).toBeNull(); // arriving
+    expect(activePreclears([start, ev("preemption_ended", "2026-12-18T10:00:09Z")], now)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("replay", () => {
+  const run: ReplayRun = {
+    controller_used: "dqn",
+    frames: [
+      [1, 0, 0, 0, 2, 50, 50, 1],
+      [1, 10, 0, 0],
+    ],
+    halted: [1, 0],
+    mean_speed_kmh: [10, 20],
+    safety_violations: 0,
+  };
+  it("moves a vehicle smoothly between two seconds by its id", () => {
+    expect(vehiclesAt(run, 0.5)).toEqual([
+      [5, 0, false],
+      [50, 50, true],
+    ]);
+    expect(vehiclesAt(run, 99)).toEqual([[10, 0, false]]); // clamped to the window
+  });
+});
+
+describe("time-space diagram", () => {
+  it("merges signal seconds into green / yellow / red bands", () => {
+    expect(stateRuns("rrGGgyr")).toEqual([
+      { from: 0, to: 2, phase: "red" },
+      { from: 2, to: 5, phase: "green" },
+      { from: 5, to: 6, phase: "yellow" },
+      { from: 6, to: 7, phase: "red" },
+    ]);
+  });
+  it("reports the transit saved", () => {
+    const gw = {
+      runs: { with: { transit_s: 400 }, without: { transit_s: 500 } },
+    } as unknown as GreenWave;
+    expect(saving(gw)).toBeCloseTo(0.2);
+  });
+});
+
+describe("results", () => {
+  it("keeps the controller order and skips missing ones", () => {
+    const r = {
+      controllers: ["fixed_time", "webster", "dqn"],
+      scenarios: {
+        am_peak: {
+          fixed_time: { mean_waiting_time_s: { mean: 20, ci95: 2 } },
+          dqn: { mean_waiting_time_s: { mean: 17, ci95: 1.5 } },
+        },
+      },
+    } as unknown as Results;
+    expect(metricRows(r, "am_peak", "mean_waiting_time_s")).toEqual([
+      { controller: "fixed_time", mean: 20, ci: 2 },
+      { controller: "dqn", mean: 17, ci: 1.5 },
+    ]);
+  });
+});
