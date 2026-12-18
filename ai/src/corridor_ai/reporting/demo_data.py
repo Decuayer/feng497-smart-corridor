@@ -155,6 +155,16 @@ def _route_lights(api, route: list[str], lengths: list[float]) -> list[dict]:
     return out
 
 
+def _route_pos(api, ev: str, start: dict[str, float], last: float) -> float:
+    """Distance along the route as the lights count it: the sum of the edge lengths before the
+    vehicle's edge plus its position on that edge. Inside a junction (internal lanes are not
+    counted in the light positions) or off the route, the last value is kept."""
+    road = api.vehicle.getRoadID(ev)
+    if road in start:
+        return max(last, start[road] + api.vehicle.getLanePosition(ev))
+    return last
+
+
 def greenwave(fixture: str, controller: str, seed: int, depart_after_s: int) -> Path:
     from corridor_ai.common.registry import load_fixture
 
@@ -168,10 +178,12 @@ def greenwave(fixture: str, controller: str, seed: int, depart_after_s: int) -> 
         try:
             lengths = [api.lane.getLength(f"{e}_0") for e in route]
             lights = lights or _route_lights(api, route, lengths)
+            start = {e: sum(lengths[:i]) for i, e in enumerate(route)}
             while b.sim.time_s < cfg.sim.warmup_s + depart_after_s:
                 b.step()
             ev = b.add_emergency("ambulance")
             t0, traj, states, seen = b.sim.time_s, [], {li["tls"]: [] for li in lights}, False
+            pos = 0.0
             while b.sim.time_s < t0 + 900:
                 o = b.step()
                 if answer:
@@ -180,7 +192,8 @@ def greenwave(fixture: str, controller: str, seed: int, depart_after_s: int) -> 
                 ids = set(api.vehicle.getIDList())
                 if ev in ids:
                     seen = True
-                    traj.append([round(b.sim.time_s - t0), round(api.vehicle.getDistance(ev), 1)])
+                    pos = _route_pos(api, ev, start, pos)
+                    traj.append([round(b.sim.time_s - t0), round(pos, 1)])
                 elif seen:
                     break
                 for li in lights:
