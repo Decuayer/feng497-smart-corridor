@@ -30,7 +30,7 @@ from typing import Any
 
 from corridor_ai.common.paths import AI_DIR
 
-OUT_DIR = AI_DIR.parent / "dashboard" / "public" / "data"
+OUT_DIR = AI_DIR.parent / "dashboard" / "public" / "data"  # --out changes it
 KEYS = {"ambulance-sim-01": bytes(32), "firetruck-sim-01": bytes(32)}  # simulation only
 
 
@@ -217,7 +217,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seed", type=int, default=1000)
     ap.add_argument("--start", type=int, default=600, help="replay: seconds after the warm-up")
     ap.add_argument("--window", type=int, default=300, help="replay: seconds recorded")
+    ap.add_argument("--out", type=Path, default=None, help="output folder (default: dashboard)")
     args = ap.parse_args(argv)
+    if args.out:
+        global OUT_DIR
+        OUT_DIR = args.out
     if args.what in ("replay", "all"):
         replay(args.fixture, args.controllers, args.seed, args.start, args.window)
     if args.what in ("greenwave", "all"):

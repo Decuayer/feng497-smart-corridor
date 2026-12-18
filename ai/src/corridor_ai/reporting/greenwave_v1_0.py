@@ -60,15 +60,16 @@ def _shard(label: str, extra: list[str], sets: list[str], seed: int, scale: floa
     return out
 
 
-def _merge(step: str, label: str, extra: list[str]) -> dict:
+def _merge(step: str, label: str, extra: list[str], sets: list[str]) -> dict:
     shards = sorted((ROOT / step / label).glob("s*_*"))
     name = f"gw_v1_0/{step}/{label}_merged"
     cmd = [sys.executable, "-m", "corridor_ai.emergency.evaluate", "--config", *BASE_CONFIG,
-           *extra, "--fixture", FIXTURE, "--merge", *map(str, shards), "--name", name]  # fmt: skip
+           *extra, "--fixture", FIXTURE, "--merge", *map(str, shards), "--name", name,
+           *(["--set", *sets] if sets else [])]  # fmt: skip
+    # the overrides only label the merged summary; the numbers come from the shards
     subprocess.run(cmd, check=True, capture_output=True)
     out = RUNS_DIR / "emergency" / FIXTURE / name
-    js = sorted(out.glob("*.json"))
-    return {"dir": str(out), "files": [p.name for p in js]}
+    return {"dir": str(out), "summary": str(out / "summary.md")}
 
 
 def _run(step: str, variants: dict, seeds: list[int], scales: list[float], jobs: int) -> None:
@@ -81,10 +82,48 @@ def _run(step: str, variants: dict, seeds: list[int], scales: list[float], jobs:
                 print(f"  {i}/{len(tasks)}", flush=True)
 
 
+def _improvement(merged_dir: str) -> tuple[float, float]:
+    """Median EV-transit improvement and share of releases recovered within 180 s."""
+    import pandas as pd
+
+    ev = pd.read_csv(Path(merged_dir) / "ev_trips.csv", comment="#")
+    ev = ev[ev.vtype == "emergency"]
+    base = ev[ev.run == "base"].duration_s.median()
+    pre = ev[ev.run != "base"].duration_s.median()
+    rec = pd.read_csv(Path(merged_dir) / "recoveries.csv", comment="#")
+    ok = ((rec.recovery_s <= 180) & ~rec.censored.astype(bool)).sum()
+    return 1 - pre / base, ok / max(1, (~rec.censored.astype(bool)).sum())
+
+
+# Selection rule on the training seeds (decided before the held-out runs). A variant is kept when
+# it raises the median improvement by at least 0.5 points over the reference and still recovers
+# at least 90 % of the releases within 180 s. drivers_yield is never kept: it changes the
+# drivers, not the controller, so its baseline differs (reported as a sensitivity).
+MIN_GAIN, MIN_RECOVERED = 0.005, 0.90
+
+
+def select_kept(merged: dict) -> dict:
+    ref, _ = _improvement(merged["reference"]["dir"])
+    rows, kept = {}, []
+    for lab, m in merged.items():
+        imp, rec = _improvement(m["dir"])
+        rows[lab] = {"improvement_median": round(imp, 4), "recovered_180s": round(rec, 4)}
+        if (
+            lab not in ("reference", "drivers_yield")
+            and imp - ref >= MIN_GAIN
+            and rec >= MIN_RECOVERED
+        ):
+            kept.append(lab)
+    return {"rule": f"gain >= {MIN_GAIN:.3f} over reference and recovered >= {MIN_RECOVERED:.0%}; "
+                    "drivers_yield excluded (changes drivers, not the controller)",
+            "seeds": TRAIN_SEEDS, "variants": rows, "kept": kept}  # fmt: skip
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
     ap.add_argument("step", choices=("select", "heldout"))
+    ap.add_argument("--merge-only", action="store_true", help="merge existing runs, run nothing")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 8))
     ap.add_argument(
         "--keep",
@@ -95,10 +134,13 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     ROOT.mkdir(parents=True, exist_ok=True)
     if args.step == "select":
-        _run("select", VARIANTS, TRAIN_SEEDS, [1.0], args.jobs)
-        merged = {lab: _merge("select", lab, VARIANTS[lab][0]) for lab in VARIANTS}
+        if not args.merge_only:
+            _run("select", VARIANTS, TRAIN_SEEDS, [1.0], args.jobs)
+        merged = {lab: _merge("select", lab, *VARIANTS[lab][:2]) for lab in VARIANTS}
         (ROOT / "select.json").write_text(json.dumps(merged, indent=1))
-        print(json.dumps(merged, indent=1))
+        kept = select_kept(merged)
+        (ROOT / "kept.json").write_text(json.dumps(kept, indent=1))
+        print(json.dumps(kept, indent=1))
         return
     keep = args.keep
     if keep is None:
@@ -108,8 +150,9 @@ def main(argv: list[str] | None = None) -> None:
         extra = sorted({c for k in keep for c in VARIANTS[k][0]})
         sets = [s for k in keep for s in VARIANTS[k][1]]
         chosen["combined"] = (extra, sets, "all kept variants together")
-    _run("heldout", chosen, EVAL_SEEDS, [1.0, 1.5], args.jobs)
-    merged = {lab: _merge("heldout", lab, chosen[lab][0]) for lab in chosen}
+    if not args.merge_only:
+        _run("heldout", chosen, EVAL_SEEDS, [1.0, 1.5], args.jobs)
+    merged = {lab: _merge("heldout", lab, *chosen[lab][:2]) for lab in chosen}
     (ROOT / "heldout.json").write_text(json.dumps({"variants": {k: v[2] for k, v in
                                                                 chosen.items()},
                                                    "merged": merged}, indent=1))  # fmt: skip
