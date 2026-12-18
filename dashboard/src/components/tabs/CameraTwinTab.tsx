@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Card, Empty } from "@/components/Card";
 import { DEMAND_LABEL, type AiRuntime } from "@/lib/aiControl";
 import { flowBinText, flowRows, provenanceLabel } from "@/lib/cameras";
+import { cameraSession, type Results } from "@/lib/results";
 import type { CameraStream } from "@/lib/streams";
 
 // From shared/contracts/registry/lane_map.json (DRAFT v0.3.0): camera lanes of the Tekel view
@@ -36,6 +38,14 @@ export function CameraTwinTab({
 }) {
   const b = badge(runtime);
   const withFlow = cams.cameras.filter((c) => c.view.flow);
+  const [results, setResults] = useState<Results | null>(null);
+  useEffect(() => {
+    fetch("/data/results_v1_0.json")
+      .then((x) => (x.ok ? x.json() : null))
+      .then(setResults)
+      .catch(() => setResults(null));
+  }, []);
+  const rec = cameraSession(results, runtime?.scenario);
   return (
     <>
       <Card
@@ -57,8 +67,47 @@ export function CameraTwinTab({
           <li>Camera offline → the twin falls back to the IZUM profile and logs it</li>
         </ol>
       </Card>
+      {rec && (
+        <Card
+          title={`Recorded camera session ${rec.start_local.slice(0, 16).replace("T", " ")}`}
+          sub={`Counts of a real Tekel session (numbers only) set ${Math.round(rec.share_of_entering_demand * 100)} % of the entering demand of this scenario. Calibration over seeds ${rec.seeds.join(", ")}: GEH < 5 in ${Math.round(rec.geh_share_below_5 * 100)} % of the 5-min bins.`}
+        >
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">SUMO entry</th>
+                <th scope="col">Counted</th>
+                <th scope="col">Twin</th>
+                <th scope="col">Bins with GEH &lt; 5</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(rec.edges).map(([e, v]) => (
+                <tr key={e}>
+                  <td>{e}</td>
+                  <td>{v.measured_mean_vph.toFixed(0)} veh/h</td>
+                  <td>{v.model_mean_vph.toFixed(0)} veh/h</td>
+                  <td>
+                    {v.geh_below_5} / {v.bins}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="sub">
+            The camera can only add simulated vehicles: where the IZUM profile already carries more
+            than was counted, the twin stays above the count. Source: results v1.0
+            (simulation/scenarios/izmir_twin_v1/{rec.scenario}/calibration.json).
+          </p>
+        </Card>
+      )}
       <Card title="Camera lanes → simulation entries" sub="Numbers only: no image leaves the edge.">
-        {withFlow.length === 0 && <Empty>No camera is sending counts right now.</Empty>}
+        {withFlow.length === 0 && (
+          <Empty>
+            No camera is sending counts right now
+            {rec ? " (this scenario uses the recorded session above)" : ""}.
+          </Empty>
+        )}
         {withFlow.map((c) => {
           const f = flowRows(c.view);
           return (

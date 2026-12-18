@@ -21,10 +21,31 @@ export interface Results {
   controllers: string[];
   greenwave?: { variant: string; description: string; scale: number; improvement_pct: number }[];
   /** Empty-corridor bound: the most any signal strategy could save, per demand scale. */
+  camera_sessions?: CameraSession[];
   greenwave_ceiling?: {
     empty_with_median_s: number;
     max_saving_pct: Record<string, number>;
   } | null;
+}
+
+/** Calibration of a camera-calibrated scenario (results v1.0, from calibration.json). */
+export interface CameraSession {
+  scenario: string;
+  session: string;
+  start_local: string;
+  bins: number;
+  filled_bins: number[];
+  seeds: number[];
+  geh_share_below_5: number;
+  share_of_entering_demand: number;
+  edges: Record<
+    string,
+    { measured_mean_vph: number; model_mean_vph: number; geh_below_5: number; bins: number }
+  >;
+}
+
+export function cameraSession(r: Results | null, scenario: string | undefined) {
+  return r?.camera_sessions?.find((c) => c.scenario === scenario) ?? null;
 }
 
 /** The scorecard's scenario is the morning peak; the chart opens there. */
