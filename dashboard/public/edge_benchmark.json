@@ -1,0 +1,46 @@
+{
+  "source": "edge/reports/detection/benchmark.json",
+  "date": "2026-12-18",
+  "device": "development Mac (Apple M-series), not the edge device",
+  "target_ms": 85.0,
+  "runtimes": [
+    {
+      "runtime": "pytorch_mps",
+      "p50_ms": 6.9,
+      "p95_ms": 15.7,
+      "frames": 300
+    },
+    {
+      "runtime": "pytorch_cpu",
+      "p50_ms": 19.3,
+      "p95_ms": 19.8,
+      "frames": 300
+    },
+    {
+      "runtime": "coreml",
+      "p50_ms": 16.7,
+      "p95_ms": 17.4,
+      "frames": 300
+    },
+    {
+      "runtime": "onnxruntime_cpu",
+      "p50_ms": 12.4,
+      "p95_ms": 18.2,
+      "frames": 300
+    },
+    {
+      "runtime": "onnxruntime_coreml_ep",
+      "p50_ms": 11.8,
+      "p95_ms": 18.2,
+      "frames": 300
+    },
+    {
+      "runtime": "tensorrt_fp16_jetson",
+      "pending": "hardware (trt_benchmark.py)"
+    },
+    {
+      "runtime": "tensorrt_int8_jetson",
+      "pending": "hardware (trt_benchmark.py)"
+    }
+  ]
+}

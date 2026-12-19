@@ -1,4 +1,6 @@
 :root {
+  --series-1: #257de0;
+  --series-2: #f47230;
   --bg: #f4f5f7;
   --card: #ffffff;
   --text: #1c2128;
@@ -13,6 +15,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --series-1: #338ced;
+    --series-2: #e76624;
     --bg: #0f1318;
     --card: #171c23;
     --text: #e6e9ee;
@@ -28,6 +32,8 @@
 }
 /* explicit choice from the theme button (lib/theme.ts) */
 :root[data-theme="dark"] {
+  --series-1: #338ced;
+  --series-2: #e76624;
   --bg: #0f1318;
   --card: #171c23;
   --text: #e6e9ee;
@@ -1249,4 +1255,160 @@ select:focus-visible {
 }
 .cam-flow + .cam-flow {
   margin-top: 16px;
+}
+
+/* ---- digital twin: level of service, spillback, controls ----------------------------------- */
+.los-icon {
+  background: none;
+  border: 0;
+}
+.los-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.los-mark small {
+  font-size: 9px;
+  font-weight: 600;
+}
+.los-spill {
+  border-color: #1c2128;
+  border-width: 3px;
+}
+.los-alert {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: #1c2128;
+  color: #ffffff;
+  font-size: 12px;
+}
+.los-alert-inline {
+  position: static;
+}
+.los-chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  border-radius: 5px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.los-ok {
+  background: #1a7f37;
+}
+.los-warn {
+  background: #9a6700;
+}
+.los-bad {
+  background: #cf222e;
+}
+.sw-line {
+  display: inline-block;
+  width: 22px;
+  border-radius: 2px;
+}
+.leaflet-tooltip.eta-tip {
+  color: #1a7f37;
+  font-size: 13px;
+}
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.slider {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.slider input {
+  display: block;
+  width: 100%;
+}
+.control-row select,
+.card-head select,
+.map-tools select {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  max-width: 260px;
+}
+.alerts,
+.approach-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.approach-list {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 4px 14px;
+}
+.table tbody th[scope="row"] {
+  color: var(--text);
+}
+.share {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+.methods summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.glossary {
+  font-size: 13px;
+}
+.glossary dt {
+  font-weight: 600;
+  margin-top: 8px;
+}
+.glossary dd {
+  margin: 0;
+  color: var(--muted);
+}
+.sq {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+}
+.map-tools .grow {
+  flex: 1 1 200px;
+}
+.replay canvas {
+  cursor: zoom-in;
+}
+.replay select {
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
 }

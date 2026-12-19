@@ -210,6 +210,7 @@ class Hub:
         point = {
             "sim_time_s": new["sim_time_s"],
             "vehicles": net["vehicles"],
+            "waiting_outside": net["waiting_outside"],
             "production_veh_km_h": net["production_veh_km_h"],
             "total_delay_veh_h": net["total_delay_veh_h"],
             "shadow_vehicles": (new["shadow"] or {}).get("vehicles"),

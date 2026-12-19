@@ -5,6 +5,7 @@ import type { AiRuntime } from "./aiControl";
 import { apiFetch } from "./auth";
 import { allLights, isPilot, loadRegistry, type Light } from "./registry";
 import { mergeEvents } from "./signals";
+import { addToTrail, type SimState, type TrailPoint } from "./simMetrics";
 import { subscribeSocket } from "./socket";
 import type {
   Approach,
@@ -32,6 +33,7 @@ export const TRAFFIC_TYPES: ReadonlySet<string> = new Set([
   "log",
   "briefing",
   "ai_runtime",
+  "sim_metrics",
 ]);
 
 type Arms = Record<Approach, Reading>;
@@ -51,6 +53,9 @@ export function useTrafficStream() {
   const [events, setEvents] = useState<LogEvent[]>([]);
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [runtime, setRuntime] = useState<AiRuntime | null>(null);
+
+  const [sim, setSim] = useState<SimState | null>(null);
+  const [trail, setTrail] = useState<TrailPoint[]>([]);
 
   const arms = useRef<Record<string, Arms>>({});
   const offline = useRef<Set<string>>(new Set());
@@ -101,6 +106,22 @@ export function useTrafficStream() {
         .then((list: Briefing[]) => !closed && list[0] && setBriefing(list[0]))
         .catch(() => {});
 
+    const onSim = (data: Omit<SimState, "at">, at: number) => {
+      setSim({ ...data, at });
+      setTrail((old) => addToTrail(old, data));
+    };
+
+    const primeSim = () =>
+      apiFetch("/ai/metrics")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((b: { latest: SimState | null; trail: TrailPoint[] } | null) => {
+          if (closed || !b?.latest) return;
+          // `received` is the backend's clock: an old report must not look live.
+          setSim({ ...b.latest, at: 1000 * b.latest.received });
+          setTrail(b.trail);
+        })
+        .catch(() => {});
+
     const leave = subscribeSocket({
       types: TRAFFIC_TYPES,
       onConnected: (up) => setConnected(up),
@@ -108,6 +129,7 @@ export function useTrafficStream() {
         primeEmergencies();
         primeEvents();
         primeBriefing();
+        primeSim();
       },
       onMessage: (msg) => {
         const now = Date.now();
@@ -142,6 +164,8 @@ export function useTrafficStream() {
           newEvents.current.push(msg.data as LogEvent);
         } else if (msg.type === "ai_runtime") {
           setRuntime(msg.data as AiRuntime);
+        } else if (msg.type === "sim_metrics") {
+          onSim(msg.data as Omit<SimState, "at">, now);
         } else if (msg.type === "briefing") {
           setBriefing(msg.data as Briefing);
         }
@@ -184,10 +208,6 @@ export function useTrafficStream() {
       }
 
       if (next.length > 0) {
-        const lat = next
-          .flatMap((v) => Object.values(v.approaches))
-          .map((r) => r.inference_ms)
-          .filter((x): x is number => typeof x === "number");
         // KPIs are defined on the pilot intersections.
         const live = next.filter((v) => v.status === "online" && isPilot(v.intersection_id));
         const point: HistoryPoint = {
@@ -195,8 +215,6 @@ export function useTrafficStream() {
           label: new Date(now).toLocaleTimeString([], { hour12: false }),
           queues: Object.fromEntries(next.map((v) => [v.intersection_id, v.total_queue_m])),
           avgQueue: live.length ? live.reduce((s, v) => s + v.total_queue_m, 0) / live.length : 0,
-          avgLatency: lat.length ? lat.reduce((s, x) => s + x, 0) / lat.length : null,
-          maxLatency: lat.length ? Math.max(...lat) : null,
           msgRate: msgCount.current,
         };
         msgCount.current = 0;
@@ -229,5 +247,7 @@ export function useTrafficStream() {
     events,
     briefing,
     runtime,
+    sim,
+    trail,
   };
 }

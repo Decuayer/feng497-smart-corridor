@@ -5,6 +5,9 @@ const ISSUERS: Record<string, string> = {
   marl_dqn: "AI (MARL)",
   webster: "Webster",
   fixed_time: "Fixed time",
+  optimised_fixed: "Optimised fixed",
+  actuated: "Actuated",
+  max_pressure: "Max-pressure",
   manual_operator: "Operator",
 };
 

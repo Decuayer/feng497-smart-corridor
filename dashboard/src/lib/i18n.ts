@@ -9,6 +9,8 @@ const T = {
   en: {
     overview: "Overview",
     live: "Live control",
+    analytics: "Congestion",
+    system: "System performance",
     replay: "Before / after",
     greenwave: "Green wave",
     camera: "Camera → twin",
@@ -21,6 +23,8 @@ const T = {
   tr: {
     overview: "Genel bakış",
     live: "Canlı kontrol",
+    analytics: "Tıkanıklık",
+    system: "Sistem performansı",
     replay: "Önce / sonra",
     greenwave: "Yeşil dalga",
     camera: "Kamera → ikiz",

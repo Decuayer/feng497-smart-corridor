@@ -4,19 +4,60 @@ import type { DeviceStatus } from "./contracts";
 /** What the ai-bridge reports in ai/status (DRAFT, ADR 0009). */
 export type AiRuntime = NonNullable<DeviceStatus["runtime"]>;
 
-export type Controller = "fixed_time" | "webster" | "dqn" | "ippo";
-export const CONTROLLERS: { id: Controller; label: string; note: string }[] = [
-  { id: "fixed_time", label: "Fixed-time", note: "today's plan, no adaptation" },
-  { id: "webster", label: "Webster", note: "classic adaptive timing" },
-  { id: "dqn", label: "DQN (AI)", note: "learned policy, main AI controller" },
-  { id: "ippo", label: "IPPO (AI)", note: "learned policy, one agent per light" },
+export type Controller = AiRuntime["controller"];
+export const CONTROLLERS: { id: Controller; code: string; label: string; note: string }[] = [
+  {
+    id: "fixed_time",
+    code: "B0",
+    label: "Fixed-time",
+    note: "today's plans (estimated), no adaptation",
+  },
+  {
+    id: "optimised_fixed",
+    code: "B1",
+    label: "Optimised fixed",
+    note: "new fixed plans for this demand, coordinated",
+  },
+  { id: "actuated", code: "B2", label: "Actuated", note: "green ends when the queue is served" },
+  {
+    id: "webster",
+    code: "",
+    label: "Webster",
+    note: "plans recalculated online; also the local fallback",
+  },
+  {
+    id: "max_pressure",
+    code: "S1",
+    label: "Max-pressure",
+    note: "serves the movement with the most waiting traffic that still has room to leave",
+  },
+  { id: "dqn", code: "S2", label: "DQN (AI)", note: "learned policy, one shared network" },
+  { id: "ippo", code: "S2", label: "IPPO (AI)", note: "learned policy, one agent per light" },
+  {
+    id: "marl_v2",
+    code: "S3",
+    label: "MARL v2 (AI)",
+    note: "learned policy that also sees congestion downstream",
+  },
 ];
+/** Scenarios of izmir_twin_v2 (ADR 0010). */
 export const SCENARIOS: { id: string; label: string }[] = [
-  { id: "base", label: "Evening base (IZUM profile)" },
-  { id: "am_peak", label: "Morning peak (IZUM)" },
-  { id: "pm_peak", label: "Evening peak (IZUM profile)" },
-  { id: "incident", label: "Incident: lane blocked on Şair Eşref" },
+  { id: "pm_peak_100", label: "Evening peak, 100 % of the real demand" },
+  { id: "am_peak_100", label: "Morning peak, 100 % of the real demand" },
+  { id: "pm_peak_110", label: "Evening peak +10 %" },
+  { id: "pm_peak_120", label: "Evening peak +20 %" },
+  { id: "pm_incident", label: "Evening peak with an incident" },
+  { id: "pm_emergency", label: "Evening peak with emergency vehicles" },
+  { id: "event_kordon", label: "Event on the Kordon" },
+  { id: "offpeak", label: "Off-peak" },
   { id: "live_camera", label: "Live camera (Tekel)" },
+];
+export const DEMAND = { min: 60, max: 130, step: 5 } as const;
+/** Routes an emergency vehicle can take (`dispatch_emergency.route_id`). */
+export const EV_ROUTES: { id: string; label: string }[] = [
+  { id: "corridor", label: "Corridor of the study (3 km)" },
+  { id: "konak_to_alsancak", label: "Konak → Alsancak" },
+  { id: "alsancak_to_konak", label: "Alsancak → Konak" },
 ];
 /** Camera-calibrated scenarios that simulation/ built (written by `scripts/demo.sh data`). */
 export function cameraScenarios(json: unknown): { id: string; label: string }[] {
@@ -49,10 +90,14 @@ export const DEMAND_LABEL: Record<string, string> = {
 };
 
 export type ControlCommand =
-  | { command: "set_controller"; controller: Controller }
+  | { command: "set_controller"; controller: Controller; guard: boolean; gate: boolean }
   | { command: "set_scenario"; scenario: string }
   | { command: "set_speed"; speed: number }
-  | { command: "dispatch_emergency"; vehicle_type: "ambulance" | "fire_truck"; route_id?: string }
+  | { command: "set_demand"; demand_pct: number }
+  | { command: "inject_incident"; link_id: string; lane: number; duration_s: number }
+  | { command: "clear_incident" }
+  | { command: "set_shadow"; enabled: boolean }
+  | { command: "dispatch_emergency"; vehicle_type: "ambulance" | "fire_truck"; route_id: string }
   | { command: "reset" };
 
 export type SendResult = { ok: true; commandId: string } | { ok: false; error: string };
@@ -88,6 +133,8 @@ export function runtimeLine(r: AiRuntime | null): string {
   if (!r) return "AI simulation not reporting";
   const ctrl = CONTROLLERS.find((c) => c.id === r.controller)?.label ?? r.controller;
   const scen = SCENARIOS.find((s) => s.id === r.scenario)?.label ?? r.scenario;
+  const extra = `${r.guard ? " + spillback guard" : ""}${r.gate ? " + gating" : ""}`;
+  const pct = r.demand_pct && r.demand_pct !== 100 ? ` at ${r.demand_pct} %` : "";
   const pending = r.controller_pending ? ` → ${r.controller_pending} at the next phase end` : "";
-  return `${ctrl}${pending} · ${scen} · demand: ${DEMAND_LABEL[r.demand_source] ?? r.demand_source} · ×${r.speed}`;
+  return `${ctrl}${extra}${pending} · ${scen} · demand: ${DEMAND_LABEL[r.demand_source] ?? r.demand_source}${pct} · ×${r.speed}`;
 }
