@@ -2,13 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cameraScenarios, errorText, runtimeLine, type AiRuntime } from "../src/lib/aiControl";
 import { activePreclears } from "../src/lib/greenwave";
 import { ChunkLoader, decodeChunk, strategyLabel, valueAt } from "../src/lib/replay";
-import {
-  cameraSession,
-  defaultScenario,
-  metricRows,
-  scenarioLabel,
-  type Results,
-} from "../src/lib/results";
+import { defaultScenario, metricRows, scenarioLabel, type Results } from "../src/lib/results";
 import { saving, stateRuns, type GreenWave } from "../src/lib/timespace";
 import type { LogEvent } from "../src/lib/types";
 
@@ -165,15 +159,5 @@ describe("results scenarios", () => {
     const r = { scenarios: { "base_1.0": {}, am_peak: {} } } as unknown as Results;
     expect(defaultScenario(r)).toBe("am_peak");
     expect(defaultScenario({ scenarios: { x: {} } } as unknown as Results)).toBe("x");
-  });
-});
-
-describe("recorded camera session", () => {
-  it("finds the calibration of the running scenario only", () => {
-    const s = { scenario: "camera_calibrated_20261218_midday" };
-    const r = { camera_sessions: [s] } as unknown as Results;
-    expect(cameraSession(r, "camera_calibrated_20261218_midday")).toBe(s);
-    expect(cameraSession(r, "base")).toBeNull();
-    expect(cameraSession(null, "base")).toBeNull();
   });
 });

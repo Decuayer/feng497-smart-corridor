@@ -85,11 +85,11 @@ scenario_list() {
   python3 - "$DATA/scenarios.json" <<'PY'
 import json, pathlib, sys
 rows = []
-for cal in sorted(pathlib.Path("simulation/scenarios/izmir_twin_v1").glob("camera_calibrated_*/calibration.json")):
+for cal in sorted(pathlib.Path("simulation/scenarios/izmir_twin_v2").glob("camera_calibrated_*/calibration.json")):
     c = json.loads(cal.read_text("utf-8"))
     name = cal.parent.name
     rows.append({"id": name, "label": f"Camera session {c.get('start_local', name)[:16].replace('T', ' ')}",
-                 "geh_share_below_5": c.get("geh_share_below_5_vs_target")})
+                 "geh_share_below_5": c.get("geh_share_below_5")})
 pathlib.Path(sys.argv[1]).write_text(json.dumps({"camera_calibrated": rows}, indent=1), "utf-8")
 print(f"  camera-calibrated scenarios: {len(rows)}")
 PY
@@ -98,15 +98,14 @@ PY
 data() {
   say "demo data (simulation output, gitignored)"
   mkdir -p "$DATA"
-  # v2.0: the Results tab; v1.0: only the recorded camera session of the Camera tab
   if [ -f ai/reports/results_v2.0/results.json ]; then
     cp ai/reports/results_v2.0/results.json "$DATA/results_v2_0.json"
     ok "results: ai/reports/results_v2.0/results.json"
   else
     warn "no ai/reports/results_v2.0/results.json: the Results tab says so"
   fi
-  [ ! -f ai/reports/results_v1.0/results.json ] \
-    || cp ai/reports/results_v1.0/results.json "$DATA/results_v1_0.json"
+  PYTHONPATH=ai/src python3 -m corridor_ai.reporting.camera_twin --out "$DATA/camera_twin.json" \
+    || warn "no camera_twin.json: the Camera tab shows no recorded session"
   scenario_list
   if [ -f "$DATA/replay/index.json" ] && [ -f "$DATA/greenwave.json" ] && [ "${1:-}" != "--force" ]; then
     ok "replay and green-wave data present ($DATA)"

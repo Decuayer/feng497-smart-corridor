@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Card, Empty } from "@/components/Card";
 import { DEMAND_LABEL, type AiRuntime } from "@/lib/aiControl";
 import { flowBinText, flowRows, provenanceLabel } from "@/lib/cameras";
-import { cameraSession, type Results } from "@/lib/results";
+import { accuracyText, cameraSession, type CameraTwin } from "@/lib/cameraTwin";
 import type { CameraStream } from "@/lib/streams";
 
-// From shared/contracts/registry/lane_map.json (DRAFT v0.3.0): camera lanes of the Tekel view
+// From shared/contracts/registry/lane_map.json (DRAFT): camera lanes of the Tekel view
 // at alsancak_station and the SUMO edges whose demand they may set (ADR 0008).
 const LANE_TO_EDGE: Record<string, string> = {
   north_east_1: "1304275014 (Talatpaşa Blv. inbound, lane 1)",
@@ -38,14 +38,14 @@ export function CameraTwinTab({
 }) {
   const b = badge(runtime);
   const withFlow = cams.cameras.filter((c) => c.view.flow);
-  const [results, setResults] = useState<Results | null>(null);
+  const [data, setData] = useState<CameraTwin | null>(null);
   useEffect(() => {
-    fetch("/data/results_v1_0.json")
+    fetch("/data/camera_twin.json")
       .then((x) => (x.ok ? x.json() : null))
-      .then(setResults)
-      .catch(() => setResults(null));
+      .then(setData)
+      .catch(() => setData(null));
   }, []);
-  const rec = cameraSession(results, runtime?.scenario);
+  const rec = cameraSession(data, runtime?.scenario);
   return (
     <>
       <Card
@@ -70,37 +70,39 @@ export function CameraTwinTab({
       {rec && (
         <Card
           title={`Recorded camera session ${rec.start_local.slice(0, 16).replace("T", " ")}`}
-          sub={`Counts of a real Tekel session (numbers only) set ${Math.round(rec.share_of_entering_demand * 100)} % of the entering demand of this scenario. Calibration over seeds ${rec.seeds.join(", ")}: GEH < 5 in ${Math.round(rec.geh_share_below_5 * 100)} % of the 5-min bins.`}
+          sub={`Automatic counts of a real Tekel session (numbers only) set the demand on these streets. Simulation over seeds ${rec.seeds.join(", ")}: GEH < 5 in ${Math.round(rec.geh_share_below_5 * 100)} % of the 5-min bins (target 85 %: ${rec.geh_target_met ? "met" : "not met"}).`}
         >
           <table className="table">
             <thead>
               <tr>
                 <th scope="col">SUMO entry</th>
-                <th scope="col">Counted</th>
-                <th scope="col">Twin</th>
-                <th scope="col">Bins with GEH &lt; 5</th>
+                <th scope="col">Counted by the camera</th>
+                <th scope="col">Twin (simulated)</th>
+                <th scope="col">Twin without the camera</th>
               </tr>
             </thead>
             <tbody>
               {Object.entries(rec.edges).map(([e, v]) => (
                 <tr key={e}>
                   <td>{e}</td>
-                  <td>{v.measured_mean_vph.toFixed(0)} veh/h</td>
-                  <td>{v.model_mean_vph.toFixed(0)} veh/h</td>
-                  <td>
-                    {v.geh_below_5} / {v.bins}
-                  </td>
+                  <td>{v.counted_vph.toFixed(0)} veh/h</td>
+                  <td>{v.twin_vph.toFixed(0)} veh/h</td>
+                  <td>{v.without_camera_vph.toFixed(0)} veh/h</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="sub">
-            The camera can only add simulated vehicles: where the IZUM profile already carries more
-            than was counted, the twin stays above the count. Source: results v1.0
-            (simulation/scenarios/izmir_twin_v1/{rec.scenario}/calibration.json).
+            Source: simulation/scenarios/izmir_twin_v2/{rec.scenario}/calibration.json.
           </p>
         </Card>
       )}
+      <Card
+        title="How good is the automatic count?"
+        sub="Compared with a hand count of the same saved pictures. Read every camera number on this page with this in mind."
+      >
+        <p>{accuracyText(data?.accuracy ?? null)}</p>
+      </Card>
       <Card title="Camera lanes → simulation entries" sub="Numbers only: no image leaves the edge.">
         {withFlow.length === 0 && (
           <Empty>

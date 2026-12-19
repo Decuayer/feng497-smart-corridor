@@ -24,7 +24,8 @@ make demo-stop                # stop the stack (data volumes kept)
   turns off the simulated camera outages;
 - generates the dashboard's replay and green-wave data if they are missing
   (`make demo-data` regenerates them);
-- copies `ai/reports/results_v1.0/results.json` for the Results tab.
+- copies `ai/reports/results_v2.0/results.json` for the Results and Overview tabs, and writes the
+  recorded camera session with its counting accuracy for the Camera tab.
 
 Without a DQN checkpoint the bridge falls back to Webster and says so in the control bar.
 
