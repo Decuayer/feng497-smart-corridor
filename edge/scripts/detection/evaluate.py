@@ -9,10 +9,17 @@ A model tagged ``:coco`` is the stock COCO YOLOv8n; its classes are mapped to ou
 car -> car, bus -> bus, truck -> light_commercial (ASSUMPTION: COCO "truck" also covers heavy
 trucks), motorcycle -> motorcycle. COCO has no ambulance or fire truck: recall 0 by design.
 
+``LABEL=MAIN.pt:coco+EXTRA.pt@ambulance`` is the per-class choice of the edge pipeline
+(``model.extra``): the main model keeps its classes, the second only adds the named one, and its
+detections at --conf or above replace the main model's box of the same vehicle.
+
 Metrics per class: precision and recall at the deployment confidence (--conf, default 0.25) and
 IoU 0.5, AP50 and AP50-95 (ultralytics ap_per_class, all-point interpolation), and a confusion
 matrix (rows = ground truth, columns = prediction, last = background) at --conf and IoU 0.45,
 same-class detections matched first.
+Open Images often labels one ambulance twice (Ambulance and Van/Truck/Car on the same vehicle).
+``--one-label`` keeps only the ambulance label of such a vehicle, for every model alike; without
+it a detector is expected to report the same vehicle twice.
 Only aggregate numbers are written: no images, no file names.
 """
 
@@ -53,6 +60,15 @@ def _labels(path: Path, w: int, h: int) -> tuple[np.ndarray, np.ndarray]:
     return c, np.stack([xc - bw / 2, yc - bh / 2, xc + bw / 2, yc + bh / 2], 1)
 
 
+def one_label(gc: np.ndarray, gb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Drop other labels on a vehicle that is also labelled ambulance (IoU >= 0.6)."""
+    amb = gc == NAMES.index("ambulance")
+    if not amb.any():
+        return gc, gb
+    keep = amb | ~(_iou(gb, gb[amb]) >= 0.6).any(axis=1)
+    return gc[keep], gb[keep]
+
+
 def _match(pc, pb, gc, gb) -> np.ndarray:
     """(n_pred, 10) true-positive matrix, greedy by IoU per threshold (ultralytics style)."""
     tp = np.zeros((len(pc), len(IOUS)), bool)
@@ -72,10 +88,37 @@ def _match(pc, pb, gc, gb) -> np.ndarray:
     return tp
 
 
-def evaluate(weights: str, coco: bool, root: Path, conf: float, device: str) -> dict:
+def _add(pc, pb, ps, extra, cls: int, conf: float):
+    """Add the second model's detections of class `cls` (same rule as detect.detector.merge)."""
+    from corridor_edge.detect.detector import covered
+
+    ec, eb, es = extra
+    pick = ec == cls
+    eb, es = eb[pick], es[pick]
+    keep = ~covered(pb, eb[es >= conf])
+    return (np.concatenate([pc[keep], np.full(len(eb), cls)]),
+            np.concatenate([pb[keep], eb]), np.concatenate([ps[keep], es]))  # fmt: skip
+
+
+def _boxes(res) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    b = res.boxes
+    return b.cls.cpu().numpy().astype(int), b.xyxy.cpu().numpy(), b.conf.cpu().numpy()
+
+
+def evaluate(
+    weights: str,
+    coco: bool,
+    root: Path,
+    conf: float,
+    device: str,
+    extra: str | None = None,
+    single: bool = False,
+) -> dict:
     from ultralytics import YOLO
 
     model = YOLO(weights)
+    second, _, added = (extra or "").partition("@")
+    model2 = YOLO(second) if extra else None
     images = sorted((root / "images" / "test").glob("*.jpg"))
     nc = len(NAMES)
     tps, confs, pcls, tcls = [], [], [], []
@@ -84,16 +127,21 @@ def evaluate(weights: str, coco: bool, root: Path, conf: float, device: str) -> 
     fps = np.zeros(nc)
     for batch in range(0, len(images), 16):
         chunk = images[batch : batch + 16]
-        for img, res in zip(chunk, model.predict([str(p) for p in chunk], conf=0.001, iou=0.7,
-                                                  max_det=300, device=device, verbose=False),
-                            strict=True):  # fmt: skip
+        kw = dict(conf=0.001, iou=0.7, max_det=300, device=device, verbose=False)
+        more = model2.predict([str(p) for p in chunk], **kw) if model2 else [None] * len(chunk)
+        for img, res, res2 in zip(
+            chunk, model.predict([str(p) for p in chunk], **kw), more, strict=True
+        ):
             h, w = res.orig_shape
             gc, gb = _labels(root / "labels" / "test" / f"{img.stem}.txt", w, h)
-            b = res.boxes
-            pc, pb, ps = b.cls.cpu().numpy().astype(int), b.xyxy.cpu().numpy(), b.conf.cpu().numpy()
+            if single:
+                gc, gb = one_label(gc, gb)
+            pc, pb, ps = _boxes(res)
             if coco:
                 keep = np.isin(pc, list(COCO_MAP))
                 pc, pb, ps = np.array([COCO_MAP[c] for c in pc[keep]], int), pb[keep], ps[keep]
+            if res2 is not None:
+                pc, pb, ps = _add(pc, pb, ps, _boxes(res2), NAMES.index(added), conf)
             tp = _match(pc, pb, gc, gb)
             tps.append(tp), confs.append(ps), pcls.append(pc), tcls.append(gc)
             sel = ps >= conf
@@ -143,6 +191,14 @@ def evaluate(weights: str, coco: bool, root: Path, conf: float, device: str) -> 
     return {
         "weights_sha256": hashlib.sha256(Path(weights).read_bytes()).hexdigest(),
         "coco_mapped": coco,
+        **(
+            {
+                "extra_weights_sha256": hashlib.sha256(Path(second).read_bytes()).hexdigest(),
+                "extra_class": added,
+            }
+            if extra
+            else {}
+        ),
         "images": len(images),
         "conf": conf,
         "per_class": per,
@@ -159,18 +215,24 @@ def main() -> None:
     ap.add_argument("--model", action="append", required=True, metavar="LABEL=PATH[:coco]")
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--device", default="mps")
+    ap.add_argument("--one-label", action="store_true", help="one label per ambulance (see above)")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     root = Path(yaml.safe_load(open(args.data))["path"])
     manifest = root / "manifest.json"
-    out = {"dataset": {"split": "test (real images only, Open Images validation+test)",
-                       "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest()
-                       if manifest.exists() else None}, "models": {}}  # fmt: skip
+    digest = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.exists() else None
+    split = "test (real images only, Open Images validation+test)"
+    out = {
+        "dataset": {"split": split, "manifest_sha256": digest},
+        "one_label_per_ambulance": args.one_label,
+        "models": {},
+    }
     for spec in args.model:
         label, _, path = spec.partition("=")
+        path, _, extra = path.partition("+")
         coco = path.endswith(":coco")
         out["models"][label] = evaluate(path.removesuffix(":coco"), coco, root, args.conf,
-                                        args.device)  # fmt: skip
+                                        args.device, extra or None, args.one_label)  # fmt: skip
         m = out["models"][label]["mean"]
         print(label, {k: round(v, 3) for k, v in m.items()})
     args.out.parent.mkdir(parents=True, exist_ok=True)

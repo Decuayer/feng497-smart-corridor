@@ -51,6 +51,8 @@ health:
 model:
   kind: yolo              # or stub (no model, for tests and dry runs)
   weights: yolov8n.pt     # looked for in edge/models/ (gitignored), downloaded if missing
+  # Optional second model that only adds ambulance; counting stays on the model above:
+  # extra: {weights: izmir_v1.pt, class_map: detection/class_map_izmir_v1.yaml, classes: [ambulance]}
   device: auto            # cuda, then mps, then cpu
   threads: 2              # MARL training shares the machine
   imgsz: 640

@@ -19,6 +19,16 @@ from .classes import ClassMap
 log = logging.getLogger("corridor_edge.detect")
 
 
+class ExtraModel(BaseModel):
+    """A second model that only adds classes the main model cannot see (e.g. ambulance)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    weights: str
+    class_map: str
+    classes: list[str] = Field(min_length=1)
+
+
 class ModelSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -32,6 +42,9 @@ class ModelSettings(BaseModel):
     # Model class -> project class map; None = configs/class_map.yaml (COCO weights).
     # Fine-tuned weights: configs/detection/class_map_izmir_v1.yaml.
     class_map: str | None = None
+    # Per-class model choice: the main model keeps every class it knows, so counting never
+    # depends on the second one. None = main model only (the default, and the cheaper one).
+    extra: ExtraModel | None = None
     device: Literal["auto", "cpu", "cuda", "mps"] = "auto"
     # MARL training shares the machine: few threads by default.
     threads: int = Field(2, ge=1)
@@ -113,11 +126,44 @@ def runtime_device(runtime: str, wanted: str) -> str:
     return pick_device(wanted)
 
 
-def load_class_map(settings: "ModelSettings", default: Path) -> ClassMap:
-    path = Path(settings.class_map) if settings.class_map else default
+def _class_map(name: str | None, default: Path) -> ClassMap:
+    path = Path(name) if name else default
     if not path.is_absolute() and not path.exists():
         path = default.parent / path
     return ClassMap.load(path)
+
+
+def load_class_map(settings: "ModelSettings", default: Path) -> ClassMap:
+    """Class map of the main model, plus the classes a second model adds."""
+    main = _class_map(settings.class_map, default)
+    if settings.extra is None:
+        return main
+    wanted = set(settings.extra.classes)
+    if known := wanted & set(main.supports):
+        raise ValueError(f"the main model already sees {sorted(known)}: extra may only add classes")
+    second = _class_map(settings.extra.class_map, default)
+    if missing := wanted - set(second.supports):
+        raise ValueError(f"the extra model does not support {sorted(missing)}")
+    added = {n: c for n, c in second.coco.items() if c in wanted}
+    return ClassMap(coco=main.coco | added, project=main.project)
+
+
+def covered(main: np.ndarray, extra: np.ndarray, iou: float = 0.6) -> np.ndarray:
+    """Which `main` boxes (n, 4 xyxy) show the same vehicle as one of the `extra` boxes."""
+    if not len(main) or not len(extra):
+        return np.zeros(len(main), bool)
+    tl = np.maximum(main[:, None, :2], extra[None, :, :2])
+    br = np.minimum(main[:, None, 2:], extra[None, :, 2:])
+    inter = np.prod(np.clip(br - tl, 0, None), axis=2)
+    area_m, area_e = (np.prod(b[:, 2:] - b[:, :2], axis=1) for b in (main, extra))
+    return (inter / (area_m[:, None] + area_e[None, :] - inter + 1e-9) >= iou).any(axis=1)
+
+
+def merge(main: list[Detection], extra: list[Detection]) -> list[Detection]:
+    """One box per vehicle: an extra detection replaces the main model's box of that vehicle."""
+    boxes = [np.array([d.xyxy for d in ds], float).reshape(-1, 4) for ds in (main, extra)]
+    drop = covered(*boxes)
+    return [d for d, gone in zip(main, drop, strict=True) if not gone] + extra
 
 
 def file_hash(path: Path) -> str:
@@ -198,7 +244,32 @@ class YoloDetector:
         return out
 
 
+class CombinedDetector:
+    """Main model for every class it knows, second model only for the classes it adds."""
+
+    def __init__(self, main: Detector, extra: Detector, classes: list[str]) -> None:
+        self.main, self.extra, self.classes = main, extra, frozenset(classes)
+        self.device = main.device
+        self.name = f"{main.name}+{extra.name}"
+        self.weights_hash = f"{main.weights_hash}+{extra.weights_hash}"
+
+    def predict(self, images: list[np.ndarray]) -> list[list[Detection]]:
+        return [
+            merge(m, [d for d in e if d.cls in self.classes])
+            for m, e in zip(self.main.predict(images), self.extra.predict(images), strict=True)
+        ]
+
+
 def make_detector(settings: ModelSettings, classes: ClassMap, models_dir: Path) -> Detector:
     if settings.kind == "stub":
         return StubDetector(settings.stub_delay_s)
-    return YoloDetector(settings, classes, models_dir)
+    main = YoloDetector(settings, classes, models_dir)
+    if settings.extra is None:
+        return main
+    second = settings.model_copy(update={"weights": settings.extra.weights, "extra": None})
+    only = {n: c for n, c in classes.coco.items() if c in settings.extra.classes}
+    return CombinedDetector(
+        main,
+        YoloDetector(second, ClassMap(coco=only, project=classes.project), models_dir),
+        settings.extra.classes,
+    )
