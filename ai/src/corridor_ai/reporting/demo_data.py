@@ -4,8 +4,9 @@
 
 One ambulance on the corridor route twice, with the green wave (its V2I requests verified, as the
 backend does) and without (requests ignored), same seed and traffic. Every second: the
-ambulance's distance along the route and, for each light on the route, the state of the signal
-it faces. Written to dashboard/public/data/greenwave.json.
+ambulance's distance along the route and the state of the signal it faces on each approach of the
+route (by edge: a light can be on the route twice). Written to
+dashboard/public/data/greenwave.json.
 
 It runs the twin with the code and the settings of the live ai-bridge, so the dashboard shows what
 the live demo does. The before/after replay is made by reporting.replay_v2. Simulation only.
@@ -92,7 +93,7 @@ def greenwave(fixture: str, controller: str, seed: int, depart_after_s: int) -> 
             while b.sim.time_s < cfg.sim.warmup_s + depart_after_s:
                 b.step()
             ev = b.add_emergency("ambulance")
-            t0, traj, states, seen = b.sim.time_s, [], {li["tls"]: [] for li in lights}, False
+            t0, traj, states, seen = b.sim.time_s, [], {li["edge"]: [] for li in lights}, False
             pos = 0.0
             while b.sim.time_s < t0 + 900:
                 o = b.step()
@@ -108,7 +109,7 @@ def greenwave(fixture: str, controller: str, seed: int, depart_after_s: int) -> 
                     break
                 for li in lights:
                     s = api.trafficlight.getRedYellowGreenState(li["tls"])
-                    states[li["tls"]].append(s[li["index"]] if li["index"] < len(s) else "?")
+                    states[li["edge"]].append(s[li["index"]] if li["index"] < len(s) else "?")
             runs[label] = {"trajectory": traj, "states": {k: "".join(v) for k, v in
                                                           states.items()},
                            "transit_s": traj[-1][0] - traj[0][0] if traj else None}  # fmt: skip

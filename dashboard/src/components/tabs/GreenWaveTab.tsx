@@ -69,7 +69,7 @@ export function GreenWaveTab() {
       >
         {gw.lights.map((li) => (
           <g key={li.tls + li.edge}>
-            {stateRuns(r.states[li.tls] ?? "")
+            {stateRuns(r.states[li.edge] ?? "")
               .filter((s) => s.from < tMax)
               .map((s) => (
                 <rect

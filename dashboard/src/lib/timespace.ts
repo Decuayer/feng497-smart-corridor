@@ -13,6 +13,7 @@ export interface GreenWave {
     "with" | "without",
     {
       trajectory: [number, number][];
+      /** approach edge -> one letter per second; a light can be on the route twice */
       states: Record<string, string>;
       transit_s: number | null;
       safety_violations: number;

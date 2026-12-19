@@ -128,7 +128,7 @@ def greenwave_video(data: Path, out: Path, fps: int = 12) -> Path:
     fig, ax = plt.subplots(figsize=(8, 4.5), dpi=160)
     colour = {"G": "#3fb950", "g": "#3fb950", "y": "#d29922", "Y": "#d29922"}
     for li in gw["lights"]:
-        s = runs["with"]["states"].get(li["tls"], "")
+        s = runs["with"]["states"].get(li["edge"], "")
         for t, ch in enumerate(s[: int(t_max)]):
             ax.plot([t, t + 1], [li["pos_m"] / 1000] * 2, color=colour.get(ch, "#d1242f"), lw=3,
                     solid_capstyle="butt", alpha=0.7)  # fmt: skip
@@ -314,7 +314,7 @@ def timespace(data: Path, save) -> None:
     w, wo = d["runs"]["with"], d["runs"]["without"]
     t_end = max(w["trajectory"][-1][0], wo["trajectory"][-1][0])
     for light in d["lights"]:
-        s = w["states"][light["tls"]]
+        s = w["states"][light["edge"]]
         km = light["pos_m"] / 1000
         start = 0
         for t1 in range(1, min(len(s), t_end) + 1):  # one segment per run of equal states
