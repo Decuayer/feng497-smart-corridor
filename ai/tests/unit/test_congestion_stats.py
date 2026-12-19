@@ -71,3 +71,9 @@ def test_congestion_metrics_of_one_run():
     assert m["delay_per_vehicle"].get(r) == pytest.approx(36000 / (served + 330))
     assert S.recovery_min({"mfd": [[6000, 100]]}, 2150, 5400) == 0
     assert math.isnan(S.mean_ci([1.0])["ci95"])
+
+
+def test_a_zero_baseline_has_a_difference_but_no_percentage():
+    c = S.paired({s: 0.0 for s in range(12)}, {s: 1.0 + s % 2 for s in range(12)})
+    assert c["diff"] == pytest.approx(1.5) and c["pct"] is None and c["pct_ci95"] is None
+    assert S.verdict({**c, "p_holm": c["p"]}, "less") == "worse"

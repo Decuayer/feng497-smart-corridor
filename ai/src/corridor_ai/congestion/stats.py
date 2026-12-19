@@ -122,14 +122,16 @@ def sign_flip_p(d: np.ndarray) -> float:
 
 
 def paired(base: dict[int, float], new: dict[int, float]) -> dict[str, float | int | None]:
-    """new - base over the common seeds. `pct` relates the mean difference to the mean of base."""
+    """new - base over the common seeds. `pct` relates the mean difference to the mean of base
+    (None if that is zero)."""
     seeds = sorted(base.keys() & new.keys())
     d = np.array([new[s] - base[s] for s in seeds], dtype=float)
     ref = float(np.mean([base[s] for s in seeds])) if seeds else math.nan
     out: dict[str, float | int | None] = {"n": len(seeds), **mean_ci(d)}
     out["diff"] = out.pop("mean")
-    scale = 100 / ref if ref else math.nan
-    out["pct"], out["pct_ci95"] = out["diff"] * scale, abs(out["ci95"] * scale)
+    # a baseline of zero (no gridlock at all, say) has no percentage change, only `diff`
+    out["pct"] = 100 * out["diff"] / ref if ref else None
+    out["pct_ci95"] = abs(100 * out["ci95"] / ref) if ref else None
     sd = float(d.std(ddof=1)) if len(d) > 1 else 0.0
     out["effect_dz"] = float(d.mean() / sd) if sd else None
     if sd:

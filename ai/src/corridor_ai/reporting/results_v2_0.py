@@ -6,10 +6,13 @@ silently (docs/congestion/evaluation_plan.md).
 
 Run groups, by tag: none = strategies; `m_*` = street measures; `rob_*` = robustness cases;
 `ev_*` = emergency variants.
+
+    python -m corridor_ai.reporting.results_v2_0 --runs DIR/runs.jsonl --out results.json
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import statistics
 from collections import defaultdict
@@ -177,3 +180,63 @@ def scorecard(
          "status": "pending", "owner": "Ayça"},
     ]  # fmt: skip
     return out
+
+
+SCENARIO_NAMES = {
+    "pm_peak_100": "Evening peak, 100 % of the counts",
+    "am_peak_100": "Morning peak, 100 % of the counts",
+    "pm_peak_110": "Evening peak, 110 %",
+    "pm_peak_120": "Evening peak, 120 %",
+    "pm_incident": "Evening peak with an incident",
+    "event_kordon": "Event on the Kordon",
+    "offpeak": "Off-peak",
+}
+PRIMARY = "pm_peak_100"
+
+
+def build(
+    runs: Path, seeds: tuple[int, ...], package: str, critical: float, primary: str = PRIMARY
+) -> dict[str, Any]:
+    """Everything the report and the dashboard show, from the run rows alone."""
+    groups = load(runs, seeds)
+    metrics = S.metrics(critical)
+    every = [r for rows in groups.values() for r in rows]
+    violations = sum(r["safety_violations"] for r in every)
+    tab = table(groups["strategies"], metrics)
+    measures = table(measure_rows(groups), metrics) if "measures" in groups else {}
+    return {
+        "meta": {
+            "title": "Results v2.0 on the digital twin izmir_twin_v2",
+            "source": "SUMO digital twin izmir_twin_v2 (simulation), corridor_ai.congestion",
+            "seeds": list(seeds), "runs": len(every), "package": package, "primary": primary,
+            "critical_vehicles": critical, "min_seeds": S.MIN_SEEDS,
+        },
+        "metrics": {k: {"label": m.label, "unit": m.unit, "better": m.better, "note": m.note}
+                    for k, m in metrics.items()},
+        "scenario_names": {k: SCENARIO_NAMES.get(k, k) for k in tab},
+        "scorecard": scorecard(tab, package, primary, violations, len(every)),
+        "strategies": tab,
+        "measures": measures,
+        "robustness": robustness(groups, package, metrics["delay"], primary)
+        if "robustness" in groups else [],
+        "emergency": emergency(groups["emergency"]) if "emergency" in groups else [],
+    }  # fmt: skip
+
+
+def main(argv: list[str] | None = None) -> int:
+    from corridor_ai.congestion.evaluate import TEST_SEEDS, portfolio
+
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("--runs", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    cfg = portfolio()
+    res = build(args.runs, TEST_SEEDS, cfg["final"]["package"], cfg["mfd"]["critical_vehicles"])
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(res, indent=1, ensure_ascii=False, allow_nan=False), "utf-8")
+    print(f"{args.out}: {res['meta']['runs']} runs")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
