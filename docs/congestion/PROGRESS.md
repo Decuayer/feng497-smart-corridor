@@ -33,6 +33,21 @@ Frozen on 2026-12-19. What the prototypes taught is in `FIXES.md` (F01–F16) an
 rules to keep: `tau` must not be below the 1 s step (0.9 gave 23,000 false teleports), and sweep output
 must not live in `.cache/build_v2`, which a rebuild empties.
 
+## Phase 2 findings so far (tuning seeds 2000–2002 only, n = 3: no significance claimed)
+
+Change of total delay against B0; rounds 4–7 in `_local/congestion/dev4..dev7`.
+
+- **S1 max-pressure** −27 % PM, −11 % AM; **B1 retiming** −21 % PM, −8 % AM. S1 makes the side
+  streets wait longer (95th percentile +33 % PM, +80 % AM); B1 does not.
+- **S4 guard and S5 gating** do not help any strategy; both stay in the study as ablations.
+- **S2 and S3 (first training)** are worse than B0: +10 % PM, +52 and +55 % AM. Training and evaluation
+  use the same path; the switching rate is under test (round 8).
+- **S6:** bus bays (−5 % PM, −12 to −15 % AM) and no left turns at Çankaya (−5 to −6 % PM, −13 to
+  −14 % AM) help in both peaks: `street_package`. The Basmane ban helps S1 in the PM peak and hurts in
+  the AM peak: rejected. The bans at Fevzi Paşa and Şair Eşref and the tunnel signal increase the delay.
+- **Green wave (PM):** ambulance −44 % under B0 and −46 % with S1 against today; the ceiling without
+  yielding drivers is −50 %. Variants with yielding drivers need the ceiling `ceiling_yield`.
+
 ## Live-minute ledger (cap 120 min for this task)
 
 | Date | Session | Minutes |

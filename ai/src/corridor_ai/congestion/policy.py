@@ -59,7 +59,8 @@ def load_policy(spec: dict, fixture: Fixture, cfg: ExperimentConfig, seed: int) 
 
     paths = spec["checkpoints"]
     path = resolve(paths[seed % len(paths)], AI_DIR)
-    env = replace(cfg.env, control_mode=spec["control_mode"], obs_version=spec["obs_version"])
+    env = replace(cfg.env, control_mode=spec["control_mode"], obs_version=spec["obs_version"],
+                  hold_s=spec.get("hold_s", 0))  # fmt: skip
     cfg = replace(cfg, env=env)
     lights = controlled_lights(fixture, spec["control_mode"])
     if checkpoint_algo(path) == "dqn":

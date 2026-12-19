@@ -41,7 +41,11 @@ def test_emergency_share_of_the_ceiling():
     rows = [_ev("b0", "ev_none", s, 600) for s in SEEDS]
     rows += [_ev("b0", "ev_wave", s, 400 + s % 5) for s in SEEDS]
     rows += [_ev("b0", "ev_ceiling", s, 200) for s in SEEDS]
-    (e,) = R.emergency(rows)
+    rows += [_ev("b0", "ev_wave_yield", s, 300) for s in SEEDS]
+    rows += [_ev("b0", "ev_ceiling_yield", s, 100) for s in SEEDS]
+    e, y = R.emergency(rows)
+    assert y["variant"] == "wave_yield"
+    assert y["share_of_ceiling_pct"] == pytest.approx(60, abs=1)  # of its own, higher bound
     assert e["variant"] == "wave" and e["change"]["verdict"] == "better"
     assert e["change"]["pct"] == pytest.approx(-33, abs=1)
     assert e["share_of_ceiling_pct"] == pytest.approx(50, abs=1)

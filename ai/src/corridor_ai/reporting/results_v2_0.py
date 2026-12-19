@@ -79,13 +79,17 @@ def emergency(rows: list[Row]) -> list[dict[str, Any]]:
     def seed_mean(key: tuple) -> float:
         return statistics.fmean(t["time_s"] for t in runs[key].values())
 
-    variants = sorted({k[:3] for k in runs if k[2] not in ("ev_none", "ev_ceiling")})
+    variants = sorted(
+        {k[:3] for k in runs if k[2] not in ("ev_none", "ev_ceiling", "ev_ceiling_yield")}
+    )
     out = []
     for scen, strat, tag in variants:
         seeds = sorted(k[3] for k in runs if k[:3] == (scen, strat, tag))
         base = {s: seed_mean((scen, strat, "ev_none", s)) for s in seeds}
         new = {s: seed_mean((scen, strat, tag, s)) for s in seeds}
-        free = [seed_mean(k) for k in runs if k[0] == scen and k[2] == "ev_ceiling"]
+        # vehicles that drivers make way for also drive faster: they need their own bound
+        bound = "ev_ceiling_yield" if tag.endswith("_yield") else "ev_ceiling"
+        free = [seed_mean(k) for k in runs if k[0] == scen and k[2] == bound]
         c = S.paired(base, new)
         ceiling = 100 * (statistics.fmean(free) / statistics.fmean(base.values()) - 1)
         out.append({

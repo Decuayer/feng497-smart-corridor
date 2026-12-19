@@ -102,6 +102,9 @@ class EnvConfig:
     # The six named intersections stay the KPI/reporting points in every mode.
     control_mode: str = "six"
     max_red_s: int | None = 120  # starvation guard (ASSUMPTION); None disables
+    # an agent may leave a green only after this time (0 = the 10 s minimum green); a starving
+    # phase is served regardless. Each switch costs 4 s of yellow and all-red.
+    hold_s: int = 0
     vehicle_length_m: float = 7.5  # lane capacity = length / this
     wait_norm_s: float = 120.0
     # 1: own queues, waits, occupancy, phase; 2: + exit storage, blocked exits, pressure, neighbours

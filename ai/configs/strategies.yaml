@@ -40,6 +40,7 @@ green_wave:
   wave_yield: {preempt: true, yielding: true}
   flush_yield: {preempt: true, yielding: true, lookahead: 4, margin_s: 20.0}
   ceiling: {preempt: true, lookahead: 12, margin_s: 60.0}   # with 2 % of the traffic
+  ceiling_yield: {preempt: true, yielding: true, lookahead: 12, margin_s: 60.0}   # bound of the *_yield variants
 
 # S5: perimeter gating. Core = convex hull of the six pilots + 300 m (52.9 lane-km). ASSUMPTION.
 # With a margin of 100 or 200 m the core never passes its critical load on the tuning seeds, so

@@ -168,10 +168,14 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     sim.run_controllers([fixed_time_controller(sim.models, cfg.limits)], warm)
     for c in ctrls:
         c.reset(sim)
+    before = {t: m.switches for t, m in sim.machines.items()}
     sim.run_controllers(ctrls, cfg.sim.horizon_s)
+    switches = {t: m.switches - before[t] for t, m in sim.machines.items() if m.n_phases > 1}
     tripinfo = sim.tripinfo_path
     base = sim.close()
     row = summarise(scenario, net, topo, fixture, collector, ed, tripinfo, base, cfg)
+    # changes of green per light and hour; each costs 4 s of yellow and all-red
+    row["switches_per_h"] = sum(switches.values()) / len(switches) / (cfg.sim.horizon_s / 3600)
     if wave is not None:
         row["ev"] = GW.ev_result(tripinfo, cfg, manager)
     if not (params or {}).get("keep_output"):

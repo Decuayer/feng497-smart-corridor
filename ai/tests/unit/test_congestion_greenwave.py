@@ -24,7 +24,12 @@ def test_variants_differ_only_in_the_green_wave():
     assert {e.ev_count for e in v.values()} == {cfg.emergency.ev_count}
     assert v["none"] == v["wave"]  # only `preempt`, which the runner reads, differs
     assert v["flush"].lookahead > v["wave"].lookahead
-    assert [k for k, e in v.items() if e.yielding] == ["none_yield", "wave_yield", "flush_yield"]
+    assert [k for k, e in v.items() if e.yielding] == [
+        "none_yield",
+        "wave_yield",
+        "flush_yield",
+        "ceiling_yield",
+    ]
     assert configure(cfg, {}).limits == cfg.limits  # the safety limits never change
 
 

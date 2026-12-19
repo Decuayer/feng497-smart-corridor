@@ -18,7 +18,8 @@ Mask rules, evaluated at a decision point with green elapsed t:
 5. phase_order = cyclic: only KEEP or the next phase in program order;
 6. starvation guard (max_red_s): once min green is met, if some phase has
    waited longer than max_red_s, the only legal action is switching to the
-   most-starved phase (ASSUMPTION: 120 s).
+   most-starved phase (ASSUMPTION: 120 s);
+7. hold_s: SWITCH is illegal before the green has lasted hold_s, except under rules 4 and 6.
 
 At least one action is always legal.
 """
@@ -53,13 +54,15 @@ def action_mask(
     dt = env_cfg.decision_interval_s
     can_switch = t >= limits.min_green_s
     if can_switch:
-        if env_cfg.phase_order == "cyclic":
-            mask[1 + (machine.phase + 1) % k] = True
-        else:
-            for p in range(k):
-                if p != machine.phase:
-                    mask[1 + p] = True
-        if t + dt > limits.max_green_s:
+        must_leave = t + dt > limits.max_green_s
+        if t >= env_cfg.hold_s or must_leave:
+            if env_cfg.phase_order == "cyclic":
+                mask[1 + (machine.phase + 1) % k] = True
+            else:
+                for p in range(k):
+                    if p != machine.phase:
+                        mask[1 + p] = True
+        if must_leave:
             mask[KEEP] = False
 
         if env_cfg.max_red_s is not None:
