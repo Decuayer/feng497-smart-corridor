@@ -1,0 +1,19 @@
+# Inputs of the yearly impact estimate (congestion/impact.py), each as [low, high] with its source.
+# Separate from the CAPEX/OPEX analysis in analysis/, which is pending (Ayça).
+days:
+  range: [240, 250]
+  source: "ASSUMPTION: working days per year; weekends and holidays are not counted"
+persons_per_vehicle:
+  range: [1.2, 1.5]
+  source: "ASSUMPTION: no occupancy count exists for the area; bus passengers are not counted"
+labour_cost_tl_per_month: 45777 # TÜİK, labour cost statistics 2024 (published 2025-12-25), via alomaliye.com
+hours_per_month:
+  range: [195, 225]
+  source: "ASSUMPTION: 45 h legal week; 195 h worked, 225 h paid per month"
+share_of_labour_cost:
+  range: [0.3, 1.0]
+  source: "ASSUMPTION from World Bank TRN-15 (2005), Box 1: non-work time 0.3 x household income per head (here of the labour cost, as no income per head was found), work time at the full labour cost"
+tl_per_litre:
+  range: [76.20, 87.33]
+  source: "Pump prices in Izmir, 2026-12-19: petrol 76.20-76.23, diesel 87.30-87.33 TL (press reports)"
+note: "Wages are from 2024 and fuel prices from December 2026; wages were not indexed, which keeps the value of time low."

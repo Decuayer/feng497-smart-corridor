@@ -8,6 +8,11 @@ result is the range over all of them together with the confidence interval of th
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
+
+import yaml
+
+from corridor_ai.common.paths import CONFIG_DIR
 
 Range = tuple[float, float]
 
@@ -55,4 +60,17 @@ def per_year(
         "fuel_l": _mul(fuel_l, days),
         "time_tl": _mul(hours, days, persons_per_vehicle, tl_per_person_h),
         "fuel_tl": _mul(fuel_l, days, tl_per_litre),
+    }
+
+
+def inputs(cfg: dict[str, Any] | None = None) -> dict[str, Range]:
+    """The ranges of configs/impact.yaml as arguments of `per_year`."""
+    c = cfg or yaml.safe_load((CONFIG_DIR / "impact.yaml").read_text("utf-8"))
+    month = c["labour_cost_tl_per_month"]
+    hours, share = c["hours_per_month"]["range"], c["share_of_labour_cost"]["range"]
+    return {
+        "days": tuple(c["days"]["range"]),
+        "persons_per_vehicle": tuple(c["persons_per_vehicle"]["range"]),
+        "tl_per_person_h": (month / hours[1] * share[0], month / hours[0] * share[1]),
+        "tl_per_litre": tuple(c["tl_per_litre"]["range"]),
     }

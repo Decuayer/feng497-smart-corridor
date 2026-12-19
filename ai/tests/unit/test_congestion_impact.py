@@ -1,7 +1,9 @@
 """Yearly impact estimate (no SUMO)."""
 
 import pytest
+import yaml
 
+from corridor_ai.common.paths import CONFIG_DIR
 from corridor_ai.congestion import impact as I
 
 
@@ -23,3 +25,13 @@ def test_an_interval_around_zero_stays_around_zero():
     assert I.ci(-100, 150) == (-50, 250)
     lo, hi = _year(I.ci(-100, 150))["time_tl"]
     assert lo == -100 * 250 * 1.5 * 200 and hi > 0  # the worst case uses the largest factors
+
+
+def test_every_input_is_a_range_with_a_source():
+    cfg = yaml.safe_load((CONFIG_DIR / "impact.yaml").read_text("utf-8"))
+    ranges = {k: v for k, v in cfg.items() if isinstance(v, dict)}
+    assert all(v["range"][0] < v["range"][1] and len(v["source"]) > 20 for v in ranges.values())
+    i = I.inputs(cfg)
+    assert i["tl_per_person_h"] == pytest.approx((45777 / 225 * 0.3, 45777 / 195))
+    peak = I.Peak((1.0, 2.0), (1.0, 2.0), (0.1, 0.2), 1000)
+    assert all(lo < hi for lo, hi in I.per_year([peak], **i).values())
