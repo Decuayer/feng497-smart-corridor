@@ -2,6 +2,7 @@
 
 import xml.etree.ElementTree as ET
 
+import pytest
 from corridor_twin import measures as M
 
 
@@ -44,17 +45,27 @@ def test_banned_turns_send_only_the_vehicles_that_used_them_around():
     assert out == '<route edges="x a c z"/><route edges="x a z"/>'
 
 
-def test_a_bus_goes_around_the_ban_but_still_calls_at_its_stop():
+@pytest.mark.parametrize("attrs", ['lane="s_0" endPos="9"', 'parking="true" lane="s_0"'])
+def test_a_bus_goes_around_the_ban_but_still_calls_at_its_stop(attrs):
     class Net(_Net):
         def getFastestPath(self, a, b, vClass):  # noqa: N802, N803, ARG002 - sumolib's name
             legs = {("a", "s"): ["a", "c", "s"], ("s", "z"): ["s", "z"], ("a", "z"): ["a", "z"]}
             ids = legs.get((a.getID(), b.getID()))
             return (tuple(map(self.getEdge, ids)), 1.0) if ids else (None, 1e9)
 
-    stop = '<stop lane="s_0" endPos="9"/>'
+    stop = f"<stop {attrs}/>"
     xml = f'<route id="bus" edges="x a b s z">{stop}</route>'
     out, n = M.reroute(xml, Net(), {("a", "b")})
     assert n == 1 and out == f'<route id="bus" edges="x a c s z">{stop}</route>'
+
+
+def test_a_stop_off_its_route_fails_in_the_build_not_in_the_run():
+    M.check_stops(
+        '<route edges="a b c"><stop lane="a_0"/><stop parking="true" lane="c_1"/></route>'
+    )
+    for stops in ('<stop lane="z_0"/>', '<stop lane="c_0"/><stop lane="a_0"/>'):
+        with pytest.raises(RuntimeError, match="is not on the route"):
+            M.check_stops(f'<route edges="a b c">{stops}</route>')
 
 
 def test_a_parked_vehicle_blocks_the_middle_of_the_kerb_lane_for_the_whole_run():

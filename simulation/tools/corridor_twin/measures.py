@@ -48,6 +48,19 @@ def bus_bays(routes_xml: str, stops: set[str] | None = None) -> str:
     return re.sub(r"<stop [^>]*/>", one, routes_xml)
 
 
+STOP_LANE = re.compile(r'<stop [^>]*?\blane="([^"]+)"')
+
+
+def check_stops(routes_xml: str) -> None:
+    """Every stop lies on its route, in driving order; SUMO would only notice during a run."""
+    for m in re.finditer(r'edges="([^"]+)"[^<>]*>((?:\s*<stop [^>]*/>)+)', routes_xml):
+        edges = iter(m.group(1).split())
+        for lane in STOP_LANE.findall(m.group(2)):
+            edge = lane.rsplit("_", 1)[0]
+            if not any(e == edge for e in edges):
+                raise RuntimeError(f"stop on {lane} is not on the route {m.group(1)[:80]}")
+
+
 def reroute(routes_xml: str, net, bans: set[tuple[str, str]]) -> tuple[str, int]:
     """Routes over a banned turn leave it at the last point where the rest of the trip is still
     possible: same start, same end, fastest way in between. Buses still call at every stop. Returns
@@ -72,7 +85,7 @@ def reroute(routes_xml: str, net, bans: set[tuple[str, str]]) -> tuple[str, int]
         )
         if hit is None:
             return m.group(0)
-        stops = [x.rsplit("_", 1)[0] for x in re.findall(r'<stop lane="([^"]+)"', m.group(2))]
+        stops = [x.rsplit("_", 1)[0] for x in STOP_LANE.findall(m.group(2))]
         for i in range(hit, -1, -1):
             via = [e for e in stops if e in route[i + 1 :]] + [route[-1]]
             if rest := path(route[i], via):
@@ -110,6 +123,7 @@ def routes_for(spec: dict[str, Any], xml: str, net) -> str:
         i = xml.index("<route ") if "<route " in xml else xml.index("<flow ")
         i = xml.rindex("\n", 0, i) + 1
         xml = xml[:i] + parked_xml(lanes, 4 * 3600) + xml[i:]
+    check_stops(xml)
     return xml
 
 
