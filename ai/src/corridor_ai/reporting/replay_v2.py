@@ -121,6 +121,7 @@ def record(
 
 def main(argv: list[str] | None = None) -> None:
     from corridor_ai.congestion.evaluate import portfolio
+    from corridor_ai.reporting.demo_data import refuse_held_out
 
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--scenario", default="pm_peak_100")
@@ -130,6 +131,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--out", type=Path, default=OUT_DIR)
     args = ap.parse_args(argv)
+    refuse_held_out(ap, args.seed)
     if args.window % CHUNK_S:
         ap.error("--window must be whole minutes")
     with ProcessPoolExecutor(args.jobs) as ex:
