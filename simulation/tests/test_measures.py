@@ -23,3 +23,31 @@ def test_new_signals_get_safe_transitions_and_greens_within_limits():
 
 def test_turn_bans_name_the_movement():
     assert '<delete from="a" to="b"/>' in M.turn_xml([{"from": "a", "to": "b"}])
+
+
+class _Net:
+    """a -> b -> z is banned at a -> b; c is the detour from a, x only leads to a."""
+
+    def getEdge(self, e):
+        return type("E", (), {"getID": lambda self: e, "getLength": lambda self: 100.0})()
+
+    def getFastestPath(self, a, z, vClass):
+        ways = {"a": ["a", "c", "z"]}
+        ids = ways.get(a.getID())
+        return ([self.getEdge(i) for i in ids] if ids else None), 0.0
+
+
+def test_banned_turns_send_only_the_vehicles_that_used_them_around():
+    xml = '<route edges="x a b z"/><route edges="x a z"/>'
+    out, n = M.reroute(xml, _Net(), {("a", "b")})
+    assert n == 1
+    assert out == '<route edges="x a c z"/><route edges="x a z"/>'
+
+
+def test_a_parked_vehicle_blocks_the_middle_of_the_kerb_lane_for_the_whole_run():
+    xml = '<routes>\n    <vType id="car"/>\n    <route id="r" edges="a"/>\n</routes>'
+    root = ET.fromstring(M.routes_for({"parked": ["a"]}, xml, _Net()))
+    assert [c.tag for c in root] == ["vType", "vType", "vehicle", "route"]
+    stop = root.find("vehicle/stop")
+    assert stop.get("lane") == "a_0" and float(stop.get("endPos")) == 50.0
+    assert float(stop.get("duration")) >= 2 * 3600 and stop.get("parking") is None

@@ -249,3 +249,49 @@ scenarios:
                    surge: {streets: ["Atatürk Caddesi", "Talatpaşa Bulvarı"], factor: 1.4, bins: [2, 3, 4]}}
     offpeak: {label: "Weekday off-peak (19:00-20:00 profile)", hour: off_peak,
               description: "A normal hour outside the rush, as a sanity check."}
+
+# S6: street measures, evaluated as variants (`python -m corridor_twin measures`). None of them is
+# signal control: each is a RECOMMENDATION THAT NEEDS A FIELD DECISION. Candidates come from the
+# delay in front of every junction under today's plans (B0, seeds 2000-2002).
+# `reverse: true`: the twin already assumes the good state, so the variant takes it away and the
+# benefit of the measure is the loss it causes.
+measure_scenarios: [pm_peak_100, am_peak_100]
+measures:
+  bus_bays:
+    label: "Bus bays: buses stop outside the traffic lane"
+    cost_tier: medium
+    bus_bays: true
+    note: "All ESHOT stops on the modelled lines (upper bound)."
+  signal_tunnel_merge:
+    label: "Signal at the merge behind the Konak tunnel"
+    cost_tier: medium
+    node_type: {nodes: ["3547535157"], type: traffic_light, cycle_s: 60}
+    note: "The merge with the longest queues of both arms without a signal."
+  ban_left_fevzipasa:
+    label: "No left turn Fevzi Paşa Blv. -> Gazi Osman Paşa Blv."
+    cost_tier: quick_win
+    ban_turns: [{from: "649742760#0", to: "711137756#0"}]
+  ban_left_sair_esref:
+    label: "No left turn Şair Eşref Blv. -> Mustafa Enver Bey Cd."
+    cost_tier: quick_win
+    ban_turns: [{from: "497362677#3", to: "1558084857#0"}]
+  ban_left_basmane:
+    label: "No left turn Mürsel Paşa Blv. -> Basmane square"
+    cost_tier: quick_win
+    ban_turns: [{from: "1360998513#1", to: "9381787#0"}]
+  ban_left_cankaya:
+    label: "No left turns from Gazi Osman Paşa Blv. at Çankaya"
+    cost_tier: quick_win
+    ban_turns: [{from: "711137756#2", to: "710759373#0"}, {from: "711137756#2", to: "9381795#2"}]
+  no_parking:
+    label: "No parking in the kerb lane of six main streets"
+    cost_tier: quick_win
+    reverse: true
+    parked: ["178313043#0", "9381794#0", "1403396368#0", "1359944728#1", "1360403890#1", "649742760#0"]
+    note: "ASSUMPTION: without enforcement one vehicle blocks the kerb lane in the middle of each section; the real number is not known and needs a field count."
+  zipper_merging:
+    label: "Markings and signs for alternate (zipper) merging"
+    cost_tier: quick_win
+    reverse: true
+    node_type: {nodes: all_zipper, type: priority}
+    note: "The twin assumes that drivers alternate at 26 merges; the variant gives way by priority."

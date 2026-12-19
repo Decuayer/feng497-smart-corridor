@@ -48,6 +48,61 @@ def bus_bays(routes_xml: str, stops: set[str] | None = None) -> str:
     return re.sub(r"<stop [^>]*/>", one, routes_xml)
 
 
+def reroute(routes_xml: str, net, bans: set[tuple[str, str]]) -> tuple[str, int]:
+    """Routes over a banned turn leave it at the last point where the rest of the trip is still
+    possible: same start, same end, fastest way in between. Returns the XML and the routes changed.
+    """
+    changed = 0
+
+    def one(m: re.Match) -> str:
+        nonlocal changed
+        route = m.group(1).split()
+        hit = next(
+            (i for i, t in enumerate(zip(route, route[1:], strict=False)) if t in bans), None
+        )
+        if hit is None:
+            return m.group(0)
+        for i in range(hit, -1, -1):
+            rest, _ = net.getFastestPath(net.getEdge(route[i]), net.getEdge(route[-1]),
+                                         vClass="passenger")  # fmt: skip
+            if rest:
+                changed += 1
+                return f'edges="{" ".join(route[:i] + [e.getID() for e in rest])}"'
+        raise RuntimeError(f"no way around the banned turn for {route[0]} -> {route[-1]}")
+
+    return re.sub(r'edges="([^"]+)"', one, routes_xml), changed
+
+
+def parked_xml(lanes: list[dict[str, Any]], end_s: int) -> str:
+    """One badly parked vehicle per listed lane, in the middle of the section, all the time."""
+    rows = ['    <vType id="parked" vClass="passenger" length="5" color="0.4,0.4,0.4"/>']
+    for k, p in enumerate(lanes):
+        rows += [
+            f'    <vehicle id="parked{k}" type="parked" depart="0" departLane="{p["lane"]}" '
+            f'departPos="{max(p["pos"] - 10, 0):.1f}"><route edges="{p["edge"]}"/>'
+            f'<stop lane="{p["edge"]}_{p["lane"]}" endPos="{p["pos"]:.1f}" duration="{end_s}"/>'
+            "</vehicle>"
+        ]
+    return "\n".join(rows) + "\n"
+
+
+def routes_for(spec: dict[str, Any], xml: str, net) -> str:
+    """The demand of a scenario under a measure."""
+    if spec.get("bus_bays"):
+        xml = bus_bays(xml)
+    if "ban_turns" in spec:
+        xml, n = reroute(xml, net, {(b["from"], b["to"]) for b in spec["ban_turns"]})
+        if not n:
+            raise RuntimeError("nobody uses the banned turns")
+    if "parked" in spec:
+        lanes = [{"edge": e, "lane": 0, "pos": net.getEdge(e).getLength() / 2}
+                 for e in spec["parked"]]  # fmt: skip
+        i = xml.index("<route ") if "<route " in xml else xml.index("<flow ")
+        i = xml.rindex("\n", 0, i) + 1
+        xml = xml[:i] + parked_xml(lanes, 4 * 3600) + xml[i:]
+    return xml
+
+
 def signal_program(tls: ET.Element, cycle_s: int) -> None:
     """Equal greens with the safe 3 s yellow and 1 s all-red for a newly signalised merge."""
     greens = [p.get("state") for p in tls.iter("phase")
@@ -81,8 +136,11 @@ def build_measure(cfg: TwinConfig, name: str, spec: dict[str, Any], base) -> dic
     out.mkdir(parents=True, exist_ok=True)
     net_file, args = cfg.net_out, []
     if "node_type" in spec:
+        nodes = spec["node_type"]["nodes"]
+        if nodes == "all_zipper":
+            nodes = [n.getID() for n in base.getNodes() if n.getType() == "zipper"]
         (out / "patch.nod.xml").write_text(
-            node_xml(base, spec["node_type"]["nodes"], spec["node_type"]["type"]), "utf-8"
+            node_xml(base, nodes, spec["node_type"]["type"]), "utf-8"
         )
         args += ["--node-files", str(out / "patch.nod.xml")]
     if "ban_turns" in spec:
@@ -101,8 +159,17 @@ def build_measure(cfg: TwinConfig, name: str, spec: dict[str, Any], base) -> dic
             with gzip.open(net_file, "wb") as fh:
                 ET.ElementTree(root).write(fh, encoding="utf-8", xml_declaration=True)
         _check(base, sumolib.net.readNet(str(net_file), withPrograms=True), spec, new)
+    net = sumolib.net.readNet(str(net_file))
+    routes = {}
+    for scen in cfg.raw["measure_scenarios"]:
+        src = cfg.scen_dir / scen / f"{scen}.rou.xml.gz"
+        path = out / f"{scen}.rou.xml.gz"
+        xml = routes_for(spec, gzip.open(src, "rt", encoding="utf-8").read(), net)
+        path.write_bytes(gzip.compress(xml.encode(), mtime=0))
+        routes[scen] = str(path)
     return {"label": spec["label"], "cost_tier": spec["cost_tier"], "net": str(net_file),
-            "bus_bays": bool(spec.get("bus_bays")), "note": spec.get("note", "")}  # fmt: skip
+            "routes": routes, "reverse": bool(spec.get("reverse")),
+            "note": spec.get("note", "")}  # fmt: skip
 
 
 def _check(base, net, spec: dict[str, Any], new: set[str]) -> None:
