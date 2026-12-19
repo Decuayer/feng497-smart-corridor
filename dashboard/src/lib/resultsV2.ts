@@ -126,3 +126,35 @@ export function meaning(r: ResultsV2, scenario: string, metric: string, base: Ba
     return `For ${what}, the runs show no clear difference between the recommended strategy and ${than}.`;
   return `The recommended strategy changes ${what} by ${changeText(c, r.metrics[metric].unit)} against ${than}: clearly ${c.verdict} in the simulation.`;
 }
+
+export interface Headline {
+  label: string;
+  value: string;
+  note: string;
+}
+
+/** The figures of the overview, all from the results file: the problem (today's plans) and what the
+ * recommended strategy changes. Empty until the registered evaluation exists. */
+export function headlines(r: ResultsV2 | null): { problem: Headline[]; effect: Headline[] } {
+  const scenario = r?.strategies[r.meta.primary];
+  const today = scenario?.b0;
+  const best = r ? scenario?.[r.meta.package] : undefined;
+  if (!r || !today || !best) return { problem: [], effect: [] };
+  const label = (k: string) => r.metrics[k]?.label ?? k;
+  const problem = ["delay", "speed", "unserved"]
+    .filter((k) => today[k])
+    .map((k) => ({
+      label: label(k),
+      value: `${today[k].mean.toFixed(k === "speed" ? 1 : 0)} ${r.metrics[k].unit}`,
+      note: "today's plans (B0)",
+    }));
+  // side streets are shown even when they get worse: the price belongs next to the gain
+  const effect = ["delay", "throughput", "side_street"]
+    .filter((k) => best[k]?.vs.b0)
+    .map((k) => ({
+      label: label(k),
+      value: changeText(best[k].vs.b0, r.metrics[k].unit),
+      note: verdictText(best[k].vs.b0!.verdict),
+    }));
+  return { problem, effect };
+}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { changeText, meaning, type ResultsV2, tableRows, verdictText } from "../src/lib/resultsV2";
+import {
+  changeText,
+  headlines,
+  meaning,
+  type ResultsV2,
+  tableRows,
+  verdictText,
+} from "../src/lib/resultsV2";
 
 const c = (pct: number, verdict: "better" | "worse" | "no clear difference" | "too few runs") => ({
   n: 12,
@@ -51,5 +58,36 @@ describe("results v2.0", () => {
       verdictText,
     );
     expect(new Set(all.map((t) => t[0])).size).toBe(4);
+  });
+});
+
+describe("overview headlines", () => {
+  const full = {
+    ...r,
+    meta: { package: "s1", primary: "pm" },
+    metrics: { ...r.metrics, side_street: { label: "Side streets", unit: "s", better: "less" } },
+    strategies: {
+      pm: {
+        b0: cell(3600),
+        s1: {
+          ...cell(2600, { b0: c(-27, "better") }),
+          side_street: { mean: 500, ci95: 9, n: 12, vs: { b0: c(33, "worse") } },
+        },
+      },
+    },
+  } as unknown as ResultsV2;
+
+  it("shows no number before the evaluation exists", () => {
+    expect(headlines(null)).toEqual({ problem: [], effect: [] });
+    const other = { ...full, meta: { ...full.meta, package: "missing" } };
+    expect(headlines(other)).toEqual({ problem: [], effect: [] });
+  });
+
+  it("shows the price next to the gain", () => {
+    const h = headlines(full);
+    expect(h.problem).toEqual([
+      { label: "Total delay", value: "3600 veh-h", note: "today's plans (B0)" },
+    ]);
+    expect(h.effect.map((x) => x.note)).toEqual(["▲ clearly better", "▼ clearly worse"]);
   });
 });
