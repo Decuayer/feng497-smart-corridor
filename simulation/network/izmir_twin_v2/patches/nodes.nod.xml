@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Manual node patch for izmir_twin_v2: the six pilot joins of izmir_twin_v1 plus the v2 joins
+  at the end (F ids: ../FIXES.md). Applied in netconvert stage 1, together with the OSM extract. Every entry is a recorded override; there are no
+  unrecorded netedit edits. IDs are OSM node ids from the extract named in
+  ../build_config.yaml.
+
+  Joins: each pilot intersection becomes ONE junction, so it gets ONE traffic-light
+  controller (assigned in stage 2 from build_config.yaml `pilot`). Node lists were
+  selected as: drivable junction nodes within `radius_m` of the seed centroid, plus
+  every junction node of the named roundabout way (the rule was documented by
+  ai/scripts/build_osm_v1.py; the lists are kept explicit here so they can be reviewed).
+
+  ASSUMPTION (DRAFT for Öykü): Montrö Meydanı and 9 Eylül Meydanı (Basmane) are
+  mapped in OSM as roundabouts, and Lozan Meydanı has only pedestrian-crossing
+  signals. The project defines all three as signalised pilot intersections, so
+  each square is modelled as one joined signalised junction (as v0 did, but
+  recorded here).
+-->
+<nodes>
+    <!-- alsancak_station (A1): Şair Eşref Blv. × Talatpaşa Blv., 2 signal nodes, 14 m apart -->
+    <join nodes="1080419133 1080419144"/>
+    <!-- lozan: Lozan Meydanı (Şair Eşref / Plevne / Vasıf Çınar), 8 nodes, span 36 m -->
+    <join nodes="1886774622 1886774641 1886774650 2269332600 2566084595 534659192 8008982403 8358734531"/>
+    <!-- montro: Montrö Meydanı roundabout + Şair Eşref / Şehit Nevres / Dr. Refik Saydam, 6 nodes, span 39 m -->
+    <join nodes="13283235321 1886602288 71240389 71240420 8987959269 8987959270"/>
+    <!-- basmane: 9 Eylül Meydanı roundabout (Gazi / Mürsel Paşa / Hürriyet Blv.), 10 nodes, span 88 m -->
+    <join nodes="14455445 14456558 1665255536 1937306516 290107544 3095340601 3095340602 69476717 69477837 7995646181"/>
+    <!-- cankaya: Gazi Blv. × Şair Eşref / Gazi Osman Paşa Blv. (divided × divided), 6 nodes, span 45 m -->
+    <join nodes="12092253126 12610689252 12610689253 2503083465 6097001709 8094630669"/>
+    <!-- konak_pier (K1): Gazi Blv. × Cumhuriyet Blv., 3 junction nodes (the 4th signal node, 7115143216,
+         stands on an approach and is absorbed by tls.guess-signals), span 20 m -->
+    <join nodes="14456360 255783303 5306649169"/>
+    <!-- v2: stubs too short to hold a queue, joined into their junction -->
+    <!-- F03 Fevzi Paşa × Gaziler: two lights 13 m apart and a 0-22 m link between them -->
+    <join nodes="6863081868 71240326 668611205 14456560"/>
+    <!-- F04 Eşrefpaşa × 770. Sokak -->
+    <join nodes="4069142092 10771215543 2201156491"/>
+    <!-- F04 Eşrefpaşa, stubs of 0.2-11 m -->
+    <join nodes="2201156889 2201156878 4262907647 2201156875"/>
+    <!-- F04 Eşrefpaşa, stub of 1 m -->
+    <join nodes="2201156910 10771215544 2201156899"/>
+    <!-- F04 Eşrefpaşa, stub of 12 m -->
+    <join nodes="2201156664 2201156597"/>
+    <!-- F05 Gaziler split, 0.2 m -->
+    <join nodes="7040981760 7034631221"/>
+    <!-- F06 235488943, 0.2 m -->
+    <join nodes="5056025384 2201234344 2435407187"/>
+    <!-- F07 Gaziler × Bozkurt, 0.2 m -->
+    <join nodes="2202656641 1929676886 2084965034"/>
+    <!-- F08 Fevzi Paşa × Gazi Osman Paşa, 11.5 m -->
+    <join nodes="2156095983 6097005244 6097005245"/>
+    <!-- F09 Ballıkuyu, 0.2 m -->
+    <join nodes="2084964528 255774334"/>
+</nodes>

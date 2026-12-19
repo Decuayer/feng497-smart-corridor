@@ -26,9 +26,9 @@ def gridlock_free(stats: dict[str, float]) -> bool:
 def _cfg_file(cfg: TwinConfig, routes: Path, out: Path, end_s: int) -> Path:
     from corridor_twin.scenarios import SUMOCFG
 
-    text = SUMOCFG.format(label="scan", routes=str(routes), end=end_s).replace(
-        "../../../network/izmir_twin_v1/twin.net.xml.gz", str(cfg.net_out)
-    )
+    text = SUMOCFG.format(
+        label="scan", routes=str(routes), end=end_s, twin=cfg.name, teleport=300
+    ).replace(f"../../../network/{cfg.name}/twin.net.xml.gz", str(cfg.net_out))
     out.write_text(text, "utf-8")
     return out
 

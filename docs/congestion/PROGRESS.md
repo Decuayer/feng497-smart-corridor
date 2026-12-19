@@ -19,39 +19,19 @@ Opening document: [problem_statement.md](problem_statement.md). Gaps:
 | Phase | Status | Notes |
 |---|---|---|
 | 0 inventory, problem statement | done | Baseline 2026-12-19: 968 tests passed, 2 skipped, 0 failed; contracts, ruff, black, file sizes clean; Docker up, ports free |
-| 1 congested twin v2 | in progress | v1 diagnosed at 100 % of the counts: priority merges starve side roads, arterial crossings lack signals |
-| 2 strategies | open | |
+| 1 congested twin v2 | done | 100 % of the counts requested, no deadlock in 40 runs; GEH and two speed targets not met: [REPORT_v2.md](../../simulation/validation/REPORT_v2.md) |
+| 2 strategies | in progress | Rule-based strategies, KPIs and the runner work; tuning on seeds 2000–2002 in `_local/congestion/dev*` |
 | 3 evaluation | open | Pre-register before the final runs |
 | 4 recommendation | open | |
 | 5 dashboard | open | |
 | 6 data | open | Today is Saturday: the next live window is Monday 2026-12-21 09:00 |
 | 7 presentation, QA, PR | open | |
 
-## Phase 1 findings so far (AM, 100 % of both counts requested, seeds 1000/1001, 75 simulated min)
+## Phase 1 result
 
-Prototype scripts and patches: `_local/congestion/` (gitignored). Not yet in `simulation/`.
-
-1. **Demand routes were the main fault.** v1 met the Fevzi Paşa count by sending 2,490 of 3,464 veh/h
-   through one-lane alleys (871., 900., 898. Sokak, v/c 1.38). Replacement: a linear programme over
-   arterial cordon routes, counts first, limited by lane, green share and turn capacity,
-   alternating with Webster timing.
-2. **Network defects.** Priority merges starve side roads (zipper instead); 16 crossings need a signal;
-   Cumhuriyet → Talatpaşa used one of two lanes; Fevzi Paşa × Gaziler was split into four nodes with
-   0–22 m stubs.
-3. **`tau` must not be below the step length (1 s).** tau 0.9 gave about 23,000 teleports (collisions)
-   and a false 41 km/h. Such runs are invalid.
-4. **Rerouting** (60 % of drivers, every 180 s) removes most deadlocks but moves flow off the counted
-   streets. ASSUMPTION, to be calibrated.
-
-| Network + demand (entry load 0.5, no rerouting) | Arrived | Teleports | Speed km/h | Fevzi Paşa veh/h per 15 min (count 3,463) |
-|---|---|---|---|---|
-| LP demand, edge limits | 10,187 / 10,203 | 180 / 265 | 10.9 / 10.7 | 900–2,316 |
-| LP demand, turn limits | 10,464 / 10,323 | 276 / 308 | 13.6 / 12.8 | 632–2,088 |
-| + the two junction fixes (v3) | 12,728 / 12,677 | 105 / 118 | 18.1 / 17.6 | 2,220–2,720 |
-
-**Not calibrated yet:** Fevzi Paşa is at about two thirds of its count, Cumhuriyet at about 1,200 of
-1,872 (the programme itself requests only 1,237 there). Next: the remaining stubs and lane defects
-(v4), then move the method into `simulation/tools/corridor_twin` as `izmir_twin_v2`.
+Frozen on 2026-12-19. What the prototypes taught is in `FIXES.md` (F01–F16) and `REPORT_v2.md`. Two
+rules to keep: `tau` must not be below the 1 s step (0.9 gave 23,000 false teleports), and sweep output
+must not live in `.cache/build_v2`, which a rebuild empties.
 
 ## Live-minute ledger (cap 120 min for this task)
 

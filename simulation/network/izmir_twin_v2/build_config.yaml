@@ -1,0 +1,251 @@
+# =====================================================================
+# Build configuration of the digital twin izmir_twin_v2 (Alsancak–Konak, congested peaks).
+# One command rebuilds the network, the signal plans and every scenario:
+#   python -m corridor_twin --twin izmir_twin_v2 build      (in simulation/, ai venv)
+#   python -m corridor_twin --twin izmir_twin_v2 build --check
+# Map data © OpenStreetMap contributors, ODbL 1.0 (see ATTRIBUTION.md).
+# The network part (stages 1-3: joins, one controller per pilot intersection,
+# compliant programs) is the osm_alsancak_v1 pipeline of ai/, reused unchanged;
+# the twin adds patches, Webster plans, O/D demand, scenarios and validation.
+# Differences from izmir_twin_v1: FIXES.md (network), section `demand` (O/D programme at 100 %
+# of the counts), section `behaviour` (calibrated drivers), scenarios with a 30-min warm-up.
+# =====================================================================
+
+osm:
+  # pilot bbox 38.4150-38.4410 N, 27.1250-27.1550 E plus ~300 m margin
+  bbox: {west: 27.1216, south: 38.4123, east: 27.1584, north: 38.4437}
+  file: data/raw/osm/alsancak_v1/alsancak_v1_bbox.osm.xml.gz   # repo-relative, gitignored
+  sha256: 87cd45a0441c584de9efbf916f477b0994ece5a937282f7809a936af7f2b8b48
+  osm_base: "2026-12-10T10:29:21Z"   # Overpass data timestamp of the extract above
+  downloaded: "2026-12-10T10:32:30Z"
+
+# Untagged urban arterials: 50 km/h (general urban limit in Turkey, ASSUMPTION).
+# OSM maxspeed tags always win (netconvert uses them over the type speed).
+urban_speed:
+  kmh: 50
+  types: [trunk, trunk_link, primary, primary_link, secondary, secondary_link,
+          tertiary, tertiary_link]
+
+netconvert:
+  # Stage 1: OSM -> network. Every option checked against `netconvert --help` (SUMO 1.28).
+  keep-edges.by-type: [highway.trunk, highway.trunk_link, highway.primary, highway.primary_link,
+                       highway.secondary, highway.secondary_link, highway.tertiary,
+                       highway.tertiary_link, highway.unclassified, highway.residential]
+  keep-edges.by-vclass: [passenger]
+  remove-edges.isolated: true
+  osm.turn-lanes: true
+  osm.lane-access: true
+  geometry.remove: true
+  junctions.join: true
+  junctions.join-dist: 10     # tuned: 10 / 15 / 20 compared; 10 gives the fewest <2 m multi-lane edges
+  junctions.corner-detail: 5
+  roundabouts.guess: true
+  ramps.guess: true
+  no-turnarounds.except-deadend: true
+  tls.guess-signals: true
+  tls.guess-signals.dist: 25
+  tls.join: true
+  tls.join-dist: 25
+  tls.discard-simple: true
+  tls.default-type: static
+  tls.layout: opposites
+  tls.yellow.time: 3          # project limits (CLAUDE.md): yellow 3 s, all-red 1 s,
+  tls.allred.time: 1          # min green 10 s, max green 60 s
+  tls.min-dur: 10
+  tls.left-green.time: 10     # protected-left phases are at least min green
+  output.street-names: true
+  output.original-names: true
+
+tls_rules:
+  # Separate controllers whose signalised nodes are closer than this become one
+  # joined controller (one controller per physical intersection).
+  merge_within_m: 25
+  # Nodes linked to a pilot or signalised junction by an edge shorter than this are
+  # joined into it (a queue cannot fit on such a link; v0's 0.1 m edge caused 56
+  # wrong-lane teleports). Applied repeatedly to netconvert's + the manual joins.
+  absorb_short_links_m: 10
+  # Lights with a single green phase (e.g. mid-block pedestrian signals; no
+  # pedestrians are simulated) control no conflicting vehicle streams: unset them.
+  unset_single_phase: true
+  # Phase plans of EVERY light are rebuilt from the distinct green states:
+  # green (clamped to [min, max]) -> yellow 3 s -> all-red 1 s, as the PhaseMachine shows.
+  # A green state is a near-duplicate if its green links are a subset of another
+  # state's green links and the two differ by at most this many links; it is dropped.
+  near_duplicate_max_links: 2
+  # Phase synthesis by approach groups (corridor_ai.netbuild.synth): used for a light
+  # when it needs fewer green phases than netconvert's plan (e.g. large joined
+  # junctions), with the cycle split equally between its greens.
+  # The cycle split here only gives the build a first program; the final greens come
+  # from Webster (section `webster`).
+  synthesis: {enabled: true, cycle_s: 90}
+  green_s: {min: 10, max: 60}
+
+# The six named contract intersections (reporting/KPI points in every control mode).
+# `seed` = OSM node ids inside the joined junction (see patches/nodes.nod.xml).
+# alsancak_station (A1) and konak_pier (K1) chosen at checkpoint 1: DRAFT for Öykü.
+pilot:
+  alsancak_station: {seed: ["1080419133", "1080419144"], name: "Şair Eşref Blv. × Talatpaşa Blv."}
+  lozan: {seed: ["1886774622", "1886774641"], name: "Lozan Meydanı"}
+  montro: {seed: ["13283235321", "71240389"], name: "Montrö Meydanı"}
+  basmane: {seed: ["14455445", "14456558"], name: "9 Eylül Meydanı (Basmane)"}
+  cankaya: {seed: ["12610689253", "2503083465"], name: "Gazi Blv. × Şair Eşref Blv. (Çankaya)"}
+  konak_pier: {seed: ["14456360", "255783303"], name: "Gazi Blv. × Cumhuriyet Blv."}
+
+corridor:
+  # Each route passes its lights in the given order. The route search weights edge
+  # length by road class so it follows the arterials, never passes through a pilot
+  # junction other than the next one, and fails the build on repeated edges (loops).
+  # Gazi Blv. is one-way westbound (Basmane -> Çankaya -> Konak), so the northbound
+  # route reaches Basmane via Fevzi Paşa Blv. (see the build report for the streets).
+  routes:
+    alsancak_to_konak:
+      order: [alsancak_station, lozan, montro, basmane, cankaya, konak_pier]
+    konak_to_alsancak:
+      order: [konak_pier, cankaya, basmane, montro, lozan, alsancak_station]
+  kpi_route: konak_to_alsancak
+  class_weight: {trunk: 1.0, primary: 1.0, secondary: 1.0, trunk_link: 1.5, primary_link: 1.5,
+                 secondary_link: 1.5, tertiary: 2.0, tertiary_link: 2.0, default: 5.0}
+
+patches:
+  nodes: patches/nodes.nod.xml              # joins (v1 pilots + v2 stubs)
+  edges: patches/edges.edg.xml              # names (Ziya Gökalp link)
+  connections: patches/connections.con.xml  # v1 patch + lane-starved continuations
+  tllogic: null
+
+# ---------------------------------------------------------------- network fixes (FIXES.md)
+fixes:
+  zipper_merges: true              # F01: arterial merges with more lanes in than out alternate
+  merge_compatible_phases: true    # F14: compatible and side-street-only phases merged
+  signals:                         # F02: crossings of arterials without a light in the v1 net
+    # OSM has signals 5-33 m away that netconvert did not attach to the junction
+    - {node: "255776491", where: "Gazi Blv. × Halit Ziya Blv.", evidence: "OSM signals 15 m away"}
+    - {node: "71240326", where: "Fevzi Paşa Blv. × Gaziler Cd.", evidence: "OSM signals 12 m away"}
+    - {node: "8600220701", where: "1395. Sokak", evidence: "OSM signals 8 m away"}
+    - {node: "1080431090", where: "Akıncılar Cd.", evidence: "OSM signals 5 m away"}
+    - {node: "7040981760", where: "Gaziler Cd. split", evidence: "OSM signals 18 m away"}
+    - {node: "1886774627", where: "Liman Cd. × Atatürk Cd.", evidence: "OSM signals 33 m away"}
+    - {node: "2191436251", where: "Halil Rıfat Paşa Cd.", evidence: "OSM signals 19 m away"}
+    # ASSUMPTION: saturated arterial crossings; OSM has no signal there
+    - {node: "6097005244", where: "Fevzi Paşa Blv. × Gazi Osman Paşa Blv.", evidence: ASSUMPTION}
+    - {node: "255776495", where: "Halit Ziya Blv. × Gazi Osman Paşa Blv.", evidence: ASSUMPTION}
+    - {node: "14455562", where: "Cumhuriyet Blv. × Gazi Osman Paşa Blv.", evidence: ASSUMPTION}
+    - {node: "255775420", where: "Mithatpaşa Cd. × Konak", evidence: ASSUMPTION}
+    - {node: "69334049", where: "Varyant × Birleşmiş Milletler Cd.", evidence: ASSUMPTION}
+    - {node: "1929676886", where: "Gaziler Cd. × Bozkurt Cd.", evidence: ASSUMPTION}
+    - {node: "2084965028", where: "Gaziler Cd. × 1039. Sokak", evidence: ASSUMPTION}
+    - {node: "5483481824", where: "Eşrefpaşa Cd. × 816. Sokak", evidence: ASSUMPTION}
+    - {node: "10771215543", where: "Eşrefpaşa Cd. × 770. Sokak", evidence: ASSUMPTION}
+
+outputs:
+  net: twin.net.xml.gz
+  corridor: corridor.yaml
+  generated_dir: generated          # build report, plans, counts (committed, small)
+  work_dir: .cache/build_v2            # simulation-relative, gitignored intermediates
+
+# Camera approaches that must match what the camera shows (checked by the build and
+# the tests): edge -> lanes.
+camera_approaches:
+  tekel-meydani:
+    light: alsancak_station
+    edges: {"1304275014": 2, "634192220": 1}   # Talatpaşa inbound 2 lanes + 1-lane link
+
+# Approach names in the lane map: the compass side the arm comes from (contract enum).
+# When two arms come from the same side, the arm with more lanes (then the higher road
+# class) gets the plain name and the other one the suffix _2: Talatpaşa Blv. is
+# `north_east`, its slip road `north_east_2`.
+
+# ---------------------------------------------------------------- signal plans
+# ASSUMPTION: estimated, not field plans. Real controller plans of the municipality are
+# not available. Webster's method on the design-hour demand (am_peak lane flows from
+# the sampled routes), within the project limits.
+webster:
+  design_scenario: am_peak_100
+  saturation_veh_h_per_lane: 1800    # ASSUMPTION: urban arterial, no heavy-vehicle data
+  lost_time_per_phase_s: 4           # yellow 3 s + all-red 1 s (no start-up loss model)
+  max_y_total: 0.9                   # Y is capped below 1 so the formula stays finite
+  # ASSUMPTION: today's plans are one long-cycle plan all day, 90-120 s as is usual on urban
+  # arterials. The twin is calibrated on these plans and the study's baseline B0 is the same plans.
+  cycle_s: {min: 90, max: 120}
+  # A lane served in k green phases counts 1/k of its flow in each of them.
+
+# ---------------------------------------------------------------- demand
+demand:
+  izum:
+    file_env: IZUM_COUNTS_PATH       # raw counts stay local; aggregates go to generated/
+    default_file: data/raw/izbb-izum-anaarter-arac-sayim-guncel.xlsx
+    since: "2024-01-01"              # recent weekdays only
+    weekdays_only: true
+    # Cumhuriyet Blv. count station: direction -> twin edge (ASSUMPTION, as in
+    # osm_alsancak_v1: the station location is not published). "Marina" is not mapped.
+    points:
+      cumhuriyet_fevzipasa: {artery: Cumhuriyet Bulvarı, direction: Fevzipaşa, edge: "649742760#0"}
+      cumhuriyet_alsancak: {artery: Cumhuriyet Bulvarı, direction: Alsancak, edge: "1557925054#2"}
+    # Time-of-day profile relative to the AM peak hour. Only Anadolu Cd. (outside the
+    # network) is counted in both peaks and the evening shoulder, so its ratios scale
+    # the Cumhuriyet AM counts to the other hours (ASSUMPTION: same daily shape).
+    profile_artery: Anadolu Caddesi
+    am_window: ["07:00", "09:00"]    # mean of 07-08 and 08-09 on the profile artery
+  # Demand method of v2: a linear programme over arterial cordon routes (corridor_twin/od.py).
+  # The counts are met first, at 100 %; then the assumed entry loads; never above capacity.
+  method: lp
+  lp:
+    rounds: 10                       # O/D <-> Webster alternations for the design hour
+    design_relax: 1.1                # capacities x this when designing the next plan
+    saturation_veh_h_per_lane: 1800  # as in `webster`
+    capacity_use: {am: 0.95, pm: 0.95, off_peak: 0.95}
+    max_route_share: 0.35            # ASSUMPTION: at most this share of an entry on one route
+  # Unobserved arterial entries: lanes x class rate (capacity at g/C 0.5) x `entry_load`.
+  # ASSUMPTION, calibrated (simulation/validation/REPORT_v2.md).
+  entry_rate_veh_h_per_lane: {trunk: 900, primary: 900, secondary: 700, tertiary: 500, default: 0}
+  entry_load: {am: 0.52, pm: 0.57, off_peak: 0.40}
+  interval_s: 900                    # count intervals (15 min)
+  buses:
+    lines_file: data/raw/eshot-otobus-hatlari.csv
+    times_file: data/raw/eshot-otobus-hareketsaatleri.csv
+    dwell_s: 20                      # ASSUMPTION: usual range for busy urban stops 15-60 s
+    stop_max_dist_m: 20              # OSM stop to kerb lane
+    stop_min_spacing_m: 200          # ASSUMPTION: a line group serves stops this far apart
+
+# ---------------------------------------------------------------- driver behaviour
+# Calibrated within published ranges (REPORT_v2.md). `tau` must not be below the 1 s step.
+behaviour:
+  common: {tau: 1.08, minGap: 2.1, sigma: 0.25, speedDev: 0.06, impatience: 0.47,
+           jmTimegapMinor: 1.36, lcStrategic: 2.32}
+  reroute_share: 0.01
+  reroute_s: 180
+
+# ---------------------------------------------------------------- scenarios
+# 30-min warm-up + 1 h peak + 30-min cool-down, 15-min demand shape, Poisson arrivals.
+scenarios:
+  warmup_s: 1800
+  hour_s: 3600
+  cooldown_s: 1800                   # the queues dissolve: needed for the recovery time
+  time_to_teleport_s: 600            # long: a teleport is a failure KPI, not a relief valve
+  # ASSUMPTION: shoulder -> peak -> shoulder; the hour is normalised to the hourly count.
+  shape: {warmup: [0.7, 0.85], hour: [0.95, 1.05, 1.05, 0.95], cooldown: [0.6, 0.45]}
+  seeds:
+    train: [0, 1, 2, 3, 4]
+    calibration: [2000, 2001, 2002]
+    validation: [3000, 3001, 3002, 3003, 3004]
+    test: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011]
+  list:
+    am_peak_100: {label: "AM peak, 100 % of the counts", hour: am,
+                  description: "Weekday morning rush with all counted traffic."}
+    pm_peak_100: {label: "PM peak, 100 % demand", hour: pm,
+                  description: "Weekday evening rush, the worst regular hour."}
+    pm_peak_110: {label: "PM peak, 110 % demand", hour: pm, factor: 1.1,
+                  description: "Evening rush with 10 % more traffic (growth test)."}
+    pm_peak_120: {label: "PM peak, 120 % demand", hour: pm, factor: 1.2,
+                  description: "Evening rush with 20 % more traffic (stress test)."}
+    pm_incident: {label: "PM peak, one lane of Cumhuriyet Blv. blocked for 20 min", hour: pm,
+                  description: "Evening rush with a broken-down vehicle blocking one lane.",
+                  incident: {edge: "1557925054#2", lane: 1, begin_s: 2400, duration_s: 1200}}
+    pm_emergency: {label: "PM peak + ambulances and fire trucks on the corridor", hour: pm,
+                   description: "Evening rush with an emergency vehicle every 6 minutes.",
+                   emergency: {route: konak_to_alsancak, first_s: 1800, every_s: 360, types: [ambulance, fire_truck]}}
+    event_kordon: {label: "PM peak + event traffic to Kordon/Alsancak", hour: pm,
+                   description: "Evening rush plus event traffic to the Kordon waterfront.",
+                   # ASSUMPTION: +40 % on routes over these streets for 45 min
+                   surge: {streets: ["Atatürk Caddesi", "Talatpaşa Bulvarı"], factor: 1.4, bins: [2, 3, 4]}}
+    offpeak: {label: "Weekday off-peak (19:00-20:00 profile)", hour: off_peak,
+              description: "A normal hour outside the rush, as a sanity check."}
