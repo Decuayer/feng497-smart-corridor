@@ -23,6 +23,7 @@ from .gateway import CommandGateway, CommandRejected
 from .logstore import LogStore
 from .messages import Message, build, parse
 from .normalize import event_from_request
+from .perf import Performance
 from .registry import LIGHTS
 from .state import TrafficState
 from .v2i import ActiveTrips, V2iRejected, V2iVerifier, parse_keys
@@ -57,6 +58,8 @@ class Hub:
         self._camera_transitions: list[Transition] = []  # logged at the next tick
         self.publisher = publisher or NullPublisher()
         self.logs = LogStore()
+        self.perf = Performance()
+        self.ws.on_sent = self.perf.fanout.add
         self.trips = ActiveTrips()
         self.verifier = V2iVerifier(parse_keys(config.V2I_KEYS) if v2i_keys is None else v2i_keys)
         self.gateway = CommandGateway(self.trips)
@@ -67,6 +70,7 @@ class Hub:
         prefix = config.MQTT_TOPIC_PREFIX.split("/")
         parts = topic.split("/")
         rest = parts[len(prefix) :] if parts[: len(prefix)] == prefix else [None]
+        began = time.perf_counter()
         try:
             match rest:
                 case ["edge", iid, "queue"]:
@@ -79,6 +83,8 @@ class Hub:
                     await self._device_status(kind, iid, payload)
                 case ["ai" | "v2i" as kind, "status"]:
                     await self._device_status(kind, None, payload)
+                case ["ai", "metrics"]:
+                    await self._sim_metrics(payload)
                 case ["ai", "briefing"]:
                     await self._briefing(payload)
                 case ["v2i", "emergency", "raw"]:
@@ -98,7 +104,12 @@ class Hub:
             log.warning("rejected %s: %s", topic, short_error(exc))
         except Exception:  # one odd message must not stop the consumer
             self.state.rejected_count += 1
+            self.perf.errors += 1
             log.exception("failed to handle a message on %s", topic)
+        finally:
+            # per kind of topic, e.g. edge/queue, ai/signal_command: ids are left out
+            kind = "/".join(str(rest[i]) for i in (0, -1)) if rest != [None] else "other"
+            self.perf.message(kind, time.perf_counter() - began)
 
     def _parse(self, payload: bytes, type_: str, iid: str | None) -> Message | None:
         """The message, or None if it arrived before."""
@@ -181,6 +192,32 @@ class Hub:
                 "operator_command", severity, text, data=dict(cmd), correlation_id=cmd["command_id"]
             )
 
+    async def _sim_metrics(self, payload: bytes) -> None:
+        """The twin's live measurements (ADR 0011): shown, never used for control."""
+        if not (msg := self._parse(payload, "sim_metrics", None)):
+            return
+        if not msg.env.synthetic or msg.env.sim_time_s is None:
+            raise ValueError("sim_metrics must be marked synthetic and carry sim_time_s")
+        new = msg.body.model_dump(mode="json")
+        new |= {"sim_time_s": msg.env.sim_time_s, "received": time.time()}
+        last, trail = self.state.sim_metrics, self.state.sim_trail
+        if last and new["sim_time_s"] < last["sim_time_s"]:
+            trail.clear()  # a new run
+        if not new["link_speeds"] and last and trail:
+            new["link_speeds"] = last["link_speeds"]  # sent every 5 s only
+        self.state.sim_metrics = new
+        net = new["network"]
+        point = {
+            "sim_time_s": new["sim_time_s"],
+            "vehicles": net["vehicles"],
+            "production_veh_km_h": net["production_veh_km_h"],
+            "total_delay_veh_h": net["total_delay_veh_h"],
+            "shadow_vehicles": (new["shadow"] or {}).get("vehicles"),
+            "shadow_delay_veh_h": (new["shadow"] or {}).get("total_delay_veh_h"),
+        }
+        trail.append(point)
+        await self.ws.broadcast("sim_metrics", new)
+
     async def control(self, body: dict, user: str) -> bool:
         """Audit and publish an `ai_control` command (already validated)."""
         args = {k: v for k, v in body.items() if k not in ("command_id", "requested_by", "role")}
@@ -260,6 +297,7 @@ class Hub:
             log.warning("no update from %s: ending its emergency trip", req.vehicle_id)
             await self._emergency(req.model_copy(update={"request_type": "cancel"}), None)
         await self._camera_tick(self.cameras.tick())
+        self.perf.tick()
 
     # ---- live IZUM cameras: observability only -------------------------------------------
     # Nothing here touches self.state, the gateway, the trips or control/...: the cameras are
@@ -390,6 +428,8 @@ class Hub:
             await self._command_rejected(iid, rule, short_error(exc), msg, payload)
             raise
         cmd: SignalCommand = msg.body
+        age = datetime.now(timezone.utc) - msg.env.timestamp
+        self.perf.to_backend.add(max(1000 * age.total_seconds(), 0.0))
         decision = "sim_only"
         if forward:
             out = build(
@@ -401,6 +441,8 @@ class Hub:
             )
             sent = await self.publisher.publish(f"control/{iid}/signal_command", out)
             decision = "forwarded" if sent else "not_delivered"
+            if sent:
+                self.perf.forwarded(str(cmd.command_id))
         row = self._command_row(msg, decision)
         self.logs.commands.append(row)
         self.state.signals[iid] = {
@@ -472,6 +514,8 @@ class Hub:
         cs: ControllerState = msg.body
         old = self.state.signals.get(iid, {}).get("controller") or {}
         new = cs.model_dump(mode="json", exclude_none=True, exclude={"intersection_id"})
+        if cs.last_command:
+            self.perf.controller_answer(str(cs.last_command.command_id))
         self.state.signals[iid] = {
             **self.state.signals.get(iid, {}),
             "intersection_id": iid,

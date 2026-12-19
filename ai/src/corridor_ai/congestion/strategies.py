@@ -11,6 +11,7 @@ guard: spillback guard on the lights in scope; gate: perimeter gating of the cor
 from __future__ import annotations
 
 import gzip
+import math
 import re
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -58,13 +59,16 @@ class StrategySpec:
         return f"{self.base}{scope}{'+guard' * self.guard}{'+gate' * self.gate}"
 
 
-def route_flows(routes_file: Path) -> list[tuple[list[str], float]]:
-    """(edges, mean veh/h) per route of a scenario file: the demand a retiming study would use."""
+def route_flows(
+    routes_file: Path, begin_s: float = 0.0, end_s: float = math.inf
+) -> list[tuple[list[str], float]]:
+    """(edges, mean veh/h between begin_s and end_s) per route of a scenario file: the demand a
+    retiming study would use."""
     opener = gzip.open if routes_file.suffix == ".gz" else open
     with opener(routes_file, "rb") as fh:
         root = ET.parse(fh).getroot()
     named = {r.get("id"): r.get("edges").split() for r in root.iter("route") if r.get("id")}
-    horizon = max(float(f.get("end")) for f in root.iter("flow"))
+    end_s = min(end_s, max(float(f.get("end")) for f in root.iter("flow")))
     out: dict[tuple[str, ...], float] = defaultdict(float)
     for f in root.iter("flow"):
         m = re.match(r"exp\(([0-9.eE+-]+)\)", f.get("period", ""))
@@ -72,8 +76,9 @@ def route_flows(routes_file: Path) -> list[tuple[list[str], float]]:
             continue
         inner = f.find("route")
         edges = inner.get("edges").split() if inner is not None else named[f.get("route")]
-        hours = (float(f.get("end")) - float(f.get("begin"))) / horizon
-        out[tuple(edges)] += float(m.group(1)) * 3600 * hours
+        overlap = min(float(f.get("end")), end_s) - max(float(f.get("begin")), begin_s)
+        if overlap > 0:
+            out[tuple(edges)] += float(m.group(1)) * 3600 * overlap / (end_s - begin_s)
     return [(list(k), v) for k, v in out.items()]
 
 
@@ -98,7 +103,8 @@ def phase_ratios(net, routes, models, saturation: float = 1800.0) -> dict[str, l
 
 
 def optimised_plans(net, routes, models, limits, cycle_s: int) -> dict[str, TimedPlan]:
-    """B1: common cycle (half of it for light loads), Webster splits, offsets on the main flows."""
+    """B1: common cycle, Webster splits, offsets on the main flows. A light runs half the cycle
+    only while that leaves it under 60 % saturation (the lost time doubles)."""
     y = phase_ratios(net, routes, models)
     plans = {}
     for tid, m in models.items():
@@ -107,7 +113,7 @@ def optimised_plans(net, routes, models, limits, cycle_s: int) -> dict[str, Time
             continue
         lost = n * (limits.yellow_s + limits.all_red_s)
         half = cycle_s // 2
-        fits_half = half >= n * limits.min_green_s + lost and sum(y[tid]) < 0.9 * (1 - lost / half)
+        fits_half = half >= n * limits.min_green_s + lost and sum(y[tid]) < 0.6 * (1 - lost / half)
         c = half if cycle_s % 2 == 0 and fits_half else cycle_s
         c = min(c, n * limits.max_green_s + lost)
         plans[tid] = TimedPlan(splits_for_cycle(y[tid], c, limits))

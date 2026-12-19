@@ -18,6 +18,9 @@ class AiControlChecked(models.AiControl):
             "set_scenario": ("scenario",),
             "set_speed": ("speed",),
             "dispatch_emergency": ("route_id", "vehicle_type"),
+            "set_demand": ("demand_pct",),
+            "inject_incident": ("link_id", "lane", "duration_s"),
+            "set_shadow": ("enabled",),
         }.get(getattr(self.command, "value", self.command), ())
         if missing := [f for f in need if getattr(self, f) is None]:
             raise ValueError(f"{self.command} needs {', '.join(missing)}")
@@ -38,4 +41,6 @@ PAYLOADS: dict[str, type[BaseModel]] = {
     "camera_health": models.CameraHealth,
     # DRAFT (ADR 0009): runtime commands, backend -> ai-bridge (app/ai_control.py).
     "ai_control": AiControlChecked,
+    # DRAFT (ADR 0011): what the running twin measures, ai-bridge -> backend. Display only.
+    "sim_metrics": models.SimMetrics,
 }

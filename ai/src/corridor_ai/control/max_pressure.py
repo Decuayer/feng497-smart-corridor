@@ -1,8 +1,11 @@
 """S1: capacity-aware max-pressure control with finite storage.
 
-Pressure of a movement = share of storage used on the approach minus on the exit (normalised
-by capacity, after Gregoire et al. 2014), times the waiting vehicles that can use it. A movement
-into a full exit has no pressure: finite storage is what the original algorithm ignores.
+Weight of a movement = vehicles on its approach x the share of the exit's storage that is still
+free (capacity-aware back-pressure, after Gregoire et al. 2014). A movement into a full exit has no
+weight: finite storage is what the original algorithm ignores. Every switch costs 4 s of yellow
+and all-red, so a green with vehicles on it is held for `hold_s` before a switch is considered.
+(A first version used the difference of the storage shares; it starved Basmane, whose exits are
+busy all the time, and was 20 % worse than fixed-time on the calibration seeds.)
 
 * acyclic: after the minimum green, switch to the phase with the most pressure, if it beats the
   current one by `hysteresis` (a switch costs 4 s of yellow and all-red);
@@ -25,6 +28,7 @@ class MaxPressureParams:
     hysteresis: float = 0.15  # relative advantage needed to switch
     jam: float = 0.85  # exit storage share that counts as full
     max_red_s: int = 120
+    hold_s: int = 20
 
 
 class MaxPressure:
@@ -41,10 +45,10 @@ class MaxPressure:
         for phase in self.topo.lights[tls].by_phase:
             lanes: dict[str, list[float]] = {}
             for m, weight in phase:
-                n, used = self.counts.approach(sim, m.in_lane)
+                n, _ = self.counts.approach(sim, m.in_lane)
                 _, full = self.counts.exit(sim, m.out_lane)
                 open_exit = not self.counts.exit_blocked(sim, m.out_lane, self.p.jam)
-                value = weight * n * max(used - full, 0.05) if open_exit else 0.0
+                value = weight * n * (1 - full * full) if open_exit else 0.0
                 lanes.setdefault(m.in_lane, []).append(value)
             # unknown turning shares: a lane counts with the mean of its movements
             out.append(sum(sum(v) / len(v) for v in lanes.values()))
@@ -64,6 +68,8 @@ class MaxPressure:
                 req[tls] = max(starving, key=lambda k: m.time_since_served[k])
                 continue
             pr = self.pressures(sim, tls)
+            if m.green_elapsed < self.p.hold_s and pr[m.phase] > 0:
+                continue
             if self.p.cyclic:
                 best = (m.phase + 1) % m.n_phases
             else:

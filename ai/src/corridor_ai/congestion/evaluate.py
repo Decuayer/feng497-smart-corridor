@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from functools import lru_cache
@@ -68,9 +69,12 @@ def b1_plans(scenario: str, models, limits, cycle_s: int | None = None):
     """Plans for the period of a scenario, designed on the period's 100 % demand."""
     spec = portfolio()["b1"]
     hour = scenario_meta(scenario)["hour"]
+    design = scenario_meta(spec["design_scenario"][hour])
+    begin, end = design["warmup_s"], design["warmup_s"] + design["measure_s"]
     fx = load_fixture(f"{TWIN_V2}_{spec['design_scenario'][hour]}")
-    return optimised_plans(sumo_net(str(fx.net)), route_flows(Path(fx.demand["path"])), models,
-                           limits, cycle_s or int(spec["cycle_s"][hour]))  # fmt: skip
+    flows = route_flows(Path(fx.demand["path"]), begin, end)
+    cycle = cycle_s or int(spec["cycle_s"][hour])
+    return optimised_plans(sumo_net(str(fx.net)), flows, models, limits, cycle)
 
 
 def named_routes(net, fixture) -> dict[str, list[str]]:
@@ -105,8 +109,11 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     fixture = load_fixture(cfg.fixture)
     net = sumo_net(str(fixture.net))
     topo = load_topology(str(fixture.net))
-    work = out / "work" / f"{scenario}_{strategy}_{scale:g}_{seed}"
-    work.mkdir(parents=True, exist_ok=True)
+    tag = (params or {}).get("tag", "")
+    work = out / "work" / "_".join(filter(None, [scenario, strategy, tag, f"{scale:g}", str(seed)]))
+    if work.exists():  # left over from an interrupted run
+        shutil.rmtree(work)
+    work.mkdir(parents=True)  # fails if another run writes here: results must never mix
     ed = work / "edge.xml"
     extra = [Path(p) for p in fixture.demand.get("extra_files", [])]
     sim = CorridorSim(
@@ -149,11 +156,13 @@ def summarise(scenario, net, topo, fixture, col, ed, tripinfo, base, cfg) -> dic
     trips = parse_tripinfo(tripinfo, min_depart_s=warm)
     hours = cfg.sim.horizon_s / 3600
     done = base["arrived_cumulative"] - (col.arrived_at_warmup or 0)
-    loss_h, wait_h = tot["time_loss_veh_s"] / 3600, col.pending_veh_s / 3600
+    loss_h = K.time_lost_after(tripinfo, warm, col.loss_at_warmup_s) / 3600
+    wait_h = col.pending_veh_s / 3600
     peak_ivs = [iv for iv in ivs if iv[0] < peak_end]
     res: dict[str, Any] = {
         "total_delay_veh_h": loss_h + wait_h,
         "delay_in_network_veh_h": loss_h,
+        "delay_edge_output_veh_h": tot["time_loss_veh_s"] / 3600,
         "delay_waiting_to_enter_veh_h": wait_h,
         "throughput_veh_h": done / hours,
         "throughput_peak_veh_h": sum(a for t, _, a, _ in col.mfd if t <= peak_end)

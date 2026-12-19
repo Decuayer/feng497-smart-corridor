@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from time import perf_counter
 
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.registry import Fixture
@@ -63,6 +64,7 @@ class CorridorSim:
         self.arrived = 0
         self.teleports = 0
         self.time_s = 0.0
+        self.sumo_wall_s = 0.0  # wall time of SUMO's last second, without our own code
         self.tripinfo_path: Path | None = None
         self.second_hooks: list[Callable[[CorridorSim], None]] = []
         self.started = False
@@ -122,7 +124,9 @@ class CorridorSim:
                 if self.displayed.get(tid) != state:
                     api.trafficlight.setRedYellowGreenState(tid, state)
                     self.displayed[tid] = state
+        began = perf_counter()
         self.session.step()
+        self.sumo_wall_s = perf_counter() - began
         self.time_s = float(api.simulation.getTime())
         observed = {tid: api.trafficlight.getRedYellowGreenState(tid) for tid in self.models}
         if self.controlled:

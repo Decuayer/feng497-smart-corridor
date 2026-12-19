@@ -44,7 +44,10 @@
         "emergency_preemption",
         "fixed_time",
         "webster",
-        "manual_operator"
+        "manual_operator",
+        "optimised_fixed",
+        "actuated",
+        "max_pressure"
       ]
     },
     "mode": {

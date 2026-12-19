@@ -34,11 +34,12 @@ from pathlib import Path
 from corridor_ai.bridge import live_demand
 from corridor_ai.bridge.link import Client, LinkMonitor, MqttSettings, environment
 from corridor_ai.bridge.messages import build, parse
-from corridor_ai.bridge.runner import Bridge
+from corridor_ai.bridge.runner import CONTROLLERS, LEARNED, Bridge
 from corridor_ai.bridge.runtime import Runtime
 from corridor_ai.bridge.world import Transponders
 from corridor_ai.common.config import load_experiment_config
 from corridor_ai.common.registry import load_fixture
+from corridor_ai.congestion.evaluate import portfolio
 
 log = logging.getLogger("bridge")
 
@@ -47,19 +48,22 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--fixture", default="izmir_twin_v1")
+    ap.add_argument("--fixture", default="izmir_twin_v2_pm_peak_100")
     ap.add_argument("--policy", default=None, help="a checkpoint (.pt); sets --controller")
     ap.add_argument(
         "--controller",
-        choices=("fixed_time", "webster", "dqn", "ippo"),
+        choices=CONTROLLERS,
         default=None,
         help="start controller (default: AI_CONTROLLER, else webster); dqn/ippo use "
         "AI_CHECKPOINT_DQN / AI_CHECKPOINT_IPPO and fall back to Webster without them",
     )
     ap.add_argument("--config", type=Path, nargs="*", default=[Path("ai/configs/emergency.yaml")])
-    ap.add_argument("--control-mode", choices=("six", "corridor", "network"), default="six")
+    ap.add_argument("--control-mode", choices=("six", "corridor", "network"), default="network")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--scale", type=float, default=1.0, help="demand scale")
+    ap.add_argument("--demand", type=int, default=100, help="demand in %% of the scenario")
+    ap.add_argument("--guard", action="store_true", help="spillback guard (S4)")
+    ap.add_argument("--gate", action="store_true", help="perimeter gating (S5)")
+    ap.add_argument("--shadow", action="store_true", help="run the baseline next to it")
     ap.add_argument("--speed", type=float, default=1.0, help="simulated seconds per second")
     ap.add_argument("--episodes", type=int, default=0, help="hours to run; 0 = until Ctrl+C")
     ap.add_argument("--no-cameras", action="store_true")
@@ -89,8 +93,9 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_experiment_config(
         *args.config,
         overrides={
+            **{f"sim.{k}": v for k, v in portfolio()["sim"].items()},
             "env.control_mode": args.control_mode,
-            "sim.demand_scale": args.scale,
+            "emergency.preempt_lights": "network",
             "sim.gui": args.gui,
             "sim.write_tripinfo": False,
         },
@@ -100,14 +105,16 @@ def main(argv: list[str] | None = None) -> int:
         log.warning("V2I_KEYS is empty: emergency vehicles get no priority")
     checkpoints = {
         k: env.get(f"AI_CHECKPOINT_{k.upper()}") or os.environ.get(f"AI_CHECKPOINT_{k.upper()}")
-        for k in ("dqn", "ippo")
+        for k in LEARNED
     }
     checkpoints = {k: v for k, v in checkpoints.items() if v}
     start = args.policy or args.controller or env.get("AI_CONTROLLER") or "webster"
-    if start in ("dqn", "ippo") and start not in checkpoints:
+    if start in LEARNED and start not in checkpoints:
         log.warning("no %s checkpoint: starting with Webster", start.upper())
         start = "webster"
     bridge = Bridge(load_fixture(args.fixture), cfg, start, keys, checkpoints)
+    bridge.guard, bridge.gate = args.guard, args.gate
+    bridge.demand_pct, bridge.shadow_on = args.demand, args.shadow
     runtime = Runtime(args.fixture, speed=args.speed)
     sim_time = lambda: bridge.sim.time_s if bridge.sim is not None else None  # noqa: E731
 
@@ -303,6 +310,9 @@ def run(
                 cameras[iid].send(f"edge/{iid}/queue", msg, qos=0)
         if now - last_tick >= 1.0:
             last_tick = now
+            ai.send(
+                "ai/metrics", build("sim_metrics", bridge.metrics_payload(), sim_time_s=t), qos=0
+            )
             for c in clients:
                 c.tick()
         sent += len(out.commands)

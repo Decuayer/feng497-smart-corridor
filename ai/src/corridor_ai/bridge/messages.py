@@ -87,8 +87,13 @@ class Light:
     lanes: tuple[Lane, ...]
 
 
+def twin_tls(entry: dict[str, Any]) -> str:
+    """SUMO id of a registry light in izmir_twin_v2 (mostly the same as in v1)."""
+    return (entry.get("izmir_twin_v2") or entry["prototype_fixture_v1"])["tls_id"]
+
+
 def load_lights() -> dict[str, Light]:
-    """TLS id in osm_alsancak_v1 -> light."""
+    """TLS id in izmir_twin_v2 -> light."""
     reg = yaml.safe_load((CONTRACTS_DIR / "intersections.yaml").read_text("utf-8"))
     folder = CONTRACTS_DIR / "registry"
     plans = json.loads((folder / "phase_plans.json").read_text("utf-8"))["plans"]
@@ -96,7 +101,7 @@ def load_lights() -> dict[str, Light]:
     out = {}
     for e in reg["intersections"] + reg["network_lights"]:
         phases = sorted(plans[e["id"]]["phases"], key=lambda p: p["sumo_index"])
-        tls = e["prototype_fixture_v1"]["tls_id"]
+        tls = twin_tls(e)
         out[tls] = Light(
             id=e["id"],
             tls_id=tls,

@@ -74,15 +74,16 @@ services:
       - -m
       - corridor_ai.bridge
       - --speed=${DEMO_SPEED:-1}
-      - --fixture=${BRIDGE_FIXTURE:-izmir_twin_v1}
+      - --fixture=${BRIDGE_FIXTURE:-izmir_twin_v2_pm_peak_100}
       - --policy=${BRIDGE_POLICY:-}
     environment:
       <<: *mqtt
-      # Start controller and checkpoints (ADR 0009). dqn/ippo need AI_WITH_TORCH=true and the
+      # Start controller and checkpoints (ADR 0009, 0011). dqn/ippo/marl_v2 need AI_WITH_TORCH=true and the
       # checkpoint file; without them the bridge runs Webster and says so in ai/status.
-      AI_CONTROLLER: ${AI_CONTROLLER:-dqn}
+      AI_CONTROLLER: ${AI_CONTROLLER:-max_pressure}
       AI_CHECKPOINT_DQN: ${AI_CHECKPOINT_DQN:-}
       AI_CHECKPOINT_IPPO: ${AI_CHECKPOINT_IPPO:-}
+      AI_CHECKPOINT_MARL_V2: ${AI_CHECKPOINT_MARL_V2:-}
       MQTT_AI_PASSWORD: ${MQTT_AI_PASSWORD:?missing - run scripts/init_env.py}
       MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:?missing - run scripts/init_env.py}
       MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:?missing - run scripts/init_env.py}

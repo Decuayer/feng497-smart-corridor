@@ -35,7 +35,8 @@
         "operator_briefing",
         "camera_observation",
         "camera_health",
-        "ai_control"
+        "ai_control",
+        "sim_metrics"
       ]
     },
     "source": {

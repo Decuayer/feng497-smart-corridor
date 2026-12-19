@@ -1,9 +1,11 @@
 """KPIs for congested runs.
 
 Mean travel time of finished trips misleads under congestion: only lucky vehicles finish. The
-primary KPI is the **total delay after the warm-up**: time lost on every edge (SUMO edgeData
-`timeLoss`, junction interiors included) plus the time vehicles spend waiting outside a full
-entry (the pending queue, integrated every second). Vehicles that never enter count in full.
+primary KPI is the **total delay after the warm-up**: the time every vehicle lost against free
+driving (SUMO `timeLoss` per vehicle, unfinished trips included) plus the time vehicles spend
+waiting outside a full entry (the pending queue, integrated every second). Vehicles that never
+enter count in full. The edge output would be about 5 % higher: it counts a vehicle that stands
+across two sections in both, and the dwell time of buses at their stops.
 """
 
 from __future__ import annotations
@@ -54,6 +56,7 @@ class KpiCollector:
     _blocked: set = field(default_factory=set)
     _arrived0: int = 0
     arrived_at_warmup: int | None = None
+    loss_at_warmup_s: float = 0.0  # already lost by the vehicles that were driving then
 
     def __post_init__(self) -> None:
         self.counts = LaneCounts(self.topology)
@@ -64,6 +67,8 @@ class KpiCollector:
             return
         if self.arrived_at_warmup is None:
             self.arrived_at_warmup = self._arrived0 = sim.arrived
+            vehicle = sim.api.vehicle
+            self.loss_at_warmup_s = sum(vehicle.getTimeLoss(v) for v in vehicle.getIDList())
         pending = len(sim.api.simulation.getPendingVehicles())
         self.pending_veh_s += pending
         if t % 60 == 0:
@@ -116,6 +121,18 @@ def read_edgedata(path: Path, begin_s: float) -> list[tuple[float, Interval]]:
             }))  # fmt: skip
         iv.clear()
     return out
+
+
+def time_lost_after(tripinfo: Path, warmup_s: float, loss_at_warmup_s: float) -> float:
+    """Vehicle-seconds lost after the warm-up. Needs `--tripinfo-output.write-unfinished`."""
+    total = -loss_at_warmup_s
+    for _, el in ET.iterparse(str(tripinfo), events=("end",)):
+        if el.tag == "tripinfo":
+            arrival = float(el.get("arrival"))
+            if arrival < 0 or arrival > warmup_s:  # < 0: still driving at the end
+                total += float(el.get("timeLoss"))
+            el.clear()
+    return total
 
 
 def network_totals(ivs: list[tuple[float, Interval]]) -> dict[str, float]:

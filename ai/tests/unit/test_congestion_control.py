@@ -7,7 +7,7 @@ import pytest
 from corridor_ai.common.config import SignalLimits
 from corridor_ai.congestion import gates as G
 from corridor_ai.congestion import kpi as K
-from corridor_ai.congestion.strategies import StrategySpec
+from corridor_ai.congestion.strategies import StrategySpec, route_flows
 from corridor_ai.control.coordinated import (
     Link,
     TimedPlan,
@@ -88,8 +88,8 @@ class Keep:
 def test_max_pressure_switches_to_the_longer_queue_after_min_green():
     sim = Sim()
     sim.lane.n = {"a": 1, "b": 8}
-    states = sim.run(MaxPressure({}, topology(), ("t",), MaxPressureParams()), 20)
-    assert states[:10] == ["Gr"] * 10
+    states = sim.run(MaxPressure({}, topology(), ("t",), MaxPressureParams(hold_s=20)), 40)
+    assert states[:20] == ["Gr"] * 20  # a green with vehicles is held: a switch costs 4 s
     assert "rG" in states
 
 
@@ -215,3 +215,12 @@ def test_gates_are_lights_with_an_inbound_and_another_phase():
 def test_critical_accumulation_of_the_core():
     pts = [(n, q) for n, q in ((10, 5), (30, 9), (50, 4)) for _ in range(3)]
     assert G.critical_accumulation(pts, 20) == {"n_critical": 30, "outflow": 9, "reached": True}
+
+
+def test_route_flows_average_over_the_design_hour_only(tmp_path):
+    f = tmp_path / "x.rou.xml"
+    flow = '<flow id="{}" begin="{}" end="{}" period="exp({})"><route edges="a b"/></flow>'
+    rows = flow.format(1, 0, 1800, 0.1) + flow.format(2, 1800, 5400, 0.2)
+    f.write_text(f"<routes>{rows}</routes>")
+    assert route_flows(f, 1800, 5400) == [(["a", "b"], pytest.approx(720))]
+    assert route_flows(f)[0][1] == pytest.approx((360 * 1800 + 720 * 3600) / 5400)

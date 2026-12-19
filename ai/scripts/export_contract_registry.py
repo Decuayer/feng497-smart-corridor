@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the phase plans and camera-lane map of the twin izmir_twin_v1 to the contract registry.
+"""Export the phase plans and camera-lane map of the twin izmir_twin_v2 to the contract registry.
 
     python ai/scripts/export_contract_registry.py [--check]
 
@@ -29,11 +29,12 @@ import sys
 import sumolib
 import yaml
 
+from corridor_ai.bridge.messages import twin_tls
 from corridor_ai.common.config import SignalLimits
 from corridor_ai.common.paths import AI_DIR, CONTRACTS_DIR
 from corridor_ai.sim.tls_model import load_tls_models
 
-NET = AI_DIR.parent / "simulation" / "network" / "izmir_twin_v1" / "twin.net.xml.gz"
+NET = AI_DIR.parent / "simulation" / "network" / "izmir_twin_v2" / "twin.net.xml.gz"
 CLASS_RANK = {"trunk": 0, "primary": 1, "secondary": 2, "tertiary": 3, "unclassified": 4,
               "residential": 5}  # fmt: skip
 OUT = CONTRACTS_DIR / "registry"
@@ -45,7 +46,7 @@ def lights() -> dict[str, str]:
     """Registry id -> TLS id in this fixture."""
     reg = yaml.safe_load((CONTRACTS_DIR / "intersections.yaml").read_text("utf-8"))
     entries = reg["intersections"] + reg["network_lights"]
-    return {e["id"]: e["prototype_fixture_v1"]["tls_id"] for e in entries}
+    return {e["id"]: twin_tls(e) for e in entries}
 
 
 def arm_bearing(edge) -> float:
@@ -87,9 +88,9 @@ def build() -> dict[str, dict]:
     limits = SignalLimits()
     head = {
         "status": "DRAFT",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "generated_by": "ai/scripts/export_contract_registry.py",
-        "fixture": "simulation/network/izmir_twin_v1",
+        "fixture": "simulation/network/izmir_twin_v2",
     }
     plans, lanes = {}, {}
     for cid, tid in lights().items():
