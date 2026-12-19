@@ -1,0 +1,135 @@
+"""Numbers of results v2.0 (izmir_twin_v2) from the finished runs of the registered evaluation.
+
+Reads runs.jsonl of `corridor_ai.congestion.evaluate`, starts no simulation. A failed run, a
+missing seed or a run on a seed outside the registered set stops the build: nothing is dropped
+silently (docs/congestion/evaluation_plan.md).
+
+Run groups, by tag: none = strategies; `m_*` = street measures; `rob_*` = robustness cases;
+`ev_*` = emergency variants.
+"""
+
+from __future__ import annotations
+
+import json
+import statistics
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from corridor_ai.congestion import stats as S
+
+Row = dict[str, Any]
+GROUPS = {"m_": "measures", "rob_": "robustness", "ev_": "emergency"}
+# Proposal targets as a relative change against today's plans (README "KPI targets").
+TARGETS = (
+    ("route_ratio", "Average travel time (peak)", "24.5 → 17 min (−30.6 %)", -30.6),
+    ("pilot_delay", "Waiting time at the intersections", "85 → 55 s (−35.3 %)", -35.3),
+    ("co2", "CO₂ emissions", "185 → 148 g/km (−20.0 %)", -20.0),
+)
+EV_TARGET_PCT = -50.0
+
+
+def group_of(row: Row) -> str:
+    tag = row.get("tag") or ""
+    if not tag:
+        return "strategies"
+    for prefix, name in GROUPS.items():
+        if tag.startswith(prefix):
+            return name
+    raise ValueError(f"unknown tag {tag!r}")
+
+
+def load(path: Path, seeds: tuple[int, ...]) -> dict[str, list[Row]]:
+    """group -> rows; complete over the registered seeds or an error."""
+    rows = [json.loads(ln) for ln in path.read_text("utf-8").splitlines() if ln.strip()]
+    if failed := [r for r in rows if "error" in r]:
+        raise ValueError(f"{len(failed)} failed runs, first: {failed[0]['error']}")
+    seen: dict[tuple, set[int]] = defaultdict(set)
+    out: dict[str, list[Row]] = defaultdict(list)
+    for r in rows:
+        key = (r["scenario"], r["strategy"], r.get("tag") or "", r["scale"])
+        if r["seed"] in seen[key]:
+            raise ValueError(f"two results for {key} seed {r['seed']}")
+        seen[key].add(r["seed"])
+        out[group_of(r)].append(r)
+    if gaps := {k: sorted(v ^ set(seeds)) for k, v in seen.items() if v != set(seeds)}:
+        raise ValueError(f"missing or unregistered seeds: {gaps}")
+    return dict(out)
+
+
+def table(rows: list[Row], metrics: dict[str, S.Metric]) -> dict[str, Any]:
+    """scenario -> strategy -> metric -> {mean, ci95, n, vs: {b0: …, b1: …}}"""
+    out: dict[str, Any] = defaultdict(lambda: defaultdict(dict))
+    for name, m in metrics.items():
+        for (scen, strat), v in S.by_seed(rows, m.get).items():
+            out[scen][strat][name] = {**S.mean_ci(v.values()), "vs": {}}
+        for base, scens in S.compare(rows, m).items():
+            for scen, strats in scens.items():
+                for strat, c in strats.items():
+                    out[scen][strat][name]["vs"][base] = c
+    return {k: dict(v) for k, v in out.items()}
+
+
+def emergency(rows: list[Row]) -> list[dict[str, Any]]:
+    """Ambulance trips per variant. Share of the ceiling = time saved / time that the same trip
+    would save on a nearly empty corridor with every light pre-cleared. The seed is the unit of the
+    statistics: trips of one run share the same traffic."""
+    runs = {(r["scenario"], r["strategy"], r["tag"], r["seed"]): r["ev"]["trips"] for r in rows}
+
+    def seed_mean(key: tuple) -> float:
+        return statistics.fmean(t["time_s"] for t in runs[key].values())
+
+    variants = sorted({k[:3] for k in runs if k[2] not in ("ev_none", "ev_ceiling")})
+    out = []
+    for scen, strat, tag in variants:
+        seeds = sorted(k[3] for k in runs if k[:3] == (scen, strat, tag))
+        base = {s: seed_mean((scen, strat, "ev_none", s)) for s in seeds}
+        new = {s: seed_mean((scen, strat, tag, s)) for s in seeds}
+        free = [seed_mean(k) for k in runs if k[0] == scen and k[2] == "ev_ceiling"]
+        c = S.paired(base, new)
+        ceiling = 100 * (statistics.fmean(free) / statistics.fmean(base.values()) - 1)
+        out.append({
+            "scenario": scen, "strategy": strat, "variant": tag.removeprefix("ev_"),
+            "base_s": statistics.fmean(base.values()), "time_s": statistics.fmean(new.values()),
+            "change": c, "ceiling_pct": ceiling, "share_of_ceiling_pct": 100 * c["pct"] / ceiling,
+            "not_arrived": sum(not t["arrived"] for s in seeds
+                               for t in runs[(scen, strat, tag, s)].values()),
+            "target_met": c["pct"] <= EV_TARGET_PCT and S.verdict(c, "less") == "better",
+        })  # fmt: skip
+    adjusted = S.holm({i: e["change"]["p"] for i, e in enumerate(out)})
+    for i, e in enumerate(out):
+        e["change"]["p_holm"] = adjusted[i]
+        e["change"]["verdict"] = S.verdict(e["change"], "less")
+        e["target_met"] = e["target_met"] and e["change"]["verdict"] == "better"
+    return out
+
+
+def status(c: dict[str, Any], target_pct: float) -> str:
+    """met: the target change is reached and significant; partial: right way and significant."""
+    if c["verdict"] != "better":
+        return "not_met"
+    return "met" if c["pct"] <= target_pct else "partial"
+
+
+def scorecard(
+    tab: dict[str, Any], package: str, scenario: str, violations: float, runs: int
+) -> list[dict[str, Any]]:
+    """Package against today's plans (B0). Rows of other owners stay pending with their name."""
+    out = []
+    for key, label, target, pct in TARGETS:
+        c = tab[scenario][package][key]["vs"]["b0"]
+        out.append({
+            "kpi": label, "target": target, "target_pct": pct, "measured_pct": c["pct"],
+            "ci95_pct": c["pct_ci95"], "p_holm": c["p_holm"], "status": status(c, pct),
+            "conditions": f"{package} against b0, {scenario}, {c['n']} held-out seeds, simulation",
+        })  # fmt: skip
+    out.append({"kpi": "Signal safety violations", "target": "0", "measured": violations,
+                "status": "met" if violations == 0 else "not_met",
+                "conditions": f"all {runs} evaluation runs, simulation"})  # fmt: skip
+    out += [
+        {"kpi": "Fail-safe response", "target": "under 35 ms", "status": "pending",
+         "owner": "Tolga (hardware)"},
+        {"kpi": "Queueing, Webster from field values, CAPEX/OPEX", "target": "analysis report",
+         "status": "pending", "owner": "Ayça"},
+    ]  # fmt: skip
+    return out
