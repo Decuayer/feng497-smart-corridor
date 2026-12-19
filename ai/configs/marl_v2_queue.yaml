@@ -1,0 +1,21 @@
+# S2 on izmir_twin_v2: the v1.0 method unchanged (Double DQN, shared weights, reward
+# R = -(alpha W + beta S), v1 observation), retrained on the congested PM peak.
+name: s2_dqn_queue
+algo: dqn
+fixture: izmir_twin_v2_pm_peak_100
+sim: {warmup_s: 1800, horizon_s: 3600, time_to_teleport_s: 600}
+env: {control_mode: network}
+dqn:
+  episodes: 80
+  learning_rate: 0.0005
+  buffer_size: 400000
+  batch_size: 256
+  learning_starts: 10000
+  train_every: 1
+  gradient_steps: 2
+  target_tau: 0.005
+  eps_decay_fraction: 0.4
+  train_scale_min: 0.8
+  train_scale_max: 1.2
+  eval_every: 0
+  checkpoint_every: 20

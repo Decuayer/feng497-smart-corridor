@@ -36,10 +36,12 @@ from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.registry import Fixture, controlled_lights
 from corridor_ai.control.command_sink import SignalCommandRecorder
 from corridor_ai.control.fixed_time import fixed_time_controller
+from corridor_ai.control.topology import load_topology
 from corridor_ai.emergency.preemption import PreemptionManager
 from corridor_ai.emergency.scenario import write_ev_routes
 from corridor_ai.marl.actions import action_mask, action_to_request
 from corridor_ai.marl.observations import observation_size, observe_agents
+from corridor_ai.marl.pressure import CongestionState, PressureReward
 from corridor_ai.marl.reward import RewardAccumulator
 from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.tls_model import load_tls_models
@@ -80,13 +82,14 @@ class CorridorParallelEnv(ParallelEnv):
         self.k_max = cfg.env.k_max or k_auto
         if self.k_max < k_auto:
             raise ValueError(f"k_max={self.k_max} < phases of an agent ({k_auto})")
-        self.obs_dim = observation_size(self.k_max, len(self.possible_agents))
+        self.obs_dim = observation_size(self.k_max, len(self.possible_agents), cfg.env.obs_version)
         self._obs_space = spaces.Box(0.0, 1.0, (self.obs_dim,), dtype=np.float32)
         self._act_space = spaces.Discrete(self.k_max + 1)
         self.sim: CorridorSim | None = None
         self._rewards: dict[str, RewardAccumulator] = {}
         self._illegal: dict[str, int] = {}
         self._background = None
+        self._congestion = None
         self._episode_seed = cfg.seed
         self.last_episode_metrics: dict[str, float] = {}
 
@@ -134,10 +137,19 @@ class CorridorParallelEnv(ParallelEnv):
 
         self.agents = list(self.possible_agents)
         self._illegal = {a: 0 for a in self.agents}
-        self._rewards = {
-            a: RewardAccumulator(self.models[t].incoming_lanes, self.cfg.env.reward)
-            for a, t in self.agent_tls.items()
-        }
+        rc = self.cfg.env.reward
+        if self.cfg.env.obs_version == 2 or rc.kind == "pressure":
+            self._congestion = CongestionState(load_topology(str(self.fixture.net)))
+        if rc.kind == "pressure":
+            self._rewards = {
+                a: PressureReward(t, self._congestion, rc, self.sim)
+                for a, t in self.agent_tls.items()
+            }
+        else:
+            self._rewards = {
+                a: RewardAccumulator(self.models[t].incoming_lanes, rc)
+                for a, t in self.agent_tls.items()
+            }
         obs = self._observations()
         infos = {a: {"action_mask": self._mask(a)} for a in self.agents}
         return obs, infos
@@ -216,7 +228,13 @@ class CorridorParallelEnv(ParallelEnv):
     def _observations(self) -> dict[str, np.ndarray]:
         assert self.sim is not None
         return observe_agents(
-            self.sim, self.agent_tls, self.models, self.k_max, self.cfg.limits, self.cfg.env
+            self.sim,
+            self.agent_tls,
+            self.models,
+            self.k_max,
+            self.cfg.limits,
+            self.cfg.env,
+            self._congestion,
         )
 
     def _finish(self) -> dict[str, float]:

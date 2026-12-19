@@ -1,0 +1,24 @@
+# Strategy portfolio of the congestion study (docs/congestion/). Tuned on the calibration seeds
+# (2000-2002) only; the held-out test seeds are used once, by the final evaluation.
+
+sim:                      # izmir_twin_v2 scenarios: 30-min warm-up, 1 h peak, 30-min cool-down
+  warmup_s: 1800
+  horizon_s: 5400
+  time_to_teleport_s: 600 # a teleport is a failure KPI, not a relief valve
+
+# B1: plans per period, from the demand of the period's 100 % scenario (not of the stress tests)
+b1:
+  cycle_s: {am: 120, pm: 120, off_peak: 90}
+  design_scenario: {am: am_peak_100, pm: pm_peak_100, off_peak: offpeak}
+
+actuated: {zone_m: 35.0, max_gap_s: 3}
+max_pressure: {decision_s: 5, hysteresis: 0.15, jam: 0.85, max_red_s: 120}
+guard: {jam: 0.85, blocked_share: 0.5, min_vehicles: 2}
+
+# Routes a city report would name: the fastest path from -> via -> to on the twin.
+routes:
+  konak_to_alsancak: {label: "Konak Pier → Alsancak station (corridor)", corridor: konak_to_alsancak}
+  alsancak_to_konak: {label: "Alsancak station → Konak Pier (corridor)", corridor: alsancak_to_konak}
+  sahil_to_fevzipasa: {label: "Mustafa Kemal Sahil Blv. → Fevzi Paşa Blv.", from: "713181702#0", to: "739763301#7"}
+  altinyol_to_kordon: {label: "Altınyol → Talatpaşa Blv. → Kordon (Atatürk Cd.)", from: "496988379", to: "23615959#0"}
+  yesildere_to_cumhuriyet: {label: "Yeşildere Cd. → Gazi Osman Paşa Blv. → Cumhuriyet Blv.", from: "542990800#0", to: "1557925054#2"}

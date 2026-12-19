@@ -42,6 +42,7 @@ class CorridorSim:
         controlled: bool = True,
         end_s: int | None = None,
         extra_route_files: list[Path] | None = None,
+        additional_files: list[Path] | None = None,
     ) -> None:
         self.fixture = fixture
         self.cfg = cfg
@@ -51,6 +52,7 @@ class CorridorSim:
         self.output_dir = output_dir
         self.end_s = end_s if end_s is not None else cfg.sim.warmup_s + cfg.sim.horizon_s
         self.extra_route_files = list(extra_route_files or [])
+        self.additional_files = list(additional_files or [])
         self.models: dict[str, TLSModel] = load_tls_models(fixture.net)
         self.session = SumoSession(cfg.sim.backend, cfg.sim.gui)
         self.machines: dict[str, PhaseMachine] = {}
@@ -94,6 +96,8 @@ class CorridorSim:
                 "--tripinfo-output", str(self.tripinfo_path),
                 "--tripinfo-output.write-unfinished", "true",
             ]  # fmt: skip
+        if self.additional_files:
+            args += ["--additional-files", ",".join(map(str, self.additional_files))]
         args += list(self.cfg.sim.extra_args)
         self.session.start(args)
         if self.controlled:
