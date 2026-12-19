@@ -45,6 +45,15 @@ Change of total delay against B0; rounds 4–7 in `_local/congestion/dev4..dev7`
 - **S6:** bus bays (−5 % PM, −12 to −15 % AM) and no left turns at Çankaya (−5 to −6 % PM, −13 to
   −14 % AM) help in both peaks: `street_package`. The Basmane ban helps S1 in the PM peak and hurts in
   the AM peak: rejected. The bans at Fevzi Paşa and Şair Eşref and the tunnel signal increase the delay.
+- **With the street package** (against B0 on today's streets): B1 −29 % PM, −25 % AM; S1 −32 % PM,
+  −34 % AM. B1 shortens the 95th percentile of the side-street delay (−55 % PM, −25 % AM), S1 lengthens
+  it (+48 % PM, +113 % AM). Under S1 alone the mean control delay at the six pilots rises in the PM peak
+  (+11 %). The trade-off belongs in the recommendation.
+- **Why S2 and S3 lose:** about 160 changes of green per light and hour against 85 for B0 and S1. A 20 s
+  hold on the untrained-for policy brings S3 to the level of B0. Retraining with a hold of 20 and 35 s,
+  the queue-reward ablation and IPPO has been running since 2026-12-20 01:24 (`_local/train2.sh`).
+- **To do when training ends:** `python ai/scripts/stamp_hold.py` on the new checkpoints; end-to-end tests
+  in `integration/e2e/test_control.py` still need a run on the Docker stack before they are committed.
 - **Green wave (PM):** ambulance −44 % under B0 and −46 % with S1 against today; the ceiling without
   yielding drivers is −50 %. Variants with yielding drivers need the ceiling `ceiling_yield`.
 
