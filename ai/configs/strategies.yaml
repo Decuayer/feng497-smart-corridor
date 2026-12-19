@@ -114,3 +114,21 @@ gate:
       93202728#1, 9380195#1, 9380195#3, 9381787#0, 9381792#0, 9381792#2, 9381794#0, 9381794#3, 9381794#4,
       9381795#2, 9381795#3, 9381795#4, 9381795#7, 9381795#8, 9381795#9, 9381802#0, 9381802#1, 9381802#3,
       '970848847', '987451646', '99287786']
+
+# Trained policies (weights are not in git; `make checkpoints`). Test seed modulo 3 picks the
+# training seed, so all three are tested.
+policies:
+  s2_dqn:
+    control_mode: network
+    obs_version: 1
+    checkpoints:
+      - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt

@@ -1,0 +1,24 @@
+# Ablation of S3: no spillback penalty, everything else as marl_v2_pressure.yaml.
+name: s3_abl_no_spillback
+algo: dqn
+fixture: izmir_twin_v2_pm_peak_100
+sim: {warmup_s: 1800, horizon_s: 3600, time_to_teleport_s: 600}
+env:
+  control_mode: network
+  obs_version: 2
+  reward: {kind: pressure, w_pressure: 1.0, w_spillback: 0.0, w_throughput: 1.0}
+dqn:
+  episodes: 80
+  learning_rate: 0.0005
+  buffer_size: 400000
+  batch_size: 256
+  learning_starts: 10000
+  train_every: 1
+  gradient_steps: 2
+  target_tau: 0.005
+  eps_decay_fraction: 0.4
+  train_scale_min: 0.8
+  train_scale_max: 1.2
+  curriculum_fraction: 0.5
+  eval_every: 0
+  checkpoint_every: 20
