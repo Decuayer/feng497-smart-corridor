@@ -1,4 +1,4 @@
-# Ablation of S3: the proposal's queue reward, everything else as marl_v2_pressure.yaml.
+# Ablation of S3: the proposal's queue reward, everything else as marl_v2_hold20.yaml.
 name: s3_abl_queue_reward
 algo: dqn
 fixture: izmir_twin_v2_pm_peak_100
@@ -6,6 +6,7 @@ sim: {warmup_s: 1800, horizon_s: 3600, time_to_teleport_s: 600}
 env:
   control_mode: network
   obs_version: 2
+  hold_s: 20
   reward: {kind: queue}
 dqn:
   episodes: 80
