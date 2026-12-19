@@ -78,13 +78,16 @@ def scenario_meta(scenario: str) -> dict[str, Any]:
     return yaml.safe_load(p.read_text("utf-8"))
 
 
-def b1_plans(scenario: str, models, limits, cycle_s: int | None = None):
-    """Plans for the period of a scenario, designed on the period's 100 % demand."""
+def b1_plans(scenario: str, models, limits, cycle_s: int | None = None, measure: str | None = None):
+    """Plans for the period of a scenario, designed on the period's 100 % demand. With a street
+    measure they are designed for the rebuilt streets and the traffic that follows from them."""
     spec = portfolio()["b1"]
     hour = scenario_meta(scenario)["hour"]
     design = scenario_meta(spec["design_scenario"][hour])
     begin, end = design["warmup_s"], design["warmup_s"] + design["measure_s"]
     fx = load_fixture(f"{TWIN_V2}_{spec['design_scenario'][hour]}")
+    if measure:
+        fx = with_measure(fx, spec["design_scenario"][hour], measure)
     flows = route_flows(Path(fx.demand["path"]), begin, end)
     cycle = cycle_s or int(spec["cycle_s"][hour])
     return optimised_plans(sumo_net(str(fx.net)), flows, models, limits, cycle)
@@ -142,7 +145,9 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     merged = {**portfolio(), **(params or {})}
     plans = None
     if spec.base == "b1":
-        plans = b1_plans(scenario, sim.models, cfg.limits, (params or {}).get("b1_cycle_s"))
+        plans = b1_plans(
+            scenario, sim.models, cfg.limits, (params or {}).get("b1_cycle_s"), measure
+        )
     policy = None
     if spec.base in (merged.get("policies") or {}):
         from corridor_ai.congestion.policy import load_policy
