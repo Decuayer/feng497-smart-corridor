@@ -1,121 +1,182 @@
-"""Paired comparison of strategies over the same seeds (docs/congestion/evaluation_plan.md).
+"""Paired statistics of the congestion study (docs/congestion/evaluation_plan.md).
 
-Every strategy sees the same demand and seed, so the test is on the per-seed differences:
-mean difference with a t-based 95 % interval, paired effect size (Cohen's d_z), an exact
-sign-flip permutation p-value (no normality needed at n = 10-12), and Holm's correction over the
-whole family of comparisons.
+Every strategy runs the same seeds, so differences are taken seed by seed. 95 % confidence
+intervals and p-values come from the paired t-test; Wilcoxon's signed-rank test is reported next to
+it as a check that does not assume normal differences. Holm's method corrects the p-values inside
+a family of comparisons.
 """
 
 from __future__ import annotations
 
-import itertools
 import math
+from collections import defaultdict
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from scipy import stats as st
+from scipy import stats
+
+ALPHA = 0.05
+MIN_SEEDS = 10  # below this no significance is claimed
+VEHICLE_M = 7.5  # queue length per waiting vehicle, as in the contracts
+Row = dict[str, Any]
 
 
 @dataclass(frozen=True)
-class Paired:
-    n: int
-    base_mean: float
-    mean: float
-    diff: float
-    ci_low: float
-    ci_high: float
-    effect_dz: float
-    p: float
-
-    @property
-    def diff_pct(self) -> float:
-        return 100 * self.diff / self.base_mean if self.base_mean else math.nan
-
-    @property
-    def ci_pct(self) -> tuple[float, float]:
-        if not self.base_mean:
-            return math.nan, math.nan
-        return 100 * self.ci_low / self.base_mean, 100 * self.ci_high / self.base_mean
+class Metric:
+    label: str
+    unit: str
+    better: str  # "less" | "more"
+    get: Callable[[Row], float | None]
+    note: str = ""
 
 
-def sign_flip_p(d: np.ndarray, samples: int = 20000, seed: int = 0) -> float:
-    """Two-sided permutation p-value of mean(d) = 0; exact up to 15 pairs."""
-    d = np.asarray(d, dtype=float)
-    if not len(d) or np.allclose(d, 0):
-        return 1.0
-    obs = abs(d.mean())
-    if len(d) <= 15:
-        signs = np.array(list(itertools.product((1, -1), repeat=len(d))))
-        return float(np.mean(np.abs(signs @ d) / len(d) >= obs - 1e-12))
-    signs = np.random.default_rng(seed).choice((1, -1), size=(samples, len(d)))
-    return float((1 + np.sum(np.abs(signs @ d) / len(d) >= obs - 1e-12)) / (samples + 1))
+def _demand_vehicles(r: Row) -> float:
+    """Vehicles that wanted to travel: finished, still inside, or never let in."""
+    hours = len(r["mfd"][1:]) / 60
+    return r["throughput_veh_h"] * hours + r["left_in_network"] + r["never_entered"]
 
 
-def paired(base: dict[int, float], other: dict[int, float]) -> Paired:
-    """`base` and `other`: seed -> value. Missing pairs are an error, never dropped silently."""
-    if set(base) != set(other):
-        raise ValueError(f"unpaired seeds: {sorted(set(base) ^ set(other))}")
-    seeds = sorted(base)
-    b, o = np.array([base[s] for s in seeds], float), np.array([other[s] for s in seeds], float)
-    d = o - b
-    n = len(d)
-    sd = float(d.std(ddof=1)) if n > 1 else math.nan
-    half = float(st.t.ppf(0.975, n - 1)) * sd / math.sqrt(n) if n > 1 else math.nan
-    m = float(d.mean())
-    dz = m / sd if sd else (0.0 if m == 0 else math.copysign(math.inf, m))
-    return Paired(n, float(b.mean()), float(o.mean()), m, m - half, m + half, dz, sign_flip_p(d))
+def minutes_above(r: Row, critical: float) -> float:
+    return float(sum(m[1] > critical for m in r["mfd"]))
 
 
-def holm(ps: list[float]) -> list[float]:
-    """Holm-Bonferroni adjusted p-values, in the given order."""
-    order = sorted(range(len(ps)), key=ps.__getitem__)
-    out, worst = [0.0] * len(ps), 0.0
-    for rank, i in enumerate(order):
-        worst = max(worst, min(1.0, (len(ps) - rank) * ps[i]))
-        out[i] = worst
+def recovery_min(r: Row, critical: float, peak_end_s: float) -> float:
+    """Minutes after the peak until the network stays below the critical number of vehicles. If it
+    never does, the length of the cool-down (a lower bound)."""
+    late = [m[0] for m in r["mfd"] if m[1] > critical and m[0] > peak_end_s]
+    return (max(late) - peak_end_s) / 60 if late else 0.0
+
+
+def _pilot(r: Row, key: str) -> list[float]:
+    return [p[key] for p in r["pilots"].values()]
+
+
+def _mean_route(r: Row, key: str) -> float | None:
+    v = [x[key] / x["free_s"] for x in r["routes"].values() if x[key] is not None]
+    return sum(v) / len(v) if v else None
+
+
+def metrics(critical: float, peak_end_s: float = 5400.0) -> dict[str, Metric]:
+    return {
+        "delay": Metric("Total delay", "veh-h", "less", lambda r: r["total_delay_veh_h"],
+                        "time lost against free driving plus waiting to enter; primary KPI"),
+        "delay_per_vehicle": Metric(
+            "Delay per vehicle", "s/veh", "less",
+            lambda r: 3600 * r["total_delay_veh_h"] / _demand_vehicles(r),
+            "total delay divided by all vehicles that wanted to travel"),
+        "throughput": Metric("Finished trips", "veh/h", "more", lambda r: r["throughput_veh_h"]),
+        "unserved": Metric("Vehicles not through at the end", "veh", "less",
+                           lambda r: r["left_in_network"] + r["never_entered"],
+                           "still inside plus never let in"),
+        "speed": Metric("Network speed", "km/h", "more", lambda r: r["network_speed_kmh"]),
+        "above_critical": Metric("Time above the critical load", "min", "less",
+                                 lambda r: minutes_above(r, critical),
+                                 f"more than {critical:g} vehicles in the network"),
+        "recovery": Metric("Recovery after the peak", "min", "less",
+                           lambda r: recovery_min(r, critical, peak_end_s),
+                           "at most 30 min: then the run ends"),
+        "route_ratio": Metric("Named routes: travel time / free flow", "x", "less",
+                              lambda r: _mean_route(r, "mean_s")),
+        "route_p90_ratio": Metric("Named routes: 90th percentile / free flow", "x", "less",
+                                  lambda r: _mean_route(r, "p90_s")),
+        "bus": Metric("ESHOT bus travel time", "min/km", "less", lambda r: r["bus"]["min_per_km"]),
+        "pilot_delay": Metric("Control delay at the six pilots", "s/veh", "less",
+                              lambda r: sum(_pilot(r, "delay_s")) / len(r["pilots"])),
+        "max_queue": Metric("Longest queue at the pilots", "m", "less",
+                            lambda r: VEHICLE_M * max(_pilot(r, "max_queue_veh")),
+                            f"longest lane queue, {VEHICLE_M:g} m per vehicle"),
+        "spillback": Metric("Green blocked by a full street", "h", "less",
+                            lambda r: r["spillback_h"], "sum over all lights"),
+        "side_street": Metric("Side streets: 95th percentile delay", "s/veh", "less",
+                              lambda r: r["side_street_delay_p95_s"]),
+        "max_red": Metric("Longest red with a waiting vehicle", "s", "less",
+                          lambda r: r["max_red_s"]),
+        "co2": Metric("CO₂", "g/km", "less", lambda r: r["co2_g_per_km"]),
+        "fuel": Metric("Fuel", "l/100 km", "less", lambda r: r["fuel_l_per_100km"]),
+        "stops": Metric("Stops", "per vehicle", "less", lambda r: r["mean_stops"]),
+        "teleports": Metric("Vehicles removed from a jam by the simulator", "veh", "less",
+                            lambda r: r["teleports"]),
+        "deadlocks": Metric("Gridlock rings", "5-min intervals", "less",
+                            lambda r: r["deadlock_intervals"]),
+        "safety": Metric("Signal safety violations", "", "less",
+                         lambda r: r["safety_violations"]),
+    }  # fmt: skip
+
+
+def mean_ci(values: Iterable[float]) -> dict[str, float | int]:
+    x = np.asarray(list(values), dtype=float)
+    n = len(x)
+    half = float(stats.t.ppf(0.975, n - 1) * x.std(ddof=1) / math.sqrt(n)) if n > 1 else math.nan
+    return {"mean": float(x.mean()), "ci95": half, "n": n}
+
+
+def paired(base: dict[int, float], new: dict[int, float]) -> dict[str, float | int | None]:
+    """new - base over the common seeds. `pct` relates the mean difference to the mean of base."""
+    seeds = sorted(base.keys() & new.keys())
+    d = np.array([new[s] - base[s] for s in seeds], dtype=float)
+    ref = float(np.mean([base[s] for s in seeds])) if seeds else math.nan
+    out: dict[str, float | int | None] = {"n": len(seeds), **mean_ci(d)}
+    out["diff"] = out.pop("mean")
+    scale = 100 / ref if ref else math.nan
+    out["pct"], out["pct_ci95"] = out["diff"] * scale, abs(out["ci95"] * scale)
+    sd = float(d.std(ddof=1)) if len(d) > 1 else 0.0
+    out["effect_dz"] = float(d.mean() / sd) if sd else None
+    if sd:
+        out["p"] = float(stats.ttest_1samp(d, 0.0).pvalue)
+        out["p_wilcoxon"] = float(stats.wilcoxon(d).pvalue)
+    else:
+        out["p"] = out["p_wilcoxon"] = 1.0 if not d.any() else 0.0
     return out
 
 
-def value(row: dict[str, Any], path: str) -> float:
-    """`routes.konak_to_alsancak.mean_s` -> the number in a run row."""
-    cur: Any = row
-    for k in path.split("."):
-        cur = cur[k]
-    return math.nan if cur is None else float(cur)
+def holm(p: dict[Any, float]) -> dict[Any, float]:
+    """Holm-adjusted p-values (monotone, at most 1)."""
+    out, worst = {}, 0.0
+    order = sorted(p, key=lambda k: p[k])
+    for i, k in enumerate(order):
+        worst = max(worst, min(1.0, (len(order) - i) * p[k]))
+        out[k] = worst
+    return out
 
 
-def by_seed(rows: list[dict[str, Any]], scenario: str, strategy: str, kpi: str) -> dict[int, float]:
-    out: dict[int, float] = {}
+def verdict(c: dict[str, Any], better: str) -> str:
+    """`better` | `worse` | `no clear difference` | `too few runs`."""
+    if c["n"] < MIN_SEEDS:
+        return "too few runs"
+    if c.get("p_holm", c["p"]) >= ALPHA or not c["diff"]:
+        return "no clear difference"
+    return "better" if (c["diff"] < 0) == (better == "less") else "worse"
+
+
+def by_seed(rows: Iterable[Row], get: Callable[[Row], float | None]) -> dict[tuple, dict]:
+    """(scenario, strategy) -> seed -> value. A repeated run is an error, not an average."""
+    out: dict[tuple, dict[int, float]] = defaultdict(dict)
     for r in rows:
-        if r["scenario"] == scenario and r["strategy"] == strategy:
-            if "error" in r:
-                raise ValueError(
-                    f"failed run: {scenario} {strategy} seed {r['seed']}: {r['error']}"
-                )
-            if r["seed"] in out:
-                raise ValueError(f"duplicate run: {scenario} {strategy} seed {r['seed']}")
-            out[r["seed"]] = value(r, kpi)
+        key = (r["scenario"], r["strategy"])
+        if r["seed"] in out[key]:
+            raise ValueError(f"two results for {key} seed {r['seed']}")
+        if (v := get(r)) is not None and not math.isnan(v):
+            out[key][r["seed"]] = float(v)
     return out
 
 
-def compare(rows: list[dict[str, Any]], scenarios: list[str], strategies: list[str],
-            baselines: list[str], kpi: str) -> list[dict[str, Any]]:  # fmt: skip
-    """All strategy x scenario x baseline comparisons of one KPI, Holm-adjusted together."""
-    out = []
-    for sc in scenarios:
-        for base in baselines:
-            ref = by_seed(rows, sc, base, kpi)
-            for s in strategies:
-                if s == base:
-                    continue
-                p = paired(ref, by_seed(rows, sc, s, kpi))
-                out.append({"scenario": sc, "strategy": s, "baseline": base, "kpi": kpi,
-                            "n": p.n, "base_mean": p.base_mean, "mean": p.mean, "diff": p.diff,
-                            "diff_pct": p.diff_pct, "ci": [p.ci_low, p.ci_high],
-                            "ci_pct": list(p.ci_pct), "effect_dz": p.effect_dz,
-                            "p": p.p})  # fmt: skip
-    for row, q in zip(out, holm([r["p"] for r in out]), strict=True):
-        row["p_holm"] = q
-        row["significant"] = q < 0.05
+def compare(
+    rows: list[Row], metric: Metric, baselines: tuple[str, ...] = ("b0", "b1")
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """baseline -> scenario -> strategy -> paired comparison. Holm's family: every strategy x
+    scenario of one metric against one baseline."""
+    data = by_seed(rows, metric.get)
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for b in baselines:
+        res = {k: paired(data[(k[0], b)], v) for k, v in data.items()
+               if k[1] != b and (k[0], b) in data}  # fmt: skip
+        adjusted = holm({k: c["p"] for k, c in res.items() if c["n"] > 1})
+        table: dict[str, dict[str, Any]] = defaultdict(dict)
+        for (scen, strat), c in res.items():
+            c["p_holm"] = adjusted.get((scen, strat), 1.0)
+            c["verdict"] = verdict(c, metric.better)
+            table[scen][strat] = c
+        out[b] = dict(table)
     return out

@@ -30,6 +30,17 @@ routes:
   altinyol_to_kordon: {label: "Altınyol → Talatpaşa Blv. → Kordon (Atatürk Cd.)", from: "496988379", to: "23615959#0"}
   yesildere_to_cumhuriyet: {label: "Yeşildere Cd. → Gazi Osman Paşa Blv. → Cumhuriyet Blv.", from: "542990800#0", to: "1557925054#2"}
 
+# Emergency green wave (congestion/greenwave.py), on top of any strategy. `flush`: starts clearing
+# the queues on the approaches earlier and further ahead. `yield`: drivers give way (bluelight).
+green_wave:
+  none: {preempt: false}
+  wave: {preempt: true}
+  flush: {preempt: true, lookahead: 4, margin_s: 20.0}
+  none_yield: {preempt: false, yielding: true}
+  wave_yield: {preempt: true, yielding: true}
+  flush_yield: {preempt: true, yielding: true, lookahead: 4, margin_s: 20.0}
+  ceiling: {preempt: true, lookahead: 12, margin_s: 60.0}   # with 2 % of the traffic
+
 # S5: perimeter gating. Core = convex hull of the six pilots + 300 m (52.9 lane-km). ASSUMPTION.
 # With a margin of 100 or 200 m the core never passes its critical load on the tuning seeds, so
 # metering cannot help there. With 300 m its traffic output peaks at 500-600 vehicles and falls by

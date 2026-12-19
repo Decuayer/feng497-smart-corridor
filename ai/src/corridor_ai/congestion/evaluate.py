@@ -11,6 +11,7 @@ the same warm-up under b0. Test seeds (1000-1011) need --final, after the plan i
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 import shutil
@@ -26,6 +27,7 @@ import yaml
 from corridor_ai.common.config import ExperimentConfig, load_experiment_config
 from corridor_ai.common.paths import AI_DIR, CONFIG_DIR, resolve
 from corridor_ai.common.registry import TWIN_V2, load_fixture
+from corridor_ai.congestion import greenwave as GW
 from corridor_ai.congestion import kpi as K
 from corridor_ai.congestion.strategies import (
     StrategySpec,
@@ -35,6 +37,7 @@ from corridor_ai.congestion.strategies import (
 )
 from corridor_ai.control.fixed_time import fixed_time_controller
 from corridor_ai.control.topology import load_topology
+from corridor_ai.emergency.preemption import PreemptionManager
 from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.metrics import parse_tripinfo
 
@@ -58,6 +61,14 @@ def sumo_net(path: str):
     import sumolib
 
     return sumolib.net.readNet(path, withPrograms=True)
+
+
+def with_measure(fixture, scenario: str, name: str):
+    """The fixture with a street measure (S6), built by `python -m corridor_twin measures`."""
+    path = resolve("../simulation/.cache/build_v2/measures/measures.json", AI_DIR)
+    m = json.loads(path.read_text("utf-8"))[name]
+    demand = {**fixture.demand, "path": m["routes"][scenario]}
+    return dataclasses.replace(fixture, net=Path(m["net"]), demand=demand)
 
 
 def scenario_meta(scenario: str) -> dict[str, Any]:
@@ -107,6 +118,8 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     spec = StrategySpec.parse(strategy)
     cfg = experiment(scenario, seed)
     fixture = load_fixture(cfg.fixture)
+    if measure := (params or {}).get("measure"):
+        fixture = with_measure(fixture, scenario, measure)
     net = sumo_net(str(fixture.net))
     topo = load_topology(str(fixture.net))
     tag = (params or {}).get("tag", "")
@@ -116,6 +129,10 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     work.mkdir(parents=True)  # fails if another run writes here: results must never mix
     ed = work / "edge.xml"
     extra = [Path(p) for p in fixture.demand.get("extra_files", [])]
+    wave = (params or {}).get("green_wave")
+    if wave is not None:
+        cfg = GW.configure(cfg, wave)
+        extra.append(GW.ev_routes(fixture, cfg, seed))
     sim = CorridorSim(
         fixture, cfg, seed, output_dir=work, scale=scale, extra_route_files=extra,
         additional_files=[K.edgedata_additional(work / "add.xml", ed)],
@@ -130,6 +147,11 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
 
         policy = load_policy(merged["policies"][spec.base], fixture, cfg, seed)
     ctrls = build_controllers(spec, fixture, cfg, sim.models, topo, merged, plans, policy)
+    if wave is not None:
+        manager = PreemptionManager(fixture, cfg, enabled=bool(wave.get("preempt")))
+        sim.second_hooks.append(manager.update)
+        if wave.get("preempt"):
+            ctrls = [GW.GreenWave(ctrls, manager)]
     warm = cfg.sim.warmup_s
     collector = K.KpiCollector(topo, warm)
     sim.second_hooks.append(collector)
@@ -141,6 +163,8 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     tripinfo = sim.tripinfo_path
     base = sim.close()
     row = summarise(scenario, net, topo, fixture, collector, ed, tripinfo, base, cfg)
+    if wave is not None:
+        row["ev"] = GW.ev_result(tripinfo, cfg, manager)
     if not (params or {}).get("keep_output"):
         for f in (ed, tripinfo, work / "add.xml"):
             f.unlink(missing_ok=True)
