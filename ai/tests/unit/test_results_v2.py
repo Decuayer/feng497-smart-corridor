@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from corridor_ai.congestion import stats as S
 from corridor_ai.reporting import results_v2_0 as R
 
 SEEDS = tuple(range(1000, 1012))
@@ -67,3 +68,35 @@ def test_rows_of_other_owners_stay_pending():
     card = R.scorecard(tab, "s1", "pm", 0, 99)
     assert [r["status"] for r in card] == ["partial", "partial", "met", "met", "pending", "pending"]
     assert all(r.get("owner") for r in card if r["status"] == "pending")
+
+
+def _run(strategy, seed, delay, tag="", scenario="pm"):
+    return {"scenario": scenario, "strategy": strategy, "seed": seed, "tag": tag, "scale": 1.0,
+            "total_delay_veh_h": delay + seed % 4}  # fmt: skip
+
+
+def _groups():
+    plain = [_run(st, s, d + (s * i) % 3, scenario=sc) for s in SEEDS for sc in ("pm", "off")
+             for i, (st, d) in enumerate((("b0", 100), ("b1", 80), ("s1", 70)))]  # fmt: skip
+    return {"strategies": plain,
+            "measures": [_run("b0", s, 90 + s % 3, "m_bays") for s in SEEDS],
+            "robustness": [_run("s1", s, 75 + s % 3, "rob_link_loss") for s in SEEDS]
+            + [_run(st, s, d + (s * i) % 3, "rob_demand120") for s in SEEDS
+               for i, (st, d) in enumerate((("b0", 200), ("b1", 150), ("s1", 190)))]}  # fmt: skip
+
+
+def test_a_street_measure_is_compared_with_todays_streets():
+    metric = S.metrics(2150)["delay"]
+    rows = R.measure_rows(_groups())
+    assert {r["scenario"] for r in rows} == {"pm"}  # the measure was built for this one only
+    out = S.compare(rows, metric)
+    assert out["b0"]["pm"]["b0|bays"]["verdict"] == "better"
+    assert out["b1"]["pm"]["b0|bays"]["verdict"] == "worse"
+
+
+def test_robustness_uses_the_right_baseline_per_case():
+    by = {e["case"]: e for e in R.robustness(_groups(), "s1", S.metrics(2150)["delay"], "pm")}
+    assert by["link_loss"]["vs_b0"]["verdict"] == "better"  # against the undisturbed B0
+    assert by["link_loss"]["vs_normal"]["verdict"] == "worse"
+    assert by["demand120"]["vs_b0"]["diff"] == pytest.approx(-10, abs=2)  # 190 - 200, not - 100
+    assert by["demand120"]["vs_b1"]["verdict"] == "worse"  # a loss is reported as a loss

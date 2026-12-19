@@ -57,6 +57,46 @@ def load(path: Path, seeds: tuple[int, ...]) -> dict[str, list[Row]]:
     return dict(out)
 
 
+def label(strategy: str, tag: str) -> str:
+    """`s1_acyclic|street_package`: a strategy together with a street measure."""
+    return f"{strategy}|{tag.removeprefix('m_')}" if tag else strategy
+
+
+def measure_rows(groups: dict[str, list[Row]]) -> list[Row]:
+    """Runs with a street measure next to the runs without one, in the same scenarios. The
+    baselines stay today's streets: a measure must not hide in its own baseline."""
+    tagged = groups.get("measures", [])
+    scenarios = {r["scenario"] for r in tagged}
+    plain = [r for r in groups["strategies"] if r["scenario"] in scenarios]
+    return plain + [{**r, "strategy": label(r["strategy"], r["tag"])} for r in tagged]
+
+
+def robustness(
+    groups: dict[str, list[Row]], package: str, metric: S.Metric, primary: str
+) -> list[dict[str, Any]]:
+    """Package against B0 and B1 in every case. Demand cases have their own baselines; sensor and
+    link cases use the undisturbed ones, because fixed-time plans need neither."""
+    plain = [r for r in groups["strategies"] if r["scenario"] == primary]
+    cases: dict[str, list[Row]] = defaultdict(list)
+    for r in groups.get("robustness", []):
+        cases[r["tag"].removeprefix("rob_")].append(r)
+    out = []
+    for case, rows in cases.items():
+        have = {r["strategy"] for r in rows}
+        both = rows + [r for r in plain if r["strategy"] in {"b0", "b1"} - have]
+        data = {k[1]: v for k, v in S.by_seed(both, metric.get).items()}
+        normal = S.by_seed(plain, metric.get)[(primary, package)]
+        out.append({"case": case, **{f"vs_{b}": S.paired(data[b], data[package])
+                                     for b in ("b0", "b1")},
+                    "vs_normal": S.paired(normal, data[package])})  # fmt: skip
+    for ref in ("vs_b0", "vs_b1", "vs_normal"):
+        adjusted = S.holm({i: e[ref]["p"] for i, e in enumerate(out)})
+        for i, e in enumerate(out):
+            e[ref]["p_holm"] = adjusted[i]
+            e[ref]["verdict"] = S.verdict(e[ref], metric.better)
+    return out
+
+
 def table(rows: list[Row], metrics: dict[str, S.Metric]) -> dict[str, Any]:
     """scenario -> strategy -> metric -> {mean, ci95, n, vs: {b0: …, b1: …}}"""
     out: dict[str, Any] = defaultdict(lambda: defaultdict(dict))
