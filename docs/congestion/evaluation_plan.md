@@ -19,10 +19,10 @@ plans?
 | B2 | Vehicle-actuated | all |
 | S1 | Max-pressure with finite storage, cyclic and acyclic | all |
 | S2 | The v1.0 method (Double DQN, queue reward), retrained on the v2 twin | all |
-| S3 | Congestion-aware MARL: pressure reward, spillback penalty, throughput, demand curriculum | all |
+| S3 | Congestion-aware MARL: pressure reward, spillback penalty, throughput, demand curriculum, and a hold on the greens (length chosen on the tuning seeds) | all |
 | +S4 | Spillback guard on top of a strategy | as the strategy |
 | +S5 | Perimeter gating of the Alsancak core on top of a strategy | gate lights |
-| S6 | Street measures (bus bays, turn bans, new signals), with B0 and with the best strategy | – |
+| S6 | Street measures (bus bays, turn bans, new signals), with B0, B1 and the package strategy, in the two peaks | – |
 
 The same strategies also run on the six pilots only (`@six`), because the project controls six.
 
@@ -35,6 +35,14 @@ The same strategies also run on the six pilots only (`@six`), because the projec
 - **Seeds:** tuning on 2000–2002 only; training on seeds ≥ 10,000; validation of the twin on 3000–3004;
   final evaluation on the 12 held-out seeds 1000–1011, once.
 - **Pairing:** the same demand and the same seed for every strategy.
+- **Street measures** are compared with B0 and B1 on today's streets, so that a measure cannot hide in
+  its own baseline. B1 is re-timed for the streets as rebuilt, as a city would do.
+- **Ablations** on `pm_peak_100`: S3 without hold, with the queue reward, without the spillback penalty,
+  without the curriculum; the package strategy with guard and with gating.
+- **Emergency** on `pm_peak_100`, `am_peak_100` and `offpeak`, for B0 and the package strategy: no green
+  wave, green wave, and both with drivers that make way (ASSUMPTION). The ceiling is the same trip with
+  2 % of the traffic and every light pre-cleared; the variants with drivers that make way have their own
+  ceiling, because those vehicles may also drive faster. The seed is the unit of the statistics.
 - Learned policies are tested over all their training seeds (test seed modulo number of training
   seeds picks the checkpoint); the best one is not selected.
 
@@ -66,9 +74,12 @@ deadlocks. Safety violations must be 0 in every run; one violation disqualifies 
 
 Demand −20, −10, +10, +20 %; incident; detector dropout (10 % and 30 % of lanes) and count noise
 (±20 %); camera counts wrong by ±30 %; loss of the central link in mid-peak (fallback: local adaptive
-Webster).
+Webster). Fixed-time plans need neither detectors nor the link: in those cases the undisturbed B0 and
+B1 are the comparison. The link is lost in the middle of the peak hour and stays lost.
 
 ## Choice of the package
 
 The recommended package is the strategy with the lowest total delay on the **calibration seeds**. It is
-fixed in this file before the final run; the final run then only estimates its effect.
+fixed in this file before the final run, together with its cost: if the strategy with the lowest delay
+makes the side streets wait longer than B0, the recommendation names that next to the gain and gives
+the best strategy without that price as the alternative; the final run then only estimates its effect.
