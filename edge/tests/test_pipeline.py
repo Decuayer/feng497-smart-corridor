@@ -105,6 +105,9 @@ def test_live_config_matches_the_defaults():
     # report); configs/live.yaml takes the budget a ramp test recommended (test_fleet_plan).
     assert defaults.gate.max_connections == 1
     defaults.gate.max_connections = loaded.gate.max_connections
+    # ... and the offline count has its own, larger model (reports/flows/README.md)
+    assert defaults.offline_model is None
+    defaults.offline_model = loaded.offline_model
     assert loaded == defaults
 
 

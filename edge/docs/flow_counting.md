@@ -69,11 +69,10 @@ north-east towards the camera); the first recording checks them (`outbound` must
 
 ## Accuracy
 
-Measured on a hand-counted daylight sample of the recordings: see
-[`reports/flows/`](../reports/flows/) (method: a person steps through the saved pictures of at
-least 5 minutes per lane and notes every vehicle crossing the count line; precision = matched
-automatic counts / automatic counts, recall = matched / hand counts). Pending until the first
-daylight recording exists.
+Hand-counted on the recording of 2026-12-18 ([`reports/flows/`](../reports/flows/)), on a window that was not
+used for choosing the model: the **live** model finds 46 % of the vehicles, the larger **offline** model of
+`flows` 71 %; 85–87 % of their counts are real. Camera counts are therefore too low. State this next to
+every flow taken from them.
 
 ## Tests
 

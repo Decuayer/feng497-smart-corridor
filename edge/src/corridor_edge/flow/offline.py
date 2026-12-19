@@ -1,8 +1,8 @@
 """Offline flow counting of a recorded session (`corridor_edge flows <session dir>`).
 
 Reads `index.jsonl` and the pictures written by `record-flows`, runs the detector (results are
-cached in `detections.jsonl`, keyed by the weights' hash, so tracking and counting can be tuned
-and re-run without YOLO), then the tracker, the count lines and the bins.
+cached in `detections.jsonl`, keyed by weights, picture size and confidence, so tracking and
+counting can be tuned and re-run without YOLO), then the tracker, the count lines and the bins.
 
 Writes into the session folder (local, gitignored):
 `flows_1min.jsonl`, `flows_5min.jsonl` (bins), `crossings.csv` (one row per counted
@@ -58,7 +58,8 @@ def detect_all(
 ) -> dict[int, list[Detection]]:
     """Detections of every picture, from the cache where possible."""
     cache_path = directory / "detections.jsonl"
-    cached = load_cache(cache_path, detector.weights_hash)
+    key = getattr(detector, "cache_key", detector.weights_hash)
+    cached = load_cache(cache_path, key)
     todo = [r for r in index if r["seq"] not in cached]
     with cache_path.open("a", encoding="utf-8") as cache:
         for i in range(0, len(todo), batch):
@@ -75,7 +76,7 @@ def detect_all(
                 cached[r["seq"]] = dets
                 line = {
                     "seq": r["seq"],
-                    "weights": detector.weights_hash,
+                    "weights": key,
                     "boxes": [[d.cls, d.conf, [round(v, 1) for v in d.xyxy]] for d in dets],
                 }
                 cache.write(json.dumps(line) + "\n")

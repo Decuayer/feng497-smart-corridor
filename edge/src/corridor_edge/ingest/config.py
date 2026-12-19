@@ -105,6 +105,9 @@ class LiveSettings(Section):
     freeze: Freeze = Field(default_factory=Freeze)
     health: HealthSettings = Field(default_factory=HealthSettings)
     model: ModelSettings = Field(default_factory=ModelSettings)
+    offline_model: ModelSettings | None = Field(
+        None, description="model of the offline count (`flows`); None = the live model"
+    )
     sinks: SinkSettings = Field(default_factory=SinkSettings)
     reconnect: Reconnect = Field(default_factory=Reconnect)
     queue: QueueSettings = Field(default_factory=QueueSettings)

@@ -32,8 +32,8 @@ target is not met, and one of three observed speeds is far off.
 | Teleports, pm_peak_100 | <= 1 % of vehicles | 0.60% | met |
 | Visible spillback, pm_peak_100 | queues that fill the street behind a light | 15 streets | met |
 | Deadlocks, pm_peak_100 | none | 0 of 5 runs | met |
-| Tekel camera flow on 1304275014, session 20261218T0900Z_midday | 258-430 veh/h | 1131 veh/h (offpeak) | **not met** |
-| Tekel camera flow on 634192220, session 20261218T0900Z_midday | 111-258 veh/h | 6 veh/h (offpeak) | **not met** |
+| Tekel camera flow on 1304275014, session 20261218T0900Z_midday | 320-488 veh/h | 1131 veh/h (offpeak) | **not met** |
+| Tekel camera flow on 634192220, session 20261218T0900Z_midday | 283-531 veh/h | 6 veh/h (offpeak) | **not met** |
 
 ### Why the open targets are open
 
@@ -88,14 +88,23 @@ PM peak 57 %. Source: `pm_peak_100` at 40–120 % demand, seeds 2000–2002.
 `camera_calibrated_20261218_midday`, seeds 3000–3002. v1 could only add vehicles. Now a camera count is a
 target and a ceiling in the O/D programme, so it also removes traffic.
 
-| Street | Planned without the camera | Counted (5-min range) | Planned with it | In the simulation |
-|---|---|---|---|---|
-| Talatpaşa Blv. | 1,436 veh/h | 344 (258–431) | 344 | 336 |
-| Ziya Gökalp slip road | 219 veh/h | 184 (111–258) | 184 | 169 |
+| Street | Planned without the camera | Counted (5-min range) | Planned with it | In the simulation | By hand (9 min) |
+|---|---|---|---|---|---|
+| Talatpaşa Blv. | 1,436 veh/h | 404 (320–488) | 404 | 408 | 500 |
+| Ziya Gökalp slip road | 219 veh/h | 407 (283–531) | 219 | 192 | 293 |
 
-GEH < 5 in 74 % of 72 five-minute bins: target of 85 % **not met**, although the means agree within
-8 %. Five-minute counts of 10–30 vehicles scatter that much by chance. The recording is 10.9 min long and
-its counting accuracy is not measured yet.
+GEH < 5 in **29 %** of 72 five-minute bins: target of 85 % **not met**.
+
+Rebuilt on 2026-12-20 with the better offline count. The first version reported 74 %, but from counts that
+missed about half of the vehicles ([`edge/reports/flows/`](../../edge/reports/flows/)): a good fit to a wrong
+number. Open points:
+
+- The slip road: the O/D programme does not go above its 219 veh/h from the city counts, the camera says
+  407, the hand count 293. The sources disagree, and the camera counts waiting cars twice there.
+- Talatpaşa: the mean fits the camera within 1 %, but the camera is still about 19 % below the hand count.
+- Five-minute counts of 25–45 vehicles also scatter by chance.
+
+The peak scenarios do not use the camera, so the strategy comparison is not affected.
 
 ## Calibration
 

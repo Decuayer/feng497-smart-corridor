@@ -60,6 +60,12 @@ model:
   batch_size: 4
   max_frame_age_s: 2      # older pictures are skipped, never queued
   stub_delay_s: 0
+offline_model:            # `flows` on recorded pictures: no time limit, so a larger model
+  kind: yolo              # chosen on one hand-counted window, checked on another: reports/flows/
+  weights: yolov8m.pt
+  imgsz: 960
+  conf: 0.1               # the tracker's second stage needs the weak boxes (0.15-0.4)
+  batch_size: 4
 sinks:
   jsonl: true             # data/raw/edge_telemetry/<date>.jsonl (gitignored)
   stdout: false

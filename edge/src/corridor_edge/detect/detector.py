@@ -214,6 +214,8 @@ class YoloDetector:
         self.model = YOLO(str(weights), task="detect")
         self.name = weights.stem if settings.runtime == "pytorch" else weights.name
         self.weights_hash = file_hash(weights) if weights.is_file() else _dir_hash(weights)
+        # everything that changes the boxes: cached detections are only valid for this key
+        self.cache_key = f"{self.weights_hash}@{settings.imgsz}/{settings.conf}"
         names = self.model.names  # model id -> name (COCO or the fine-tuned project names)
         self._project = {i: classes.coco[n] for i, n in names.items() if n in classes.coco}
         self.predict([np.zeros((480, 800, 3), np.uint8)])  # warm-up: first call is slow
@@ -252,6 +254,8 @@ class CombinedDetector:
         self.device = main.device
         self.name = f"{main.name}+{extra.name}"
         self.weights_hash = f"{main.weights_hash}+{extra.weights_hash}"
+        keys = [getattr(d, "cache_key", d.weights_hash) for d in (main, extra)]
+        self.cache_key = "+".join([*map(str, keys), *sorted(self.classes)])
 
     def predict(self, images: list[np.ndarray]) -> list[list[Detection]]:
         return [

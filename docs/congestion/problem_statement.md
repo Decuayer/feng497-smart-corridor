@@ -34,7 +34,7 @@ City-wide data say the evening is the worse of the two, so it is the study's har
 | IZUM counts, weekday medians since 2024 | Fevzipaşa direction 3,463 veh/h (702 days); Alsancak direction 1,872 veh/h (562 days) | 07:30–08:30; the mapping of both points to street edges is an ASSUMPTION |
 | IZBB travel times, Marina Kavşağı ↔ Konak Pier, weekday medians | 26.0 km/h at 08:15; 32.5 km/h at 09:15; 27.9 km/h at 19:05 | 6.5 km segment; only its Konak end is in the twin |
 | [TomTom Traffic Index 2025, Izmir](https://www.tomtom.com/traffic-index/izmir-traffic/) | Morning rush 23.4 km/h, congestion 68.5 %; evening rush 17.3 km/h, congestion 118.6 %; rush-hour mean 19.9 km/h | City-wide: a sanity range, not a target for single streets. Values as given in the study brief |
-| Tekel camera, recorded session 2026-12-18 12:00 | 99 inbound crossings in 10.9 min | Midday, one camera; counting accuracy not yet measured |
+| Tekel camera, recorded session 2026-12-18 12:00 | 119 vehicles in 9 min by hand: Talatpaşa 500 veh/h, Ziya Gökalp slip road 293 veh/h | Midday, one camera; the automatic count finds 71 % of them ([accuracy](../../edge/reports/flows/README.md)) |
 
 ## 5. Why the previous results do not answer the question
 
