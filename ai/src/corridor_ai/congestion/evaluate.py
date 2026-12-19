@@ -141,9 +141,10 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     tripinfo = sim.tripinfo_path
     base = sim.close()
     row = summarise(scenario, net, topo, fixture, collector, ed, tripinfo, base, cfg)
-    for f in (ed, tripinfo, work / "add.xml"):
-        f.unlink(missing_ok=True)
-    work.rmdir()
+    if not (params or {}).get("keep_output"):
+        for f in (ed, tripinfo, work / "add.xml"):
+            f.unlink(missing_ok=True)
+        work.rmdir()
     return {"scenario": scenario, "strategy": str(spec), "seed": seed, "scale": scale, **row,
             "wall_s": round(time.time() - t0, 1)}  # fmt: skip
 
