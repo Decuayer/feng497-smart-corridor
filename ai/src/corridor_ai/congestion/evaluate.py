@@ -220,6 +220,7 @@ def summarise(scenario, net, topo, fixture, col, ed, tripinfo, base, cfg) -> dic
         "drift_mismatches": base["drift_mismatches"],
         "spillback_events": col.spillback_events,
         "spillback_h": sum(col.spillback_s.values()) / 3600,
+        "spillback_s_by_light": {k: v for k, v in sorted(col.spillback_s.items()) if v},
         "max_red_s": max(col.max_red_s.values(), default=0),
         **{k: trips[k] for k in ("co2_g_per_km", "fuel_l_per_100km", "mean_stops")},
     }

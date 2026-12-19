@@ -100,3 +100,43 @@ def test_robustness_uses_the_right_baseline_per_case():
     assert by["link_loss"]["vs_normal"]["verdict"] == "worse"
     assert by["demand120"]["vs_b0"]["diff"] == pytest.approx(-10, abs=2)  # 190 - 200, not - 100
     assert by["demand120"]["vs_b1"]["verdict"] == "worse"  # a loss is reported as a loss
+
+
+def _full_row(strategy, seed, delay, scenario="pm_peak_100", tag=""):
+    """A complete run row: every metric of the report can be read from it."""
+    d = delay + 3 * (seed % 4)
+    approach = {"edge1": {"delay_s": d / 10, "vehicles": 100 + seed % 3, "los": "C", "street": "X"}}
+    return {
+        **_run(strategy, seed, delay, tag, scenario), "throughput_veh_h": 9000 - d,
+        "left_in_network": 900, "never_entered": 10, "network_speed_kmh": 20, "vehicle_km": 2e4,
+        "mfd": [[t * 60, 1500 + d, 100, 5] for t in range(30, 120)],
+        "routes": {"konak_to_alsancak": {"mean_s": 300 + d, "p90_s": 400 + d, "free_s": 200.0}},
+        "bus": {"min_per_km": 3 + d / 1000},
+        "pilots": {"basmane": {"delay_s": d / 10, "max_queue_veh": 20, "approaches": approach}},
+        "spillback_h": d / 50, "side_street_delay_p95_s": 400 - d, "max_red_s": 120,
+        "co2_g_per_km": 300 + d, "fuel_l_per_100km": 14, "mean_stops": 4, "teleports": 0,
+        "deadlock_intervals": 0, "safety_violations": 0,
+    }  # fmt: skip
+
+
+def test_the_report_names_the_gain_the_price_and_the_simulation(tmp_path):
+    from corridor_ai.reporting.results_v2_0_report import report, write
+
+    level = (("b0", 200), ("b1", 160), ("s1_acyclic", 120))
+    rows = [_full_row(st, s, d + (s * i) % 3, sc) for s in SEEDS
+            for sc in ("pm_peak_100", "am_peak_100")
+            for i, (st, d) in enumerate(level)]  # fmt: skip
+    f = tmp_path / "runs.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows))
+    res = R.build(f, SEEDS, "s1_acyclic", 2150)
+    d = res["detail"]["pm_peak_100"]["b0"]
+    assert d["pilots"]["basmane"]["los"] == "C" and len(d["mfd"]) == 90
+    (tmp_path / "NOTES.md").write_text("## Limitations\n\nhand-written")
+    write(res, tmp_path)
+    text = (tmp_path / "REPORT.md").read_text("utf-8")
+    assert "**Simulation only.**" in text and "hand-written" in text
+    assert "Side streets: 95th percentile delay, pm_peak_100, against B0" in text  # the price
+    assert "pending: Tolga (hardware)" in text and "pending: Ayça" in text
+    assert (tmp_path / "figures" / "delay_vs_b0.png").exists()
+    assert (tmp_path / "tables" / "strategies.csv").read_text().count("\n") > 100
+    assert "+street" not in report(res, {}, [])  # no measure was run, none is claimed

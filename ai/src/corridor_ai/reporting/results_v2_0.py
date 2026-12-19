@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 
 from corridor_ai.congestion import stats as S
+from corridor_ai.congestion.evaluate import portfolio
+from corridor_ai.congestion.kpi import los
 
 Row = dict[str, Any]
 GROUPS = {"m_": "measures", "rob_": "robustness", "ev_": "emergency"}
@@ -151,6 +153,50 @@ def emergency(rows: list[Row]) -> list[dict[str, Any]]:
     return out
 
 
+def detail(rows: list[Row], scenarios: tuple[str, ...]) -> dict[str, Any]:
+    """scenario -> strategy -> what a table of means cannot show: level of service per pilot and
+    approach, vehicles in the network over time, named routes, spillback per light."""
+    runs: dict[tuple, list[Row]] = defaultdict(list)
+    for r in rows:
+        if r["scenario"] in scenarios and "pilots" in r:
+            runs[(r["scenario"], r["strategy"])].append(r)
+    out: dict[str, Any] = defaultdict(dict)
+    for (scen, strat), rs in sorted(runs.items()):
+        pilots = {}
+        for p in rs[0]["pilots"]:
+            d = statistics.fmean(r["pilots"][p]["delay_s"] for r in rs)
+            approaches = {}
+            for e, a in rs[0]["pilots"][p]["approaches"].items():
+                seen = [r["pilots"][p]["approaches"][e] for r in rs]
+                if n := sum(x["vehicles"] for x in seen):  # weighted: a quiet run counts less
+                    x = sum(v["delay_s"] * v["vehicles"] for v in seen if v["vehicles"]) / n
+                    approaches[e] = {"street": a["street"], "delay_s": x, "los": los(x)}
+            pilots[p] = {"delay_s": d, "los": los(d), "approaches": approaches}
+        lights: dict[str, float] = defaultdict(float)
+        for r in rs:
+            for k, v in r.get("spillback_s_by_light", {}).items():
+                lights[k] += v / 60 / len(rs)
+        routes = {}
+        for name, v in rs[0]["routes"].items():
+            got = [r["routes"][name] for r in rs if r["routes"][name]["mean_s"] is not None]
+            if got:
+                routes[name] = {
+                    "mean_s": statistics.fmean(x["mean_s"] for x in got),
+                    "p90_s": statistics.fmean(x["p90_s"] for x in got),
+                    "free_s": v["free_s"], "runs": len(got),
+                }  # fmt: skip
+        out[scen][strat] = {
+            "pilots": pilots,
+            "routes": routes,
+            "spillback_min_by_light": {k: round(v, 2) for k, v in sorted(lights.items())},
+            "mfd": [  # [second, vehicles in the network, finished per minute], mean of the runs
+                [pts[0][0], *(round(statistics.fmean(p[i] for p in pts), 1) for i in (1, 2))]
+                for pts in zip(*(r["mfd"] for r in rs), strict=True)
+            ],
+        }
+    return dict(out)
+
+
 def status(c: dict[str, Any], target_pct: float) -> str:
     """met: the target change is reached and significant; partial: right way and significant."""
     if c["verdict"] != "better":
@@ -159,9 +205,15 @@ def status(c: dict[str, Any], target_pct: float) -> str:
 
 
 def scorecard(
-    tab: dict[str, Any], package: str, scenario: str, violations: float, runs: int
+    tab: dict[str, Any],
+    package: str,
+    scenario: str,
+    violations: float,
+    runs: int,
+    measures: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Package against today's plans (B0). Rows of other owners stay pending with their name."""
+    """Package against today's plans (B0). Rows of other owners stay pending with their name.
+    The status is that of the signals alone; `with_measures` shows the same with street works."""
     out = []
     for key, label, target, pct in TARGETS:
         c = tab[scenario][package][key]["vs"]["b0"]
@@ -169,6 +221,12 @@ def scorecard(
             "kpi": label, "target": target, "target_pct": pct, "measured_pct": c["pct"],
             "ci95_pct": c["pct_ci95"], "p_holm": c["p_holm"], "status": status(c, pct),
             "conditions": f"{package} against b0, {scenario}, {c['n']} held-out seeds, simulation",
+            "with_measures": [
+                {"package": st, "measured_pct": m["pct"], "ci95_pct": m["pct_ci95"],
+                 "p_holm": m["p_holm"], "status": status(m, pct)}
+                for st, v in (measures or {}).get(scenario, {}).items()
+                if st.startswith(f"{package}|") for m in [v[key]["vs"]["b0"]]
+            ],
         })  # fmt: skip
     out.append({"kpi": "Signal safety violations", "target": "0", "measured": violations,
                 "status": "met" if violations == 0 else "not_met",
@@ -214,9 +272,13 @@ def build(
         "metrics": {k: {"label": m.label, "unit": m.unit, "better": m.better, "note": m.note}
                     for k, m in metrics.items()},
         "scenario_names": {k: SCENARIO_NAMES.get(k, k) for k in tab},
-        "scorecard": scorecard(tab, package, primary, violations, len(every)),
+        "route_names": {k: v["label"] for k, v in portfolio()["routes"].items()},
+        "scorecard": scorecard(tab, package, primary, violations, len(every), measures),
         "strategies": tab,
         "measures": measures,
+        "detail": detail(
+            measure_rows(groups) if measures else groups["strategies"], (primary, "am_peak_100")
+        ),
         "robustness": robustness(groups, package, metrics["delay"], primary)
         if "robustness" in groups else [],
         "emergency": emergency(groups["emergency"]) if "emergency" in groups else [],
@@ -224,7 +286,7 @@ def build(
 
 
 def main(argv: list[str] | None = None) -> int:
-    from corridor_ai.congestion.evaluate import TEST_SEEDS, portfolio
+    from corridor_ai.congestion.evaluate import TEST_SEEDS
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--runs", type=Path, required=True)
@@ -234,7 +296,10 @@ def main(argv: list[str] | None = None) -> int:
     res = build(args.runs, TEST_SEEDS, cfg["final"]["package"], cfg["mfd"]["critical_vehicles"])
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=1, ensure_ascii=False, allow_nan=False), "utf-8")
-    print(f"{args.out}: {res['meta']['runs']} runs")
+    from corridor_ai.reporting.results_v2_0_report import write
+
+    write(res, args.out.parent)
+    print(f"{args.out}: {res['meta']['runs']} runs; REPORT.md, figures and tables next to it")
     return 0
 
 
