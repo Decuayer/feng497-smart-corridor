@@ -1,9 +1,10 @@
 """Paired statistics of the congestion study (docs/congestion/evaluation_plan.md).
 
 Every strategy runs the same seeds, so differences are taken seed by seed. 95 % confidence
-intervals and p-values come from the paired t-test; Wilcoxon's signed-rank test is reported next to
-it as a check that does not assume normal differences. Holm's method corrects the p-values inside
-a family of comparisons.
+intervals and p-values come from the paired t-test. The exact sign-flip permutation test is reported
+next to it as a check that does not assume normal differences; with 12 seeds its smallest possible
+p is 0.0005, too coarse for the correction over a large family. Holm's method corrects the t-test's
+p-values inside a family of comparisons.
 """
 
 from __future__ import annotations
@@ -112,6 +113,14 @@ def mean_ci(values: Iterable[float]) -> dict[str, float | int]:
     return {"mean": float(x.mean()), "ci95": half, "n": n}
 
 
+def sign_flip_p(d: np.ndarray) -> float:
+    """Exact two-sided permutation test on the mean: all 2^n ways to swap the two strategies."""
+    n = len(d)
+    signs = 1 - 2 * ((np.arange(2**n)[:, None] >> np.arange(n)) & 1)
+    sums = np.abs(signs @ d)
+    return float(np.mean(sums >= abs(d.sum()) * (1 - 1e-12)))
+
+
 def paired(base: dict[int, float], new: dict[int, float]) -> dict[str, float | int | None]:
     """new - base over the common seeds. `pct` relates the mean difference to the mean of base."""
     seeds = sorted(base.keys() & new.keys())
@@ -125,9 +134,9 @@ def paired(base: dict[int, float], new: dict[int, float]) -> dict[str, float | i
     out["effect_dz"] = float(d.mean() / sd) if sd else None
     if sd:
         out["p"] = float(stats.ttest_1samp(d, 0.0).pvalue)
-        out["p_wilcoxon"] = float(stats.wilcoxon(d).pvalue)
+        out["p_sign_flip"] = sign_flip_p(d)
     else:
-        out["p"] = out["p_wilcoxon"] = 1.0 if not d.any() else 0.0
+        out["p"] = out["p_sign_flip"] = 1.0 if not d.any() else 0.0
     return out
 
 

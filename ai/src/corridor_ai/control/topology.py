@@ -106,6 +106,7 @@ class LaneCounts:
 
     def __init__(self, topology: Topology) -> None:
         self.topo = topology
+        self.faults = getattr(topology, "faults", None)  # robustness runs (congestion/faults.py)
         self._t = -1.0
         self._n: dict[str, int] = {}
         self._h: dict[str, int] = {}
@@ -116,18 +117,21 @@ class LaneCounts:
             self._n.clear()
             self._h.clear()
 
+    def _read(self, lane: str, true: int) -> int:
+        return int(true) if self.faults is None else self.faults.read(lane, int(true))
+
     def vehicles(self, sim, lanes: tuple[str, ...]) -> int:
         self._fresh(sim)
         for ln in lanes:
             if ln not in self._n:
-                self._n[ln] = int(sim.api.lane.getLastStepVehicleNumber(ln))
+                self._n[ln] = self._read(ln, sim.api.lane.getLastStepVehicleNumber(ln))
         return sum(self._n[ln] for ln in lanes)
 
     def halting(self, sim, lanes: tuple[str, ...]) -> int:
         self._fresh(sim)
         for ln in lanes:
             if ln not in self._h:
-                self._h[ln] = int(sim.api.lane.getLastStepHaltingNumber(ln))
+                self._h[ln] = self._read(ln, sim.api.lane.getLastStepHaltingNumber(ln))
         return sum(self._h[ln] for ln in lanes)
 
     def approach(self, sim, in_lane: str) -> tuple[int, float]:

@@ -52,9 +52,13 @@ deadlocks. Safety violations must be 0 in every run; one violation disqualifies 
 ## Statistics
 
 - Mean paired difference against B0 **and** B1 with a 95 % t-interval, and the effect size d_z.
-- Two-sided exact sign-flip permutation test on the paired differences.
-- Holm correction over the whole family strategy × scenario × baseline of the primary KPI. Secondary
-  KPIs are corrected within their own family and reported as supporting evidence.
+- Two-sided paired t-test on the differences. The exact sign-flip permutation test is reported next to
+  it as a check without the normality assumption. (Changed before registration: the draft used the
+  permutation test for the corrected p-values, but with 12 seeds its smallest p is 2/4096 = 0.0005,
+  which Holm's correction over about 100 comparisons turns into 0.05, so no result could pass.)
+- Holm correction over the family strategy × scenario of the primary KPI, separately against B0 and
+  against B1. Secondary KPIs are corrected within their own family and reported as supporting
+  evidence.
 - "Better" is written only for an adjusted p < 0.05. All other results, negative ones included, are
   reported with their interval. No seed, scenario or run is dropped; a failed run stops the report.
 

@@ -29,6 +29,7 @@ from corridor_ai.common.paths import AI_DIR, CONFIG_DIR, resolve
 from corridor_ai.common.registry import TWIN_V2, load_fixture
 from corridor_ai.congestion import greenwave as GW
 from corridor_ai.congestion import kpi as K
+from corridor_ai.congestion.faults import LinkLoss, SensorFaults, with_faults
 from corridor_ai.congestion.strategies import (
     StrategySpec,
     build_controllers,
@@ -37,6 +38,7 @@ from corridor_ai.congestion.strategies import (
 )
 from corridor_ai.control.fixed_time import fixed_time_controller
 from corridor_ai.control.topology import load_topology
+from corridor_ai.control.webster import OnlineWebster
 from corridor_ai.emergency.preemption import PreemptionManager
 from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.metrics import parse_tripinfo
@@ -146,7 +148,14 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
         from corridor_ai.congestion.policy import load_policy
 
         policy = load_policy(merged["policies"][spec.base], fixture, cfg, seed)
-    ctrls = build_controllers(spec, fixture, cfg, sim.models, topo, merged, plans, policy)
+    seen = topo
+    if sensors := (params or {}).get("sensors"):
+        seen = with_faults(topo, SensorFaults(seed=seed, **sensors))
+    ctrls = build_controllers(spec, fixture, cfg, sim.models, seen, merged, plans, policy)
+    if loss := (params or {}).get("link_loss"):
+        local = OnlineWebster(sim.models, cfg.limits, list(sim.models))
+        sim.second_hooks.append(local.count)
+        ctrls = [LinkLoss(ctrls, local, **loss)]
     if wave is not None:
         manager = PreemptionManager(fixture, cfg, enabled=bool(wave.get("preempt")))
         sim.second_hooks.append(manager.update)

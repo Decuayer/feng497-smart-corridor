@@ -23,6 +23,12 @@ def test_paired_comparison_matches_scipy_and_uses_common_seeds_only():
     assert c["effect_dz"] < 0
 
 
+def test_sign_flip_test_is_exact():
+    assert S.sign_flip_p(np.ones(12)) == pytest.approx(2 / 2**12)  # its floor with 12 seeds
+    d = np.array([3.0, -1.0, 2.0])  # |sums| of the 8 sign patterns: 6 4 2 0, each twice
+    assert S.sign_flip_p(d) == pytest.approx(4 / 8)
+
+
 def test_holm_is_the_textbook_procedure():
     got = S.holm({"a": 0.01, "b": 0.04, "c": 0.03, "d": 0.005})
     assert got == pytest.approx({"d": 0.02, "a": 0.03, "c": 0.06, "b": 0.06})
