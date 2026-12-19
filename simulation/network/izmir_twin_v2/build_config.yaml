@@ -283,6 +283,12 @@ measures:
     label: "No left turns from Gazi Osman Paşa Blv. at Çankaya"
     cost_tier: quick_win
     ban_turns: [{from: "711137756#2", to: "710759373#0"}, {from: "711137756#2", to: "9381795#2"}]
+  street_package:
+    label: "Bus bays and no left turns at Çankaya together"
+    cost_tier: medium
+    bus_bays: true
+    ban_turns: [{from: "711137756#2", to: "710759373#0"}, {from: "711137756#2", to: "9381795#2"}]
+    note: "The two measures that cut the delay in both peaks on the tuning seeds."
   no_parking:
     label: "No parking in the kerb lane of six main streets"
     cost_tier: quick_win
