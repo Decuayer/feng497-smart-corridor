@@ -50,9 +50,19 @@ def bus_bays(routes_xml: str, stops: set[str] | None = None) -> str:
 
 def reroute(routes_xml: str, net, bans: set[tuple[str, str]]) -> tuple[str, int]:
     """Routes over a banned turn leave it at the last point where the rest of the trip is still
-    possible: same start, same end, fastest way in between. Returns the XML and the routes changed.
+    possible: same start, same end, fastest way in between. Buses still call at every stop. Returns
+    the XML and the routes changed.
     """
     changed = 0
+
+    def path(start: str, via: list[str]) -> list[str] | None:
+        out = [start]
+        for goal in via:
+            leg, _ = net.getFastestPath(net.getEdge(out[-1]), net.getEdge(goal), vClass="passenger")
+            if not leg:
+                return None
+            out += [e.getID() for e in leg[1:]]
+        return out
 
     def one(m: re.Match) -> str:
         nonlocal changed
@@ -62,15 +72,15 @@ def reroute(routes_xml: str, net, bans: set[tuple[str, str]]) -> tuple[str, int]
         )
         if hit is None:
             return m.group(0)
+        stops = [x.rsplit("_", 1)[0] for x in re.findall(r'<stop lane="([^"]+)"', m.group(2))]
         for i in range(hit, -1, -1):
-            rest, _ = net.getFastestPath(net.getEdge(route[i]), net.getEdge(route[-1]),
-                                         vClass="passenger")  # fmt: skip
-            if rest:
+            via = [e for e in stops if e in route[i + 1 :]] + [route[-1]]
+            if rest := path(route[i], via):
                 changed += 1
-                return f'edges="{" ".join(route[:i] + [e.getID() for e in rest])}"'
+                return f'edges="{" ".join(route[:i] + rest)}"{m.group(2)}'
         raise RuntimeError(f"no way around the banned turn for {route[0]} -> {route[-1]}")
 
-    return re.sub(r'edges="([^"]+)"', one, routes_xml), changed
+    return re.sub(r'edges="([^"]+)"([^<>]*>(?:\s*<stop [^>]*/>)*)', one, routes_xml), changed
 
 
 def parked_xml(lanes: list[dict[str, Any]], end_s: int) -> str:

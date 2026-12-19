@@ -44,6 +44,19 @@ def test_banned_turns_send_only_the_vehicles_that_used_them_around():
     assert out == '<route edges="x a c z"/><route edges="x a z"/>'
 
 
+def test_a_bus_goes_around_the_ban_but_still_calls_at_its_stop():
+    class Net(_Net):
+        def getFastestPath(self, a, b, vClass):  # noqa: N802, N803, ARG002 - sumolib's name
+            legs = {("a", "s"): ["a", "c", "s"], ("s", "z"): ["s", "z"], ("a", "z"): ["a", "z"]}
+            ids = legs.get((a.getID(), b.getID()))
+            return (tuple(map(self.getEdge, ids)), 1.0) if ids else (None, 1e9)
+
+    stop = '<stop lane="s_0" endPos="9"/>'
+    xml = f'<route id="bus" edges="x a b s z">{stop}</route>'
+    out, n = M.reroute(xml, Net(), {("a", "b")})
+    assert n == 1 and out == f'<route id="bus" edges="x a c s z">{stop}</route>'
+
+
 def test_a_parked_vehicle_blocks_the_middle_of_the_kerb_lane_for_the_whole_run():
     xml = '<routes>\n    <vType id="car"/>\n    <route id="r" edges="a"/>\n</routes>'
     root = ET.fromstring(M.routes_for({"parked": ["a"]}, xml, _Net()))
