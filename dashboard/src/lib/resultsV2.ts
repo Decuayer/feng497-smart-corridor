@@ -63,6 +63,49 @@ export interface ResultsV2 {
     share_of_ceiling_pct: number;
     target_met: boolean;
   }[];
+  recommendation?: Recommendation;
+}
+
+type Range = [number, number];
+export interface Recommendation {
+  /** cost tier, complexity and risk are engineering judgement, not results */
+  options: {
+    strategy: string;
+    addition: boolean;
+    label: string;
+    cost_tier: string;
+    complexity: string;
+    risk: string;
+  }[];
+  impact: {
+    strategy: string;
+    delay_veh_h_per_day: Range;
+    delay_veh_h: Range;
+    fuel_l: Range;
+    co2_t: Range;
+    time_tl: Range;
+    fuel_tl: Range;
+  }[];
+}
+
+/** "1,300 to 2,100" with two significant digits: the inputs do not carry more. */
+export function rangeText([low, high]: Range, divisor = 1): string {
+  const f = (x: number) =>
+    Number((x / divisor).toPrecision(2))
+      .toLocaleString("en-GB")
+      .replace("-", "−");
+  return `${f(low)} to ${f(high)}`;
+}
+
+/** Comparison with today's plans; street measures live in their own table. */
+export function versusToday(
+  r: ResultsV2,
+  strategy: string,
+  scenario: string,
+  metric: string,
+): Comparison | undefined {
+  const t = strategy.includes("|") ? r.measures : r.strategies;
+  return t[scenario]?.[strategy]?.[metric]?.vs.b0;
 }
 
 const signed = (v: number, digits = 1) =>

@@ -3,9 +3,11 @@ import {
   changeText,
   headlines,
   meaning,
+  rangeText,
   type ResultsV2,
   tableRows,
   verdictText,
+  versusToday,
 } from "../src/lib/resultsV2";
 
 const c = (pct: number, verdict: "better" | "worse" | "no clear difference" | "too few runs") => ({
@@ -89,5 +91,19 @@ describe("overview headlines", () => {
       { label: "Total delay", value: "3600 veh-h", note: "today's plans (B0)" },
     ]);
     expect(h.effect.map((x) => x.note)).toEqual(["▲ clearly better", "▼ clearly worse"]);
+  });
+});
+
+describe("recommendation", () => {
+  it("rounds ranges to what the inputs carry and keeps a negative end visible", () => {
+    expect(rangeText([1284, 2149])).toBe("1,300 to 2,100");
+    expect(rangeText([-12_400_000, 96_000_000], 1e6)).toBe("−12 to 96");
+  });
+
+  it("reads street measures from their own table", () => {
+    const m = { ...r, measures: { pm: { "s1|bays": cell(60, { b0: c(-40, "better") }) } } };
+    expect(versusToday(m as ResultsV2, "s1|bays", "pm", "delay")?.pct).toBe(-40);
+    expect(versusToday(m as ResultsV2, "s1", "pm", "delay")?.pct).toBe(-27);
+    expect(versusToday(m as ResultsV2, "s1+gate", "pm", "delay")).toBeUndefined();
   });
 });

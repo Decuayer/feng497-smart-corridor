@@ -186,6 +186,11 @@ def detail(rows: list[Row], scenarios: tuple[str, ...]) -> dict[str, Any]:
                     "free_s": v["free_s"], "runs": len(got),
                 }  # fmt: skip
         out[scen][strat] = {
+            "vehicle_km": (
+                statistics.fmean(r["vehicle_km"] for r in rs if "vehicle_km" in r)
+                if any("vehicle_km" in r for r in rs)
+                else None
+            ),  # runs before 2026-12-20 do not have it
             "pilots": pilots,
             "routes": routes,
             "spillback_min_by_light": {k: round(v, 2) for k, v in sorted(lights.items())},
@@ -294,6 +299,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     cfg = portfolio()
     res = build(args.runs, TEST_SEEDS, cfg["final"]["package"], cfg["mfd"]["critical_vehicles"])
+    from corridor_ai.reporting.recommendation import summary
+
+    res["recommendation"] = summary(res)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(res, indent=1, ensure_ascii=False, allow_nan=False), "utf-8")
     from corridor_ai.reporting.results_v2_0_report import write

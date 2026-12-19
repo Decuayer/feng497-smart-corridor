@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, Empty } from "@/components/Card";
 import { strategyLabel } from "@/lib/replay";
 import { STATUS_LABEL } from "@/lib/results";
+import { RecommendationCard } from "@/components/RecommendationCard";
 import {
   type Baseline,
   changeText,
@@ -149,6 +150,8 @@ export function ResultsTab() {
         </table>
         <p className="sub">{source}</p>
       </Card>
+
+      <RecommendationCard r={r} source={source} />
 
       <Card title="Strategies compared" sub={r.metrics[metric].note}>
         <div className="map-tools">
