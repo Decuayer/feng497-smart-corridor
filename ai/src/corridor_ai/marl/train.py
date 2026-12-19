@@ -202,7 +202,12 @@ def _setup(cfg: ExperimentConfig, run_name: str | None):
     snapshot = config_to_dict(cfg) | {"fixture_disclaimer": fixture.disclaimer}
     (run_dir / "config.yaml").write_text(yaml.safe_dump(snapshot, sort_keys=False), "utf-8")
     env = CorridorParallelEnv(fixture, cfg, output_dir=run_dir / "sumo")
-    extra = {"fixture": fixture.name, "agents": list(env.possible_agents), "k_max": env.k_max}
+    extra = {
+        "fixture": fixture.name,
+        "agents": list(env.possible_agents),
+        "k_max": env.k_max,
+        "hold_s": cfg.env.hold_s,
+    }
     return fixture, run_dir, ckpt_dir, env, extra
 
 

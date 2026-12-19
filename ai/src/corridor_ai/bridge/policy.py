@@ -58,7 +58,9 @@ class MarlController:
             self.issuer = "marl_ppo"
         versions = {observation_size(self.k_max, len(agent_tls), v): v
                     for v in ((1, 2) if topology else (1,))}  # fmt: skip
-        self.env = replace(cfg.env, obs_version=versions.get(info["obs_dim"], 1))
+        # the hold is part of what the policy learned: without it, it switches far too often
+        self.env = replace(cfg.env, obs_version=versions.get(info["obs_dim"], 1),
+                           hold_s=int(info.get("hold_s", 0)))  # fmt: skip
         expected = " or ".join(map(str, versions))
         if info["obs_dim"] not in versions or info["n_actions"] != self.k_max + 1:
             raise ValueError(

@@ -52,6 +52,13 @@ class PolicyController:
                 for a, tls in zip(acts, self.agent_tls.values(), strict=True)}  # fmt: skip
 
 
+def checkpoint_hold(path) -> int:
+    """Minimum green of the agents (s) that the policy was trained with; 0 for older ones."""
+    import torch
+
+    return int(torch.load(path, map_location="cpu", weights_only=True).get("hold_s", 0))
+
+
 def load_policy(spec: dict, fixture: Fixture, cfg: ExperimentConfig, seed: int) -> PolicyController:
     """`spec`: {checkpoints: [...], control_mode, obs_version}. With several training seeds the
     run uses checkpoint `seed % n`, so every training seed is tested (no picking of the best)."""
@@ -60,7 +67,7 @@ def load_policy(spec: dict, fixture: Fixture, cfg: ExperimentConfig, seed: int) 
     paths = spec["checkpoints"]
     path = resolve(paths[seed % len(paths)], AI_DIR)
     env = replace(cfg.env, control_mode=spec["control_mode"], obs_version=spec["obs_version"],
-                  hold_s=spec.get("hold_s", 0))  # fmt: skip
+                  hold_s=int(spec.get("hold_s", checkpoint_hold(path))))  # fmt: skip
     cfg = replace(cfg, env=env)
     lights = controlled_lights(fixture, spec["control_mode"])
     if checkpoint_algo(path) == "dqn":
