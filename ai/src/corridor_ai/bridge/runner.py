@@ -74,6 +74,17 @@ def queue_detectors(lights: list[Light]) -> list[_Detector]:
     return out
 
 
+def live_overrides(control_mode: str = "network") -> dict[str, Any]:
+    """Settings of the live simulation on top of the config files. Recordings for the dashboard use
+    the same, so that they show what the live demo does."""
+    return {
+        **{f"sim.{k}": v for k, v in portfolio()["sim"].items()},
+        "env.control_mode": control_mode,
+        "emergency.preempt_lights": "network",
+        "sim.write_tripinfo": False,
+    }
+
+
 class Bridge:
     def __init__(
         self,

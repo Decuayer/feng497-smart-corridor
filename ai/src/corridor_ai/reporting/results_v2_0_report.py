@@ -8,6 +8,7 @@ Every sentence with a number is written from the data, so the text cannot disagr
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 from typing import Any
 
@@ -489,6 +490,9 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
 def write(res: dict[str, Any], out: Path) -> None:
     """`NOTES.md` next to the report holds the hand-written parts: limitations, changes since v1.0."""
     cap = figures(res, out / "figures")
+    (out / "figures" / "captions.json").write_text(
+        json.dumps(cap, indent=1, ensure_ascii=False), "utf-8"
+    )
     csvs = tables(res, out / "tables")
     notes = out / "NOTES.md"
     extra = notes.read_text("utf-8") if notes.exists() else ""

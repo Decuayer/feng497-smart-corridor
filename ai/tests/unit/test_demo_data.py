@@ -25,3 +25,15 @@ def test_inside_a_junction_or_off_the_route_the_last_value_is_kept():
 
 def test_position_never_goes_back():
     assert _route_pos(api_at("a", 10.0), "ev", START, 50.0) == 50.0
+
+
+def test_the_recording_clears_the_same_lights_as_the_live_demo():
+    """It once used the six pilots only and showed a much weaker green wave than the live demo."""
+    from corridor_ai.bridge.runner import live_overrides
+    from corridor_ai.common.config import load_experiment_config
+    from corridor_ai.common.registry import controlled_lights, load_fixture
+
+    cfg = load_experiment_config("ai/configs/emergency.yaml", overrides=live_overrides())
+    assert cfg.env.control_mode == cfg.emergency.preempt_lights == "network"
+    fx = load_fixture("izmir_twin_v2_pm_peak_100")
+    assert len(controlled_lights(fx, "network")) > len(controlled_lights(fx, "corridor")) > 6

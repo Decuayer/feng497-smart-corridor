@@ -34,12 +34,11 @@ from pathlib import Path
 from corridor_ai.bridge import live_demand
 from corridor_ai.bridge.link import Client, LinkMonitor, MqttSettings, environment
 from corridor_ai.bridge.messages import build, parse
-from corridor_ai.bridge.runner import CONTROLLERS, LEARNED, Bridge
+from corridor_ai.bridge.runner import CONTROLLERS, LEARNED, Bridge, live_overrides
 from corridor_ai.bridge.runtime import Runtime
 from corridor_ai.bridge.world import Transponders
 from corridor_ai.common.config import load_experiment_config
 from corridor_ai.common.registry import load_fixture
-from corridor_ai.congestion.evaluate import portfolio
 
 log = logging.getLogger("bridge")
 
@@ -93,11 +92,8 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_experiment_config(
         *args.config,
         overrides={
-            **{f"sim.{k}": v for k, v in portfolio()["sim"].items()},
-            "env.control_mode": args.control_mode,
-            "emergency.preempt_lights": "network",
+            **live_overrides(args.control_mode),
             "sim.gui": args.gui,
-            "sim.write_tripinfo": False,
         },
     )
     keys = Transponders.parse_keys(env.get("V2I_KEYS", ""))

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Build the presentation pack: presentation/figures (PNG + SVG + FIGURES.md) and
-# presentation/video (animated GIFs, gitignored). The texts in presentation/*.md are written by
-# hand and quote ai/reports/results_v1.0/REPORT.md.
+# presentation/video (MP4 with ffmpeg, else GIF; gitignored). The texts in presentation/*.md are written by
+# hand and quote ai/reports/results_v2.0/REPORT.md.
 #
 #   make presentation                    # PYTHON=... an environment with ai/requirements.txt
 #
-# Reads finished runs only. When ai/runs/eval/v1_0 exists (this machine ran the evaluation), the
-# results report is rebuilt first; otherwise the committed ai/reports/results_v1.0 is used.
+# Reads finished runs only. When ai/runs/congestion/final/runs.jsonl exists (this machine ran the
+# registered evaluation), the results report and the numbers of the recommendation are rebuilt
+# first; otherwise the committed ai/reports/results_v2.0 is used.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-}"
@@ -20,22 +21,16 @@ export PYTHONPATH="$PWD/ai/src${PYTHONPATH:+:$PYTHONPATH}"
 SUMO_HOME="$("$PY" -c 'import sumo; print(sumo.SUMO_HOME)' 2>/dev/null || true)"
 export SUMO_HOME
 
-if [ -f ai/runs/eval/v1_0/summary.json ]; then
-  (cd ai && "$PY" -m corridor_ai.reporting.results_v1_0)
+RUNS="${RESULTS_RUNS:-ai/runs/congestion/final/runs.jsonl}"
+if [ -f "$RUNS" ]; then
+  "$PY" -m corridor_ai.reporting.results_v2_0 --runs "$RUNS" --out ai/reports/results_v2.0/results.json
+  "$PY" -m corridor_ai.reporting.recommendation
 else
-  echo "no ai/runs/eval/v1_0 here: using the committed ai/reports/results_v1.0"
+  echo "no $RUNS here: using the committed ai/reports/results_v2.0"
 fi
 
 DATA=dashboard/public/data
-if [ ! -f "$DATA/replay.json.gz" ] || [ ! -f "$DATA/greenwave.json" ]; then
-  if [ -n "$SUMO_HOME" ]; then
-    (cd ai && "$PY" -m corridor_ai.reporting.demo_data all --out "../$DATA")
-  else
-    bash scripts/demo.sh data
-  fi
-fi
-mkdir -p "$DATA"
-[ -f ai/reports/results_v1.0/results.json ] && cp ai/reports/results_v1.0/results.json "$DATA/results_v1_0.json"
+bash scripts/demo.sh data   # results, camera session, replay and green wave of the dashboard
 
 "$PY" -m corridor_ai.reporting.presentation_media
-echo "presentation/: figures/ (PNG, SVG, FIGURES.md), video/ (GIF), summary and scripts (*.md)"
+echo "presentation/: figures/ (PNG, SVG, FIGURES.md), video/ (MP4 or GIF), summary and scripts (*.md)"
