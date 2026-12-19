@@ -213,6 +213,7 @@ def summarise(scenario, net, topo, fixture, col, ed, tripinfo, base, cfg) -> dic
         "left_in_network": base["arrived_cumulative"] and col.mfd[-1][1],
         "never_entered": base["not_inserted"],
         "network_speed_kmh": tot["mean_speed_kmh"],
+        "vehicle_km": tot["vehicle_m"] / 1000,
         "network_speed_peak_kmh": K.network_totals(peak_ivs)["mean_speed_kmh"],
         "teleports": base["teleports"],
         "safety_violations": base["safety_violations"],
