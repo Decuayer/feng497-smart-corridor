@@ -43,6 +43,24 @@ class NullPublisher:
         return False
 
 
+def _in_order(transitions: list[Transition]) -> list[list[Transition]]:
+    """Groups of one direction for the log. A camera that changed twice within the same second
+    keeps its order, so that its last log entry says what is true now."""
+    rounds: list[list[Transition]] = []
+    changes: Counter[str] = Counter()
+    for t in transitions:
+        if changes[t.camera_id] == len(rounds):
+            rounds.append([])
+        rounds[changes[t.camera_id]].append(t)
+        changes[t.camera_id] += 1
+    return [
+        group
+        for r in rounds
+        for down in (True, False)
+        if (group := [t for t in r if t.down == down])
+    ]
+
+
 class Hub:
     def __init__(
         self,
@@ -367,10 +385,9 @@ class Hub:
                 await self.ws.broadcast("camera_health", event)
         transitions = self._camera_transitions + [c.transition for c in ticked if c.transition]
         self._camera_transitions = []
-        for down in (True, False):
-            group = [t for t in transitions if t.down == down]
+        for group in _in_order(transitions):
             if len(group) >= max(1, config.CAMERA_LOG_AGGREGATE):
-                await self._camera_log_many(group, down)
+                await self._camera_log_many(group, group[0].down)
             else:
                 for t in group:
                     await self._camera_log(t)
