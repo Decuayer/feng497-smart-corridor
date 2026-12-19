@@ -1,6 +1,7 @@
 """The committed izmir_twin_v2: network facts, signal limits and scenario files (sumolib only)."""
 
 import gzip
+import json
 from functools import lru_cache
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import yaml
 SIM = Path(__file__).resolve().parents[1]
 NET_DIR = SIM / "network" / "izmir_twin_v2"
 SCEN = SIM / "scenarios" / "izmir_twin_v2"
+REG = SIM.parent / "shared" / "contracts" / "registry"
 PILOTS = ["alsancak_station", "lozan", "montro", "basmane", "cankaya", "konak_pier"]
 
 
@@ -72,3 +74,27 @@ def test_every_fix_is_documented():
     text = (NET_DIR / "FIXES.md").read_text("utf-8")
     for k in range(1, 17):
         assert f"| F{k:02d} |" in text
+
+
+# ---- the contract registry describes this twin (moved from the v1 tests) ----
+def test_lane_map_matches_the_twin_and_names_are_clear():
+    lanes = json.loads((REG / "lane_map.json").read_text("utf-8"))
+    assert lanes["fixture"] == "simulation/network/izmir_twin_v2"
+    for items in lanes["intersections"].values():
+        for lid, item in items.items():
+            lane = net().getLane(item["sumo_lane_id"])
+            assert lane.getEdge().getName() == item["street"] or item["street"] == "(unnamed)"
+            assert lid.startswith(item["approach"] + "_")
+    ast = lanes["intersections"]["alsancak_station"]
+    assert ast["north_east_1"]["sumo_lane_id"] == "1304275014_0"  # Talatpaşa kerb lane
+    assert ast["north_east_2"]["sumo_lane_id"] == "1304275014_1"  # Talatpaşa median lane
+    assert ast["north_east_2_1"]["sumo_lane_id"] == "634192220_0"  # slip road
+
+
+def test_phase_plans_are_the_twins_programs():
+    plans = json.loads((REG / "phase_plans.json").read_text("utf-8"))["plans"]
+    for cid in PILOTS:
+        prog = next(iter(net().getTLS(cid).getPrograms().values()))
+        greens = [p.duration for p in prog.getPhases()
+                  if any(c in "Gg" for c in p.state) and "y" not in p.state.lower()]  # fmt: skip
+        assert [p["default_green_s"] for p in plans[cid]["phases"]] == greens
