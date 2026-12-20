@@ -157,3 +157,17 @@ def test_scorecard_compares_the_ambulance_with_today_and_never_calls_the_mac_met
     assert R.green_wave_row([], "s1", "pm") == []
     (edge,) = R.edge_latency_row()
     assert edge["status"] == "partial" and "not the edge device" in edge["conditions"]
+
+
+def test_ablations_compare_with_the_same_strategy_without_the_change():
+    def rows(strategy, delay):
+        row = {"scenario": "pm", "strategy": strategy}
+        return [{**row, "seed": s, "d": delay + s % 3} for s in SEEDS]
+
+    metric = S.Metric("delay", "veh-h", "less", lambda r: r["d"])
+    runs = rows("b0", 400) + rows("s3", 200) + rows("s3_no_spillback", 300) + rows("s1", 100)
+    runs += rows("s1+gate", 90) + rows("s1@six", 500)
+    got = {e["strategy"]: e for e in R.ablations(runs, metric, "pm")}
+    assert {k: e["full"] for k, e in got.items()} == {"s3_no_spillback": "s3", "s1+gate": "s1"}
+    assert round(got["s3_no_spillback"]["vs_full"]["pct"]) == 50
+    assert round(got["s1+gate"]["vs_full"]["pct"]) == -10

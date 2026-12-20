@@ -40,7 +40,7 @@ def states(page, out: Path, wait: float) -> None:
         page.click("#tab-live")
 
     page.click("#tab-live")
-    page.get_by_label("Shadow baseline").check()  # restarts the run: both warm up together
+    page.get_by_label("Shadow baseline").click()  # ticked once confirmed; both warm up again
     page.wait_for_selector("text=/both columns are simulations/", timeout=300000)
     page.get_by_role("button", name="×8").click()
     page.wait_for_selector(r"text=/simulations, \d\d:\d\d/", timeout=300000)  # 10 min or more

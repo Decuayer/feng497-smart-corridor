@@ -33,6 +33,15 @@ TARGETS = (
     ("co2", "CO₂ emissions", "185 → 148 g/km (−20.0 %)", -20.0),
 )
 EV_TARGET_PCT = -50.0
+# Ablations of S3 (policies in configs/strategies.yaml) -> what was taken away. Guard and gating are
+# recognised by their suffix.
+S3_WITHOUT = {
+    "s3_no_hold": "no minimum hold",
+    "s3_queue_reward": "queue reward instead of pressure",
+    "s3_no_spillback": "no spillback penalty",
+    "s3_no_curriculum": "no demand curriculum",
+}
+ADDED = {"guard": "spillback guard added", "gate": "perimeter gating added"}
 
 
 def group_of(row: Row) -> str:
@@ -100,6 +109,23 @@ def robustness(
         for i, e in enumerate(out):
             e[ref]["p_holm"] = adjusted[i]
             e[ref]["verdict"] = S.verdict(e[ref], metric.better)
+    return out
+
+
+def ablations(rows: list[Row], metric: S.Metric, primary: str) -> list[dict[str, Any]]:
+    """One change at a time: the changed strategy against the same strategy without the change."""
+    data = {st: v for (sc, st), v in S.by_seed(rows, metric.get).items() if sc == primary}
+    out = []
+    for st in sorted(data):
+        base, _, extra = st.rpartition("+")
+        full, what = ("s3", S3_WITHOUT[st]) if st in S3_WITHOUT else (base, ADDED.get(extra))
+        if what and full in data:
+            out.append({"strategy": st, "full": full, "change": what,
+                        "vs_full": S.paired(data[full], data[st])})  # fmt: skip
+    adjusted = S.holm({i: e["vs_full"]["p"] for i, e in enumerate(out)})
+    for i, e in enumerate(out):
+        e["vs_full"]["p_holm"] = adjusted[i]
+        e["vs_full"]["verdict"] = S.verdict(e["vs_full"], metric.better)
     return out
 
 
@@ -321,6 +347,7 @@ def build(
         "detail": detail(
             measure_rows(groups) if measures else groups["strategies"], (primary, "am_peak_100")
         ),
+        "ablations": ablations(groups["strategies"], metrics["delay"], primary),
         "robustness": robustness(groups, package, metrics["delay"], primary)
         if "robustness" in groups else [],
         "emergency": ev,

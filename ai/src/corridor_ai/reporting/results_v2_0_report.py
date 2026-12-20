@@ -21,6 +21,8 @@ NAMES = {
     "b0": "B0 today's plans (assumed)", "b1": "B1 re-timed fixed plans", "b2": "B2 vehicle-actuated",
     "s1_cyclic": "S1 max-pressure, fixed order", "s1_acyclic": "S1 max-pressure",
     "s2_dqn": "S2 DQN (v1.0 method)", "s2_ippo": "S2 IPPO", "s3": "S3 congestion-aware MARL",
+    "s3_no_hold": "S3 without hold", "s3_queue_reward": "S3 with queue reward",
+    "s3_no_spillback": "S3 without spillback penalty", "s3_no_curriculum": "S3 without curriculum",
 }  # fmt: skip
 SUFFIX = {
     "six": "six pilots only",
@@ -470,6 +472,11 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
         if also := worse_rows(res, s, meas):
             L += ["", f"With {s.split('|')[1].replace('_', ' ')}:", "", *(f"- {x}" for x in also)]
     L.append("")
+    if abl := res.get("ablations"):
+        L += ["## Ablations: one change at a time", "",
+              f"Total delay, {res['scenario_names'][prim].lower()}. A positive change means that the change makes it worse.", "",
+              md(["Strategy", "Changed", "Total delay against it", "p (Holm)"],
+                 [[name(e["full"]), e["change"], change(e["vs_full"]), p_text(e["vs_full"]["p_holm"])] for e in abl]), ""]  # fmt: skip
     if rob := res["robustness"]:
         L += ["## Robustness of the package", "", *fig("robustness"),
               md(["Case", "vs B0", "vs B1", "vs itself undisturbed"],
