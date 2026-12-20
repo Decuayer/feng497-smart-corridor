@@ -45,7 +45,7 @@ def states(page, out: Path, wait: float) -> None:
     page.get_by_role("button", name="×8").click()
     page.wait_for_selector(r"text=/simulations, \d\d:\d\d/", timeout=300000)  # 10 min or more
     shot("shadow")
-    page.locator("fieldset", has_text="Incident").locator("select").first.select_option(index=1)
+    page.get_by_label("Street of the incident").select_option(index=1)
     page.get_by_role("button", name="Block lane").click()
     page.get_by_role("button", name="×2").click()
     page.get_by_role("button", name="Send ambulance").click()
