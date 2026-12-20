@@ -171,3 +171,15 @@ def test_ablations_compare_with_the_same_strategy_without_the_change():
     assert {k: e["full"] for k, e in got.items()} == {"s3_no_spillback": "s3", "s1+gate": "s1"}
     assert round(got["s3_no_spillback"]["vs_full"]["pct"]) == 50
     assert round(got["s1+gate"]["vs_full"]["pct"]) == -10
+
+
+def test_the_primary_result_is_repeated_without_the_seeds_used_before():
+    """The three seeds carry an effect that must vanish when they are left out."""
+    delay = S.metrics(2150)["delay"]
+    rows = [{"scenario": "pm", "strategy": st, "seed": s,
+             "total_delay_veh_h": 1000 + s % 7 - (500 if st == "s1" and s in R.USED_BEFORE else 0)}
+            for st in ("b0", "b1", "s1") for s in SEEDS]  # fmt: skip
+    got = R.untouched_seeds(rows, "s1", delay, "pm")
+    assert [(c["strategy"], c["against"]) for c in got["changes"]] == [
+        ("s1", "b0"), ("s1", "b1"), ("b1", "b0")]  # fmt: skip
+    assert all(c["n"] == 9 and c["diff"] == 0 for c in got["changes"])

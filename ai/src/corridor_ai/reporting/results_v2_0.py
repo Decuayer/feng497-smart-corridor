@@ -41,6 +41,8 @@ S3_WITHOUT = {
     "s3_no_spillback": "no spillback penalty",
     "s3_no_curriculum": "no demand curriculum",
 }
+# Test seeds that an earlier camera scenario had already run on (disclosed in the registered plan).
+USED_BEFORE = (1000, 1001, 1002)
 ADDED = {"guard": "spillback guard added", "gate": "perimeter gating added"}
 
 
@@ -127,6 +129,18 @@ def ablations(rows: list[Row], metric: S.Metric, primary: str) -> list[dict[str,
         e["vs_full"]["p_holm"] = adjusted[i]
         e["vs_full"]["verdict"] = S.verdict(e["vs_full"], metric.better)
     return out
+
+
+def untouched_seeds(
+    rows: list[Row], package: str, metric: S.Metric, primary: str
+) -> dict[str, Any]:
+    """The primary result again without the seeds that were not completely untouched."""
+    kept = [r for r in rows if r["scenario"] == primary and r["seed"] not in USED_BEFORE]
+    data = {st: v for (_, st), v in S.by_seed(kept, metric.get).items()}
+    return {"left_out": list(USED_BEFORE),
+            "changes": [{"strategy": st, "against": b, **S.paired(data[b], data[st])}
+                        for st, b in ((package, "b0"), (package, "b1"), ("b1", "b0"))
+                        if st != b and {st, b} <= set(data)]}  # fmt: skip
 
 
 def table(rows: list[Row], metrics: dict[str, S.Metric]) -> dict[str, Any]:
@@ -308,8 +322,8 @@ def scorecard(
 
 
 SCENARIO_NAMES = {
-    "pm_peak_100": "Evening peak, 100 % of the counts",
-    "am_peak_100": "Morning peak, 100 % of the counts",
+    "pm_peak_100": "Evening peak, 100 % demand (estimated)",
+    "am_peak_100": "Morning peak, 100 % demand (counted)",
     "pm_peak_110": "Evening peak, 110 %",
     "pm_peak_120": "Evening peak, 120 %",
     "pm_incident": "Evening peak with an incident",
@@ -351,6 +365,9 @@ def build(
             measure_rows(groups) if measures else groups["strategies"], (primary, "am_peak_100")
         ),
         "ablations": ablations(groups["strategies"], metrics["delay"], primary),
+        "untouched_seeds": untouched_seeds(
+            groups["strategies"], package, metrics["delay"], primary
+        ),
         "robustness": robustness(groups, package, metrics["delay"], primary)
         if "robustness" in groups else [],
         "emergency": ev,

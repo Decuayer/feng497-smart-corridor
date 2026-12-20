@@ -409,7 +409,7 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
                     "[evaluation_plan.md](../../../docs/congestion/evaluation_plan.md). ± is a 95 % confidence "
                     "interval. **Bold** changes are clear after Holm's correction (p < 0.05).", ""]  # fmt: skip
     L += ["## Executive summary", "",
-          f"- **Recommended signal strategy: {name(pkg)}.** In the evening peak at 100 % of the counted demand it changes "
+          f"- **Recommended signal strategy: {name(pkg)}.** In the evening peak at 100 % of the estimated demand it changes "
           f"the total delay by {change(c0)} against today's assumed plans"
           + (f" and by {change(c1)} against re-timed fixed plans" if c1 else "") + "."]  # fmt: skip
     for s in full:
@@ -477,6 +477,14 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
               f"Total delay, {res['scenario_names'][prim].lower()}. A positive change means that the change makes it worse.", "",
               md(["Strategy", "Changed", "Total delay against it", "p (Holm)"],
                  [[name(e["full"]), e["change"], change(e["vs_full"]), p_text(e["vs_full"]["p_holm"])] for e in abl]), ""]  # fmt: skip
+    if (u := res.get("untouched_seeds")) and u["changes"]:
+        left = ", ".join(map(str, u["left_out"]))
+        L += [f"## The primary result without seeds {left}", "",
+              f"An earlier camera scenario had already run on seeds {left} (see the plan). Without them, the total delay "
+              f"on {u['changes'][0]['n']} seeds changes as follows; p is not corrected.", "",
+              md(["Strategy", "Against", "Total delay", "p"],
+                 [[name(c["strategy"]), name(c["against"]), f"{num(c['pct'], 1)} % ± {num(c['pct_ci95'], 1)}",
+                   p_text(c["p"])] for c in u["changes"]]), ""]  # fmt: skip
     if rob := res["robustness"]:
         L += ["## Robustness of the package", "", *fig("robustness"),
               md(["Case", "vs B0", "vs B1", "vs itself undisturbed"],
