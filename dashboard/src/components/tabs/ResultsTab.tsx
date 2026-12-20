@@ -10,9 +10,11 @@ import {
   changeText,
   meaning,
   type ResultsV2,
+  signed,
   type SortKey,
   type Table,
   tableRows,
+  variantText,
   verdictText,
 } from "@/lib/resultsV2";
 
@@ -276,7 +278,7 @@ export function ResultsTab() {
               {r.emergency.map((e) => (
                 <tr key={`${e.scenario}-${e.strategy}-${e.variant}`}>
                   <th scope="row">
-                    {name(e.strategy)}, {e.variant.replace(/_/g, " ")}
+                    {name(e.strategy)}, {variantText(e.variant)}
                     <div className="sub">{r.scenario_names[e.scenario] ?? e.scenario}</div>
                   </th>
                   <td>
@@ -286,7 +288,7 @@ export function ResultsTab() {
                     {changeText(e.change)}{" "}
                     <div className="sub">{verdictText(e.change.verdict)}</div>
                   </td>
-                  <td>{e.ceiling_pct.toFixed(1)} %</td>
+                  <td>{signed(e.ceiling_pct)} %</td>
                   <td>{Math.round(e.share_of_ceiling_pct)} %</td>
                   <td>{e.target_met ? "✓ met" : "✗ not met"}</td>
                 </tr>
@@ -294,7 +296,7 @@ export function ResultsTab() {
             </tbody>
           </table>
           <p className="sub">
-            &quot;yield&quot; variants assume that drivers make way (ASSUMPTION). {source}
+            Rows where drivers make way are an ASSUMPTION about behaviour. {source}
           </p>
         </Card>
       )}

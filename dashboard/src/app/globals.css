@@ -1138,7 +1138,7 @@ select:focus-visible {
   color: var(--ok);
 }
 
-/* ---- overview pipeline (animated) --------------------------------------------------------- */
+/* ---- overview pipeline --------------------------------------------------------- */
 .pipeline {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -1176,23 +1176,13 @@ select:focus-visible {
 }
 .pipe-flow {
   position: absolute;
-  top: 22px;
-  right: -14px;
-  width: 14px;
-  height: 4px;
-  background: linear-gradient(90deg, var(--accent) 0 40%, transparent 40%);
-  background-size: 8px 4px;
-  animation: flow 0.8s linear infinite;
-}
-@keyframes flow {
-  to {
-    background-position: 8px 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pipe-flow {
-    animation: none;
-  }
+  top: 50%;
+  right: -11px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+  transform: translateY(-50%) rotate(45deg);
 }
 
 /* ---- replay, time-space, results ---------------------------------------------------------- */

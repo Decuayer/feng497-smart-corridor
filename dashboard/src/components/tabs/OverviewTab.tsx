@@ -11,7 +11,7 @@ const STEPS = [
   {
     id: "problem",
     title: "Real congestion",
-    body: "The twin asks for 100 % of the vehicles that IZUM counted in the peak hours. Queues reach back over several junctions and some vehicles cannot even enter.",
+    body: "The twin asks for 100 % of the peak demand: the morning was counted by IZUM, the evening is estimated from it. Queues reach back over several junctions and some vehicles cannot even enter.",
   },
   {
     id: "diagnosis",
@@ -48,7 +48,7 @@ function Figures({ title, items }: { title: string; items: Headline[] }) {
   );
 }
 
-/** The story of the system for a first-time viewer, with an animated data flow. */
+/** The story of the system for a first-time viewer. */
 export function OverviewTab({
   runtime,
   onOpen,
@@ -136,8 +136,8 @@ export function OverviewTab({
             <tr>
               <td>Traffic demand</td>
               <td>
-                100 % of the IZUM counts in the peak scenarios; live or recorded Tekel camera counts
-                when selected
+                morning peak: 100 % of the IZUM counts; evening peak: estimated from them with the
+                daily profile; live or recorded Tekel camera counts when selected
               </td>
             </tr>
             <tr>

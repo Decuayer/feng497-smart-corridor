@@ -6,6 +6,7 @@ import {
   rangeText,
   type ResultsV2,
   tableRows,
+  variantText,
   verdictText,
   versusToday,
 } from "../src/lib/resultsV2";
@@ -33,6 +34,11 @@ const r = {
 } as unknown as ResultsV2;
 
 describe("results v2.0", () => {
+  it("names the green-wave variants in words", () => {
+    expect(variantText("wave")).toBe("green wave");
+    expect(variantText("wave_yield")).toBe("green wave, drivers make way");
+  });
+
   it("sorts by change and keeps the baseline last in both directions", () => {
     const ids = (desc: boolean) =>
       tableRows(r.strategies, "pm", "delay", "b0", "change", desc).map((x) => x.strategy);

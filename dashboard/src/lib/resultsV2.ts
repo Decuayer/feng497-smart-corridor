@@ -116,8 +116,15 @@ export function versusToday(
   return t[scenario]?.[strategy]?.[metric]?.vs.b0;
 }
 
-const signed = (v: number, digits = 1) =>
+export const signed = (v: number, digits = 1) =>
   `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(digits)}`;
+
+/** "wave_yield" -> "green wave, drivers make way" */
+export const variantText = (v: string) =>
+  v
+    .replace(/^wave/, "green wave")
+    .replace(/_yield$/, ", drivers make way")
+    .replace(/_/g, " ");
 
 /** "−27.0 % ± 4.1", or the absolute difference when the baseline is zero */
 export function changeText(
