@@ -20,21 +20,19 @@ Opening document: [problem_statement.md](problem_statement.md). Gaps:
 |---|---|---|
 | 0 inventory, problem statement | done | Baseline 2026-12-19: 968 tests passed, 2 skipped, 0 failed; contracts, ruff, black, file sizes clean; Docker up, ports free |
 | 1 congested twin v2 | done | 100 % of the counts requested, no deadlock in 40 runs; GEH and two speed targets not met: [REPORT_v2.md](../../simulation/validation/REPORT_v2.md) |
-| 2 strategies | done, 2 ablations training | Package chosen on the tuning seeds: S1 acyclic; alternative B1 ([plan, "Outcome"](evaluation_plan.md)). S3 holds a green for 20 s. Ablations without spillback penalty and without curriculum: `_local/logs/train/abl_*` |
-| 3 evaluation | running | Plan registered in 6926c7d. 1,872 runs on seeds 1000–1011 since 2026-12-20 04:08, see "Final run" |
-| 4 recommendation | texts drafted | Number tables are filled by `corridor_ai.reporting.recommendation`; summaries wait for the results |
+| 2 strategies | done | Package chosen on the tuning seeds: S1 acyclic; alternative B1 ([plan, "Outcome"](evaluation_plan.md)). S3 holds a green for 20 s. All ablations trained |
+| 3 evaluation | done | 1,872 runs, 0 errors, 0 safety violations: [results v2.0](../../ai/reports/results_v2.0/REPORT.md) |
+| 4 recommendation | done | [RECOMMENDATION.md](RECOMMENDATION.md), Turkish: `presentation/recommendation_tr.md` |
 | 5 dashboard | done | Checked in the browser with the live controls; final screenshots wait for the results |
 | 6 data | counting and detection done | Recorder waits for Monday 2026-12-21 |
-| 7 presentation, QA, PR | open | Texts need the final numbers |
+| 7 presentation, QA, PR | in progress | Texts and figures done; final QA, screenshots and PR open |
 
 ## Final run
 
-- `_local/final.sh <jobs>` runs the registered list from the frozen snapshot `_local/snap/final` (code of
-  6926c7d) into `ai/runs/congestion/final/runs.jsonl`; log `_local/logs/final.log`. Started again, it
-  continues after the finished runs. Use 7 jobs while the trainings run, 13 afterwards.
-- The four S3 ablations need the checkpoints `s3_abl_no_spillback` and `s3_abl_no_curriculum`.
-- Then: `python -m corridor_ai.reporting.results_v2_0 --runs ai/runs/congestion/final/runs.jsonl --out
-  ai/reports/results_v2.0/results.json` and `python -m corridor_ai.reporting.recommendation`.
+Finished on 2026-12-20 from the frozen code of 6926c7d: `ai/runs/congestion/final/runs.jsonl` (gitignored).
+Rebuild the report: `python -m corridor_ai.reporting.results_v2_0 --runs
+ai/runs/congestion/final/runs.jsonl --out ai/reports/results_v2.0/results.json`, then
+`python -m corridor_ai.reporting.recommendation` and `make presentation`.
 
 ## Phase 1 result
 

@@ -1,72 +1,57 @@
 # Izmir Smart Corridor: one-page summary
 
-FENG 497 capstone, Izmir University of Economics. All results are from a **computer
-simulation** (SUMO digital twin) and a software testbench. Nothing was tested on a real traffic
-light.
+FENG 497 capstone, Izmir University of Economics. All results are from a **computer simulation** (SUMO
+digital twin). Nothing was tested on a real traffic light.
 
-## Problem
+## Question
 
-The Alsancak–Konak corridor has fixed-time signals that do not react to traffic, and emergency
-vehicles lose minutes at red lights. The proposal set targets against today's fixed timing:
-shorter travel and waiting times, less CO₂, emergency trips at least 50 % faster, and zero
-safety violations.
+In the peaks, more cars want to enter Alsancak–Konak than its streets can serve. What can traffic signals do
+about it, what can they not do, and what should the municipality try first?
 
 ## Approach
 
-- **Digital twin** (`simulation/`): the OpenStreetMap network of the corridor with its 24
-  signalised junctions, demand calibrated from IZUM counts, ESHOT buses, an incident scenario.
-- **Controllers** (`ai/`): fixed-time (today), Webster (classic adaptive), and two learned
-  multi-agent controllers, DQN and IPPO. A safety layer (the phase machine) checks every signal
-  change: green 10–60 s, yellow 3 s, all-red 1 s, never conflicting greens.
-- **Emergency green corridor:** a signed V2I request from the ambulance; the lights on its route
-  turn green ahead of it ("green wave") and recover afterwards.
-- **Camera** (`edge/`): the public IZUM stream at Tekel Meydanı is read with one connection.
-  Vehicles are detected (YOLOv8n, fine-tuned with ambulances), tracked and counted per lane.
-  Camera counts may only set how many vehicles enter the twin (ADR 0008). They never choose a
-  signal phase. Recorded session 2026-12-18 12:00 (11 min; the server guard ended it): 344 and
-  184 veh/h on the two lanes; the twin meets GEH < 5 in 7 of 9 bins on the second lane and 0 of 9
-  on the first, where the IZUM profile alone already carries about 980 veh/h. On that scenario
-  DQN cuts waiting by 5.5 % against fixed timing (p 0.037).
-- **Operator dashboard** (`dashboard/`, `backend/`): live control of the simulation, a
-  before/after replay, the green-wave time–space diagram, and results with a scorecard.
+- **Digital twin** `izmir_twin_v2`: OpenStreetMap streets, 38 lights, 100 % of the peak demand (morning:
+  counted; evening: morning counts × 1.14). It jams like a city centre. It is not a perfect copy: GEH < 5 in
+  38 % of the morning and 0 % of the evening intervals (target 85 %).
+- **Options on the same traffic:** today's plans (assumed), re-timed plans, vehicle actuation, max-pressure,
+  three learned controllers, a spillback guard, gating, and street measures.
+- **Method:** tuned on 3 seeds, plan registered, then 1,872 runs on 12 test seeds. Paired comparison with
+  today's plans **and** with better fixed plans, corrected for the number of comparisons.
+- **Safety layer** above every controller: green 10–60 s, yellow 3 s, all-red 1 s, never conflicting greens.
+- **Camera counts** (Tekel) may set simulated demand. They never choose a signal phase. The live count finds
+  46 % of the vehicles of a hand count, the offline count 71 %.
 
-## Results (held-out seeds 1000–1009, 1 h each, 400 runs; `ai/reports/results_v1.0/`)
+## Results
 
-| Proposal KPI | Target | Best measured (scenario) | Status |
-|---|---|---|---|
-| Travel time, peak | −30.6 % | DQN −3.6 % ± 1.7, IPPO −4.3 % (morning peak) | partial |
-| Waiting at lights | −35.3 % | DQN −12.4 % ± 6.2, IPPO −15.5 % (morning peak) | partial |
-| CO₂ | −20 % | DQN −2.3 % ± 1.1 (morning peak) | partial |
-| Emergency transit | ≥ −50 % | −19.8 % at normal demand, −23.2 % at ×1.5; empty-corridor ceiling 34 % | partial |
-| Edge latency | < 85 ms | p95 15.7 ms (development laptop, not Jetson) | partial |
-| Safety violations | 0 | 0 in all runs | **met** |
-| Fail-safe response | < 35 ms | in progress: Tolga (hardware) | pending |
-| Queueing, CAPEX/OPEX | report | in progress: Ayça (analysis) | pending |
+Change of the total delay against today's assumed plans, 12 seeds, ± 95 % interval:
 
-"Partial" means: right direction and statistically clear (paired Wilcoxon p < 0.05), but the
-target was not reached. The AI clearly helps only in the morning peak. In the evening peak, at
-base demand ×1.0 and ×1.5 and in the incident scenario, the difference to fixed-time is not
-significant for DQN (IPPO: −8.7 %, p 0.049 in the incident).
+| | Evening peak | Morning peak |
+|---|---|---|
+| B1, re-timed fixed plans | −18.4 % ± 1.9 | −8.6 % ± 2.8 |
+| **S1, max-pressure** | **−23.9 % ± 3.5** | **−9.6 % ± 4.0** |
+| B1 + bus bays and one turn ban | −27.1 % ± 2.3 | −25.4 % ± 3.3 |
+| S1 + bus bays and one turn ban | −32.4 % ± 4.2 | −31.3 % ± 2.7 |
+| Best learned controller (S3) | −5.3 % ± 5.1, not clear | +19.7 % ± 7.8 |
 
-Detection: ambulances went from not detectable to AP50 0.85 (recall 0.80) on held-out public
-images, while cars got slightly worse (AP50 0.59 → 0.50). Fire trucks have no training data
-yet.
+- **S1 against B1:** −6.7 % in the evening; no clear difference in the morning.
+- **The price of S1:** the worst side streets wait 567 s instead of 334 s, and delay at Basmane rises from 57 s to
+  131 s. With 10 % of the detectors dead, the gain is no longer clear.
+- **Ambulance:** the green wave cuts the trip from 583 s to 318 s (−45 %). The target was −50 %; these streets
+  allow at most −52 %.
+- **Against the proposal:** safety violations met (0 in 1,872 runs). Travel time, CO₂ and ambulance are better but
+  below target. Waiting time at the six pilots is not met: it rises by 19 % under S1.
 
-## Limitations
+## Recommendation
 
-- **The twin carries only part of the counted traffic** (about a quarter to half at the IZUM
-  stations) before its junctions gridlock. GEH < 5 is not reached against the full counts.
-  Results are relative, on the model.
-- Signal plans are estimated with Webster; the municipality's field plans were not available.
-- One camera, at one junction. The flow-count accuracy against a hand count is still open.
-- The 15-min forecast was not rerun on the twin. Edge latency was not measured on the Jetson.
+1. Re-time the fixed plans for the peaks (B1).
+2. Decide on bus bays and on banning left turns from Gazi Osman Paşa Blv. at Çankaya.
+3. Test S1 in shadow mode, then in a supervised pilot with rollback rules. A city that does not accept longer
+   waits in side streets should stay with B1.
 
-## Next steps
+Details: [recommendation](../docs/congestion/RECOMMENDATION.md), [results v2.0](../ai/reports/results_v2.0/REPORT.md).
 
-1. Junction capacity of the twin (turn lanes at the large squares), then the full counts.
-2. Field signal plans and more count points (more cameras with lane zones).
-3. Hand-counted accuracy of the Tekel flows; fire-truck training data.
-4. Hardware-in-the-loop with the ESP32 interlock (Tolga), analysis and costs (Ayça).
-5. The green wave: even with every light green on an empty road the ambulance cannot be more than
-   34 % faster at normal demand on this route, so the 50 % target needs a different measure
-   (e.g. a dedicated lane), not only signals.
+## Limits
+
+- Today's signal plans are assumed, and no evening count exists inside the area.
+- Drivers do not react to better or worse streets; pedestrians and the tram are not modelled.
+- Fail-safe response (Tolga) and queueing, costs (Ayça) are pending.

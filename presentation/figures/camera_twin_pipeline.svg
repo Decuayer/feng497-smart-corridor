@@ -699,8 +699,8 @@ z
     </g>
    </g>
    <g id="text_2">
-    <!-- Edge: YOLOv8n + -->
-    <g transform="translate(190.775 76.418637) scale(0.08 -0.08)">
+    <!-- Edge: YOLOv8 + -->
+    <g transform="translate(193.31 76.418637) scale(0.08 -0.08)">
      <defs>
       <path id="DejaVuSans-28" d="M 628 4666 
 L 3578 4666 
@@ -849,9 +849,8 @@ z
      <use xlink:href="#DejaVuSans-32" transform="translate(503.640625 0)"/>
      <use xlink:href="#DejaVuSans-59" transform="translate(582.359375 0)"/>
      <use xlink:href="#DejaVuSans-1b" transform="translate(641.546875 0)"/>
-     <use xlink:href="#DejaVuSans-51" transform="translate(705.171875 0)"/>
-     <use xlink:href="#DejaVuSans-3" transform="translate(768.546875 0)"/>
-     <use xlink:href="#DejaVuSans-e" transform="translate(800.328125 0)"/>
+     <use xlink:href="#DejaVuSans-3" transform="translate(705.171875 0)"/>
+     <use xlink:href="#DejaVuSans-e" transform="translate(736.953125 0)"/>
     </g>
     <!-- tracking, count line -->
     <g transform="translate(187.4575 86.020825) scale(0.08 -0.08)">
