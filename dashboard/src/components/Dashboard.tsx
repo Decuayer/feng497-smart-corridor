@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { AnalyticsTab } from "@/components/tabs/AnalyticsTab";
 import { CameraTwinTab } from "@/components/tabs/CameraTwinTab";
 import { GreenWaveTab } from "@/components/tabs/GreenWaveTab";
 import { LiveTab } from "@/components/tabs/LiveTab";
 import { OverviewTab } from "@/components/tabs/OverviewTab";
 import { ReplayTab } from "@/components/tabs/ReplayTab";
 import { ResultsTab } from "@/components/tabs/ResultsTab";
+import { SystemTab } from "@/components/tabs/SystemTab";
 import { logout, useSession } from "@/lib/auth";
 import { API_URL } from "@/lib/config";
 import { type Key, t, useLang } from "@/lib/i18n";
@@ -14,7 +16,16 @@ import { nextTheme, useTheme } from "@/lib/theme";
 import { useCameraStream } from "@/lib/useCameraStream";
 import { useTrafficStream } from "@/lib/useTrafficStream";
 
-const TABS: Key[] = ["overview", "live", "replay", "greenwave", "camera", "results"];
+const TABS: Key[] = [
+  "overview",
+  "live",
+  "analytics",
+  "replay",
+  "results",
+  "greenwave",
+  "camera",
+  "system",
+];
 
 /** The shell: header, tabs, one WebSocket subscription shared by every tab. */
 export function Dashboard() {
@@ -96,6 +107,8 @@ export function Dashboard() {
           <OverviewTab runtime={traffic.runtime} onOpen={(k) => setTab(k as Key)} />
         )}
         {tab === "live" && <LiveTab traffic={traffic} cams={cams} />}
+        {tab === "analytics" && <AnalyticsTab traffic={traffic} cams={cams} />}
+        {tab === "system" && <SystemTab traffic={traffic} cams={cams} />}
         {tab === "replay" && <ReplayTab />}
         {tab === "greenwave" && <GreenWaveTab />}
         {tab === "camera" && <CameraTwinTab cams={cams} runtime={traffic.runtime} />}

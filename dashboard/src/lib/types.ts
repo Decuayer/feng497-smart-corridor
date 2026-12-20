@@ -88,18 +88,7 @@ export interface HistoryPoint {
   label: string;
   queues: Record<string, number>; // intersection_id -> total queue (m)
   avgQueue: number;
-  avgLatency: number | null;
-  maxLatency: number | null;
   msgRate: number;
-}
-
-export interface KpiItem {
-  id: string;
-  label: string;
-  unit: string;
-  baseline: number;
-  target: number;
-  measured: number | null;
 }
 
 // ---- live IZUM cameras: observability only, never used for signal control ------------------

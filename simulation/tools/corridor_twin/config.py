@@ -52,6 +52,14 @@ class TwinConfig:
 
     # -------------------------------------------------- twin
     @property
+    def name(self) -> str:
+        return self.path.parent.name
+
+    @property
+    def scen_dir(self) -> Path:
+        return (self.out_root / "scenarios") if self.out_root else SIM_DIR / "scenarios" / self.name
+
+    @property
     def scenarios(self) -> dict[str, dict[str, Any]]:
         return dict(self.raw["scenarios"]["list"])
 

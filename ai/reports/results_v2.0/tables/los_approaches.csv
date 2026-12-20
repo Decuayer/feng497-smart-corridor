@@ -1,0 +1,1054 @@
+scenario,strategy,pilot,approach_edge,street,vehicles_per_run,delay_s,los
+am_peak_100,b0,alsancak_station,634192220,Ziya Gökalp Blv. link,6,4976.9,F
+am_peak_100,b0,alsancak_station,732268594#11,Şair Eşref Bulvarı,174,17.7,B
+am_peak_100,b0,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1492,23.1,C
+am_peak_100,b0,alsancak_station,1304275014,Talatpaşa Bulvarı,1224,41.8,D
+am_peak_100,b0,basmane,857609284#0,,404,23.0,C
+am_peak_100,b0,basmane,1360998513#1,Mürsel Paşa Bulvarı,985,105.0,F
+am_peak_100,b0,basmane,711138940#1,,942,9.4,A
+am_peak_100,b0,cankaya,709905884#0,,262,40.1,D
+am_peak_100,b0,cankaya,9381794#4,Gazi Bulvarı,466,80.1,F
+am_peak_100,b0,cankaya,3038957#3,Gazi Bulvarı,609,43.9,D
+am_peak_100,b0,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,552,104.1,F
+am_peak_100,b0,konak_pier,1557925053#5,Cumhuriyet Bulvarı,278,13.9,B
+am_peak_100,b0,konak_pier,9381795#9,Gazi Bulvarı,275,32.7,C
+am_peak_100,b0,konak_pier,862501938,Gazi Bulvarı,407,13.1,B
+am_peak_100,b0,lozan,866462563#0,Plevne Bulvarı,9,21.1,C
+am_peak_100,b0,lozan,732268593#2,,661,1.8,A
+am_peak_100,b0,lozan,739763293#0,Şair Eşref Bulvarı,333,21.8,C
+am_peak_100,b0,montro,178294394#0,,670,6.3,A
+am_peak_100,b0,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,27.3,C
+am_peak_100,b0,montro,900351175#1,Şair Eşref Bulvarı,319,3.2,A
+am_peak_100,b0,montro,55971741#5,Şehit Nevres Bulvarı,8,29.3,C
+am_peak_100,b0|ban_left_cankaya,alsancak_station,634192220,Ziya Gökalp Blv. link,6,4993.7,F
+am_peak_100,b0|ban_left_cankaya,alsancak_station,732268594#11,Şair Eşref Bulvarı,350,19.9,B
+am_peak_100,b0|ban_left_cankaya,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1353,21.9,C
+am_peak_100,b0|ban_left_cankaya,alsancak_station,1304275014,Talatpaşa Bulvarı,1224,42.4,D
+am_peak_100,b0|ban_left_cankaya,basmane,857609284#0,,402,23.2,C
+am_peak_100,b0|ban_left_cankaya,basmane,1360998513#1,Mürsel Paşa Bulvarı,989,94.0,F
+am_peak_100,b0|ban_left_cankaya,basmane,711138940#1,,937,9.3,A
+am_peak_100,b0|ban_left_cankaya,cankaya,709905884#0,,263,37.2,D
+am_peak_100,b0|ban_left_cankaya,cankaya,9381794#4,Gazi Bulvarı,462,79.6,E
+am_peak_100,b0|ban_left_cankaya,cankaya,3038957#3,Gazi Bulvarı,609,43.7,D
+am_peak_100,b0|ban_left_cankaya,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,660,82.4,F
+am_peak_100,b0|ban_left_cankaya,konak_pier,1557925053#5,Cumhuriyet Bulvarı,279,13.9,B
+am_peak_100,b0|ban_left_cankaya,konak_pier,9381795#9,Gazi Bulvarı,210,26.0,C
+am_peak_100,b0|ban_left_cankaya,konak_pier,862501938,Gazi Bulvarı,485,66.6,E
+am_peak_100,b0|ban_left_cankaya,lozan,866462563#0,Plevne Bulvarı,9,22.7,C
+am_peak_100,b0|ban_left_cankaya,lozan,732268593#2,,661,1.8,A
+am_peak_100,b0|ban_left_cankaya,lozan,739763293#0,Şair Eşref Bulvarı,522,19.3,B
+am_peak_100,b0|ban_left_cankaya,lozan,899630555#0,Vasıf Çınar Bulvarı,0,6.5,A
+am_peak_100,b0|ban_left_cankaya,montro,178294394#0,,669,6.9,A
+am_peak_100,b0|ban_left_cankaya,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,26.7,C
+am_peak_100,b0|ban_left_cankaya,montro,900351175#1,Şair Eşref Bulvarı,508,2.4,A
+am_peak_100,b0|ban_left_cankaya,montro,55971741#5,Şehit Nevres Bulvarı,6,34.0,C
+am_peak_100,b0|bus_bays,alsancak_station,634192220,Ziya Gökalp Blv. link,6,5898.0,F
+am_peak_100,b0|bus_bays,alsancak_station,732268594#11,Şair Eşref Bulvarı,158,18.2,B
+am_peak_100,b0|bus_bays,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1495,23.3,C
+am_peak_100,b0|bus_bays,alsancak_station,1304275014,Talatpaşa Bulvarı,1188,47.9,D
+am_peak_100,b0|bus_bays,basmane,857609284#0,,396,22.7,C
+am_peak_100,b0|bus_bays,basmane,1360998513#1,Mürsel Paşa Bulvarı,991,97.8,F
+am_peak_100,b0|bus_bays,basmane,711138940#1,,929,9.0,A
+am_peak_100,b0|bus_bays,cankaya,709905884#0,,256,37.6,D
+am_peak_100,b0|bus_bays,cankaya,9381794#4,Gazi Bulvarı,459,58.7,E
+am_peak_100,b0|bus_bays,cankaya,3038957#3,Gazi Bulvarı,611,44.4,D
+am_peak_100,b0|bus_bays,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,593,99.8,F
+am_peak_100,b0|bus_bays,konak_pier,1557925053#5,Cumhuriyet Bulvarı,274,13.9,B
+am_peak_100,b0|bus_bays,konak_pier,9381795#9,Gazi Bulvarı,273,36.6,D
+am_peak_100,b0|bus_bays,konak_pier,862501938,Gazi Bulvarı,396,14.7,B
+am_peak_100,b0|bus_bays,lozan,866462563#0,Plevne Bulvarı,8,22.8,C
+am_peak_100,b0|bus_bays,lozan,732268593#2,,646,1.7,A
+am_peak_100,b0|bus_bays,lozan,739763293#0,Şair Eşref Bulvarı,371,24.1,C
+am_peak_100,b0|bus_bays,montro,178294394#0,,655,6.9,A
+am_peak_100,b0|bus_bays,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,29.9,C
+am_peak_100,b0|bus_bays,montro,900351175#1,Şair Eşref Bulvarı,358,3.5,A
+am_peak_100,b0|bus_bays,montro,55971741#5,Şehit Nevres Bulvarı,8,28.7,C
+am_peak_100,b0|street_package,alsancak_station,634192220,Ziya Gökalp Blv. link,6,5652.4,F
+am_peak_100,b0|street_package,alsancak_station,732268594#11,Şair Eşref Bulvarı,350,19.1,B
+am_peak_100,b0|street_package,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1363,22.2,C
+am_peak_100,b0|street_package,alsancak_station,1304275014,Talatpaşa Bulvarı,1199,47.0,D
+am_peak_100,b0|street_package,basmane,857609284#0,,397,22.1,C
+am_peak_100,b0|street_package,basmane,1360998513#1,Mürsel Paşa Bulvarı,990,100.3,F
+am_peak_100,b0|street_package,basmane,711138940#1,,924,9.1,A
+am_peak_100,b0|street_package,cankaya,709905884#0,,260,37.7,D
+am_peak_100,b0|street_package,cankaya,9381794#4,Gazi Bulvarı,459,56.0,E
+am_peak_100,b0|street_package,cankaya,3038957#3,Gazi Bulvarı,609,44.9,D
+am_peak_100,b0|street_package,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,694,84.9,F
+am_peak_100,b0|street_package,konak_pier,1557925053#5,Cumhuriyet Bulvarı,275,13.6,B
+am_peak_100,b0|street_package,konak_pier,9381795#9,Gazi Bulvarı,208,31.6,C
+am_peak_100,b0|street_package,konak_pier,862501938,Gazi Bulvarı,497,60.1,E
+am_peak_100,b0|street_package,lozan,866462563#0,Plevne Bulvarı,9,20.7,C
+am_peak_100,b0|street_package,lozan,732268593#2,,651,1.7,A
+am_peak_100,b0|street_package,lozan,739763293#0,Şair Eşref Bulvarı,558,20.2,C
+am_peak_100,b0|street_package,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.8,A
+am_peak_100,b0|street_package,montro,178294394#0,,662,7.3,A
+am_peak_100,b0|street_package,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,31.0,C
+am_peak_100,b0|street_package,montro,900351175#1,Şair Eşref Bulvarı,545,2.6,A
+am_peak_100,b0|street_package,montro,55971741#5,Şehit Nevres Bulvarı,6,27.3,C
+am_peak_100,b1,alsancak_station,634192220,Ziya Gökalp Blv. link,7,3279.2,F
+am_peak_100,b1,alsancak_station,732268594#11,Şair Eşref Bulvarı,184,21.9,C
+am_peak_100,b1,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1481,7.8,A
+am_peak_100,b1,alsancak_station,1304275014,Talatpaşa Bulvarı,1322,33.4,C
+am_peak_100,b1,basmane,857609284#0,,422,24.6,C
+am_peak_100,b1,basmane,1360998513#1,Mürsel Paşa Bulvarı,952,142.7,F
+am_peak_100,b1,basmane,711138940#1,,961,5.1,A
+am_peak_100,b1,cankaya,709905884#0,,305,22.0,C
+am_peak_100,b1,cankaya,9381794#4,Gazi Bulvarı,437,234.9,F
+am_peak_100,b1,cankaya,3038957#3,Gazi Bulvarı,591,53.8,D
+am_peak_100,b1,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,555,76.4,E
+am_peak_100,b1,konak_pier,1557925053#5,Cumhuriyet Bulvarı,280,45.5,D
+am_peak_100,b1,konak_pier,9381795#9,Gazi Bulvarı,275,17.9,B
+am_peak_100,b1,konak_pier,862501938,Gazi Bulvarı,404,5.5,A
+am_peak_100,b1,lozan,866462563#0,Plevne Bulvarı,11,19.8,B
+am_peak_100,b1,lozan,732268593#2,,721,1.5,A
+am_peak_100,b1,lozan,739763293#0,Şair Eşref Bulvarı,332,13.4,B
+am_peak_100,b1,montro,178294394#0,,732,8.6,A
+am_peak_100,b1,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,10.0,A
+am_peak_100,b1,montro,900351175#1,Şair Eşref Bulvarı,315,9.1,A
+am_peak_100,b1,montro,55971741#5,Şehit Nevres Bulvarı,8,22.3,C
+am_peak_100,b1@six,alsancak_station,634192220,Ziya Gökalp Blv. link,6,4921.2,F
+am_peak_100,b1@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,162,15.3,B
+am_peak_100,b1@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1490,32.6,C
+am_peak_100,b1@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1211,40.9,D
+am_peak_100,b1@six,basmane,857609284#0,,405,18.5,B
+am_peak_100,b1@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,962,132.6,F
+am_peak_100,b1@six,basmane,711138940#1,,952,6.0,A
+am_peak_100,b1@six,cankaya,709905884#0,,260,16.6,B
+am_peak_100,b1@six,cankaya,9381794#4,Gazi Bulvarı,445,174.8,F
+am_peak_100,b1@six,cankaya,3038957#3,Gazi Bulvarı,580,65.7,E
+am_peak_100,b1@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,596,86.5,F
+am_peak_100,b1@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,275,29.2,C
+am_peak_100,b1@six,konak_pier,9381795#9,Gazi Bulvarı,291,26.7,C
+am_peak_100,b1@six,konak_pier,862501938,Gazi Bulvarı,407,7.5,A
+am_peak_100,b1@six,lozan,866462563#0,Plevne Bulvarı,9,17.9,B
+am_peak_100,b1@six,lozan,732268593#2,,662,2.3,A
+am_peak_100,b1@six,lozan,739763293#0,Şair Eşref Bulvarı,348,12.8,B
+am_peak_100,b1@six,montro,178294394#0,,672,10.1,B
+am_peak_100,b1@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,10.7,B
+am_peak_100,b1@six,montro,900351175#1,Şair Eşref Bulvarı,333,7.5,A
+am_peak_100,b1@six,montro,55971741#5,Şehit Nevres Bulvarı,8,15.6,B
+am_peak_100,b1|ban_left_cankaya,alsancak_station,634192220,Ziya Gökalp Blv. link,7,947.6,F
+am_peak_100,b1|ban_left_cankaya,alsancak_station,732268594#11,Şair Eşref Bulvarı,325,15.9,B
+am_peak_100,b1|ban_left_cankaya,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1369,8.4,A
+am_peak_100,b1|ban_left_cankaya,alsancak_station,1304275014,Talatpaşa Bulvarı,1352,18.1,B
+am_peak_100,b1|ban_left_cankaya,basmane,857609284#0,,428,14.3,B
+am_peak_100,b1|ban_left_cankaya,basmane,1360998513#1,Mürsel Paşa Bulvarı,960,135.2,F
+am_peak_100,b1|ban_left_cankaya,basmane,711138940#1,,966,4.5,A
+am_peak_100,b1|ban_left_cankaya,cankaya,709905884#0,,307,44.1,D
+am_peak_100,b1|ban_left_cankaya,cankaya,9381794#4,Gazi Bulvarı,467,146.9,F
+am_peak_100,b1|ban_left_cankaya,cankaya,3038957#3,Gazi Bulvarı,608,35.7,D
+am_peak_100,b1|ban_left_cankaya,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,570,58.2,E
+am_peak_100,b1|ban_left_cankaya,konak_pier,1557925053#5,Cumhuriyet Bulvarı,280,39.8,D
+am_peak_100,b1|ban_left_cankaya,konak_pier,9381795#9,Gazi Bulvarı,204,15.9,B
+am_peak_100,b1|ban_left_cankaya,konak_pier,862501938,Gazi Bulvarı,501,9.3,A
+am_peak_100,b1|ban_left_cankaya,lozan,866462563#0,Plevne Bulvarı,11,14.0,B
+am_peak_100,b1|ban_left_cankaya,lozan,732268593#2,,729,1.4,A
+am_peak_100,b1|ban_left_cankaya,lozan,739763293#0,Şair Eşref Bulvarı,478,4.8,A
+am_peak_100,b1|ban_left_cankaya,lozan,899630555#0,Vasıf Çınar Bulvarı,0,19.0,B
+am_peak_100,b1|ban_left_cankaya,montro,178294394#0,,746,7.3,A
+am_peak_100,b1|ban_left_cankaya,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,6.3,A
+am_peak_100,b1|ban_left_cankaya,montro,900351175#1,Şair Eşref Bulvarı,462,3.1,A
+am_peak_100,b1|ban_left_cankaya,montro,55971741#5,Şehit Nevres Bulvarı,8,18.3,B
+am_peak_100,b1|bus_bays,alsancak_station,634192220,Ziya Gökalp Blv. link,7,3233.4,F
+am_peak_100,b1|bus_bays,alsancak_station,732268594#11,Şair Eşref Bulvarı,184,21.8,C
+am_peak_100,b1|bus_bays,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1506,8.0,A
+am_peak_100,b1|bus_bays,alsancak_station,1304275014,Talatpaşa Bulvarı,1317,34.0,C
+am_peak_100,b1|bus_bays,basmane,857609284#0,,425,20.2,C
+am_peak_100,b1|bus_bays,basmane,1360998513#1,Mürsel Paşa Bulvarı,963,131.2,F
+am_peak_100,b1|bus_bays,basmane,711138940#1,,953,4.5,A
+am_peak_100,b1|bus_bays,cankaya,709905884#0,,305,21.8,C
+am_peak_100,b1|bus_bays,cankaya,9381794#4,Gazi Bulvarı,464,117.5,F
+am_peak_100,b1|bus_bays,cankaya,3038957#3,Gazi Bulvarı,594,57.7,E
+am_peak_100,b1|bus_bays,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,611,72.3,E
+am_peak_100,b1|bus_bays,konak_pier,1557925053#5,Cumhuriyet Bulvarı,280,44.0,D
+am_peak_100,b1|bus_bays,konak_pier,9381795#9,Gazi Bulvarı,280,18.3,B
+am_peak_100,b1|bus_bays,konak_pier,862501938,Gazi Bulvarı,366,4.7,A
+am_peak_100,b1|bus_bays,lozan,866462563#0,Plevne Bulvarı,11,21.6,C
+am_peak_100,b1|bus_bays,lozan,732268593#2,,721,1.4,A
+am_peak_100,b1|bus_bays,lozan,739763293#0,Şair Eşref Bulvarı,377,13.7,B
+am_peak_100,b1|bus_bays,lozan,899630555#0,Vasıf Çınar Bulvarı,0,9.4,A
+am_peak_100,b1|bus_bays,montro,178294394#0,,732,8.5,A
+am_peak_100,b1|bus_bays,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,10.6,B
+am_peak_100,b1|bus_bays,montro,900351175#1,Şair Eşref Bulvarı,360,9.1,A
+am_peak_100,b1|bus_bays,montro,55971741#5,Şehit Nevres Bulvarı,9,20.0,C
+am_peak_100,b1|street_package,alsancak_station,634192220,Ziya Gökalp Blv. link,7,1903.7,F
+am_peak_100,b1|street_package,alsancak_station,732268594#11,Şair Eşref Bulvarı,338,15.8,B
+am_peak_100,b1|street_package,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1371,8.4,A
+am_peak_100,b1|street_package,alsancak_station,1304275014,Talatpaşa Bulvarı,1335,24.0,C
+am_peak_100,b1|street_package,basmane,857609284#0,,427,14.0,B
+am_peak_100,b1|street_package,basmane,1360998513#1,Mürsel Paşa Bulvarı,957,143.4,F
+am_peak_100,b1|street_package,basmane,711138940#1,,957,4.4,A
+am_peak_100,b1|street_package,cankaya,709905884#0,,305,37.1,D
+am_peak_100,b1|street_package,cankaya,9381794#4,Gazi Bulvarı,470,99.8,F
+am_peak_100,b1|street_package,cankaya,3038957#3,Gazi Bulvarı,606,35.7,D
+am_peak_100,b1|street_package,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,623,61.6,E
+am_peak_100,b1|street_package,konak_pier,1557925053#5,Cumhuriyet Bulvarı,278,39.8,D
+am_peak_100,b1|street_package,konak_pier,9381795#9,Gazi Bulvarı,196,17.0,B
+am_peak_100,b1|street_package,konak_pier,862501938,Gazi Bulvarı,470,9.4,A
+am_peak_100,b1|street_package,lozan,866462563#0,Plevne Bulvarı,11,15.0,B
+am_peak_100,b1|street_package,lozan,732268593#2,,721,1.3,A
+am_peak_100,b1|street_package,lozan,739763293#0,Şair Eşref Bulvarı,527,5.1,A
+am_peak_100,b1|street_package,lozan,899630555#0,Vasıf Çınar Bulvarı,0,11.0,B
+am_peak_100,b1|street_package,montro,178294394#0,,739,7.8,A
+am_peak_100,b1|street_package,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,6.5,A
+am_peak_100,b1|street_package,montro,900351175#1,Şair Eşref Bulvarı,513,3.5,A
+am_peak_100,b1|street_package,montro,55971741#5,Şehit Nevres Bulvarı,8,18.2,B
+am_peak_100,b2,alsancak_station,634192220,Ziya Gökalp Blv. link,5,2791.5,F
+am_peak_100,b2,alsancak_station,732268594#11,Şair Eşref Bulvarı,164,14.1,B
+am_peak_100,b2,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1346,16.0,B
+am_peak_100,b2,alsancak_station,1304275014,Talatpaşa Bulvarı,1094,21.8,C
+am_peak_100,b2,basmane,857609284#0,,381,27.6,C
+am_peak_100,b2,basmane,1360998513#1,Mürsel Paşa Bulvarı,1003,84.6,F
+am_peak_100,b2,basmane,711138940#1,,948,13.8,B
+am_peak_100,b2,cankaya,709905884#0,,213,37.9,D
+am_peak_100,b2,cankaya,9381794#4,Gazi Bulvarı,452,100.3,F
+am_peak_100,b2,cankaya,3038957#3,Gazi Bulvarı,562,81.0,F
+am_peak_100,b2,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,552,78.2,E
+am_peak_100,b2,konak_pier,1557925053#5,Cumhuriyet Bulvarı,263,13.9,B
+am_peak_100,b2,konak_pier,9381795#9,Gazi Bulvarı,310,13.5,B
+am_peak_100,b2,konak_pier,862501938,Gazi Bulvarı,386,8.8,A
+am_peak_100,b2,lozan,866462563#0,Plevne Bulvarı,4,9.1,A
+am_peak_100,b2,lozan,732268593#2,,590,1.6,A
+am_peak_100,b2,lozan,739763293#0,Şair Eşref Bulvarı,268,9.1,A
+am_peak_100,b2,montro,178294394#0,,598,5.5,A
+am_peak_100,b2,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,10.1,B
+am_peak_100,b2,montro,900351175#1,Şair Eşref Bulvarı,254,5.6,A
+am_peak_100,b2,montro,55971741#5,Şehit Nevres Bulvarı,13,11.3,B
+am_peak_100,b2@six,alsancak_station,634192220,Ziya Gökalp Blv. link,7,2377.6,F
+am_peak_100,b2@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,170,14.2,B
+am_peak_100,b2@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1514,27.3,C
+am_peak_100,b2@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1222,21.6,C
+am_peak_100,b2@six,basmane,857609284#0,,392,65.4,E
+am_peak_100,b2@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,1009,82.5,F
+am_peak_100,b2@six,basmane,711138940#1,,939,11.4,B
+am_peak_100,b2@six,cankaya,709905884#0,,262,39.1,D
+am_peak_100,b2@six,cankaya,9381794#4,Gazi Bulvarı,461,74.8,E
+am_peak_100,b2@six,cankaya,3038957#3,Gazi Bulvarı,610,63.2,E
+am_peak_100,b2@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,626,71.4,E
+am_peak_100,b2@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,278,4.4,A
+am_peak_100,b2@six,konak_pier,9381795#9,Gazi Bulvarı,312,13.8,B
+am_peak_100,b2@six,konak_pier,862501938,Gazi Bulvarı,409,10.8,B
+am_peak_100,b2@six,lozan,866462563#0,Plevne Bulvarı,8,8.4,A
+am_peak_100,b2@six,lozan,732268593#2,,663,1.3,A
+am_peak_100,b2@six,lozan,739763293#0,Şair Eşref Bulvarı,346,6.6,A
+am_peak_100,b2@six,montro,178294394#0,,673,6.4,A
+am_peak_100,b2@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,11.1,B
+am_peak_100,b2@six,montro,900351175#1,Şair Eşref Bulvarı,330,4.7,A
+am_peak_100,b2@six,montro,55971741#5,Şehit Nevres Bulvarı,8,11.8,B
+am_peak_100,s1_acyclic,alsancak_station,634192220,Ziya Gökalp Blv. link,7,3746.0,F
+am_peak_100,s1_acyclic,alsancak_station,732268594#11,Şair Eşref Bulvarı,155,12.1,B
+am_peak_100,s1_acyclic,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1492,23.5,C
+am_peak_100,s1_acyclic,alsancak_station,1304275014,Talatpaşa Bulvarı,1316,31.2,C
+am_peak_100,s1_acyclic,basmane,857609284#0,,421,26.0,C
+am_peak_100,s1_acyclic,basmane,1360998513#1,Mürsel Paşa Bulvarı,954,135.1,F
+am_peak_100,s1_acyclic,basmane,711138940#1,,936,10.0,B
+am_peak_100,s1_acyclic,cankaya,709905884#0,,299,32.7,C
+am_peak_100,s1_acyclic,cankaya,9381794#4,Gazi Bulvarı,467,75.0,E
+am_peak_100,s1_acyclic,cankaya,3038957#3,Gazi Bulvarı,592,82.8,F
+am_peak_100,s1_acyclic,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,567,81.7,F
+am_peak_100,s1_acyclic,konak_pier,1557925053#5,Cumhuriyet Bulvarı,280,10.8,B
+am_peak_100,s1_acyclic,konak_pier,9381795#9,Gazi Bulvarı,287,20.9,C
+am_peak_100,s1_acyclic,konak_pier,862501938,Gazi Bulvarı,409,9.0,A
+am_peak_100,s1_acyclic,lozan,866462563#0,Plevne Bulvarı,9,10.9,B
+am_peak_100,s1_acyclic,lozan,732268593#2,,720,1.5,A
+am_peak_100,s1_acyclic,lozan,739763293#0,Şair Eşref Bulvarı,339,8.4,A
+am_peak_100,s1_acyclic,montro,178294394#0,,731,6.0,A
+am_peak_100,s1_acyclic,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,20.1,C
+am_peak_100,s1_acyclic,montro,900351175#1,Şair Eşref Bulvarı,324,6.1,A
+am_peak_100,s1_acyclic,montro,55971741#5,Şehit Nevres Bulvarı,8,13.2,B
+am_peak_100,s1_acyclic@six,alsancak_station,634192220,Ziya Gökalp Blv. link,7,2624.3,F
+am_peak_100,s1_acyclic@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,177,14.4,B
+am_peak_100,s1_acyclic@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1500,19.8,B
+am_peak_100,s1_acyclic@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1229,27.8,C
+am_peak_100,s1_acyclic@six,basmane,857609284#0,,410,24.5,C
+am_peak_100,s1_acyclic@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,987,100.8,F
+am_peak_100,s1_acyclic@six,basmane,711138940#1,,950,7.0,A
+am_peak_100,s1_acyclic@six,cankaya,709905884#0,,266,29.8,C
+am_peak_100,s1_acyclic@six,cankaya,9381794#4,Gazi Bulvarı,467,78.0,E
+am_peak_100,s1_acyclic@six,cankaya,3038957#3,Gazi Bulvarı,596,83.3,F
+am_peak_100,s1_acyclic@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,599,82.5,F
+am_peak_100,s1_acyclic@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,279,5.5,A
+am_peak_100,s1_acyclic@six,konak_pier,9381795#9,Gazi Bulvarı,299,22.2,C
+am_peak_100,s1_acyclic@six,konak_pier,862501938,Gazi Bulvarı,409,6.2,A
+am_peak_100,s1_acyclic@six,lozan,866462563#0,Plevne Bulvarı,9,10.7,B
+am_peak_100,s1_acyclic@six,lozan,732268593#2,,670,1.3,A
+am_peak_100,s1_acyclic@six,lozan,739763293#0,Şair Eşref Bulvarı,348,8.3,A
+am_peak_100,s1_acyclic@six,montro,178294394#0,,678,4.9,A
+am_peak_100,s1_acyclic@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,16.9,B
+am_peak_100,s1_acyclic@six,montro,900351175#1,Şair Eşref Bulvarı,331,5.7,A
+am_peak_100,s1_acyclic@six,montro,55971741#5,Şehit Nevres Bulvarı,8,14.2,B
+am_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,634192220,Ziya Gökalp Blv. link,7,2842.2,F
+am_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,732268594#11,Şair Eşref Bulvarı,360,11.3,B
+am_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1348,18.9,B
+am_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,1304275014,Talatpaşa Bulvarı,1338,26.2,C
+am_peak_100,s1_acyclic|ban_left_cankaya,basmane,857609284#0,,430,27.3,C
+am_peak_100,s1_acyclic|ban_left_cankaya,basmane,1360998513#1,Mürsel Paşa Bulvarı,938,160.0,F
+am_peak_100,s1_acyclic|ban_left_cankaya,basmane,711138940#1,,933,10.7,B
+am_peak_100,s1_acyclic|ban_left_cankaya,cankaya,709905884#0,,308,28.4,C
+am_peak_100,s1_acyclic|ban_left_cankaya,cankaya,9381794#4,Gazi Bulvarı,455,78.7,E
+am_peak_100,s1_acyclic|ban_left_cankaya,cankaya,3038957#3,Gazi Bulvarı,582,85.8,F
+am_peak_100,s1_acyclic|ban_left_cankaya,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,702,56.6,E
+am_peak_100,s1_acyclic|ban_left_cankaya,konak_pier,1557925053#5,Cumhuriyet Bulvarı,281,12.5,B
+am_peak_100,s1_acyclic|ban_left_cankaya,konak_pier,9381795#9,Gazi Bulvarı,211,24.9,C
+am_peak_100,s1_acyclic|ban_left_cankaya,konak_pier,862501938,Gazi Bulvarı,545,9.5,A
+am_peak_100,s1_acyclic|ban_left_cankaya,lozan,866462563#0,Plevne Bulvarı,10,11.5,B
+am_peak_100,s1_acyclic|ban_left_cankaya,lozan,732268593#2,,733,1.3,A
+am_peak_100,s1_acyclic|ban_left_cankaya,lozan,739763293#0,Şair Eşref Bulvarı,556,7.7,A
+am_peak_100,s1_acyclic|ban_left_cankaya,lozan,899630555#0,Vasıf Çınar Bulvarı,0,0.9,A
+am_peak_100,s1_acyclic|ban_left_cankaya,montro,178294394#0,,745,6.7,A
+am_peak_100,s1_acyclic|ban_left_cankaya,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,14.6,B
+am_peak_100,s1_acyclic|ban_left_cankaya,montro,900351175#1,Şair Eşref Bulvarı,544,5.3,A
+am_peak_100,s1_acyclic|ban_left_cankaya,montro,55971741#5,Şehit Nevres Bulvarı,8,14.5,B
+am_peak_100,s1_acyclic|bus_bays,alsancak_station,634192220,Ziya Gökalp Blv. link,7,3995.7,F
+am_peak_100,s1_acyclic|bus_bays,alsancak_station,732268594#11,Şair Eşref Bulvarı,150,11.3,B
+am_peak_100,s1_acyclic|bus_bays,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1489,23.3,C
+am_peak_100,s1_acyclic|bus_bays,alsancak_station,1304275014,Talatpaşa Bulvarı,1318,32.7,C
+am_peak_100,s1_acyclic|bus_bays,basmane,857609284#0,,421,28.8,C
+am_peak_100,s1_acyclic|bus_bays,basmane,1360998513#1,Mürsel Paşa Bulvarı,937,161.1,F
+am_peak_100,s1_acyclic|bus_bays,basmane,711138940#1,,930,10.9,B
+am_peak_100,s1_acyclic|bus_bays,cankaya,709905884#0,,299,26.4,C
+am_peak_100,s1_acyclic|bus_bays,cankaya,9381794#4,Gazi Bulvarı,457,69.7,E
+am_peak_100,s1_acyclic|bus_bays,cankaya,3038957#3,Gazi Bulvarı,589,77.7,E
+am_peak_100,s1_acyclic|bus_bays,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,623,72.8,E
+am_peak_100,s1_acyclic|bus_bays,konak_pier,1557925053#5,Cumhuriyet Bulvarı,280,10.9,B
+am_peak_100,s1_acyclic|bus_bays,konak_pier,9381795#9,Gazi Bulvarı,292,21.2,C
+am_peak_100,s1_acyclic|bus_bays,konak_pier,862501938,Gazi Bulvarı,402,8.6,A
+am_peak_100,s1_acyclic|bus_bays,lozan,866462563#0,Plevne Bulvarı,10,12.5,B
+am_peak_100,s1_acyclic|bus_bays,lozan,732268593#2,,718,1.4,A
+am_peak_100,s1_acyclic|bus_bays,lozan,739763293#0,Şair Eşref Bulvarı,373,9.5,A
+am_peak_100,s1_acyclic|bus_bays,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.2,A
+am_peak_100,s1_acyclic|bus_bays,montro,178294394#0,,730,5.9,A
+am_peak_100,s1_acyclic|bus_bays,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,16.8,B
+am_peak_100,s1_acyclic|bus_bays,montro,900351175#1,Şair Eşref Bulvarı,358,6.5,A
+am_peak_100,s1_acyclic|bus_bays,montro,55971741#5,Şehit Nevres Bulvarı,8,16.6,B
+am_peak_100,s1_acyclic|street_package,alsancak_station,634192220,Ziya Gökalp Blv. link,6,4288.6,F
+am_peak_100,s1_acyclic|street_package,alsancak_station,732268594#11,Şair Eşref Bulvarı,383,11.5,B
+am_peak_100,s1_acyclic|street_package,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1359,19.7,B
+am_peak_100,s1_acyclic|street_package,alsancak_station,1304275014,Talatpaşa Bulvarı,1304,34.0,C
+am_peak_100,s1_acyclic|street_package,basmane,857609284#0,,418,27.4,C
+am_peak_100,s1_acyclic|street_package,basmane,1360998513#1,Mürsel Paşa Bulvarı,946,151.5,F
+am_peak_100,s1_acyclic|street_package,basmane,711138940#1,,930,10.2,B
+am_peak_100,s1_acyclic|street_package,cankaya,709905884#0,,294,27.2,C
+am_peak_100,s1_acyclic|street_package,cankaya,9381794#4,Gazi Bulvarı,461,69.8,E
+am_peak_100,s1_acyclic|street_package,cankaya,3038957#3,Gazi Bulvarı,593,77.2,E
+am_peak_100,s1_acyclic|street_package,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,734,51.5,D
+am_peak_100,s1_acyclic|street_package,konak_pier,1557925053#5,Cumhuriyet Bulvarı,279,13.2,B
+am_peak_100,s1_acyclic|street_package,konak_pier,9381795#9,Gazi Bulvarı,214,22.7,C
+am_peak_100,s1_acyclic|street_package,konak_pier,862501938,Gazi Bulvarı,545,9.2,A
+am_peak_100,s1_acyclic|street_package,lozan,866462563#0,Plevne Bulvarı,10,13.1,B
+am_peak_100,s1_acyclic|street_package,lozan,732268593#2,,711,1.3,A
+am_peak_100,s1_acyclic|street_package,lozan,739763293#0,Şair Eşref Bulvarı,590,8.7,A
+am_peak_100,s1_acyclic|street_package,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.2,A
+am_peak_100,s1_acyclic|street_package,montro,178294394#0,,720,7.1,A
+am_peak_100,s1_acyclic|street_package,montro,857609282#2,Dr. Refik Saydam Bulvarı,8,15.8,B
+am_peak_100,s1_acyclic|street_package,montro,900351175#1,Şair Eşref Bulvarı,577,5.5,A
+am_peak_100,s1_acyclic|street_package,montro,55971741#5,Şehit Nevres Bulvarı,8,15.9,B
+am_peak_100,s1_cyclic,alsancak_station,634192220,Ziya Gökalp Blv. link,4,10612.2,F
+am_peak_100,s1_cyclic,alsancak_station,732268594#11,Şair Eşref Bulvarı,171,12.6,B
+am_peak_100,s1_cyclic,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1495,24.4,C
+am_peak_100,s1_cyclic,alsancak_station,1304275014,Talatpaşa Bulvarı,950,72.3,E
+am_peak_100,s1_cyclic,basmane,857609284#0,,336,19.7,B
+am_peak_100,s1_cyclic,basmane,1360998513#1,Mürsel Paşa Bulvarı,1006,63.0,E
+am_peak_100,s1_cyclic,basmane,711138940#1,,952,9.8,A
+am_peak_100,s1_cyclic,cankaya,709905884#0,,207,31.0,C
+am_peak_100,s1_cyclic,cankaya,9381794#4,Gazi Bulvarı,478,62.6,E
+am_peak_100,s1_cyclic,cankaya,3038957#3,Gazi Bulvarı,578,93.6,F
+am_peak_100,s1_cyclic,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,584,88.2,F
+am_peak_100,s1_cyclic,konak_pier,1557925053#5,Cumhuriyet Bulvarı,232,15.4,B
+am_peak_100,s1_cyclic,konak_pier,9381795#9,Gazi Bulvarı,299,24.3,C
+am_peak_100,s1_cyclic,konak_pier,862501938,Gazi Bulvarı,409,9.8,A
+am_peak_100,s1_cyclic,lozan,866462563#0,Plevne Bulvarı,8,9.0,A
+am_peak_100,s1_cyclic,lozan,732268593#2,,531,1.6,A
+am_peak_100,s1_cyclic,lozan,739763293#0,Şair Eşref Bulvarı,325,7.3,A
+am_peak_100,s1_cyclic,montro,178294394#0,,542,5.8,A
+am_peak_100,s1_cyclic,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,14.0,B
+am_peak_100,s1_cyclic,montro,900351175#1,Şair Eşref Bulvarı,313,5.5,A
+am_peak_100,s1_cyclic,montro,55971741#5,Şehit Nevres Bulvarı,8,14.8,B
+am_peak_100,s1_cyclic@six,alsancak_station,634192220,Ziya Gökalp Blv. link,6,3096.2,F
+am_peak_100,s1_cyclic@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,177,11.2,B
+am_peak_100,s1_cyclic@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1466,19.0,B
+am_peak_100,s1_cyclic@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1230,29.7,C
+am_peak_100,s1_cyclic@six,basmane,857609284#0,,407,25.3,C
+am_peak_100,s1_cyclic@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,988,105.2,F
+am_peak_100,s1_cyclic@six,basmane,711138940#1,,951,6.9,A
+am_peak_100,s1_cyclic@six,cankaya,709905884#0,,267,34.6,C
+am_peak_100,s1_cyclic@six,cankaya,9381794#4,Gazi Bulvarı,471,58.5,E
+am_peak_100,s1_cyclic@six,cankaya,3038957#3,Gazi Bulvarı,576,96.5,F
+am_peak_100,s1_cyclic@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,559,100.7,F
+am_peak_100,s1_cyclic@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,278,10.0,B
+am_peak_100,s1_cyclic@six,konak_pier,9381795#9,Gazi Bulvarı,284,17.5,B
+am_peak_100,s1_cyclic@six,konak_pier,862501938,Gazi Bulvarı,408,13.7,B
+am_peak_100,s1_cyclic@six,lozan,866462563#0,Plevne Bulvarı,9,10.4,B
+am_peak_100,s1_cyclic@six,lozan,732268593#2,,670,1.4,A
+am_peak_100,s1_cyclic@six,lozan,739763293#0,Şair Eşref Bulvarı,341,8.7,A
+am_peak_100,s1_cyclic@six,montro,178294394#0,,677,4.9,A
+am_peak_100,s1_cyclic@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,14.1,B
+am_peak_100,s1_cyclic@six,montro,900351175#1,Şair Eşref Bulvarı,324,6.4,A
+am_peak_100,s1_cyclic@six,montro,55971741#5,Şehit Nevres Bulvarı,9,15.1,B
+am_peak_100,s2_dqn,alsancak_station,634192220,Ziya Gökalp Blv. link,6,6905.8,F
+am_peak_100,s2_dqn,alsancak_station,732268594#11,Şair Eşref Bulvarı,185,7.0,A
+am_peak_100,s2_dqn,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1328,54.5,D
+am_peak_100,s2_dqn,alsancak_station,1304275014,Talatpaşa Bulvarı,1141,52.6,D
+am_peak_100,s2_dqn,basmane,857609284#0,,358,101.3,F
+am_peak_100,s2_dqn,basmane,1360998513#1,Mürsel Paşa Bulvarı,832,271.6,F
+am_peak_100,s2_dqn,basmane,711138940#1,,885,20.1,C
+am_peak_100,s2_dqn,cankaya,709905884#0,,243,36.7,D
+am_peak_100,s2_dqn,cankaya,9381794#4,Gazi Bulvarı,390,242.8,F
+am_peak_100,s2_dqn,cankaya,3038957#3,Gazi Bulvarı,550,57.0,E
+am_peak_100,s2_dqn,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,399,116.4,F
+am_peak_100,s2_dqn,konak_pier,1557925053#5,Cumhuriyet Bulvarı,259,14.0,B
+am_peak_100,s2_dqn,konak_pier,9381795#9,Gazi Bulvarı,256,12.7,B
+am_peak_100,s2_dqn,konak_pier,862501938,Gazi Bulvarı,357,15.9,B
+am_peak_100,s2_dqn,lozan,866462563#0,Plevne Bulvarı,8,13.0,B
+am_peak_100,s2_dqn,lozan,732268593#2,,621,1.7,A
+am_peak_100,s2_dqn,lozan,739763293#0,Şair Eşref Bulvarı,222,5.6,A
+am_peak_100,s2_dqn,montro,178294394#0,,629,11.2,B
+am_peak_100,s2_dqn,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,6.8,A
+am_peak_100,s2_dqn,montro,900351175#1,Şair Eşref Bulvarı,208,7.9,A
+am_peak_100,s2_dqn,montro,55971741#5,Şehit Nevres Bulvarı,8,9.3,A
+am_peak_100,s2_ippo,alsancak_station,634192220,Ziya Gökalp Blv. link,4,13346.8,F
+am_peak_100,s2_ippo,alsancak_station,732268594#11,Şair Eşref Bulvarı,174,6.8,A
+am_peak_100,s2_ippo,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1319,45.2,D
+am_peak_100,s2_ippo,alsancak_station,1304275014,Talatpaşa Bulvarı,1134,72.9,E
+am_peak_100,s2_ippo,basmane,857609284#0,,298,268.5,F
+am_peak_100,s2_ippo,basmane,1360998513#1,Mürsel Paşa Bulvarı,945,127.6,F
+am_peak_100,s2_ippo,basmane,711138940#1,,845,27.2,C
+am_peak_100,s2_ippo,cankaya,709905884#0,,248,24.9,C
+am_peak_100,s2_ippo,cankaya,9381794#4,Gazi Bulvarı,360,125.5,F
+am_peak_100,s2_ippo,cankaya,3038957#3,Gazi Bulvarı,552,105.7,F
+am_peak_100,s2_ippo,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,492,115.9,F
+am_peak_100,s2_ippo,konak_pier,1557925053#5,Cumhuriyet Bulvarı,264,11.4,B
+am_peak_100,s2_ippo,konak_pier,9381795#9,Gazi Bulvarı,256,17.6,B
+am_peak_100,s2_ippo,konak_pier,862501938,Gazi Bulvarı,407,13.8,B
+am_peak_100,s2_ippo,lozan,866462563#0,Plevne Bulvarı,8,21.4,C
+am_peak_100,s2_ippo,lozan,732268593#2,,595,13.3,B
+am_peak_100,s2_ippo,lozan,739763293#0,Şair Eşref Bulvarı,330,12.0,B
+am_peak_100,s2_ippo,lozan,899630555#0,Vasıf Çınar Bulvarı,0,2.9,A
+am_peak_100,s2_ippo,montro,178294394#0,,587,39.0,D
+am_peak_100,s2_ippo,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,21.0,C
+am_peak_100,s2_ippo,montro,900351175#1,Şair Eşref Bulvarı,318,4.8,A
+am_peak_100,s2_ippo,montro,55971741#5,Şehit Nevres Bulvarı,9,15.5,B
+am_peak_100,s3,alsancak_station,634192220,Ziya Gökalp Blv. link,10,1649.5,F
+am_peak_100,s3,alsancak_station,732268594#11,Şair Eşref Bulvarı,183,8.5,A
+am_peak_100,s3,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1407,26.4,C
+am_peak_100,s3,alsancak_station,1304275014,Talatpaşa Bulvarı,1417,23.5,C
+am_peak_100,s3,basmane,857609284#0,,440,33.4,C
+am_peak_100,s3,basmane,1360998513#1,Mürsel Paşa Bulvarı,838,238.9,F
+am_peak_100,s3,basmane,711138940#1,,927,13.2,B
+am_peak_100,s3,cankaya,709905884#0,,323,39.4,D
+am_peak_100,s3,cankaya,9381794#4,Gazi Bulvarı,409,364.1,F
+am_peak_100,s3,cankaya,3038957#3,Gazi Bulvarı,532,50.2,D
+am_peak_100,s3,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,484,70.4,E
+am_peak_100,s3,konak_pier,1557925053#5,Cumhuriyet Bulvarı,284,26.3,C
+am_peak_100,s3,konak_pier,9381795#9,Gazi Bulvarı,273,18.0,B
+am_peak_100,s3,konak_pier,862501938,Gazi Bulvarı,368,16.4,B
+am_peak_100,s3,lozan,866462563#0,Plevne Bulvarı,8,26.8,C
+am_peak_100,s3,lozan,732268593#2,,768,1.9,A
+am_peak_100,s3,lozan,739763293#0,Şair Eşref Bulvarı,259,14.4,B
+am_peak_100,s3,lozan,899630555#0,Vasıf Çınar Bulvarı,0,12.1,B
+am_peak_100,s3,montro,178294394#0,,777,11.7,B
+am_peak_100,s3,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,13.1,B
+am_peak_100,s3,montro,900351175#1,Şair Eşref Bulvarı,244,7.0,A
+am_peak_100,s3,montro,55971741#5,Şehit Nevres Bulvarı,7,12.6,B
+pm_peak_100,b0,alsancak_station,634192220,Ziya Gökalp Blv. link,5,5875.7,F
+pm_peak_100,b0,alsancak_station,732268594#11,Şair Eşref Bulvarı,197,17.4,B
+pm_peak_100,b0,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1213,20.3,C
+pm_peak_100,b0,alsancak_station,1304275014,Talatpaşa Bulvarı,1220,41.6,D
+pm_peak_100,b0,basmane,857609284#0,,411,23.9,C
+pm_peak_100,b0,basmane,1360998513#1,Mürsel Paşa Bulvarı,985,121.9,F
+pm_peak_100,b0,basmane,711138940#1,,1041,9.1,A
+pm_peak_100,b0,cankaya,709905884#0,,260,35.6,D
+pm_peak_100,b0,cankaya,9381794#4,Gazi Bulvarı,468,79.6,E
+pm_peak_100,b0,cankaya,3038957#3,Gazi Bulvarı,604,44.3,D
+pm_peak_100,b0,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,416,100.2,F
+pm_peak_100,b0,konak_pier,1557925053#5,Cumhuriyet Bulvarı,299,14.6,B
+pm_peak_100,b0,konak_pier,9381795#9,Gazi Bulvarı,270,29.7,C
+pm_peak_100,b0,konak_pier,862501938,Gazi Bulvarı,77,15.3,B
+pm_peak_100,b0,lozan,866462563#0,Plevne Bulvarı,7,22.4,C
+pm_peak_100,b0,lozan,732268593#2,,666,1.8,A
+pm_peak_100,b0,lozan,739763293#0,Şair Eşref Bulvarı,226,21.4,C
+pm_peak_100,b0,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.5,A
+pm_peak_100,b0,montro,178294394#0,,672,5.9,A
+pm_peak_100,b0,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,29.8,C
+pm_peak_100,b0,montro,900351175#1,Şair Eşref Bulvarı,215,3.7,A
+pm_peak_100,b0,montro,55971741#5,Şehit Nevres Bulvarı,7,30.4,C
+pm_peak_100,b0|ban_left_cankaya,alsancak_station,634192220,Ziya Gökalp Blv. link,5,6131.3,F
+pm_peak_100,b0|ban_left_cankaya,alsancak_station,732268594#11,Şair Eşref Bulvarı,324,20.3,C
+pm_peak_100,b0|ban_left_cankaya,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1102,19.7,B
+pm_peak_100,b0|ban_left_cankaya,alsancak_station,1304275014,Talatpaşa Bulvarı,1227,41.0,D
+pm_peak_100,b0|ban_left_cankaya,basmane,857609284#0,,411,24.0,C
+pm_peak_100,b0|ban_left_cankaya,basmane,1360998513#1,Mürsel Paşa Bulvarı,985,121.8,F
+pm_peak_100,b0|ban_left_cankaya,basmane,711138940#1,,1040,9.2,A
+pm_peak_100,b0|ban_left_cankaya,cankaya,709905884#0,,263,36.9,D
+pm_peak_100,b0|ban_left_cankaya,cankaya,9381794#4,Gazi Bulvarı,469,78.9,E
+pm_peak_100,b0|ban_left_cankaya,cankaya,3038957#3,Gazi Bulvarı,607,42.8,D
+pm_peak_100,b0|ban_left_cankaya,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,443,77.4,E
+pm_peak_100,b0|ban_left_cankaya,konak_pier,1557925053#5,Cumhuriyet Bulvarı,298,14.3,B
+pm_peak_100,b0|ban_left_cankaya,konak_pier,9381795#9,Gazi Bulvarı,206,22.7,C
+pm_peak_100,b0|ban_left_cankaya,konak_pier,862501938,Gazi Bulvarı,168,88.6,F
+pm_peak_100,b0|ban_left_cankaya,lozan,866462563#0,Plevne Bulvarı,7,16.6,B
+pm_peak_100,b0|ban_left_cankaya,lozan,732268593#2,,670,1.8,A
+pm_peak_100,b0|ban_left_cankaya,lozan,739763293#0,Şair Eşref Bulvarı,354,19.0,B
+pm_peak_100,b0|ban_left_cankaya,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.3,A
+pm_peak_100,b0|ban_left_cankaya,montro,178294394#0,,677,6.5,A
+pm_peak_100,b0|ban_left_cankaya,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,27.1,C
+pm_peak_100,b0|ban_left_cankaya,montro,900351175#1,Şair Eşref Bulvarı,344,2.3,A
+pm_peak_100,b0|ban_left_cankaya,montro,55971741#5,Şehit Nevres Bulvarı,6,28.8,C
+pm_peak_100,b0|bus_bays,alsancak_station,634192220,Ziya Gökalp Blv. link,5,5605.0,F
+pm_peak_100,b0|bus_bays,alsancak_station,732268594#11,Şair Eşref Bulvarı,179,17.8,B
+pm_peak_100,b0|bus_bays,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1218,20.3,C
+pm_peak_100,b0|bus_bays,alsancak_station,1304275014,Talatpaşa Bulvarı,1220,40.5,D
+pm_peak_100,b0|bus_bays,basmane,857609284#0,,410,24.3,C
+pm_peak_100,b0|bus_bays,basmane,1360998513#1,Mürsel Paşa Bulvarı,985,122.9,F
+pm_peak_100,b0|bus_bays,basmane,711138940#1,,1037,9.3,A
+pm_peak_100,b0|bus_bays,cankaya,709905884#0,,260,36.6,D
+pm_peak_100,b0|bus_bays,cankaya,9381794#4,Gazi Bulvarı,470,62.8,E
+pm_peak_100,b0|bus_bays,cankaya,3038957#3,Gazi Bulvarı,608,43.6,D
+pm_peak_100,b0|bus_bays,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,413,97.5,F
+pm_peak_100,b0|bus_bays,konak_pier,1557925053#5,Cumhuriyet Bulvarı,298,14.2,B
+pm_peak_100,b0|bus_bays,konak_pier,9381795#9,Gazi Bulvarı,266,31.4,C
+pm_peak_100,b0|bus_bays,konak_pier,862501938,Gazi Bulvarı,68,17.5,B
+pm_peak_100,b0|bus_bays,lozan,866462563#0,Plevne Bulvarı,7,24.6,C
+pm_peak_100,b0|bus_bays,lozan,732268593#2,,665,1.8,A
+pm_peak_100,b0|bus_bays,lozan,739763293#0,Şair Eşref Bulvarı,229,21.2,C
+pm_peak_100,b0|bus_bays,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.3,A
+pm_peak_100,b0|bus_bays,montro,178294394#0,,672,5.8,A
+pm_peak_100,b0|bus_bays,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,29.9,C
+pm_peak_100,b0|bus_bays,montro,900351175#1,Şair Eşref Bulvarı,219,3.6,A
+pm_peak_100,b0|bus_bays,montro,55971741#5,Şehit Nevres Bulvarı,7,27.3,C
+pm_peak_100,b0|street_package,alsancak_station,634192220,Ziya Gökalp Blv. link,5,5666.3,F
+pm_peak_100,b0|street_package,alsancak_station,732268594#11,Şair Eşref Bulvarı,323,19.7,B
+pm_peak_100,b0|street_package,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1095,19.6,B
+pm_peak_100,b0|street_package,alsancak_station,1304275014,Talatpaşa Bulvarı,1224,40.0,D
+pm_peak_100,b0|street_package,basmane,857609284#0,,413,24.2,C
+pm_peak_100,b0|street_package,basmane,1360998513#1,Mürsel Paşa Bulvarı,983,122.2,F
+pm_peak_100,b0|street_package,basmane,711138940#1,,1035,9.2,A
+pm_peak_100,b0|street_package,cankaya,709905884#0,,261,36.7,D
+pm_peak_100,b0|street_package,cankaya,9381794#4,Gazi Bulvarı,466,61.8,E
+pm_peak_100,b0|street_package,cankaya,3038957#3,Gazi Bulvarı,601,43.6,D
+pm_peak_100,b0|street_package,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,447,76.5,E
+pm_peak_100,b0|street_package,konak_pier,1557925053#5,Cumhuriyet Bulvarı,298,14.4,B
+pm_peak_100,b0|street_package,konak_pier,9381795#9,Gazi Bulvarı,204,26.7,C
+pm_peak_100,b0|street_package,konak_pier,862501938,Gazi Bulvarı,160,89.0,F
+pm_peak_100,b0|street_package,lozan,866462563#0,Plevne Bulvarı,8,16.7,B
+pm_peak_100,b0|street_package,lozan,732268593#2,,669,1.7,A
+pm_peak_100,b0|street_package,lozan,739763293#0,Şair Eşref Bulvarı,361,19.4,B
+pm_peak_100,b0|street_package,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.1,A
+pm_peak_100,b0|street_package,montro,178294394#0,,677,6.4,A
+pm_peak_100,b0|street_package,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,29.7,C
+pm_peak_100,b0|street_package,montro,900351175#1,Şair Eşref Bulvarı,350,2.5,A
+pm_peak_100,b0|street_package,montro,55971741#5,Şehit Nevres Bulvarı,6,30.2,C
+pm_peak_100,b1,alsancak_station,634192220,Ziya Gökalp Blv. link,6,1429.2,F
+pm_peak_100,b1,alsancak_station,732268594#11,Şair Eşref Bulvarı,207,31.3,C
+pm_peak_100,b1,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1250,8.2,A
+pm_peak_100,b1,alsancak_station,1304275014,Talatpaşa Bulvarı,1292,18.6,B
+pm_peak_100,b1,basmane,857609284#0,,423,17.7,B
+pm_peak_100,b1,basmane,1360998513#1,Mürsel Paşa Bulvarı,991,99.3,F
+pm_peak_100,b1,basmane,711138940#1,,1041,4.9,A
+pm_peak_100,b1,cankaya,709905884#0,,288,46.3,D
+pm_peak_100,b1,cankaya,9381794#4,Gazi Bulvarı,450,168.5,F
+pm_peak_100,b1,cankaya,3038957#3,Gazi Bulvarı,611,55.2,E
+pm_peak_100,b1,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,543,56.3,E
+pm_peak_100,b1,konak_pier,1557925053#5,Cumhuriyet Bulvarı,294,29.1,C
+pm_peak_100,b1,konak_pier,9381795#9,Gazi Bulvarı,306,6.1,A
+pm_peak_100,b1,konak_pier,862501938,Gazi Bulvarı,96,16.8,B
+pm_peak_100,b1,lozan,866462563#0,Plevne Bulvarı,11,20.1,C
+pm_peak_100,b1,lozan,732268593#2,,704,1.5,A
+pm_peak_100,b1,lozan,739763293#0,Şair Eşref Bulvarı,270,6.8,A
+pm_peak_100,b1,lozan,899630555#0,Vasıf Çınar Bulvarı,0,11.1,B
+pm_peak_100,b1,montro,178294394#0,,718,5.9,A
+pm_peak_100,b1,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,21.0,C
+pm_peak_100,b1,montro,900351175#1,Şair Eşref Bulvarı,258,2.9,A
+pm_peak_100,b1,montro,55971741#5,Şehit Nevres Bulvarı,5,12.9,B
+pm_peak_100,b1@six,alsancak_station,634192220,Ziya Gökalp Blv. link,5,4113.0,F
+pm_peak_100,b1@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,182,14.9,B
+pm_peak_100,b1@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1206,23.4,C
+pm_peak_100,b1@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1238,27.8,C
+pm_peak_100,b1@six,basmane,857609284#0,,419,13.4,B
+pm_peak_100,b1@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,962,154.2,F
+pm_peak_100,b1@six,basmane,711138940#1,,1050,6.4,A
+pm_peak_100,b1@six,cankaya,709905884#0,,266,28.2,C
+pm_peak_100,b1@six,cankaya,9381794#4,Gazi Bulvarı,451,132.7,F
+pm_peak_100,b1@six,cankaya,3038957#3,Gazi Bulvarı,598,51.9,D
+pm_peak_100,b1@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,441,78.1,E
+pm_peak_100,b1@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,292,33.4,C
+pm_peak_100,b1@six,konak_pier,9381795#9,Gazi Bulvarı,282,16.0,B
+pm_peak_100,b1@six,konak_pier,862501938,Gazi Bulvarı,76,15.5,B
+pm_peak_100,b1@six,lozan,866462563#0,Plevne Bulvarı,8,19.4,B
+pm_peak_100,b1@six,lozan,732268593#2,,677,2.2,A
+pm_peak_100,b1@six,lozan,739763293#0,Şair Eşref Bulvarı,228,10.9,B
+pm_peak_100,b1@six,montro,178294394#0,,688,7.7,A
+pm_peak_100,b1@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,16.1,B
+pm_peak_100,b1@six,montro,900351175#1,Şair Eşref Bulvarı,216,6.5,A
+pm_peak_100,b1@six,montro,55971741#5,Şehit Nevres Bulvarı,8,13.8,B
+pm_peak_100,b1|ban_left_cankaya,alsancak_station,634192220,Ziya Gökalp Blv. link,6,1596.7,F
+pm_peak_100,b1|ban_left_cankaya,alsancak_station,732268594#11,Şair Eşref Bulvarı,357,23.8,C
+pm_peak_100,b1|ban_left_cankaya,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1112,34.5,C
+pm_peak_100,b1|ban_left_cankaya,alsancak_station,1304275014,Talatpaşa Bulvarı,1294,16.9,B
+pm_peak_100,b1|ban_left_cankaya,basmane,857609284#0,,424,17.4,B
+pm_peak_100,b1|ban_left_cankaya,basmane,1360998513#1,Mürsel Paşa Bulvarı,981,114.6,F
+pm_peak_100,b1|ban_left_cankaya,basmane,711138940#1,,1050,4.7,A
+pm_peak_100,b1|ban_left_cankaya,cankaya,709905884#0,,289,39.9,D
+pm_peak_100,b1|ban_left_cankaya,cankaya,9381794#4,Gazi Bulvarı,485,84.5,F
+pm_peak_100,b1|ban_left_cankaya,cankaya,3038957#3,Gazi Bulvarı,612,36.8,D
+pm_peak_100,b1|ban_left_cankaya,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,527,59.4,E
+pm_peak_100,b1|ban_left_cankaya,konak_pier,1557925053#5,Cumhuriyet Bulvarı,294,22.3,C
+pm_peak_100,b1|ban_left_cankaya,konak_pier,9381795#9,Gazi Bulvarı,210,10.0,A
+pm_peak_100,b1|ban_left_cankaya,konak_pier,862501938,Gazi Bulvarı,203,15.4,B
+pm_peak_100,b1|ban_left_cankaya,lozan,866462563#0,Plevne Bulvarı,10,18.6,B
+pm_peak_100,b1|ban_left_cankaya,lozan,732268593#2,,704,1.4,A
+pm_peak_100,b1|ban_left_cankaya,lozan,739763293#0,Şair Eşref Bulvarı,423,6.6,A
+pm_peak_100,b1|ban_left_cankaya,montro,178294394#0,,720,8.3,A
+pm_peak_100,b1|ban_left_cankaya,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,6.0,A
+pm_peak_100,b1|ban_left_cankaya,montro,900351175#1,Şair Eşref Bulvarı,411,2.7,A
+pm_peak_100,b1|ban_left_cankaya,montro,55971741#5,Şehit Nevres Bulvarı,5,20.2,C
+pm_peak_100,b1|bus_bays,alsancak_station,634192220,Ziya Gökalp Blv. link,6,1414.0,F
+pm_peak_100,b1|bus_bays,alsancak_station,732268594#11,Şair Eşref Bulvarı,185,30.8,C
+pm_peak_100,b1|bus_bays,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1271,8.1,A
+pm_peak_100,b1|bus_bays,alsancak_station,1304275014,Talatpaşa Bulvarı,1285,19.5,B
+pm_peak_100,b1|bus_bays,basmane,857609284#0,,420,21.3,C
+pm_peak_100,b1|bus_bays,basmane,1360998513#1,Mürsel Paşa Bulvarı,997,87.9,F
+pm_peak_100,b1|bus_bays,basmane,711138940#1,,1037,4.9,A
+pm_peak_100,b1|bus_bays,cankaya,709905884#0,,282,45.6,D
+pm_peak_100,b1|bus_bays,cankaya,9381794#4,Gazi Bulvarı,462,106.0,F
+pm_peak_100,b1|bus_bays,cankaya,3038957#3,Gazi Bulvarı,615,56.3,E
+pm_peak_100,b1|bus_bays,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,578,50.8,D
+pm_peak_100,b1|bus_bays,konak_pier,1557925053#5,Cumhuriyet Bulvarı,294,29.2,C
+pm_peak_100,b1|bus_bays,konak_pier,9381795#9,Gazi Bulvarı,304,7.1,A
+pm_peak_100,b1|bus_bays,konak_pier,862501938,Gazi Bulvarı,51,16.2,B
+pm_peak_100,b1|bus_bays,lozan,866462563#0,Plevne Bulvarı,10,22.1,C
+pm_peak_100,b1|bus_bays,lozan,732268593#2,,697,1.5,A
+pm_peak_100,b1|bus_bays,lozan,739763293#0,Şair Eşref Bulvarı,297,6.6,A
+pm_peak_100,b1|bus_bays,lozan,899630555#0,Vasıf Çınar Bulvarı,0,11.5,B
+pm_peak_100,b1|bus_bays,montro,178294394#0,,711,6.0,A
+pm_peak_100,b1|bus_bays,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,18.7,B
+pm_peak_100,b1|bus_bays,montro,900351175#1,Şair Eşref Bulvarı,286,3.0,A
+pm_peak_100,b1|bus_bays,montro,55971741#5,Şehit Nevres Bulvarı,5,12.4,B
+pm_peak_100,b1|street_package,alsancak_station,634192220,Ziya Gökalp Blv. link,6,1960.9,F
+pm_peak_100,b1|street_package,alsancak_station,732268594#11,Şair Eşref Bulvarı,364,23.7,C
+pm_peak_100,b1|street_package,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1116,34.7,C
+pm_peak_100,b1|street_package,alsancak_station,1304275014,Talatpaşa Bulvarı,1290,19.3,B
+pm_peak_100,b1|street_package,basmane,857609284#0,,422,15.3,B
+pm_peak_100,b1|street_package,basmane,1360998513#1,Mürsel Paşa Bulvarı,984,107.9,F
+pm_peak_100,b1|street_package,basmane,711138940#1,,1047,4.9,A
+pm_peak_100,b1|street_package,cankaya,709905884#0,,288,40.6,D
+pm_peak_100,b1|street_package,cankaya,9381794#4,Gazi Bulvarı,485,66.5,E
+pm_peak_100,b1|street_package,cankaya,3038957#3,Gazi Bulvarı,613,36.7,D
+pm_peak_100,b1|street_package,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,564,58.3,E
+pm_peak_100,b1|street_package,konak_pier,1557925053#5,Cumhuriyet Bulvarı,294,22.6,C
+pm_peak_100,b1|street_package,konak_pier,9381795#9,Gazi Bulvarı,206,11.2,B
+pm_peak_100,b1|street_package,konak_pier,862501938,Gazi Bulvarı,164,10.1,B
+pm_peak_100,b1|street_package,lozan,866462563#0,Plevne Bulvarı,11,19.5,B
+pm_peak_100,b1|street_package,lozan,732268593#2,,698,1.3,A
+pm_peak_100,b1|street_package,lozan,739763293#0,Şair Eşref Bulvarı,459,6.8,A
+pm_peak_100,b1|street_package,montro,178294394#0,,715,9.1,A
+pm_peak_100,b1|street_package,montro,857609282#2,Dr. Refik Saydam Bulvarı,7,7.3,A
+pm_peak_100,b1|street_package,montro,900351175#1,Şair Eşref Bulvarı,447,2.9,A
+pm_peak_100,b1|street_package,montro,55971741#5,Şehit Nevres Bulvarı,5,14.5,B
+pm_peak_100,b2,alsancak_station,634192220,Ziya Gökalp Blv. link,4,2706.6,F
+pm_peak_100,b2,alsancak_station,732268594#11,Şair Eşref Bulvarı,183,11.5,B
+pm_peak_100,b2,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1222,15.8,B
+pm_peak_100,b2,alsancak_station,1304275014,Talatpaşa Bulvarı,1081,17.7,B
+pm_peak_100,b2,basmane,857609284#0,,379,35.0,C
+pm_peak_100,b2,basmane,1360998513#1,Mürsel Paşa Bulvarı,1027,96.8,F
+pm_peak_100,b2,basmane,711138940#1,,1042,13.3,B
+pm_peak_100,b2,cankaya,709905884#0,,208,39.1,D
+pm_peak_100,b2,cankaya,9381794#4,Gazi Bulvarı,479,71.3,E
+pm_peak_100,b2,cankaya,3038957#3,Gazi Bulvarı,610,58.2,E
+pm_peak_100,b2,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,552,72.5,E
+pm_peak_100,b2,konak_pier,1557925053#5,Cumhuriyet Bulvarı,281,8.3,A
+pm_peak_100,b2,konak_pier,9381795#9,Gazi Bulvarı,330,9.4,A
+pm_peak_100,b2,konak_pier,862501938,Gazi Bulvarı,90,12.6,B
+pm_peak_100,b2,lozan,866462563#0,Plevne Bulvarı,5,9.8,A
+pm_peak_100,b2,lozan,732268593#2,,586,1.6,A
+pm_peak_100,b2,lozan,739763293#0,Şair Eşref Bulvarı,230,7.4,A
+pm_peak_100,b2,montro,178294394#0,,595,5.6,A
+pm_peak_100,b2,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,8.7,A
+pm_peak_100,b2,montro,900351175#1,Şair Eşref Bulvarı,218,4.6,A
+pm_peak_100,b2,montro,55971741#5,Şehit Nevres Bulvarı,7,11.3,B
+pm_peak_100,b2@six,alsancak_station,634192220,Ziya Gökalp Blv. link,6,1834.1,F
+pm_peak_100,b2@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,197,10.0,A
+pm_peak_100,b2@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1235,18.5,B
+pm_peak_100,b2@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1242,15.4,B
+pm_peak_100,b2@six,basmane,857609284#0,,406,64.0,E
+pm_peak_100,b2@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,1011,107.1,F
+pm_peak_100,b2@six,basmane,711138940#1,,1028,11.8,B
+pm_peak_100,b2@six,cankaya,709905884#0,,270,36.6,D
+pm_peak_100,b2@six,cankaya,9381794#4,Gazi Bulvarı,462,56.4,E
+pm_peak_100,b2@six,cankaya,3038957#3,Gazi Bulvarı,615,44.6,D
+pm_peak_100,b2@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,454,63.3,E
+pm_peak_100,b2@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,300,1.6,A
+pm_peak_100,b2@six,konak_pier,9381795#9,Gazi Bulvarı,291,5.4,A
+pm_peak_100,b2@six,konak_pier,862501938,Gazi Bulvarı,76,13.5,B
+pm_peak_100,b2@six,lozan,866462563#0,Plevne Bulvarı,6,10.0,A
+pm_peak_100,b2@six,lozan,732268593#2,,679,1.5,A
+pm_peak_100,b2@six,lozan,739763293#0,Şair Eşref Bulvarı,224,6.7,A
+pm_peak_100,b2@six,montro,178294394#0,,687,4.8,A
+pm_peak_100,b2@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,9.7,A
+pm_peak_100,b2@six,montro,900351175#1,Şair Eşref Bulvarı,212,4.6,A
+pm_peak_100,b2@six,montro,55971741#5,Şehit Nevres Bulvarı,6,11.7,B
+pm_peak_100,s1_acyclic,alsancak_station,634192220,Ziya Gökalp Blv. link,6,2941.0,F
+pm_peak_100,s1_acyclic,alsancak_station,732268594#11,Şair Eşref Bulvarı,174,10.1,B
+pm_peak_100,s1_acyclic,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1165,16.9,B
+pm_peak_100,s1_acyclic,alsancak_station,1304275014,Talatpaşa Bulvarı,1352,23.6,C
+pm_peak_100,s1_acyclic,basmane,857609284#0,,420,80.1,F
+pm_peak_100,s1_acyclic,basmane,1360998513#1,Mürsel Paşa Bulvarı,735,323.3,F
+pm_peak_100,s1_acyclic,basmane,711138940#1,,1030,12.8,B
+pm_peak_100,s1_acyclic,cankaya,709905884#0,,318,27.1,C
+pm_peak_100,s1_acyclic,cankaya,9381794#4,Gazi Bulvarı,451,61.6,E
+pm_peak_100,s1_acyclic,cankaya,3038957#3,Gazi Bulvarı,492,70.6,E
+pm_peak_100,s1_acyclic,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,568,67.5,E
+pm_peak_100,s1_acyclic,konak_pier,1557925053#5,Cumhuriyet Bulvarı,302,6.6,A
+pm_peak_100,s1_acyclic,konak_pier,9381795#9,Gazi Bulvarı,294,11.9,B
+pm_peak_100,s1_acyclic,konak_pier,862501938,Gazi Bulvarı,96,13.6,B
+pm_peak_100,s1_acyclic,lozan,866462563#0,Plevne Bulvarı,10,15.3,B
+pm_peak_100,s1_acyclic,lozan,732268593#2,,749,1.5,A
+pm_peak_100,s1_acyclic,lozan,739763293#0,Şair Eşref Bulvarı,304,9.3,A
+pm_peak_100,s1_acyclic,lozan,899630555#0,Vasıf Çınar Bulvarı,0,15.6,B
+pm_peak_100,s1_acyclic,montro,178294394#0,,759,6.1,A
+pm_peak_100,s1_acyclic,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,15.3,B
+pm_peak_100,s1_acyclic,montro,900351175#1,Şair Eşref Bulvarı,292,5.6,A
+pm_peak_100,s1_acyclic,montro,55971741#5,Şehit Nevres Bulvarı,7,14.6,B
+pm_peak_100,s1_acyclic+gate,alsancak_station,634192220,Ziya Gökalp Blv. link,6,3413.0,F
+pm_peak_100,s1_acyclic+gate,alsancak_station,732268594#11,Şair Eşref Bulvarı,165,9.5,A
+pm_peak_100,s1_acyclic+gate,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1139,16.7,B
+pm_peak_100,s1_acyclic+gate,alsancak_station,1304275014,Talatpaşa Bulvarı,1341,25.3,C
+pm_peak_100,s1_acyclic+gate,basmane,857609284#0,,434,38.2,D
+pm_peak_100,s1_acyclic+gate,basmane,1360998513#1,Mürsel Paşa Bulvarı,690,361.2,F
+pm_peak_100,s1_acyclic+gate,basmane,711138940#1,,1050,7.4,A
+pm_peak_100,s1_acyclic+gate,cankaya,709905884#0,,311,24.0,C
+pm_peak_100,s1_acyclic+gate,cankaya,9381794#4,Gazi Bulvarı,471,59.6,E
+pm_peak_100,s1_acyclic+gate,cankaya,3038957#3,Gazi Bulvarı,464,66.3,E
+pm_peak_100,s1_acyclic+gate,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,537,65.5,E
+pm_peak_100,s1_acyclic+gate,konak_pier,1557925053#5,Cumhuriyet Bulvarı,298,6.9,A
+pm_peak_100,s1_acyclic+gate,konak_pier,9381795#9,Gazi Bulvarı,280,11.7,B
+pm_peak_100,s1_acyclic+gate,konak_pier,862501938,Gazi Bulvarı,97,13.1,B
+pm_peak_100,s1_acyclic+gate,lozan,866462563#0,Plevne Bulvarı,10,14.7,B
+pm_peak_100,s1_acyclic+gate,lozan,732268593#2,,739,1.4,A
+pm_peak_100,s1_acyclic+gate,lozan,739763293#0,Şair Eşref Bulvarı,303,8.4,A
+pm_peak_100,s1_acyclic+gate,lozan,899630555#0,Vasıf Çınar Bulvarı,0,30.1,C
+pm_peak_100,s1_acyclic+gate,montro,178294394#0,,750,6.4,A
+pm_peak_100,s1_acyclic+gate,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,15.5,B
+pm_peak_100,s1_acyclic+gate,montro,900351175#1,Şair Eşref Bulvarı,290,5.5,A
+pm_peak_100,s1_acyclic+gate,montro,55971741#5,Şehit Nevres Bulvarı,7,16.8,B
+pm_peak_100,s1_acyclic+guard,alsancak_station,634192220,Ziya Gökalp Blv. link,3,13020.7,F
+pm_peak_100,s1_acyclic+guard,alsancak_station,732268594#11,Şair Eşref Bulvarı,198,10.8,B
+pm_peak_100,s1_acyclic+guard,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1218,20.5,C
+pm_peak_100,s1_acyclic+guard,alsancak_station,1304275014,Talatpaşa Bulvarı,1002,62.5,E
+pm_peak_100,s1_acyclic+guard,basmane,857609284#0,,338,48.1,D
+pm_peak_100,s1_acyclic+guard,basmane,1360998513#1,Mürsel Paşa Bulvarı,897,203.9,F
+pm_peak_100,s1_acyclic+guard,basmane,711138940#1,,1038,10.4,B
+pm_peak_100,s1_acyclic+guard,cankaya,709905884#0,,239,26.7,C
+pm_peak_100,s1_acyclic+guard,cankaya,9381794#4,Gazi Bulvarı,469,63.4,E
+pm_peak_100,s1_acyclic+guard,cankaya,3038957#3,Gazi Bulvarı,569,65.0,E
+pm_peak_100,s1_acyclic+guard,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,568,70.6,E
+pm_peak_100,s1_acyclic+guard,konak_pier,1557925053#5,Cumhuriyet Bulvarı,242,6.9,A
+pm_peak_100,s1_acyclic+guard,konak_pier,9381795#9,Gazi Bulvarı,298,11.4,B
+pm_peak_100,s1_acyclic+guard,konak_pier,862501938,Gazi Bulvarı,99,13.0,B
+pm_peak_100,s1_acyclic+guard,lozan,866462563#0,Plevne Bulvarı,8,13.6,B
+pm_peak_100,s1_acyclic+guard,lozan,732268593#2,,568,1.4,A
+pm_peak_100,s1_acyclic+guard,lozan,739763293#0,Şair Eşref Bulvarı,309,13.0,B
+pm_peak_100,s1_acyclic+guard,montro,178294394#0,,580,6.7,A
+pm_peak_100,s1_acyclic+guard,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,12.0,B
+pm_peak_100,s1_acyclic+guard,montro,900351175#1,Şair Eşref Bulvarı,300,5.0,A
+pm_peak_100,s1_acyclic+guard,montro,55971741#5,Şehit Nevres Bulvarı,7,11.1,B
+pm_peak_100,s1_acyclic+guard+gate,alsancak_station,634192220,Ziya Gökalp Blv. link,3,14516.9,F
+pm_peak_100,s1_acyclic+guard+gate,alsancak_station,732268594#11,Şair Eşref Bulvarı,193,12.0,B
+pm_peak_100,s1_acyclic+guard+gate,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1185,25.2,C
+pm_peak_100,s1_acyclic+guard+gate,alsancak_station,1304275014,Talatpaşa Bulvarı,971,67.6,E
+pm_peak_100,s1_acyclic+guard+gate,basmane,857609284#0,,336,27.3,C
+pm_peak_100,s1_acyclic+guard+gate,basmane,1360998513#1,Mürsel Paşa Bulvarı,878,225.1,F
+pm_peak_100,s1_acyclic+guard+gate,basmane,711138940#1,,1050,6.5,A
+pm_peak_100,s1_acyclic+guard+gate,cankaya,709905884#0,,232,27.4,C
+pm_peak_100,s1_acyclic+guard+gate,cankaya,9381794#4,Gazi Bulvarı,481,62.4,E
+pm_peak_100,s1_acyclic+guard+gate,cankaya,3038957#3,Gazi Bulvarı,556,64.9,E
+pm_peak_100,s1_acyclic+guard+gate,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,540,63.7,E
+pm_peak_100,s1_acyclic+guard+gate,konak_pier,1557925053#5,Cumhuriyet Bulvarı,238,7.2,A
+pm_peak_100,s1_acyclic+guard+gate,konak_pier,9381795#9,Gazi Bulvarı,287,11.2,B
+pm_peak_100,s1_acyclic+guard+gate,konak_pier,862501938,Gazi Bulvarı,99,13.2,B
+pm_peak_100,s1_acyclic+guard+gate,lozan,866462563#0,Plevne Bulvarı,8,12.1,B
+pm_peak_100,s1_acyclic+guard+gate,lozan,732268593#2,,553,1.5,A
+pm_peak_100,s1_acyclic+guard+gate,lozan,739763293#0,Şair Eşref Bulvarı,308,12.7,B
+pm_peak_100,s1_acyclic+guard+gate,montro,178294394#0,,565,6.7,A
+pm_peak_100,s1_acyclic+guard+gate,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,13.3,B
+pm_peak_100,s1_acyclic+guard+gate,montro,900351175#1,Şair Eşref Bulvarı,298,4.8,A
+pm_peak_100,s1_acyclic+guard+gate,montro,55971741#5,Şehit Nevres Bulvarı,7,8.6,A
+pm_peak_100,s1_acyclic@six,alsancak_station,634192220,Ziya Gökalp Blv. link,5,2460.9,F
+pm_peak_100,s1_acyclic@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,181,9.9,A
+pm_peak_100,s1_acyclic@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1245,13.5,B
+pm_peak_100,s1_acyclic@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1238,21.0,C
+pm_peak_100,s1_acyclic@six,basmane,857609284#0,,418,25.6,C
+pm_peak_100,s1_acyclic@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,990,123.9,F
+pm_peak_100,s1_acyclic@six,basmane,711138940#1,,1048,8.1,A
+pm_peak_100,s1_acyclic@six,cankaya,709905884#0,,270,32.9,C
+pm_peak_100,s1_acyclic@six,cankaya,9381794#4,Gazi Bulvarı,478,64.6,E
+pm_peak_100,s1_acyclic@six,cankaya,3038957#3,Gazi Bulvarı,612,65.8,E
+pm_peak_100,s1_acyclic@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,428,79.9,E
+pm_peak_100,s1_acyclic@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,300,3.3,A
+pm_peak_100,s1_acyclic@six,konak_pier,9381795#9,Gazi Bulvarı,280,8.5,A
+pm_peak_100,s1_acyclic@six,konak_pier,862501938,Gazi Bulvarı,76,8.7,A
+pm_peak_100,s1_acyclic@six,lozan,866462563#0,Plevne Bulvarı,7,9.1,A
+pm_peak_100,s1_acyclic@six,lozan,732268593#2,,679,1.4,A
+pm_peak_100,s1_acyclic@six,lozan,739763293#0,Şair Eşref Bulvarı,224,6.9,A
+pm_peak_100,s1_acyclic@six,montro,178294394#0,,688,5.2,A
+pm_peak_100,s1_acyclic@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,13.6,B
+pm_peak_100,s1_acyclic@six,montro,900351175#1,Şair Eşref Bulvarı,212,4.9,A
+pm_peak_100,s1_acyclic@six,montro,55971741#5,Şehit Nevres Bulvarı,7,19.5,B
+pm_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,634192220,Ziya Gökalp Blv. link,6,3011.2,F
+pm_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,732268594#11,Şair Eşref Bulvarı,351,10.0,A
+pm_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1021,15.4,B
+pm_peak_100,s1_acyclic|ban_left_cankaya,alsancak_station,1304275014,Talatpaşa Bulvarı,1331,24.1,C
+pm_peak_100,s1_acyclic|ban_left_cankaya,basmane,857609284#0,,414,75.9,E
+pm_peak_100,s1_acyclic|ban_left_cankaya,basmane,1360998513#1,Mürsel Paşa Bulvarı,741,322.3,F
+pm_peak_100,s1_acyclic|ban_left_cankaya,basmane,711138940#1,,1027,13.5,B
+pm_peak_100,s1_acyclic|ban_left_cankaya,cankaya,709905884#0,,306,26.8,C
+pm_peak_100,s1_acyclic|ban_left_cankaya,cankaya,9381794#4,Gazi Bulvarı,458,60.6,E
+pm_peak_100,s1_acyclic|ban_left_cankaya,cankaya,3038957#3,Gazi Bulvarı,502,63.0,E
+pm_peak_100,s1_acyclic|ban_left_cankaya,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,624,46.2,D
+pm_peak_100,s1_acyclic|ban_left_cankaya,konak_pier,1557925053#5,Cumhuriyet Bulvarı,302,7.7,A
+pm_peak_100,s1_acyclic|ban_left_cankaya,konak_pier,9381795#9,Gazi Bulvarı,202,13.0,B
+pm_peak_100,s1_acyclic|ban_left_cankaya,konak_pier,862501938,Gazi Bulvarı,224,10.7,B
+pm_peak_100,s1_acyclic|ban_left_cankaya,lozan,866462563#0,Plevne Bulvarı,10,10.7,B
+pm_peak_100,s1_acyclic|ban_left_cankaya,lozan,732268593#2,,735,1.4,A
+pm_peak_100,s1_acyclic|ban_left_cankaya,lozan,739763293#0,Şair Eşref Bulvarı,493,8.0,A
+pm_peak_100,s1_acyclic|ban_left_cankaya,montro,178294394#0,,746,6.9,A
+pm_peak_100,s1_acyclic|ban_left_cankaya,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,19.1,B
+pm_peak_100,s1_acyclic|ban_left_cankaya,montro,900351175#1,Şair Eşref Bulvarı,484,4.4,A
+pm_peak_100,s1_acyclic|ban_left_cankaya,montro,55971741#5,Şehit Nevres Bulvarı,6,18.3,B
+pm_peak_100,s1_acyclic|bus_bays,alsancak_station,634192220,Ziya Gökalp Blv. link,6,2893.4,F
+pm_peak_100,s1_acyclic|bus_bays,alsancak_station,732268594#11,Şair Eşref Bulvarı,145,9.5,A
+pm_peak_100,s1_acyclic|bus_bays,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1185,17.0,B
+pm_peak_100,s1_acyclic|bus_bays,alsancak_station,1304275014,Talatpaşa Bulvarı,1351,23.6,C
+pm_peak_100,s1_acyclic|bus_bays,basmane,857609284#0,,416,88.2,F
+pm_peak_100,s1_acyclic|bus_bays,basmane,1360998513#1,Mürsel Paşa Bulvarı,732,331.8,F
+pm_peak_100,s1_acyclic|bus_bays,basmane,711138940#1,,1026,13.3,B
+pm_peak_100,s1_acyclic|bus_bays,cankaya,709905884#0,,318,23.7,C
+pm_peak_100,s1_acyclic|bus_bays,cankaya,9381794#4,Gazi Bulvarı,452,59.2,E
+pm_peak_100,s1_acyclic|bus_bays,cankaya,3038957#3,Gazi Bulvarı,490,70.6,E
+pm_peak_100,s1_acyclic|bus_bays,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,603,62.2,E
+pm_peak_100,s1_acyclic|bus_bays,konak_pier,1557925053#5,Cumhuriyet Bulvarı,299,7.7,A
+pm_peak_100,s1_acyclic|bus_bays,konak_pier,9381795#9,Gazi Bulvarı,298,12.1,B
+pm_peak_100,s1_acyclic|bus_bays,konak_pier,862501938,Gazi Bulvarı,79,12.7,B
+pm_peak_100,s1_acyclic|bus_bays,lozan,866462563#0,Plevne Bulvarı,10,15.3,B
+pm_peak_100,s1_acyclic|bus_bays,lozan,732268593#2,,745,1.4,A
+pm_peak_100,s1_acyclic|bus_bays,lozan,739763293#0,Şair Eşref Bulvarı,318,9.7,A
+pm_peak_100,s1_acyclic|bus_bays,montro,178294394#0,,755,6.4,A
+pm_peak_100,s1_acyclic|bus_bays,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,12.9,B
+pm_peak_100,s1_acyclic|bus_bays,montro,900351175#1,Şair Eşref Bulvarı,306,4.3,A
+pm_peak_100,s1_acyclic|bus_bays,montro,55971741#5,Şehit Nevres Bulvarı,7,18.9,B
+pm_peak_100,s1_acyclic|street_package,alsancak_station,634192220,Ziya Gökalp Blv. link,6,3424.7,F
+pm_peak_100,s1_acyclic|street_package,alsancak_station,732268594#11,Şair Eşref Bulvarı,354,8.8,A
+pm_peak_100,s1_acyclic|street_package,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1008,14.7,B
+pm_peak_100,s1_acyclic|street_package,alsancak_station,1304275014,Talatpaşa Bulvarı,1314,26.4,C
+pm_peak_100,s1_acyclic|street_package,basmane,857609284#0,,412,73.5,E
+pm_peak_100,s1_acyclic|street_package,basmane,1360998513#1,Mürsel Paşa Bulvarı,738,334.9,F
+pm_peak_100,s1_acyclic|street_package,basmane,711138940#1,,1020,12.9,B
+pm_peak_100,s1_acyclic|street_package,cankaya,709905884#0,,307,22.7,C
+pm_peak_100,s1_acyclic|street_package,cankaya,9381794#4,Gazi Bulvarı,445,51.9,D
+pm_peak_100,s1_acyclic|street_package,cankaya,3038957#3,Gazi Bulvarı,498,58.8,E
+pm_peak_100,s1_acyclic|street_package,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,652,39.1,D
+pm_peak_100,s1_acyclic|street_package,konak_pier,1557925053#5,Cumhuriyet Bulvarı,298,6.9,A
+pm_peak_100,s1_acyclic|street_package,konak_pier,9381795#9,Gazi Bulvarı,201,11.2,B
+pm_peak_100,s1_acyclic|street_package,konak_pier,862501938,Gazi Bulvarı,211,10.1,B
+pm_peak_100,s1_acyclic|street_package,lozan,866462563#0,Plevne Bulvarı,10,10.9,B
+pm_peak_100,s1_acyclic|street_package,lozan,732268593#2,,727,1.4,A
+pm_peak_100,s1_acyclic|street_package,lozan,739763293#0,Şair Eşref Bulvarı,515,7.3,A
+pm_peak_100,s1_acyclic|street_package,montro,178294394#0,,736,7.5,A
+pm_peak_100,s1_acyclic|street_package,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,18.7,B
+pm_peak_100,s1_acyclic|street_package,montro,900351175#1,Şair Eşref Bulvarı,505,4.4,A
+pm_peak_100,s1_acyclic|street_package,montro,55971741#5,Şehit Nevres Bulvarı,6,15.1,B
+pm_peak_100,s1_cyclic,alsancak_station,634192220,Ziya Gökalp Blv. link,3,13927.8,F
+pm_peak_100,s1_cyclic,alsancak_station,732268594#11,Şair Eşref Bulvarı,185,11.0,B
+pm_peak_100,s1_cyclic,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1226,23.8,C
+pm_peak_100,s1_cyclic,alsancak_station,1304275014,Talatpaşa Bulvarı,925,71.6,E
+pm_peak_100,s1_cyclic,basmane,857609284#0,,325,33.2,C
+pm_peak_100,s1_cyclic,basmane,1360998513#1,Mürsel Paşa Bulvarı,937,176.3,F
+pm_peak_100,s1_cyclic,basmane,711138940#1,,1048,9.4,A
+pm_peak_100,s1_cyclic,cankaya,709905884#0,,208,31.9,C
+pm_peak_100,s1_cyclic,cankaya,9381794#4,Gazi Bulvarı,482,59.6,E
+pm_peak_100,s1_cyclic,cankaya,3038957#3,Gazi Bulvarı,566,92.1,F
+pm_peak_100,s1_cyclic,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,555,85.9,F
+pm_peak_100,s1_cyclic,konak_pier,1557925053#5,Cumhuriyet Bulvarı,235,17.1,B
+pm_peak_100,s1_cyclic,konak_pier,9381795#9,Gazi Bulvarı,308,17.9,B
+pm_peak_100,s1_cyclic,konak_pier,862501938,Gazi Bulvarı,95,14.3,B
+pm_peak_100,s1_cyclic,lozan,866462563#0,Plevne Bulvarı,8,12.0,B
+pm_peak_100,s1_cyclic,lozan,732268593#2,,522,1.5,A
+pm_peak_100,s1_cyclic,lozan,739763293#0,Şair Eşref Bulvarı,280,7.5,A
+pm_peak_100,s1_cyclic,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.1,A
+pm_peak_100,s1_cyclic,montro,178294394#0,,534,6.1,A
+pm_peak_100,s1_cyclic,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,16.2,B
+pm_peak_100,s1_cyclic,montro,900351175#1,Şair Eşref Bulvarı,270,5.1,A
+pm_peak_100,s1_cyclic,montro,55971741#5,Şehit Nevres Bulvarı,8,12.2,B
+pm_peak_100,s1_cyclic@six,alsancak_station,634192220,Ziya Gökalp Blv. link,5,2205.1,F
+pm_peak_100,s1_cyclic@six,alsancak_station,732268594#11,Şair Eşref Bulvarı,185,9.4,A
+pm_peak_100,s1_cyclic@six,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1201,12.8,B
+pm_peak_100,s1_cyclic@six,alsancak_station,1304275014,Talatpaşa Bulvarı,1242,19.8,B
+pm_peak_100,s1_cyclic@six,basmane,857609284#0,,417,32.0,C
+pm_peak_100,s1_cyclic@six,basmane,1360998513#1,Mürsel Paşa Bulvarı,986,127.7,F
+pm_peak_100,s1_cyclic@six,basmane,711138940#1,,1046,7.6,A
+pm_peak_100,s1_cyclic@six,cankaya,709905884#0,,270,33.7,C
+pm_peak_100,s1_cyclic@six,cankaya,9381794#4,Gazi Bulvarı,480,51.7,D
+pm_peak_100,s1_cyclic@six,cankaya,3038957#3,Gazi Bulvarı,583,88.9,F
+pm_peak_100,s1_cyclic@six,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,409,99.7,F
+pm_peak_100,s1_cyclic@six,konak_pier,1557925053#5,Cumhuriyet Bulvarı,296,17.5,B
+pm_peak_100,s1_cyclic@six,konak_pier,9381795#9,Gazi Bulvarı,272,10.9,B
+pm_peak_100,s1_cyclic@six,konak_pier,862501938,Gazi Bulvarı,76,16.4,B
+pm_peak_100,s1_cyclic@six,lozan,866462563#0,Plevne Bulvarı,8,11.6,B
+pm_peak_100,s1_cyclic@six,lozan,732268593#2,,680,1.5,A
+pm_peak_100,s1_cyclic@six,lozan,739763293#0,Şair Eşref Bulvarı,224,9.7,A
+pm_peak_100,s1_cyclic@six,montro,178294394#0,,688,4.4,A
+pm_peak_100,s1_cyclic@six,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,17.7,B
+pm_peak_100,s1_cyclic@six,montro,900351175#1,Şair Eşref Bulvarı,213,5.1,A
+pm_peak_100,s1_cyclic@six,montro,55971741#5,Şehit Nevres Bulvarı,7,15.6,B
+pm_peak_100,s2_dqn,alsancak_station,634192220,Ziya Gökalp Blv. link,4,7326.5,F
+pm_peak_100,s2_dqn,alsancak_station,732268594#11,Şair Eşref Bulvarı,219,7.0,A
+pm_peak_100,s2_dqn,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1135,18.3,B
+pm_peak_100,s2_dqn,alsancak_station,1304275014,Talatpaşa Bulvarı,1172,47.4,D
+pm_peak_100,s2_dqn,basmane,857609284#0,,361,119.1,F
+pm_peak_100,s2_dqn,basmane,1360998513#1,Mürsel Paşa Bulvarı,884,223.5,F
+pm_peak_100,s2_dqn,basmane,711138940#1,,959,18.8,B
+pm_peak_100,s2_dqn,cankaya,709905884#0,,256,29.8,C
+pm_peak_100,s2_dqn,cankaya,9381794#4,Gazi Bulvarı,396,233.9,F
+pm_peak_100,s2_dqn,cankaya,3038957#3,Gazi Bulvarı,570,61.7,E
+pm_peak_100,s2_dqn,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,386,122.6,F
+pm_peak_100,s2_dqn,konak_pier,1557925053#5,Cumhuriyet Bulvarı,288,15.9,B
+pm_peak_100,s2_dqn,konak_pier,9381795#9,Gazi Bulvarı,263,11.5,B
+pm_peak_100,s2_dqn,konak_pier,862501938,Gazi Bulvarı,81,45.7,D
+pm_peak_100,s2_dqn,lozan,866462563#0,Plevne Bulvarı,8,11.1,B
+pm_peak_100,s2_dqn,lozan,732268593#2,,643,1.9,A
+pm_peak_100,s2_dqn,lozan,739763293#0,Şair Eşref Bulvarı,201,6.0,A
+pm_peak_100,s2_dqn,montro,178294394#0,,646,14.6,B
+pm_peak_100,s2_dqn,montro,857609282#2,Dr. Refik Saydam Bulvarı,5,6.1,A
+pm_peak_100,s2_dqn,montro,900351175#1,Şair Eşref Bulvarı,190,7.5,A
+pm_peak_100,s2_dqn,montro,55971741#5,Şehit Nevres Bulvarı,5,6.5,A
+pm_peak_100,s2_ippo,alsancak_station,634192220,Ziya Gökalp Blv. link,5,11856.0,F
+pm_peak_100,s2_ippo,alsancak_station,732268594#11,Şair Eşref Bulvarı,208,6.5,A
+pm_peak_100,s2_ippo,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1049,14.5,B
+pm_peak_100,s2_ippo,alsancak_station,1304275014,Talatpaşa Bulvarı,1152,72.0,E
+pm_peak_100,s2_ippo,basmane,857609284#0,,308,268.8,F
+pm_peak_100,s2_ippo,basmane,1360998513#1,Mürsel Paşa Bulvarı,960,103.1,F
+pm_peak_100,s2_ippo,basmane,711138940#1,,887,26.7,C
+pm_peak_100,s2_ippo,cankaya,709905884#0,,250,21.6,C
+pm_peak_100,s2_ippo,cankaya,9381794#4,Gazi Bulvarı,356,110.2,F
+pm_peak_100,s2_ippo,cankaya,3038957#3,Gazi Bulvarı,560,107.1,F
+pm_peak_100,s2_ippo,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,336,90.0,F
+pm_peak_100,s2_ippo,konak_pier,1557925053#5,Cumhuriyet Bulvarı,287,12.0,B
+pm_peak_100,s2_ippo,konak_pier,9381795#9,Gazi Bulvarı,247,14.1,B
+pm_peak_100,s2_ippo,konak_pier,862501938,Gazi Bulvarı,71,26.0,C
+pm_peak_100,s2_ippo,lozan,866462563#0,Plevne Bulvarı,6,20.0,C
+pm_peak_100,s2_ippo,lozan,732268593#2,,613,15.7,B
+pm_peak_100,s2_ippo,lozan,739763293#0,Şair Eşref Bulvarı,205,10.5,B
+pm_peak_100,s2_ippo,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.3,A
+pm_peak_100,s2_ippo,montro,178294394#0,,604,41.3,D
+pm_peak_100,s2_ippo,montro,857609282#2,Dr. Refik Saydam Bulvarı,4,17.1,B
+pm_peak_100,s2_ippo,montro,900351175#1,Şair Eşref Bulvarı,195,5.3,A
+pm_peak_100,s2_ippo,montro,55971741#5,Şehit Nevres Bulvarı,5,19.3,B
+pm_peak_100,s3,alsancak_station,634192220,Ziya Gökalp Blv. link,8,1507.0,F
+pm_peak_100,s3,alsancak_station,732268594#11,Şair Eşref Bulvarı,197,8.7,A
+pm_peak_100,s3,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1091,21.1,C
+pm_peak_100,s3,alsancak_station,1304275014,Talatpaşa Bulvarı,1411,19.4,B
+pm_peak_100,s3,basmane,857609284#0,,446,39.5,D
+pm_peak_100,s3,basmane,1360998513#1,Mürsel Paşa Bulvarı,638,407.5,F
+pm_peak_100,s3,basmane,711138940#1,,1046,9.7,A
+pm_peak_100,s3,cankaya,709905884#0,,334,24.6,C
+pm_peak_100,s3,cankaya,9381794#4,Gazi Bulvarı,450,214.0,F
+pm_peak_100,s3,cankaya,3038957#3,Gazi Bulvarı,426,44.3,D
+pm_peak_100,s3,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,470,58.7,E
+pm_peak_100,s3,konak_pier,1557925053#5,Cumhuriyet Bulvarı,305,24.0,C
+pm_peak_100,s3,konak_pier,9381795#9,Gazi Bulvarı,274,14.4,B
+pm_peak_100,s3,konak_pier,862501938,Gazi Bulvarı,82,32.0,C
+pm_peak_100,s3,lozan,866462563#0,Plevne Bulvarı,8,22.7,C
+pm_peak_100,s3,lozan,732268593#2,,776,1.9,A
+pm_peak_100,s3,lozan,739763293#0,Şair Eşref Bulvarı,238,14.4,B
+pm_peak_100,s3,lozan,899630555#0,Vasıf Çınar Bulvarı,0,8.7,A
+pm_peak_100,s3,montro,178294394#0,,787,10.9,B
+pm_peak_100,s3,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,16.2,B
+pm_peak_100,s3,montro,900351175#1,Şair Eşref Bulvarı,225,7.0,A
+pm_peak_100,s3,montro,55971741#5,Şehit Nevres Bulvarı,5,16.5,B
+pm_peak_100,s3_no_curriculum,alsancak_station,634192220,Ziya Gökalp Blv. link,8,1095.6,F
+pm_peak_100,s3_no_curriculum,alsancak_station,732268594#11,Şair Eşref Bulvarı,198,10.0,A
+pm_peak_100,s3_no_curriculum,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1128,18.3,B
+pm_peak_100,s3_no_curriculum,alsancak_station,1304275014,Talatpaşa Bulvarı,1412,15.6,B
+pm_peak_100,s3_no_curriculum,basmane,857609284#0,,449,31.9,C
+pm_peak_100,s3_no_curriculum,basmane,1360998513#1,Mürsel Paşa Bulvarı,730,268.4,F
+pm_peak_100,s3_no_curriculum,basmane,711138940#1,,1032,8.2,A
+pm_peak_100,s3_no_curriculum,cankaya,709905884#0,,325,64.4,E
+pm_peak_100,s3_no_curriculum,cankaya,9381794#4,Gazi Bulvarı,469,116.8,F
+pm_peak_100,s3_no_curriculum,cankaya,3038957#3,Gazi Bulvarı,466,55.9,E
+pm_peak_100,s3_no_curriculum,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,410,81.0,F
+pm_peak_100,s3_no_curriculum,konak_pier,1557925053#5,Cumhuriyet Bulvarı,304,28.6,C
+pm_peak_100,s3_no_curriculum,konak_pier,9381795#9,Gazi Bulvarı,272,15.5,B
+pm_peak_100,s3_no_curriculum,konak_pier,862501938,Gazi Bulvarı,70,24.9,C
+pm_peak_100,s3_no_curriculum,lozan,866462563#0,Plevne Bulvarı,10,25.6,C
+pm_peak_100,s3_no_curriculum,lozan,732268593#2,,776,1.8,A
+pm_peak_100,s3_no_curriculum,lozan,739763293#0,Şair Eşref Bulvarı,191,14.8,B
+pm_peak_100,s3_no_curriculum,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.1,A
+pm_peak_100,s3_no_curriculum,montro,178294394#0,,787,9.9,A
+pm_peak_100,s3_no_curriculum,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,15.5,B
+pm_peak_100,s3_no_curriculum,montro,900351175#1,Şair Eşref Bulvarı,181,7.2,A
+pm_peak_100,s3_no_curriculum,montro,55971741#5,Şehit Nevres Bulvarı,5,12.8,B
+pm_peak_100,s3_no_hold,alsancak_station,634192220,Ziya Gökalp Blv. link,8,991.7,F
+pm_peak_100,s3_no_hold,alsancak_station,732268594#11,Şair Eşref Bulvarı,216,6.4,A
+pm_peak_100,s3_no_hold,alsancak_station,1359944727#0,Talatpaşa Bulvarı,928,15.5,B
+pm_peak_100,s3_no_hold,alsancak_station,1304275014,Talatpaşa Bulvarı,1353,16.2,B
+pm_peak_100,s3_no_hold,basmane,857609284#0,,386,139.0,F
+pm_peak_100,s3_no_hold,basmane,1360998513#1,Mürsel Paşa Bulvarı,418,750.8,F
+pm_peak_100,s3_no_hold,basmane,711138940#1,,1049,8.0,A
+pm_peak_100,s3_no_hold,cankaya,709905884#0,,218,322.3,F
+pm_peak_100,s3_no_hold,cankaya,9381794#4,Gazi Bulvarı,453,220.4,F
+pm_peak_100,s3_no_hold,cankaya,3038957#3,Gazi Bulvarı,278,25.4,C
+pm_peak_100,s3_no_hold,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,354,60.7,E
+pm_peak_100,s3_no_hold,konak_pier,1557925053#5,Cumhuriyet Bulvarı,303,15.6,B
+pm_peak_100,s3_no_hold,konak_pier,9381795#9,Gazi Bulvarı,229,8.9,A
+pm_peak_100,s3_no_hold,konak_pier,862501938,Gazi Bulvarı,69,28.2,C
+pm_peak_100,s3_no_hold,lozan,866462563#0,Plevne Bulvarı,7,24.3,C
+pm_peak_100,s3_no_hold,lozan,732268593#2,,720,16.5,B
+pm_peak_100,s3_no_hold,lozan,739763293#0,Şair Eşref Bulvarı,194,22.2,C
+pm_peak_100,s3_no_hold,lozan,899630555#0,Vasıf Çınar Bulvarı,1,2.7,A
+pm_peak_100,s3_no_hold,montro,178294394#0,,690,64.4,E
+pm_peak_100,s3_no_hold,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,6.9,A
+pm_peak_100,s3_no_hold,montro,900351175#1,Şair Eşref Bulvarı,183,8.4,A
+pm_peak_100,s3_no_hold,montro,55971741#5,Şehit Nevres Bulvarı,7,6.9,A
+pm_peak_100,s3_no_spillback,alsancak_station,634192220,Ziya Gökalp Blv. link,9,1636.5,F
+pm_peak_100,s3_no_spillback,alsancak_station,732268594#11,Şair Eşref Bulvarı,212,8.3,A
+pm_peak_100,s3_no_spillback,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1100,18.2,B
+pm_peak_100,s3_no_spillback,alsancak_station,1304275014,Talatpaşa Bulvarı,1411,20.5,C
+pm_peak_100,s3_no_spillback,basmane,857609284#0,,446,42.0,D
+pm_peak_100,s3_no_spillback,basmane,1360998513#1,Mürsel Paşa Bulvarı,662,385.0,F
+pm_peak_100,s3_no_spillback,basmane,711138940#1,,1048,10.3,B
+pm_peak_100,s3_no_spillback,cankaya,709905884#0,,332,28.8,C
+pm_peak_100,s3_no_spillback,cankaya,9381794#4,Gazi Bulvarı,450,239.5,F
+pm_peak_100,s3_no_spillback,cankaya,3038957#3,Gazi Bulvarı,433,52.0,D
+pm_peak_100,s3_no_spillback,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,480,46.4,D
+pm_peak_100,s3_no_spillback,konak_pier,1557925053#5,Cumhuriyet Bulvarı,304,15.8,B
+pm_peak_100,s3_no_spillback,konak_pier,9381795#9,Gazi Bulvarı,277,22.5,C
+pm_peak_100,s3_no_spillback,konak_pier,862501938,Gazi Bulvarı,84,28.9,C
+pm_peak_100,s3_no_spillback,lozan,866462563#0,Plevne Bulvarı,8,23.9,C
+pm_peak_100,s3_no_spillback,lozan,732268593#2,,777,1.7,A
+pm_peak_100,s3_no_spillback,lozan,739763293#0,Şair Eşref Bulvarı,237,15.6,B
+pm_peak_100,s3_no_spillback,lozan,899630555#0,Vasıf Çınar Bulvarı,0,1.2,A
+pm_peak_100,s3_no_spillback,montro,178294394#0,,788,8.7,A
+pm_peak_100,s3_no_spillback,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,15.3,B
+pm_peak_100,s3_no_spillback,montro,900351175#1,Şair Eşref Bulvarı,226,7.6,A
+pm_peak_100,s3_no_spillback,montro,55971741#5,Şehit Nevres Bulvarı,6,16.9,B
+pm_peak_100,s3_queue_reward,alsancak_station,634192220,Ziya Gökalp Blv. link,7,5351.5,F
+pm_peak_100,s3_queue_reward,alsancak_station,732268594#11,Şair Eşref Bulvarı,215,11.6,B
+pm_peak_100,s3_queue_reward,alsancak_station,1359944727#0,Talatpaşa Bulvarı,1173,17.9,B
+pm_peak_100,s3_queue_reward,alsancak_station,1304275014,Talatpaşa Bulvarı,1296,44.4,D
+pm_peak_100,s3_queue_reward,basmane,857609284#0,,422,29.0,C
+pm_peak_100,s3_queue_reward,basmane,1360998513#1,Mürsel Paşa Bulvarı,857,206.4,F
+pm_peak_100,s3_queue_reward,basmane,711138940#1,,1048,10.1,B
+pm_peak_100,s3_queue_reward,cankaya,709905884#0,,299,25.8,C
+pm_peak_100,s3_queue_reward,cankaya,9381794#4,Gazi Bulvarı,470,102.1,F
+pm_peak_100,s3_queue_reward,cankaya,3038957#3,Gazi Bulvarı,542,75.5,E
+pm_peak_100,s3_queue_reward,cankaya,711137756#2,Gazi Osman Paşa Bulvarı,425,119.9,F
+pm_peak_100,s3_queue_reward,konak_pier,1557925053#5,Cumhuriyet Bulvarı,293,29.0,C
+pm_peak_100,s3_queue_reward,konak_pier,9381795#9,Gazi Bulvarı,272,19.2,B
+pm_peak_100,s3_queue_reward,konak_pier,862501938,Gazi Bulvarı,86,23.2,C
+pm_peak_100,s3_queue_reward,lozan,866462563#0,Plevne Bulvarı,9,15.1,B
+pm_peak_100,s3_queue_reward,lozan,732268593#2,,715,1.9,A
+pm_peak_100,s3_queue_reward,lozan,739763293#0,Şair Eşref Bulvarı,225,11.1,B
+pm_peak_100,s3_queue_reward,montro,178294394#0,,724,16.7,B
+pm_peak_100,s3_queue_reward,montro,857609282#2,Dr. Refik Saydam Bulvarı,6,11.9,B
+pm_peak_100,s3_queue_reward,montro,900351175#1,Şair Eşref Bulvarı,213,8.6,A
+pm_peak_100,s3_queue_reward,montro,55971741#5,Şehit Nevres Bulvarı,5,11.5,B

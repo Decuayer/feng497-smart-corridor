@@ -22,6 +22,35 @@ traffic). Use the fine-tuned model only where an ambulance observation is wanted
 an observability event: camera data never drives signal control (ADR 0006, ADR 0008). Before
 either goes into the edge config, the Tekel day sample must be checked (pending).
 
+## Update 2026-12-20: the car regression, and a fault in the test labels
+
+**Fix: a model per class.** The stock COCO model keeps every class it knows (car, bus, light
+commercial, motorcycle); the fine-tuned model may only *add* ambulance (`model.extra` in the edge
+configuration, off by default). The code refuses a second model for a class the main model already
+sees, so counting can no longer use a detector that is worse on cars. Counting (`flows`, `run`)
+always used the stock model; the regression never reached a count.
+
+**Fault found on the way.** Open Images labels 88 of the 94 test ambulances a second time, as van or
+truck (7 as car), so the table below expects two detections for one vehicle. A pipeline that rightly
+reports one box per vehicle then loses on light commercial (AP50 0.22 with the original labels,
+[`eval_per_class.json`](eval_per_class.json)). The table here keeps only the ambulance label on such a
+vehicle, for all three models alike (`evaluate.py --one-label`,
+[`eval_one_label.json`](eval_one_label.json)). The rule was added after seeing that result.
+
+| AP50 (one label per ambulance) | Test boxes | Stock COCO | Fine-tuned | **Per class** |
+|---|---|---|---|---|
+| car | 202 | 0.59 | 0.52 | **0.60** |
+| bus | 161 | 0.82 | 0.79 | 0.81 |
+| light_commercial | 73 | 0.22 | 0.40 | 0.40 |
+| motorcycle | 156 | 0.79 | 0.78 | 0.79 |
+| ambulance | 94 | 0 | 0.85 | 0.85 |
+| **mean of the 5 classes** | 686 | 0.49 | 0.67 | **0.69** |
+
+- Cars are back at the stock level. Small differences (0.59/0.60, 0.82/0.81) are noise at this size.
+- Two models cost about twice the inference time; on the Jetson this is not measured.
+- The *training* labels have the same fault (223 of 405 ambulances). A retraining should clean them
+  first; that was not done here.
+
 ## Setup
 
 - **Model:** YOLOv8n from the COCO weights, 60 epochs, 640 px, batch 16, seed 0, deterministic,

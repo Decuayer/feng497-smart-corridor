@@ -18,31 +18,38 @@ from corridor_ai.common.registry import load_fixture
 log = logging.getLogger("bridge")
 
 # Scenario name of the contract -> fixture of ai/configs/fixtures.yaml.
+# Every scenario of izmir_twin_v2 (ADR 0010); the first four names are the old ones of the v1 twin.
 SCENARIO_FIXTURES = {
-    "base": "izmir_twin_v1",
-    "am_peak": "izmir_twin_v1_am_peak",
-    "pm_peak": "izmir_twin_v1_pm_peak",
-    "incident": "izmir_twin_v1_incident",
-    # live_camera: the base demand plus the live twin's extra vehicles on the camera's lanes
+    "base": "izmir_twin_v2_offpeak",
+    "am_peak": "izmir_twin_v2_am_peak_100",
+    "pm_peak": "izmir_twin_v2_pm_peak_100",
+    "incident": "izmir_twin_v2_pm_incident",
+    # live_camera: the off-peak demand plus the live twin's extra vehicles on the camera's lanes
     # (bridge/live_demand.py, ADR 0008); without recent camera bins it stays on the profile.
-    "live_camera": "izmir_twin_v1",
-}
+    "live_camera": "izmir_twin_v2_offpeak",
+    **{
+        s: f"izmir_twin_v2_{s}"
+        for s in ("am_peak_100", "pm_peak_100", "pm_peak_110", "pm_peak_120", "pm_incident",
+                  "pm_emergency", "event_kordon", "offpeak")
+    },
+}  # fmt: skip
+OLD_NAMES = ("base", "am_peak", "pm_peak", "incident", "live_camera")
 
 
 def scenario_fixture(name: str) -> str:
     if name in SCENARIO_FIXTURES:
         return SCENARIO_FIXTURES[name]
     if re.fullmatch(r"camera_calibrated_[a-z0-9_]{1,48}", name):
-        return f"izmir_twin_v1_{name}"
+        return f"izmir_twin_v2_{name}"
     raise ValueError(f"unknown scenario {name}")
 
 
 def fixture_scenario(fixture: str) -> str:
     """Contract scenario name for a fixture (others are reported as base)."""
     for scen, fx in SCENARIO_FIXTURES.items():
-        if fx == fixture and scen != "live_camera":
+        if fx == fixture and scen not in OLD_NAMES:
             return scen
-    m = re.fullmatch(r"izmir_twin_v1_(camera_calibrated_[a-z0-9_]{1,48})", fixture)
+    m = re.fullmatch(r"izmir_twin_v2_(camera_calibrated_[a-z0-9_]{1,48})", fixture)
     return m.group(1) if m else "base"
 
 
@@ -51,7 +58,7 @@ def demand_source(scenario: str, fixture: str) -> str:
         return "live_camera"
     if scenario.startswith("camera_calibrated_"):
         return "recorded_camera"
-    return "izum_profile" if fixture.startswith("izmir_twin_v1") else "synthetic"
+    return "izum_profile" if fixture.startswith("izmir_twin") else "synthetic"
 
 
 @dataclass
@@ -73,7 +80,9 @@ class Runtime:
         result, reason = "applied", None
         try:
             if cmd == "set_controller":
-                result, reason = bridge.request_controller(body["controller"])
+                result, reason = bridge.request_controller(
+                    body["controller"], body.get("guard", False), body.get("gate", False)
+                )
                 self._pending_switch = cid if result == "pending" else None
             elif cmd == "set_speed":
                 self.speed = float(body["speed"])
@@ -84,12 +93,25 @@ class Runtime:
             elif cmd == "reset":
                 self.restart = True
             elif cmd == "dispatch_emergency":
-                if body.get("route_id", "corridor") != "corridor":
-                    result, reason = "rejected", f"unknown route {body['route_id']}"
-                elif bridge.add_emergency(body["vehicle_type"]) is None:
-                    result, reason = "rejected", "this scenario has no corridor route"
+                route = body.get("route_id", "corridor")
+                route = None if route == "corridor" else route  # the KPI route
+                if bridge.add_emergency(body["vehicle_type"], route=route) is None:
+                    result, reason = "rejected", f"unknown route {route or 'corridor'}"
                 else:
                     reason = "operator-dispatched (simulation); preemption via its V2I frames"
+            elif cmd == "set_demand":
+                bridge.set_demand(int(body["demand_pct"]))
+                reason = "for vehicles that enter from now on"
+            elif cmd == "inject_incident":
+                street = bridge.inject_incident(body["link_id"], body["lane"], body["duration_s"])
+                reason = f"{street}, lane {body['lane'] + 1}; clears by itself"
+            elif cmd == "clear_incident":
+                if not bridge.clear_incident():
+                    result, reason = "rejected", "no incident was injected"
+            elif cmd == "set_shadow":
+                bridge.shadow_on = body["enabled"]
+                self.restart = True  # both runs must start together
+                reason = "the simulation starts again, so that both runs see the same traffic"
             else:
                 result, reason = "rejected", f"unknown command {cmd}"
         except (KeyError, ValueError) as exc:
@@ -119,6 +141,9 @@ class Runtime:
             "demand_source": demand_source(self.scenario, self.fixture),
             "speed": min(self.speed, 8.0),  # the contract's range; --speed may be higher
         }
+        for key, value in (("guard", "guard"), ("gate", "gate"), ("demand_pct", "demand_pct"),
+                           ("shadow", "shadow_on")):  # fmt: skip
+            out[key] = getattr(bridge, value)
         if bridge.pending:
             out["controller_pending"] = bridge.pending
         notice = bridge.notice or ("link lost: local Webster" if bridge.fallback else None)

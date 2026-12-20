@@ -14,7 +14,9 @@
 # * actuation: hil (has an ESP32 controller on the bench) | sim_only. The backend
 #   never forwards a command to control/... for a sim_only light.
 # * location: centre of the junction in osm_alsancak_v1 (WGS84).
-# Phase plans and camera lanes per light: registry/*.json (generated).
+# Phase plans and camera lanes per light: registry/*.json (generated from izmir_twin_v2). The
+# 14 further lights of that twin have no id here: they run in the simulation only, get no
+# signal_command, and `sim_metrics` names them by their SUMO id.
 # =====================================================================
 status: DRAFT
 version: 0.2.0
@@ -196,6 +198,8 @@ network_lights:
     prototype_fixture_v1:
       fixture: ai/sim_fixtures/osm_alsancak_v1
       tls_id: "GS_14456560"
+    # DRAFT (ADR 0010): only where the v2 twin joined the light into a larger controller
+    izmir_twin_v2: {tls_id: "cluster_14456560_668611205_6863081868_71240326"}
   - id: ziya_gokalp_x_ali_cetinkaya
     display_name: Ziya Gökalp × Ali Çetinkaya
     class: network

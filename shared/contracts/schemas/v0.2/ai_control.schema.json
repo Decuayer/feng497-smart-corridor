@@ -22,7 +22,11 @@
         "set_scenario",
         "set_speed",
         "dispatch_emergency",
-        "reset"
+        "reset",
+        "set_demand",
+        "inject_incident",
+        "clear_incident",
+        "set_shadow"
       ]
     },
     "controller": {
@@ -30,13 +34,17 @@
         "fixed_time",
         "webster",
         "dqn",
-        "ippo"
+        "ippo",
+        "optimised_fixed",
+        "actuated",
+        "max_pressure",
+        "marl_v2"
       ],
-      "description": "set_controller: the control of the six pilot lights."
+      "description": "set_controller: the strategy. fixed_time = today's plans (B0), optimised_fixed = B1, actuated = B2, max_pressure = S1, marl_v2 = S3; dqn and ippo are the learned v1 methods. On the six pilots, or on every light of the v2 twin."
     },
     "scenario": {
       "type": "string",
-      "pattern": "^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$",
+      "pattern": "^(base|am_peak|pm_peak|incident|live_camera|am_peak_100|pm_peak_100|pm_peak_110|pm_peak_120|pm_incident|pm_emergency|event_kordon|offpeak|camera_calibrated_[a-z0-9_]{1,48})$",
       "description": "set_scenario: a twin scenario, a recorded camera-calibrated one, or live_camera (simulated demand follows the Tekel camera; ADR 0008)."
     },
     "speed": {
@@ -66,6 +74,41 @@
         "admin",
         "operator"
       ]
+    },
+    "guard": {
+      "type": "boolean",
+      "description": "set_controller: spillback guard (S4) on top of the strategy."
+    },
+    "gate": {
+      "type": "boolean",
+      "description": "set_controller: perimeter gating of the core (S5) on top of the strategy."
+    },
+    "demand_pct": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 130,
+      "description": "set_demand: demand in % of the scenario's own demand, for vehicles that enter from now on."
+    },
+    "link_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_#:.-]{1,64}$",
+      "description": "inject_incident: street section (SUMO edge) of the twin."
+    },
+    "lane": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7,
+      "description": "inject_incident: lane index, 0 = kerb lane."
+    },
+    "duration_s": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 3600,
+      "description": "inject_incident: simulated seconds; the incident then clears by itself."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "set_shadow: run a second simulation with today's plans (B0), same demand and seed."
     }
   },
   "allOf": [
@@ -123,6 +166,50 @@
         "required": [
           "route_id",
           "vehicle_type"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "set_demand"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "demand_pct"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "inject_incident"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "link_id",
+          "lane",
+          "duration_s"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "set_shadow"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "enabled"
         ]
       }
     }

@@ -14,11 +14,10 @@ from corridor_twin import plans as P
 from corridor_twin import scenarios as S
 from corridor_twin.config import TwinConfig
 from corridor_twin.network import build_network, check_camera_approaches, finish_network
-from corridor_twin.paths import SCEN_DIR
 
 
 def scen_root(cfg: TwinConfig) -> Path:
-    return (cfg.out_root / "scenarios") if cfg.out_root else SCEN_DIR
+    return cfg.scen_dir
 
 
 def hour_scale(cfg: TwinConfig, hour: str) -> float:
@@ -29,11 +28,34 @@ def obs_scale(cfg: TwinConfig, hour: str) -> float:
     return float(cfg.raw["demand"].get("observed_scale", {}).get(hour, 1.0))
 
 
-def build(cfg: TwinConfig, log=print) -> dict[str, Any]:
-    import sumolib
+def check_network(cfg: TwinConfig, net, net_file: Path) -> None:
+    """Camera lanes, pilots, conflicts and signal limits; raises on any problem."""
     from corridor_ai.common.config import SignalLimits
     from corridor_ai.netbuild.checks import check_net
     from corridor_ai.netbuild.tls_plans import plan_issues
+
+    gen = cfg.generated_dir
+    problems = check_camera_approaches(net, cfg)
+    limits = SignalLimits()
+    checks = check_net(str(net_file))
+    for tid, prog in P.read_programs(gen / "tllogic.tll.xml").items():
+        problems += [f"{tid}: {i}" for i in plan_issues(prog, limits)]
+    for cid in cfg.raw["pilot"]:
+        if cid not in checks:
+            problems.append(f"pilot {cid} has no traffic light")
+    for t, c in checks.items():  # conflicting greens / unyielded conflicts / timing: fail
+        problems += [f"{t}: {k} {v}" for k, v in (("conflicting greens", c.gg_conflicts),
+                     ("unyielded", c.unyielded), ("timing", c.timing)) if v]  # fmt: skip
+    if problems:
+        raise RuntimeError("network checks failed:\n  " + "\n  ".join(problems))
+
+
+def build(cfg: TwinConfig, log=print) -> dict[str, Any]:
+    if cfg.raw["demand"].get("method") == "lp":
+        from corridor_twin.build_lp import build_lp
+
+        return build_lp(cfg, log)
+    import sumolib
 
     gen = cfg.generated_dir
     log("1/6 network (OSM -> netconvert stages 1-3)")
@@ -75,19 +97,7 @@ def build(cfg: TwinConfig, log=print) -> dict[str, Any]:
     D.write_json(gen / "webster.json", report)
     net_file = finish_network(cfg, gen / "tllogic.tll.xml")
     net = sumolib.net.readNet(str(net_file), withPrograms=True)
-    problems = check_camera_approaches(net, cfg)
-    limits = SignalLimits()
-    checks = check_net(str(net_file))
-    for tid, prog in P.read_programs(gen / "tllogic.tll.xml").items():
-        problems += [f"{tid}: {i}" for i in plan_issues(prog, limits)]
-    for cid in cfg.raw["pilot"]:
-        if cid not in checks:
-            problems.append(f"pilot {cid} has no traffic light")
-    for t, c in checks.items():  # conflicting greens / unyielded conflicts / timing: fail
-        problems += [f"{t}: {k} {v}" for k, v in (("conflicting greens", c.gg_conflicts),
-                     ("unyielded", c.unyielded), ("timing", c.timing)) if v]  # fmt: skip
-    if problems:
-        raise RuntimeError("network checks failed:\n  " + "\n  ".join(problems))
+    check_network(cfg, net, net_file)
 
     log("5/6 scenarios")
     sc = cfg.raw["scenarios"]
@@ -186,7 +196,10 @@ def committed_files(cfg: TwinConfig) -> tuple[list[str], list[str]]:
     nets = [str(p.relative_to(net_dir)) for p in sorted(net_dir.rglob("*"))
             if p.is_file() and ("generated" in p.parts or p.name in OUTPUTS)
             and p.name not in NOT_BUILT]  # fmt: skip
-    scen = [str(p.relative_to(SCEN_DIR)) for p in sorted(SCEN_DIR.rglob("*")) if p.is_file()]
+    # camera_calibrated_* comes from `camera` (a recorded session), not from `build`
+    root = cfg.scen_dir
+    rels = [p.relative_to(root) for p in sorted(root.rglob("*")) if p.is_file()]
+    scen = [str(r) for r in rels if not r.parts[0].startswith("camera_")]
     return nets, scen
 
 
@@ -200,7 +213,7 @@ def check(cfg: TwinConfig, tmp: Path, log=print) -> list[str]:
     build(twin, log=log)
     nets, scen = committed_files(cfg)
     return compare(cfg.path.parent, tmp, nets) + [
-        f"scenarios/{r}" for r in compare(SCEN_DIR, tmp / "scenarios", scen)
+        f"scenarios/{r}" for r in compare(cfg.scen_dir, tmp / "scenarios", scen)
     ]
 
 

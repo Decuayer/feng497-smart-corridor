@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from corridor_ai.bridge.actions import SimActions
 from corridor_ai.bridge.commands import CommandStream
 from corridor_ai.bridge.link import Client, LinkMonitor, MqttSettings, read_env_file
 from corridor_ai.bridge.messages import (
@@ -74,10 +75,10 @@ def test_verified_request_is_accepted_by_the_preemption_manager():
 
 # ---- commands --------------------------------------------------------------------------------
 class OneLight:
-    """Drives a real PhaseMachine for the light `lozan` (three phases)."""
+    """Drives a real PhaseMachine for the light `cankaya` (three phases)."""
 
     def __init__(self, planned=None):
-        self.light = next(x for x in load_lights().values() if x.id == "lozan")
+        self.light = next(x for x in load_lights().values() if x.id == "cankaya")
         self.tls = self.light.tls_id
         self.machine = PhaseMachine(self.tls, ["Grr", "rGr", "rrG"], LIMITS)
         self.sim = SimpleNamespace(
@@ -206,7 +207,9 @@ def test_outside_transponder_gets_one_vehicle_in_sumo(demand_bridge):
     b = demand_bridge
     for kind in ("request", "update", "update"):
         b.emergency(verified(kind, "fire_truck"))
-    assert b.sim.added == [("demand1", "ev_corridor", "firebrigade")]
+    for name, kw in b._todo:
+        SimActions(b.sim).apply(name, kw)  # what the next second does
+    assert b.sim.added == [("demand1", "ev_konak_to_alsancak", "firebrigade")]
     assert [m["sim"]["sumo_vehicle_id"] for m in b.submitted] == ["demand1"]
     b.sim.departed = ["demand1"]
     assert b.transponders.collect(b.sim) == []  # no second transponder for the same vehicle
@@ -218,6 +221,8 @@ def test_outside_transponder_gets_one_vehicle_in_sumo(demand_bridge):
 def test_ambulance_on_demand_uses_a_simulated_transponder(demand_bridge):
     b = demand_bridge
     assert b.add_emergency() == "demand1"
+    for name, kw in b._todo:
+        SimActions(b.sim).apply(name, kw)
     b.sim.departed = ["demand1"]
     ((rid, frame),) = b.transponders.collect(b.sim)
     assert frame["key_id"] == "ambulance-sim-01"

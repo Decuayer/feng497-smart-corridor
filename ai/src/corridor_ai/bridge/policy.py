@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 
 from corridor_ai.common.config import ExperimentConfig
+from corridor_ai.control.topology import Topology
 from corridor_ai.marl.actions import action_mask, action_to_request
 from corridor_ai.marl.observations import observation_size, observe_agents
 from corridor_ai.sim.tls_model import TLSModel
@@ -32,7 +34,9 @@ class MarlController:
         cfg: ExperimentConfig,
         models: dict[str, TLSModel],
         agent_tls: dict[str, str],
+        topology: Topology | None = None,
     ) -> None:
+        """``topology`` is needed for policies with the congestion observation (version 2)."""
         import torch
 
         from corridor_ai.marl.agents.dqn import DQNAgent
@@ -42,6 +46,7 @@ class MarlController:
         self.cfg, self.models, self.agent_tls = cfg, models, agent_tls
         self.tls_ids = tuple(agent_tls.values())
         self.k_max = cfg.env.k_max or max(models[t].n_phases for t in self.tls_ids)
+        self.topology, self.congestion = topology, None
         if checkpoint_algo(checkpoint) == "dqn":
             agent, info = DQNAgent.load(checkpoint, cfg.dqn)
             net, self._choose = agent.q, agent.act
@@ -51,8 +56,13 @@ class MarlController:
             net = agent.net
             self._choose = lambda o, m: agent.act(o, m, deterministic=True)[0]
             self.issuer = "marl_ppo"
-        expected = observation_size(self.k_max, len(agent_tls))
-        if info["obs_dim"] != expected or info["n_actions"] != self.k_max + 1:
+        versions = {observation_size(self.k_max, len(agent_tls), v): v
+                    for v in ((1, 2) if topology else (1,))}  # fmt: skip
+        # the hold is part of what the policy learned: without it, it switches far too often
+        self.env = replace(cfg.env, obs_version=versions.get(info["obs_dim"], 1),
+                           hold_s=int(info.get("hold_s", 0)))  # fmt: skip
+        expected = " or ".join(map(str, versions))
+        if info["obs_dim"] not in versions or info["n_actions"] != self.k_max + 1:
             raise ValueError(
                 f"{checkpoint} was trained on {info.get('fixture', 'another fixture')} "
                 f"(obs_dim {info['obs_dim']}); this fixture and control mode need {expected}"
@@ -62,13 +72,17 @@ class MarlController:
         self.fixture = info.get("fixture")
 
     def reset(self, sim: CorridorSim) -> None:  # noqa: ARG002 - interface
-        return None
+        if self.env.obs_version == 2:
+            from corridor_ai.marl.pressure import CongestionState
+
+            self.congestion = CongestionState(self.topology)
 
     def act(self, sim: CorridorSim) -> dict[str, int | None]:
-        if int(sim.time_s) % self.cfg.env.decision_interval_s:
+        limits, env = self.cfg.limits, self.env
+        if int(sim.time_s) % env.decision_interval_s:
             return {}
-        limits, env = self.cfg.limits, self.cfg.env
-        obs = observe_agents(sim, self.agent_tls, self.models, self.k_max, limits, env)
+        obs = observe_agents(sim, self.agent_tls, self.models, self.k_max, limits, env,
+                             self.congestion)  # fmt: skip
         masks = [action_mask(sim.machines[t], self.k_max, limits, env) for t in self.tls_ids]
         try:
             actions = self._choose(np.stack(list(obs.values())), np.stack(masks))

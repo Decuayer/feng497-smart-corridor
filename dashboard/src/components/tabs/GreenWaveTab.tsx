@@ -57,7 +57,7 @@ export function GreenWaveTab() {
         {save !== null && (
           <strong>
             Transit {Math.round(save * 100)} % shorter with the green wave (this one run; the
-            Results tab has the 10-seed figures)
+            Results tab has the figures over many seeds)
           </strong>
         )}
       </div>
@@ -69,7 +69,7 @@ export function GreenWaveTab() {
       >
         {gw.lights.map((li) => (
           <g key={li.tls + li.edge}>
-            {stateRuns(r.states[li.tls] ?? "")
+            {stateRuns(r.states[li.edge] ?? "")
               .filter((s) => s.from < tMax)
               .map((s) => (
                 <rect

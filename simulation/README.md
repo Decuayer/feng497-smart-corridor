@@ -1,15 +1,37 @@
-# simulation/: Digital twin (SUMO) `izmir_twin_v1`
+# simulation/: Digital twin (SUMO)
 
 - **Owner:** Öykü Doğa Dabak (CE). Built on 2026-12-18 by Demir for the presentation (authorised
   work in this module); see [HANDOFF.md](HANDOFF.md) for the handover.
-- **Status:** v1. Network, estimated signal plans, IZUM-calibrated demand, five scenarios, TraCI
-  layer, validation report. Validation only in simulation; nothing here talks to a real controller.
+- **Status:** two twins. **`izmir_twin_v2` is the current one** (congestion study, demo, results v2.0);
+  `izmir_twin_v1` stays for results v1.0. Validation only in simulation; nothing here talks to a real
+  controller.
 
-## What it is
+## `izmir_twin_v2`: the peaks at 100 % of the counts
 
-The SUMO digital twin of the Alsancak–Konak pilot area, built from OpenStreetMap in one command.
-It replaces the AI-side placeholder networks (`ai/sim_fixtures/osm_alsancak_v*`) as the
-network of the demo, the evaluation and the bridge (ai fixture `izmir_twin_v1*`).
+v1 locked up above about a quarter of the counted peak traffic. v2 asks for all of it and stays alive
+([ADR 0010](../docs/decisions/0010-twin-v2-full-demand.md)). The streets serve 87–89 % of the two morning
+counts, so the GEH target is **not met** in the peaks; it is met off-peak. All targets, met or not:
+[validation/REPORT_v2.md](validation/REPORT_v2.md).
+
+| Part | Where |
+|---|---|
+| Network, and every change to the map data with its reason | `network/izmir_twin_v2/`, [FIXES.md](network/izmir_twin_v2/FIXES.md) |
+| Scenarios | `scenarios/izmir_twin_v2/`: `am_peak_100`, `pm_peak_100`, `_110`, `_120`, `pm_incident`, `pm_emergency`, `event_kordon`, `offpeak`, `camera_calibrated_*` |
+| Street measures (bus bays, turn bans, new signals) | `python -m corridor_twin --twin izmir_twin_v2 measures`; not committed, rebuilt on demand |
+
+```bash
+python -m corridor_twin --twin izmir_twin_v2 build [--check]
+python -m corridor_twin --twin izmir_twin_v2 validate                 # seeds 3000-3004
+python -m corridor_twin --twin izmir_twin_v2 camera ../data/raw/tekel_flows/<session>   # seeds 3000-3002
+```
+
+Seeds 1000–1011 belong to the final evaluation (`docs/congestion/evaluation_plan.md`); do not use them here.
+
+## `izmir_twin_v1`
+
+The first SUMO twin of the Alsancak–Konak pilot area, built from OpenStreetMap in one command. It
+replaced the AI-side placeholder networks (`ai/sim_fixtures/osm_alsancak_v*`); results v1.0 use it
+(ai fixture `izmir_twin_v1*`).
 
 | Part | Where | Method (decisions marked ASSUMPTION in the files) |
 |---|---|---|

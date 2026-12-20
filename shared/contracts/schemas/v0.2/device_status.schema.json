@@ -67,7 +67,11 @@
             "fixed_time",
             "webster",
             "dqn",
-            "ippo"
+            "ippo",
+            "optimised_fixed",
+            "actuated",
+            "max_pressure",
+            "marl_v2"
           ]
         },
         "controller_pending": {
@@ -76,6 +80,10 @@
             "webster",
             "dqn",
             "ippo",
+            "optimised_fixed",
+            "actuated",
+            "max_pressure",
+            "marl_v2",
             null
           ],
           "description": "Requested, waits for a phase boundary."
@@ -88,7 +96,7 @@
         },
         "scenario": {
           "type": "string",
-          "pattern": "^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$"
+          "pattern": "^(base|am_peak|pm_peak|incident|live_camera|am_peak_100|pm_peak_100|pm_peak_110|pm_peak_120|pm_incident|pm_emergency|event_kordon|offpeak|camera_calibrated_[a-z0-9_]{1,48})$"
         },
         "fixture": {
           "type": "string",
@@ -130,7 +138,11 @@
                 "set_scenario",
                 "set_speed",
                 "dispatch_emergency",
-                "reset"
+                "reset",
+                "set_demand",
+                "inject_incident",
+                "clear_incident",
+                "set_shadow"
               ]
             },
             "result": {
@@ -146,6 +158,25 @@
               "maxLength": 200
             }
           }
+        },
+        "guard": {
+          "type": "boolean"
+        },
+        "gate": {
+          "type": "boolean"
+        },
+        "demand_pct": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 130
+        },
+        "shadow": {
+          "type": "boolean",
+          "description": "The shadow baseline runs."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

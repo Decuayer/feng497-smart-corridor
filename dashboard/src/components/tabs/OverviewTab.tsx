@@ -1,37 +1,54 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Card } from "@/components/Card";
+import { Tile } from "@/components/Tile";
 import { runtimeLine, type AiRuntime } from "@/lib/aiControl";
+import { type Headline, headlines, type ResultsV2 } from "@/lib/resultsV2";
+import { strategyLabel } from "@/lib/replay";
 
 const STEPS = [
   {
-    id: "sense",
-    title: "Sense",
-    body: "Simulated detectors on 6 pilot junctions; live IZUM cameras (observability only); signed V2I requests from emergency vehicles.",
+    id: "problem",
+    title: "Real congestion",
+    body: "The twin asks for 100 % of the peak demand: the morning was counted by IZUM, the evening is estimated from it. Queues reach back over several junctions and some vehicles cannot even enter.",
   },
   {
-    id: "twin",
-    title: "Digital twin",
-    body: "SUMO model of Alsancak – Konak from OpenStreetMap, IZUM-calibrated demand; camera counts may set its demand (ADR 0008).",
+    id: "diagnosis",
+    title: "Diagnosis",
+    body: "Full streets block the junctions behind them, so green time is lost. Signals can share out the road space better; they cannot add any.",
   },
   {
-    id: "ai",
-    title: "Decide",
-    body: "DQN / IPPO agents choose the next phase every few seconds; the green wave pre-clears the lights ahead of an ambulance.",
+    id: "options",
+    title: "Tested options",
+    body: "Better fixed plans, actuated and max-pressure control, learned controllers, a spillback guard, gating and street measures, all on the same traffic.",
   },
   {
-    id: "safety",
-    title: "Keep it safe",
-    body: "Every command passes the phase machine and the backend gateway: green 10–60 s, yellow 3 s, all-red 1 s, never conflicting greens.",
+    id: "package",
+    title: "Recommended package",
+    body: "Re-time the fixed plans, decide on two street works, then test max-pressure control in a supervised pilot. Max-pressure had the least delay, but side streets wait longer.",
   },
   {
-    id: "act",
-    title: "Act (simulated)",
-    body: "Fake ESP32 controllers apply the phases in the testbench. Nothing ever commands a real traffic light.",
+    id: "field",
+    title: "Field plan",
+    body: "First only watching and recommending, then one or two junctions with A/B days and a hardware interlock. Nothing here commands a real traffic light.",
   },
 ];
 
-/** The story of the system for a first-time viewer, with an animated data flow. */
+function Figures({ title, items }: { title: string; items: Headline[] }) {
+  return (
+    <div>
+      <h4>{title}</h4>
+      <div className="grid g-3">
+        {items.map((h) => (
+          <Tile key={h.label} {...h} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The story of the system for a first-time viewer. */
 export function OverviewTab({
   runtime,
   onOpen,
@@ -39,10 +56,18 @@ export function OverviewTab({
   runtime: AiRuntime | null;
   onOpen: (tab: string) => void;
 }) {
+  const [r, setR] = useState<ResultsV2 | null>(null);
+  useEffect(() => {
+    fetch("/data/results_v2_0.json")
+      .then((x) => (x.ok ? x.json() : null))
+      .then(setR)
+      .catch(() => setR(null));
+  }, []);
+  const h = headlines(r);
   return (
     <>
       <Card title="What this demo shows" sub="FENG 497 capstone, Izmir University of Economics">
-        <ol className="pipeline" aria-label="Data flow">
+        <ol className="pipeline" aria-label="Story of the study">
           {STEPS.map((s, i) => (
             <li key={s.id} className="pipe-step">
               <span className="pipe-num" aria-hidden>
@@ -54,6 +79,23 @@ export function OverviewTab({
             </li>
           ))}
         </ol>
+        {r && h.effect.length > 0 ? (
+          <>
+            <Figures title="Evening peak with today's plans" items={h.problem} />
+            <Figures
+              title={`With the strategy for the pilot: ${strategyLabel(r.meta.package)}`}
+              items={h.effect}
+            />
+            <p className="sub">
+              Source: {r.meta.source}; {r.meta.seeds.length} seeds. Simulation, not a measurement in
+              the street.
+            </p>
+          </>
+        ) : (
+          <p className="sub">
+            The headline numbers appear here when the results v2.0 have been built.
+          </p>
+        )}
         <p className="sub">Now running: {runtimeLine(runtime)}</p>
       </Card>
 
@@ -66,7 +108,7 @@ export function OverviewTab({
             Open live control
           </button>
         </Card>
-        <Card title="2. Compare" sub="Fixed-time and AI on the same traffic, side by side.">
+        <Card title="2. Compare" sub="Two strategies on the same traffic, side by side.">
           <button className="btn" onClick={() => onOpen("replay")}>
             Open before / after
           </button>
@@ -94,13 +136,16 @@ export function OverviewTab({
             <tr>
               <td>Traffic demand</td>
               <td>
-                IZUM counts and profiles, scaled to what the twin carries; live or recorded Tekel
-                camera counts when selected
+                morning peak: 100 % of the IZUM counts; evening peak: estimated from them with the
+                daily profile; live or recorded Tekel camera counts when selected
               </td>
             </tr>
             <tr>
               <td>Cameras</td>
-              <td>real public IZUM streams, numbers only, never used for signal control</td>
+              <td>
+                real public IZUM streams or a synthetic test feed, labelled LIVE or SYNTHETIC on
+                every camera; numbers only, never used for signal control
+              </td>
             </tr>
             <tr>
               <td>Traffic lights, ESP32, V2I radio</td>

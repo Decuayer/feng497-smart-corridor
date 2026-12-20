@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cameraScenarios, errorText, runtimeLine, type AiRuntime } from "../src/lib/aiControl";
 import { activePreclears } from "../src/lib/greenwave";
-import { vehiclesAt, type ReplayRun } from "../src/lib/replay";
-import {
-  cameraSession,
-  defaultScenario,
-  metricRows,
-  scenarioLabel,
-  type Results,
-} from "../src/lib/results";
+import { ChunkLoader, decodeChunk, strategyLabel, valueAt } from "../src/lib/replay";
+import { defaultScenario, metricRows, scenarioLabel, type Results } from "../src/lib/results";
 import { saving, stateRuns, type GreenWave } from "../src/lib/timespace";
 import type { LogEvent } from "../src/lib/types";
 
@@ -16,15 +10,15 @@ describe("runtime control", () => {
   const rt = {
     controller: "dqn",
     controller_pending: "webster",
-    scenario: "am_peak",
+    scenario: "am_peak_100",
     demand_source: "izum_profile",
     speed: 2,
   } as AiRuntime;
   it("describes what runs, including a pending switch", () => {
     expect(runtimeLine(rt)).toBe(
-      "DQN (AI) → webster at the next phase end · Morning peak (IZUM) · demand: IZUM profile · ×2",
+      "DQN (AI) → webster at the next phase end · Morning peak, 100 % demand (counted) · demand: IZUM profile · ×2",
     );
-    expect(runtimeLine(null)).toBe("AI simulation not reporting");
+    expect(runtimeLine(null)).toContain("AI simulation not reporting");
   });
   it("turns API errors into plain words", () => {
     expect(errorText(403, {})).toContain("operator or admin");
@@ -59,22 +53,50 @@ describe("green wave ETA", () => {
 });
 
 describe("replay", () => {
-  const run: ReplayRun = {
-    controller_used: "dqn",
-    frames: [
-      [1, 0, 0, 0, 2, 50, 50, 1],
-      [1, 10, 0, 0],
-    ],
-    halted: [1, 0],
-    mean_speed_kmh: [10, 20],
-    safety_violations: 0,
+  /** The format of corridor_ai.reporting.replay_v2.encode. */
+  const second = (rows: [number, number, number, number][]) => {
+    const u16 = (xs: number[]) => xs.flatMap((x) => [x & 255, x >> 8]);
+    const col = (k: number) => rows.map((r) => r[k]);
+    return [...u16([rows.length]), ...[0, 1, 2].flatMap((k) => u16(col(k))), ...col(3)];
   };
-  it("moves a vehicle smoothly between two seconds by its id", () => {
-    expect(vehiclesAt(run, 0.5)).toEqual([
-      [5, 0, false],
-      [50, 50, true],
+  const raw = new Uint8Array([
+    ...second([
+      [1, 100, 0, 18],
+      [300, 500, 7000, 0],
+    ]),
+    ...second([[1, 200, 0, 36]]),
+    ...second([]),
+  ]);
+  it("decodes the seconds of a chunk", () => {
+    const f = decodeChunk(raw);
+    expect(f.map((x) => x.n)).toEqual([2, 1, 0]);
+    expect([...f[0].id, ...f[0].y, ...f[0].kmh]).toEqual([1, 300, 0, 7000, 18, 0]);
+  });
+  it("moves a vehicle smoothly by its id and waits for missing chunks", async () => {
+    const asked: string[] = [];
+    const meta = { scenario: "pm", chunk_s: 3, window_s: 6 };
+    const l = new ChunkLoader(meta, "b1+gate", async (p) => (asked.push(p), raw));
+    expect(l.prepare(0.5)).toBe(false); // loading
+    await new Promise((r) => setTimeout(r));
+    expect(l.prepare(0.5)).toBe(true);
+    expect(asked).toEqual(["pm/b1%2Bgate/0.bin.gz", "pm/b1%2Bgate/1.bin.gz"]);
+    const seen: number[][] = [];
+    l.each(0.5, (x, y, v) => seen.push([x, y, v]));
+    expect(seen).toEqual([
+      [15, 0, 18],
+      [50, 700, 0], // gone in the next second: stays at its last position
     ]);
-    expect(vehiclesAt(run, 99)).toEqual([[10, 0, false]]); // clamped to the window
+  });
+  it("shows the sample before the playhead", () => {
+    expect([0, 5, 9, 10, 99].map((t) => valueAt([1, 2, 3], t, 5))).toEqual([1, 1, 1, 2, 3]);
+  });
+  it("names strategies in words", () => {
+    expect(strategyLabel("s1_acyclic@six+guard")).toBe(
+      "S1 Max-pressure (six pilots only) + spillback guard",
+    );
+    expect(strategyLabel("s1_acyclic|ban_left_cankaya")).toBe(
+      "S1 Max-pressure + no left turn at Çankaya",
+    );
   });
 });
 
@@ -140,15 +162,5 @@ describe("results scenarios", () => {
     const r = { scenarios: { "base_1.0": {}, am_peak: {} } } as unknown as Results;
     expect(defaultScenario(r)).toBe("am_peak");
     expect(defaultScenario({ scenarios: { x: {} } } as unknown as Results)).toBe("x");
-  });
-});
-
-describe("recorded camera session", () => {
-  it("finds the calibration of the running scenario only", () => {
-    const s = { scenario: "camera_calibrated_20261218_midday" };
-    const r = { camera_sessions: [s] } as unknown as Results;
-    expect(cameraSession(r, "camera_calibrated_20261218_midday")).toBe(s);
-    expect(cameraSession(r, "base")).toBeNull();
-    expect(cameraSession(null, "base")).toBeNull();
   });
 });

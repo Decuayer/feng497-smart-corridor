@@ -47,6 +47,7 @@ SUBSCRIPTIONS = (
     ("ai/+/signal_command", 1),
     ("ai/status", 1),
     ("ai/briefing", 1),
+    ("ai/metrics", 0),  # DRAFT (ADR 0011): live measurements of the twin, display only
     ("control/+/state", 1),
     ("control/+/status", 1),
     ("logs/+", 1),

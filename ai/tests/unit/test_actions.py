@@ -1,3 +1,4 @@
+import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -79,3 +80,26 @@ def test_property_at_least_one_legal_action(t, dt, order, starve):
     m.time_since_served = starve
     mk = action_mask(m, 4, SignalLimits(), EnvConfig(decision_interval_s=dt, phase_order=order))
     assert mk.any() and not mk[1 + m.phase] and not mk[4]
+
+
+def _aged_machine(green_s: int, waited_s: int = 0) -> PhaseMachine:
+    m = PhaseMachine("t", ("Grr", "rGr", "rrG"), SignalLimits())
+    m.green_elapsed = green_s
+    m.time_since_served = [0, waited_s, waited_s // 2]  # phase 1 waits longest
+    return m
+
+
+def test_hold_delays_a_switch_but_never_beats_starvation_or_the_maximum_green():
+    env = EnvConfig(hold_s=35)
+
+    def legal(**kw):
+        return np.flatnonzero(action_mask(_aged_machine(**kw), 3, SignalLimits(), env)).tolist()
+
+    assert legal(green_s=30) == [0]  # only KEEP before the hold is over
+    assert legal(green_s=35) == [0, 2, 3]
+    assert legal(green_s=15, waited_s=121) == [2]  # a starving phase is served at once
+    assert legal(green_s=5, waited_s=121) == [0]  # but never before the minimum green
+    assert legal(green_s=60) == [2, 3]
+    too_long = EnvConfig(hold_s=90)  # the maximum green wins over any hold
+    mask = action_mask(_aged_machine(green_s=60), 3, SignalLimits(), too_long)
+    assert np.flatnonzero(mask).tolist() == [2, 3]

@@ -23,17 +23,37 @@ class AiControl(BaseModel):
     )
     command_id: UUID
     command: Literal[
-        'set_controller', 'set_scenario', 'set_speed', 'dispatch_emergency', 'reset'
+        'set_controller',
+        'set_scenario',
+        'set_speed',
+        'dispatch_emergency',
+        'reset',
+        'set_demand',
+        'inject_incident',
+        'clear_incident',
+        'set_shadow',
     ]
     controller: Annotated[
-        Literal['fixed_time', 'webster', 'dqn', 'ippo'] | None,
-        Field(description='set_controller: the control of the six pilot lights.'),
+        Literal[
+            'fixed_time',
+            'webster',
+            'dqn',
+            'ippo',
+            'optimised_fixed',
+            'actuated',
+            'max_pressure',
+            'marl_v2',
+        ]
+        | None,
+        Field(
+            description="set_controller: the strategy. fixed_time = today's plans (B0), optimised_fixed = B1, actuated = B2, max_pressure = S1, marl_v2 = S3; dqn and ippo are the learned v1 methods. On the six pilots, or on every light of the v2 twin."
+        ),
     ] = None
     scenario: Annotated[
         str | None,
         Field(
             description='set_scenario: a twin scenario, a recorded camera-calibrated one, or live_camera (simulated demand follows the Tekel camera; ADR 0008).',
-            pattern='^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$',
+            pattern='^(base|am_peak|pm_peak|incident|live_camera|am_peak_100|pm_peak_100|pm_peak_110|pm_peak_120|pm_incident|pm_emergency|event_kordon|offpeak|camera_calibrated_[a-z0-9_]{1,48})$',
         ),
     ] = None
     speed: Annotated[
@@ -56,6 +76,51 @@ class AiControl(BaseModel):
         ),
     ]
     role: Literal['admin', 'operator']
+    guard: Annotated[
+        bool | None,
+        Field(
+            description='set_controller: spillback guard (S4) on top of the strategy.'
+        ),
+    ] = None
+    gate: Annotated[
+        bool | None,
+        Field(
+            description='set_controller: perimeter gating of the core (S5) on top of the strategy.'
+        ),
+    ] = None
+    demand_pct: Annotated[
+        int | None,
+        Field(
+            description="set_demand: demand in % of the scenario's own demand, for vehicles that enter from now on.",
+            ge=60,
+            le=130,
+        ),
+    ] = None
+    link_id: Annotated[
+        str | None,
+        Field(
+            description='inject_incident: street section (SUMO edge) of the twin.',
+            pattern='^[A-Za-z0-9_#:.-]{1,64}$',
+        ),
+    ] = None
+    lane: Annotated[
+        int | None,
+        Field(description='inject_incident: lane index, 0 = kerb lane.', ge=0, le=7),
+    ] = None
+    duration_s: Annotated[
+        int | None,
+        Field(
+            description='inject_incident: simulated seconds; the incident then clears by itself.',
+            ge=60,
+            le=3600,
+        ),
+    ] = None
+    enabled: Annotated[
+        bool | None,
+        Field(
+            description="set_shadow: run a second simulation with today's plans (B0), same demand and seed."
+        ),
+    ] = None
 
 
 class CameraId(RootModel[str]):
@@ -544,7 +609,15 @@ class LastCommand(BaseModel):
     )
     command_id: UUID
     command: Literal[
-        'set_controller', 'set_scenario', 'set_speed', 'dispatch_emergency', 'reset'
+        'set_controller',
+        'set_scenario',
+        'set_speed',
+        'dispatch_emergency',
+        'reset',
+        'set_demand',
+        'inject_incident',
+        'clear_incident',
+        'set_shadow',
     ]
     result: Literal['applied', 'pending', 'rejected']
     reason: Annotated[str | None, Field(max_length=200, min_length=1)] = None
@@ -558,9 +631,28 @@ class Runtime(BaseModel):
     model_config = ConfigDict(
         extra='forbid',
     )
-    controller: Literal['fixed_time', 'webster', 'dqn', 'ippo']
+    controller: Literal[
+        'fixed_time',
+        'webster',
+        'dqn',
+        'ippo',
+        'optimised_fixed',
+        'actuated',
+        'max_pressure',
+        'marl_v2',
+    ]
     controller_pending: Annotated[
-        Literal['fixed_time', 'webster', 'dqn', 'ippo'] | None,
+        Literal[
+            'fixed_time',
+            'webster',
+            'dqn',
+            'ippo',
+            'optimised_fixed',
+            'actuated',
+            'max_pressure',
+            'marl_v2',
+        ]
+        | None,
         Field(description='Requested, waits for a phase boundary.'),
     ] = None
     notice: Annotated[
@@ -574,7 +666,7 @@ class Runtime(BaseModel):
     scenario: Annotated[
         str,
         Field(
-            pattern='^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$'
+            pattern='^(base|am_peak|pm_peak|incident|live_camera|am_peak_100|pm_peak_100|pm_peak_110|pm_peak_120|pm_incident|pm_emergency|event_kordon|offpeak|camera_calibrated_[a-z0-9_]{1,48})$'
         ),
     ]
     fixture: Annotated[str | None, Field(pattern='^[a-z0-9_]{1,64}$')] = None
@@ -584,6 +676,13 @@ class Runtime(BaseModel):
     speed: Annotated[float, Field(gt=0.0, le=8.0)]
     sim_time_s: Annotated[float | None, Field(ge=0.0)] = None
     last_command: LastCommand | None = None
+    guard: bool | None = None
+    gate: bool | None = None
+    demand_pct: Annotated[int | None, Field(ge=60, le=130)] = None
+    shadow: Annotated[bool | None, Field(description='The shadow baseline runs.')] = (
+        None
+    )
+    seed: Annotated[int | None, Field(ge=0)] = None
 
 
 class DeviceStatus(BaseModel):
@@ -713,6 +812,7 @@ class Envelope(BaseModel):
         'camera_observation',
         'camera_health',
         'ai_control',
+        'sim_metrics',
     ]
     source: Annotated[
         str,
@@ -941,6 +1041,9 @@ class SignalCommand(BaseModel):
         'fixed_time',
         'webster',
         'manual_operator',
+        'optimised_fixed',
+        'actuated',
+        'max_pressure',
     ]
     mode: Literal[
         'adaptive', 'preemption', 'recovery', 'fallback_webster', 'fixed_time'
@@ -959,6 +1062,241 @@ class SignalCommand(BaseModel):
         UUID | None, Field(description='Set when mode is preemption or recovery.')
     ] = None
     reason: Annotated[str | None, Field(max_length=200, min_length=1)] = None
+
+
+class Network(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    vehicles: Annotated[int, Field(ge=0)]
+    waiting_outside: Annotated[int, Field(ge=0)]
+    throughput_veh_h: Annotated[
+        float, Field(description='finished trips in the last 5 min, per hour', ge=0.0)
+    ]
+    total_delay_veh_h: Annotated[
+        float,
+        Field(
+            description='time lost since the start, vehicles waiting outside included',
+            ge=0.0,
+        ),
+    ]
+    co2_kg: Annotated[float, Field(description='since the start', ge=0.0)]
+    mean_speed_kmh: Annotated[
+        float, Field(description='all vehicles in the network now', ge=0.0)
+    ]
+    production_veh_km_h: Annotated[
+        float,
+        Field(
+            description='MFD ordinate: distance driven in the last minute, per hour',
+            ge=0.0,
+        ),
+    ]
+    critical_vehicles: Annotated[
+        float | None,
+        Field(
+            description="critical accumulation from the validated MFD; null when unknown for the scenario's twin",
+            ge=0.0,
+        ),
+    ]
+    spillback_lights: Annotated[int, Field(ge=0)]
+    elapsed_s: Annotated[
+        float,
+        Field(description='simulated seconds since the strategy took over', ge=0.0),
+    ]
+
+
+class Light(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: Annotated[str, Field(pattern='^[A-Za-z0-9_#:.-]{1,96}$')]
+    delay_s: Annotated[
+        float | None, Field(description='control delay per vehicle, last 5 min', ge=0.0)
+    ]
+    los: Annotated[
+        Literal['A', 'B', 'C', 'D', 'E', 'F'] | None,
+        Field(
+            description='HCM level of service from the control delay; null without vehicles.'
+        ),
+    ]
+    queue_veh: Annotated[int, Field(ge=0)]
+    spillback: Annotated[
+        bool, Field(description='an exit is full while its movement has green')
+    ]
+    x: Annotated[float, Field(description='longitude', ge=-180.0)]
+    y: Annotated[float, Field(description='latitude', ge=-90.0)]
+
+
+class Approach(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    intersection_id: Annotated[str, Field(pattern='^[A-Za-z0-9_#:.-]{1,96}$')]
+    street: Annotated[str, Field(max_length=80, min_length=1)]
+    link_id: Annotated[str, Field(pattern='^[A-Za-z0-9_#:.-]{1,96}$')]
+    delay_s: Annotated[float | None, Field(description='last 5 min', ge=0.0)]
+    los: Annotated[
+        Literal['A', 'B', 'C', 'D', 'E', 'F'] | None,
+        Field(
+            description='HCM level of service from the control delay; null without vehicles.'
+        ),
+    ]
+    queue_veh: Annotated[int, Field(ge=0)]
+
+
+class Route(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: Annotated[str, Field(pattern='^[A-Za-z0-9_#:.-]{1,96}$')]
+    label: Annotated[str, Field(max_length=120, min_length=1)]
+    travel_time_s: Annotated[
+        float | None,
+        Field(description='from the current speeds of its streets', ge=0.0),
+    ]
+    free_flow_s: Annotated[float, Field(description='at the speed limit', ge=0.0)]
+
+
+class Bottleneck(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    light_id: Annotated[str, Field(pattern='^[A-Za-z0-9_#:.-]{1,96}$')]
+    street: Annotated[str, Field(max_length=80, min_length=1)]
+    queue_veh: Annotated[int, Field(ge=0)]
+    cause: Literal['spillback', 'starvation', 'oversaturated']
+
+
+class Alert(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    kind: Literal['spillback', 'gridlock_risk', 'incident', 'teleport']
+    message: Annotated[str, Field(max_length=200, min_length=1)]
+    light_id: Annotated[str | None, Field(pattern='^[A-Za-z0-9_#:.-]{1,96}$')] = None
+
+
+class Incident(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    link_id: Annotated[str, Field(pattern='^[A-Za-z0-9_#:.-]{1,96}$')]
+    lane: Annotated[int, Field(ge=0)]
+    street: Annotated[str, Field(max_length=80, min_length=1)]
+    remaining_s: Annotated[float, Field(description='simulated seconds', ge=0.0)]
+
+
+class VehicleMix(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    car: Annotated[int, Field(ge=0)]
+    motorcycle: Annotated[int, Field(ge=0)]
+    light_commercial: Annotated[int, Field(ge=0)]
+    truck: Annotated[int, Field(ge=0)]
+    bus: Annotated[int, Field(ge=0)]
+    emergency: Annotated[int, Field(ge=0)]
+
+
+class LinkSpeedItem(RootModel[int]):
+    root: Annotated[int, Field(ge=0)]
+
+
+class LinkSpeed(RootModel[list[LinkSpeedItem]]):
+    root: Annotated[list[LinkSpeedItem], Field(max_length=2, min_length=2)]
+
+
+class Performance(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    sim_step_ms: Annotated[
+        float, Field(description='mean wall time of one SUMO second, last 10 s', ge=0.0)
+    ]
+    real_time_factor: Annotated[
+        float, Field(description='simulated seconds per wall second, last 10 s', ge=0.0)
+    ]
+    decision_ms: Annotated[
+        float,
+        Field(
+            description='mean wall time of one control decision for all lights, last 10 s',
+            ge=0.0,
+        ),
+    ]
+    decision_lights: Annotated[int, Field(ge=0)]
+    metrics_ms: Annotated[
+        float, Field(description='wall time of computing this message', ge=0.0)
+    ]
+    cpu_pct: Annotated[
+        float | None,
+        Field(description='CPU of the bridge process; 100 = one core', ge=0.0),
+    ]
+    memory_mb: Annotated[
+        float | None, Field(description='resident memory of the bridge process', ge=0.0)
+    ]
+
+
+class Shadow(BaseModel):
+    """
+    The second simulation with today's plans (B0), same demand and seed, in lock-step; null when off.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    vehicles: Annotated[int, Field(ge=0)]
+    waiting_outside: Annotated[int, Field(ge=0)]
+    throughput_veh_h: Annotated[
+        float, Field(description='finished trips in the last 5 min, per hour', ge=0.0)
+    ]
+    total_delay_veh_h: Annotated[
+        float,
+        Field(
+            description='time lost since the start, vehicles waiting outside included',
+            ge=0.0,
+        ),
+    ]
+    co2_kg: Annotated[float, Field(description='since the start', ge=0.0)]
+    mean_speed_kmh: Annotated[
+        float, Field(description='all vehicles in the network now', ge=0.0)
+    ]
+    sim_step_ms: Annotated[
+        float, Field(description='extra wall time per simulated second', ge=0.0)
+    ]
+
+
+class SimMetrics(BaseModel):
+    """
+    DRAFT v0.2.0 (ADR 0011). What the running twin and its control measure, on `ai/metrics` at 1 Hz real time (QoS 0, not retained). SIMULATION output: envelope.synthetic is always true. Every value is computed from the running simulation or timed in the bridge; nothing is a constant or a model estimate. Display only: never an input to control.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    network: Network
+    lights: Annotated[list[Light], Field(max_length=64)]
+    approaches: Annotated[
+        list[Approach], Field(description='The six pilots.', max_length=64)
+    ]
+    routes: Annotated[list[Route], Field(max_length=12)]
+    bottlenecks: Annotated[list[Bottleneck], Field(max_length=10)]
+    alerts: Annotated[list[Alert], Field(max_length=10)]
+    incident: Incident | None
+    vehicle_mix: VehicleMix
+    link_speeds: Annotated[
+        list[LinkSpeed],
+        Field(
+            description='Arterial sections with traffic, every 5 s (else empty): [section index in dashboard/public/data/twin_v2.json, speed in % of the limit].',
+            max_length=2000,
+        ),
+    ]
+    performance: Performance
+    shadow: Annotated[
+        Shadow | None,
+        Field(
+            description="The second simulation with today's plans (B0), same demand and seed, in lock-step; null when off."
+        ),
+    ]
 
 
 class SystemLogEvent(BaseModel):

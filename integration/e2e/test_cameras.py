@@ -96,8 +96,10 @@ def test_camera_outage_is_logged_once_and_isolated(api):
              60, "every intersection online")  # fmt: skip
     before = _intersection_state(api)
     light_before = api.get(f"/intersections/{LIGHT}")
-    # The fake camera has its own 15 s outage every 120 s: start right after an ONLINE reading.
+    # The fake camera has its own 15 s outage every 120 s: start right after an ONLINE reading, but
+    # not before the end of that outage is logged (next 1-s tick); it is not part of this test.
     wait_for(lambda: _online(api), 60, f"{CAM} ONLINE before the outage")
+    time.sleep(2.5)
     since = time.time() - 1
 
     compose("stop", "fake-camera")  # SIGTERM: a clean OFFLINE health message, then silence

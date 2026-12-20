@@ -11,14 +11,14 @@ from corridor_ai.common.config import load_experiment_config
 from corridor_ai.common.registry import load_fixture
 
 pytestmark = pytest.mark.sumo
-FIXTURE = "izmir_twin_v1"
+FIXTURE = "izmir_twin_v2_offpeak"
 
 
 def config(**over):
     return load_experiment_config(
         "ai/configs/emergency.yaml",
         overrides={"sim.warmup_s": 60, "sim.horizon_s": 900, "sim.write_tripinfo": False,
-                   "sim.demand_scale": 1.3, "emergency.ev_count": 0, **over},
+                   "emergency.ev_count": 0, **over},
     )  # fmt: skip
 
 
@@ -43,11 +43,11 @@ def command(name, **kw):
 def run(b, seconds):
     switches, issuers = [], set()
     for _ in range(seconds):
-        moving = any(b.sim.machines[t].in_transition for t in b.agent_tls.values())
+        moving = {t: m.phase for t, m in b.sim.machines.items() if m.in_transition}
         o = b.step()
         if b.switched:
-            # the switch happens only at a phase boundary: no light was in yellow or all-red
-            assert not moving
+            # a light in yellow or all-red keeps the phase it was changing to
+            assert all(b.sim.machines[t].phase == k for t, k in moving.items())
             switches.append(b.switched)
         for body in o.commands:
             build("signal_command", body)
@@ -59,6 +59,7 @@ def run(b, seconds):
 
 def test_controller_switches_under_load_keep_every_safety_rule(untrained_dqn):
     b = Bridge(load_fixture(FIXTURE), config(), "webster", checkpoints={"dqn": untrained_dqn})
+    b.demand_pct = 130
     rt = Runtime(FIXTURE)
     b.start(0)
     try:
@@ -109,7 +110,7 @@ def test_operator_dispatch_scenario_speed_and_reset():
         assert rt.apply(b, command("set_speed", speed=4))["result"] == "applied"
         assert rt.speed == 4
         assert rt.apply(b, command("set_scenario", scenario="am_peak"))["result"] == "applied"
-        assert rt.restart and rt.fixture == "izmir_twin_v1_am_peak"
+        assert rt.restart and rt.fixture == "izmir_twin_v2_am_peak_100"
         p = rt.payload(b, b.sim.time_s)
         assert p["scenario"] == "am_peak" and p["demand_source"] == "izum_profile"
         build("device_status", {"device_id": "ai-bridge", "status": "online", "runtime": p})
@@ -160,3 +161,123 @@ def test_live_twin_adds_simulated_vehicles_and_signals_stay_safe():
         assert live.inserted > 20  # vehicle.add raises if SUMO refuses a vehicle
     finally:
         b.close()
+
+
+def test_every_strategy_of_the_study_runs_live_without_a_violation():
+    """Switched under load on every light of the network, with the spillback guard."""
+    b = Bridge(load_fixture(FIXTURE), config(**{"env.control_mode": "network"}), "fixed_time")
+    rt = Runtime(FIXTURE)
+    b.start(0)
+    try:
+        for name in ("optimised_fixed", "actuated", "max_pressure"):
+            ack = rt.apply(b, command("set_controller", controller=name, guard=True))
+            assert ack["result"] == "pending"
+            switches, issuers = run(b, 100)
+            assert switches == [name] and name in issuers
+            assert (rt.payload(b)["controller"], rt.payload(b)["guard"]) == (name, True)
+        stats = b.close()
+        assert stats["safety_violations"] == 0 and stats["drift_mismatches"] == 0
+    finally:
+        b.close()
+
+
+def test_incident_blocks_a_lane_and_clears_by_itself():
+    b = Bridge(load_fixture(FIXTURE), config(), "fixed_time")
+    rt = Runtime(FIXTURE)
+    b.start(0)
+    first = b.metrics_payload()["network"]  # before the first step: the real state, no zeros
+    assert first["vehicles"] > 0 and first["production_veh_km_h"] > 0
+    try:
+        bad = rt.apply(b, command("inject_incident", link_id="1557925054#2", lane=7, duration_s=60))
+        assert bad["result"] == "rejected" and "lanes" in bad["reason"]
+        assert rt.apply(b, command("clear_incident"))["result"] == "rejected"
+        ok = rt.apply(b, command("inject_incident", link_id="1557925054#2", lane=1, duration_s=60))
+        assert ok["result"] == "applied" and "Cumhuriyet" in ok["reason"]
+        run(b, 30)
+        car = b.actions.incident.vehicle
+        assert b.sim.api.vehicle.isStopped(car)
+        body = b.metrics_payload()
+        assert body["incident"]["link_id"] == "1557925054#2"
+        assert "incident" in {a["kind"] for a in body["alerts"]}
+        build("sim_metrics", body, sim_time_s=b.sim.time_s)
+        run(b, 80)
+        assert b.actions.incident is None and car not in b.sim.api.vehicle.getIDList()
+        rt.apply(b, command("inject_incident", link_id="1557925054#2", lane=1, duration_s=3600))
+        run(b, 20)
+        assert rt.apply(b, command("clear_incident"))["result"] == "applied"
+        run(b, 2)
+        assert b.actions.incident is None
+    finally:
+        b.close()
+
+
+def test_shadow_runs_in_lock_step_and_sees_the_same_traffic():
+    """With the same plans in both runs, demand changes and an incident, every total is equal."""
+    b = Bridge(load_fixture(FIXTURE), config(**{"env.control_mode": "network"}), "fixed_time")
+    b.shadow_on = True
+    b.start(3)
+    try:
+        b.set_demand(130)
+        b.inject_incident("1557925054#2", 1, 60)
+        for k in range(200):
+            b.step()
+            assert b.shadow.time_s == b.sim.time_s
+            if k % 50 == 49:
+                live = b.metrics.totals.payload()
+                assert {x: b.shadow.latest[x] for x in live} == live
+        assert live["total_delay_veh_h"] > 0 and live["vehicles"] > 100
+        build("sim_metrics", b.metrics_payload(), sim_time_s=b.sim.time_s)
+        b.shadow.process.terminate()  # a crash of the extra run must not stop the live one
+        b.shadow.process.join(5)
+        b.step()
+        b.step()
+        assert b.shadow is None and "live simulation goes on" in b.notice
+    finally:
+        b.close()
+
+
+def test_a_switch_restarts_the_totals_in_both_runs():
+    """The new strategy must not be credited with what the one before it saved."""
+    b = Bridge(load_fixture(FIXTURE), config(**{"env.control_mode": "network"}), "fixed_time")
+    b.shadow_on = True
+    b.start(3)
+    try:
+        run(b, 100)
+        before = b.metrics_payload()
+        assert before["network"]["elapsed_s"] == 100 and before["shadow"]["total_delay_veh_h"] > 0.1
+        assert b.request_controller("webster")[0] == "pending"
+        b.step()
+        after = b.metrics_payload()
+        assert after["network"]["elapsed_s"] == 1
+        for side in ("network", "shadow"):
+            assert after[side]["total_delay_veh_h"] == 0 and after[side]["co2_kg"] == 0
+            assert after[side]["throughput_veh_h"] > 0  # a sliding window, not a total
+        run(b, 60)
+        assert b.metrics_payload()["shadow"]["total_delay_veh_h"] > 0
+    finally:
+        b.close()
+
+
+def test_live_delay_equals_the_kpi_of_the_evaluation(tmp_path):
+    """The 5-second samples of the dashboard against SUMO's own trip records."""
+    from corridor_ai.bridge.live_metrics import Totals
+    from corridor_ai.congestion import kpi as K
+    from corridor_ai.control.fixed_time import fixed_time_controller
+    from corridor_ai.control.topology import load_topology
+    from corridor_ai.sim.core import CorridorSim
+
+    cfg = config(**{"sim.write_tripinfo": True})
+    fixture = load_fixture("izmir_twin_v2_pm_peak_100")
+    sim = CorridorSim(fixture, cfg, seed=1, output_dir=tmp_path)
+    kpi = K.KpiCollector(load_topology(str(fixture.net)), 300)
+    sim.second_hooks.append(kpi)
+    sim.start()
+    plans = fixed_time_controller(sim.models, cfg.limits)
+    sim.run_controllers([plans], 300)
+    totals = Totals(sim)
+    sim.second_hooks.append(lambda s: int(s.time_s) % 5 == 0 and totals.sample(s))
+    sim.run_controllers([plans], 600)
+    sim.close()
+    exact = K.time_lost_after(sim.tripinfo_path, 300, kpi.loss_at_warmup_s) + kpi.pending_veh_s
+    assert exact > 10_000
+    assert totals.delay_s == pytest.approx(exact, rel=0.02)

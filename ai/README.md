@@ -70,13 +70,13 @@ Optional, for the LLM briefings (TASK-303): install [Ollama](https://ollama.com)
 
 ## Live bridge
 
-`python -m corridor_ai.bridge` connects the AI to the backend over MQTT ([v0.2 contracts](../shared/contracts/mqtt_topics.md)). SUMO (`osm_corridor_v1`) stands in for the streets.
+`python -m corridor_ai.bridge` connects the AI to the backend over MQTT ([v0.2 contracts](../shared/contracts/mqtt_topics.md)). SUMO (`izmir_twin_v2`) stands in for the streets.
 
 ```bash
 python scripts/init_env.py                                            # once
 cd backend && docker compose --env-file ../.env up -d --build && cd ..
 python -m corridor_ai.bridge --env-file .env                          # adaptive Webster
-python -m corridor_ai.bridge --env-file .env --policy <model_final.pt> --control-mode six
+python -m corridor_ai.bridge --env-file .env --controller max_pressure --shadow   # B0 runs next to it
 ```
 
 | Part | What it does |
@@ -95,6 +95,8 @@ python -m corridor_ai.bridge --env-file .env --policy <model_final.pt> --control
 **Fallback.** If the broker or the backend is gone for 2 s, or the policy gives an illegal action or fails, every controlled light runs a local adaptive Webster plan (flows of the last 5 min). Without the link no command is sent and no emergency green is held; log events are kept and sent later.
 
 **Runtime control (ADR 0009).** `ai/control` (from the backend only) switches the controller at the next phase boundary, the scenario, the speed, dispatches an ambulance or fire truck, or resets; the state is in `ai/status` → `runtime`. A missing checkpoint falls back to Webster.
+
+**Live control and shadow baseline (ADR 0011).** The same command topic also sets the demand, blocks a lane, adds the spillback guard or gating, and starts a second simulation with today's plans (B0) on the same seed. `live_metrics.py` publishes the congestion numbers of the running simulation (`ai/metrics`): MFD point, level of service, spillback, route times, measured step and decision times.
 
 **Live twin (ADR 0008).** In scenario `live_camera`, `bridge/live_demand.py` reads the backend's stored 5-min bins of `tekel-meydani` over REST (viewer login `LIVE_TWIN_API_LOGIN`) and inserts extra simulated vehicles on the camera's two edges, so that profile + extra = the latest bin. No recent bin → IZUM profile and one log event. It only calls `route.add`/`vehicle.add`; the tests check that it cannot reach a controller.
 
@@ -140,7 +142,9 @@ Any config value can be overridden with `--set key=value`, e.g. `--set env.rewar
 
 ## Results
 
-> **Current: [`reports/results_v1.0/REPORT.md`](reports/results_v1.0/REPORT.md)** on the digital twin `izmir_twin_v1` (plain-language summary, scorecard against the proposal, 400 held-out runs, green-wave variants and the empty-corridor ceiling). Rebuild: `python -m corridor_ai.reporting.eval_v1_0 all`, `greenwave_v1_0 select|heldout|ceiling`, then `results_v1_0`. The sections below are the history on older networks.
+> **Current: [`reports/results_v2.0/REPORT.md`](reports/results_v2.0/REPORT.md)** on the congested twin `izmir_twin_v2` (1,872 registered runs on 12 held-out seeds, scorecard, robustness, what gets worse). Rebuild: `python -m corridor_ai.congestion.final`, then `python -m corridor_ai.reporting.results_v2_0` and `python -m corridor_ai.reporting.recommendation`.
+>
+> Before that: [`reports/results_v1.0/REPORT.md`](reports/results_v1.0/REPORT.md) on the digital twin `izmir_twin_v1` (plain-language summary, scorecard against the proposal, 400 held-out runs, green-wave variants and the empty-corridor ceiling). Rebuild: `python -m corridor_ai.reporting.eval_v1_0 all`, `greenwave_v1_0 select|heldout|ceiling`, then `results_v1_0`. The sections below are the history on older networks.
 >
 > The consolidated results report for the supervisor, with the scorecard, every experiment family, figures, per-seed tables and the inconsistencies found between the PRs and the raw data, is [`reports/results_v0.3/REPORT.md`](reports/results_v0.3/REPORT.md). v0.3 adds the emergency corridor and the calibrated morning peaks on `osm_corridor_v1`; [v0.2](reports/results_v0.2/REPORT.md) and [v0.1](reports/results_v0.1/REPORT.md) are kept for comparison. Where it differs from this README, the report follows the raw data.
 

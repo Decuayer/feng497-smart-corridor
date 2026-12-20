@@ -205,3 +205,19 @@ izmir_twin_v1_incident:
   corridor:
     file: ../simulation/network/izmir_twin_v1/corridor.yaml
     kpi_route: konak_to_alsancak
+
+# ---------------------------------------------------------------------
+# Digital twin izmir_twin_v2: the congested peaks at 100 % of the observed counts
+# (simulation/network/izmir_twin_v2, FIXES.md; validation: simulation/validation/REPORT_v2.md).
+# Every scenario folder is a fixture: izmir_twin_v2_<scenario>, e.g. izmir_twin_v2_pm_peak_100.
+izmir_twin_v2:
+  description: Digital twin izmir_twin_v2, PM peak at 100 % demand (the worst regular hour).
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v2/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v2/pm_peak_100/pm_peak_100.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v2/corridor.yaml
+    kpi_route: konak_to_alsancak

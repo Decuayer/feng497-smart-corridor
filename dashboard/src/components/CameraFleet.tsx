@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ageSeconds, cameraStatus, formatAge, type CameraEntry } from "@/lib/cameras";
+import {
+  ageSeconds,
+  cameraStatus,
+  formatAge,
+  syntheticText,
+  type CameraEntry,
+} from "@/lib/cameras";
 import {
   cameraMode,
   filterFleet,
@@ -21,6 +27,7 @@ import {
 import { prettyId } from "@/lib/locations";
 import type { CameraListStatus } from "@/lib/useCameraStream";
 import { Empty } from "./Card";
+import { ProvenanceBadge } from "./LiveCameras";
 
 const PAGE_SIZE = 15;
 
@@ -54,6 +61,7 @@ export function CameraFleet({
     return <Empty>No cameras configured.</Empty>;
   }
   const sum = summarise(cameras, now);
+  const synthetic = syntheticText(cameras);
   const shown = sortFleet(filterFleet(cameras, filter, now), sort, descending, now);
   const { rows, page: current, pages } = paginate(shown, page, PAGE_SIZE);
   const set = (patch: Partial<FleetFilter>) => {
@@ -85,6 +93,12 @@ export function CameraFleet({
         </span>
         <span className="cam-sep">{sum.mapped} mapped to a light</span>
       </p>
+
+      {synthetic && (
+        <p>
+          <strong>{synthetic}</strong>
+        </p>
+      )}
 
       <div className="fleet-filters" role="group" aria-label="Filter cameras">
         <label>
@@ -204,7 +218,7 @@ export function CameraFleet({
                       </button>
                       <div className="cam-desc">
                         <code>{v.camera_id}</code>
-                        {!hasRoi(v) && " · whole picture"}
+                        {!hasRoi(v) && " · whole picture"} <ProvenanceBadge entry={c} />
                       </div>
                     </th>
                     <td data-label="Health">

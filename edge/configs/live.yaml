@@ -51,6 +51,8 @@ health:
 model:
   kind: yolo              # or stub (no model, for tests and dry runs)
   weights: yolov8n.pt     # looked for in edge/models/ (gitignored), downloaded if missing
+  # Optional second model that only adds ambulance; counting stays on the model above:
+  # extra: {weights: izmir_v1.pt, class_map: detection/class_map_izmir_v1.yaml, classes: [ambulance]}
   device: auto            # cuda, then mps, then cpu
   threads: 2              # MARL training shares the machine
   imgsz: 640
@@ -58,6 +60,12 @@ model:
   batch_size: 4
   max_frame_age_s: 2      # older pictures are skipped, never queued
   stub_delay_s: 0
+offline_model:            # `flows` on recorded pictures: no time limit, so a larger model
+  kind: yolo              # chosen on one hand-counted window, checked on another: reports/flows/
+  weights: yolov8m.pt
+  imgsz: 960
+  conf: 0.1               # the tracker's second stage needs the weak boxes (0.15-0.4)
+  batch_size: 4
 sinks:
   jsonl: true             # data/raw/edge_telemetry/<date>.jsonl (gitignored)
   stdout: false

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from time import perf_counter
 
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.registry import Fixture
@@ -42,6 +43,7 @@ class CorridorSim:
         controlled: bool = True,
         end_s: int | None = None,
         extra_route_files: list[Path] | None = None,
+        additional_files: list[Path] | None = None,
     ) -> None:
         self.fixture = fixture
         self.cfg = cfg
@@ -51,6 +53,7 @@ class CorridorSim:
         self.output_dir = output_dir
         self.end_s = end_s if end_s is not None else cfg.sim.warmup_s + cfg.sim.horizon_s
         self.extra_route_files = list(extra_route_files or [])
+        self.additional_files = list(additional_files or [])
         self.models: dict[str, TLSModel] = load_tls_models(fixture.net)
         self.session = SumoSession(cfg.sim.backend, cfg.sim.gui)
         self.machines: dict[str, PhaseMachine] = {}
@@ -61,6 +64,7 @@ class CorridorSim:
         self.arrived = 0
         self.teleports = 0
         self.time_s = 0.0
+        self.sumo_wall_s = 0.0  # wall time of SUMO's last second, without our own code
         self.tripinfo_path: Path | None = None
         self.second_hooks: list[Callable[[CorridorSim], None]] = []
         self.started = False
@@ -94,6 +98,8 @@ class CorridorSim:
                 "--tripinfo-output", str(self.tripinfo_path),
                 "--tripinfo-output.write-unfinished", "true",
             ]  # fmt: skip
+        if self.additional_files:
+            args += ["--additional-files", ",".join(map(str, self.additional_files))]
         args += list(self.cfg.sim.extra_args)
         self.session.start(args)
         if self.controlled:
@@ -118,7 +124,9 @@ class CorridorSim:
                 if self.displayed.get(tid) != state:
                     api.trafficlight.setRedYellowGreenState(tid, state)
                     self.displayed[tid] = state
+        began = perf_counter()
         self.session.step()
+        self.sumo_wall_s = perf_counter() - began
         self.time_s = float(api.simulation.getTime())
         observed = {tid: api.trafficlight.getRedYellowGreenState(tid) for tid in self.models}
         if self.controlled:

@@ -1,0 +1,104 @@
+{
+  "message_id": "7b1f7b0e-3c55-4c1e-9d0e-5a2f8d1e6c01",
+  "schema_version": "0.2.0",
+  "type": "sim_metrics",
+  "source": "ai-bridge",
+  "timestamp": "2026-12-10T08:15:00.120Z",
+  "correlation_id": "7b1f7b0e-3c55-4c1e-9d0e-5a2f8d1e6c01",
+  "payload": {
+    "network": {
+      "vehicles": 2310,
+      "waiting_outside": 140,
+      "throughput_veh_h": 11240.0,
+      "total_delay_veh_h": 412.5,
+      "co2_kg": 5210.4,
+      "mean_speed_kmh": 17.2,
+      "production_veh_km_h": 39700.0,
+      "critical_vehicles": 2150,
+      "spillback_lights": 4,
+      "elapsed_s": 600.0
+    },
+    "lights": [
+      {
+        "id": "basmane",
+        "delay_s": 61.2,
+        "los": "E",
+        "queue_veh": 34,
+        "spillback": true,
+        "x": 27.1437,
+        "y": 38.4226
+      }
+    ],
+    "approaches": [
+      {
+        "intersection_id": "basmane",
+        "street": "Gaziler Caddesi",
+        "link_id": "9380195#9",
+        "delay_s": 74.0,
+        "los": "E",
+        "queue_veh": 21
+      }
+    ],
+    "routes": [
+      {
+        "id": "konak_to_alsancak",
+        "label": "Konak Pier → Alsancak station (corridor)",
+        "travel_time_s": 512.0,
+        "free_flow_s": 254.0
+      }
+    ],
+    "bottlenecks": [
+      {
+        "light_id": "basmane",
+        "street": "Gaziler Caddesi",
+        "queue_veh": 21,
+        "cause": "spillback"
+      }
+    ],
+    "alerts": [
+      {
+        "kind": "gridlock_risk",
+        "message": "2310 vehicles, above the critical 2150: the network now loses capacity."
+      }
+    ],
+    "incident": null,
+    "vehicle_mix": {
+      "car": 2010,
+      "motorcycle": 120,
+      "light_commercial": 110,
+      "truck": 30,
+      "bus": 38,
+      "emergency": 2
+    },
+    "link_speeds": [
+      [
+        0,
+        42
+      ],
+      [
+        7,
+        11
+      ]
+    ],
+    "performance": {
+      "sim_step_ms": 14.2,
+      "real_time_factor": 4.0,
+      "decision_ms": 2.1,
+      "decision_lights": 38,
+      "metrics_ms": 6.3,
+      "cpu_pct": 71.0,
+      "memory_mb": 412.0
+    },
+    "shadow": {
+      "vehicles": 2310,
+      "waiting_outside": 140,
+      "throughput_veh_h": 11240.0,
+      "total_delay_veh_h": 455.1,
+      "co2_kg": 5210.4,
+      "mean_speed_kmh": 17.2,
+      "sim_step_ms": 12.9
+    }
+  },
+  "synthetic": true,
+  "sim_time_s": 2400.0
+}

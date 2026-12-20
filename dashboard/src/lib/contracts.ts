@@ -21,6 +21,7 @@ export interface ContractTypes {
   OperatorBriefing: OperatorBriefing;
   QueueTelemetry: QueueTelemetry;
   SignalCommand: SignalCommand;
+  SimMetrics: SimMetrics;
   SystemLogEvent: SystemLogEvent;
   V2iEmergencyRaw: V2IEmergencyRaw;
   V2iFrame: V2IFrame;
@@ -356,11 +357,12 @@ export interface DeviceStatus {
    * DRAFT (ADR 0009), ai-bridge only: what the simulation and its control run now, and the answer to the last ai_control command.
    */
   runtime?: {
-    controller: "fixed_time" | "webster" | "dqn" | "ippo";
+    controller: "fixed_time" | "webster" | "dqn" | "ippo" | "optimised_fixed" | "actuated" | "max_pressure" | "marl_v2";
     /**
      * Requested, waits for a phase boundary.
      */
-    controller_pending?: "fixed_time" | "webster" | "dqn" | "ippo" | null;
+    controller_pending?:
+      "fixed_time" | "webster" | "dqn" | "ippo" | "optimised_fixed" | "actuated" | "max_pressure" | "marl_v2" | null;
     /**
      * e.g. why a learned policy is not used.
      */
@@ -372,10 +374,27 @@ export interface DeviceStatus {
     sim_time_s?: number;
     last_command?: {
       command_id: string;
-      command: "set_controller" | "set_scenario" | "set_speed" | "dispatch_emergency" | "reset";
+      command:
+        | "set_controller"
+        | "set_scenario"
+        | "set_speed"
+        | "dispatch_emergency"
+        | "reset"
+        | "set_demand"
+        | "inject_incident"
+        | "clear_incident"
+        | "set_shadow";
       result: "applied" | "pending" | "rejected";
       reason?: string;
     };
+    guard?: boolean;
+    gate?: boolean;
+    demand_pct?: number;
+    /**
+     * The shadow baseline runs.
+     */
+    shadow?: boolean;
+    seed?: number;
   };
 }
 /**
@@ -436,7 +455,8 @@ export interface Envelope {
     | "operator_briefing"
     | "camera_observation"
     | "camera_health"
-    | "ai_control";
+    | "ai_control"
+    | "sim_metrics";
   /**
    * Sending device or service, e.g. edge-lozan, backend, ai-bridge.
    */
@@ -576,7 +596,16 @@ export interface SignalCommand {
    * Strictly increasing per intersection within a session; receivers drop older commands.
    */
   sequence: number;
-  issuer: "marl_ppo" | "marl_dqn" | "emergency_preemption" | "fixed_time" | "webster" | "manual_operator";
+  issuer:
+    | "marl_ppo"
+    | "marl_dqn"
+    | "emergency_preemption"
+    | "fixed_time"
+    | "webster"
+    | "manual_operator"
+    | "optimised_fixed"
+    | "actuated"
+    | "max_pressure";
   mode: "adaptive" | "preemption" | "recovery" | "fallback_webster" | "fixed_time";
   target_phase: TargetPhase;
   transition: Transition;
@@ -600,6 +629,1787 @@ export interface TargetPhase {
 export interface Transition {
   yellow_s: 3;
   all_red_s: 1;
+}
+/**
+ * DRAFT v0.2.0 (ADR 0011). What the running twin and its control measure, on `ai/metrics` at 1 Hz real time (QoS 0, not retained). SIMULATION output: envelope.synthetic is always true. Every value is computed from the running simulation or timed in the bridge; nothing is a constant or a model estimate. Display only: never an input to control.
+ */
+export interface SimMetrics {
+  network: {
+    vehicles: number;
+    waiting_outside: number;
+    /**
+     * finished trips in the last 5 min, per hour
+     */
+    throughput_veh_h: number;
+    /**
+     * time lost since the start, vehicles waiting outside included
+     */
+    total_delay_veh_h: number;
+    /**
+     * since the start
+     */
+    co2_kg: number;
+    /**
+     * all vehicles in the network now
+     */
+    mean_speed_kmh: number;
+    /**
+     * MFD ordinate: distance driven in the last minute, per hour
+     */
+    production_veh_km_h: number;
+    /**
+     * critical accumulation from the validated MFD; null when unknown for the scenario's twin
+     */
+    critical_vehicles: number | null;
+    spillback_lights: number;
+    /**
+     * simulated seconds since the strategy took over
+     */
+    elapsed_s: number;
+  };
+  /**
+   * @maxItems 64
+   */
+  lights: {
+    id: string;
+    /**
+     * control delay per vehicle, last 5 min
+     */
+    delay_s: number | null;
+    /**
+     * HCM level of service from the control delay; null without vehicles.
+     */
+    los: "A" | "B" | "C" | "D" | "E" | "F" | null;
+    queue_veh: number;
+    /**
+     * an exit is full while its movement has green
+     */
+    spillback: boolean;
+    /**
+     * longitude
+     */
+    x: number;
+    /**
+     * latitude
+     */
+    y: number;
+  }[];
+  /**
+   * The six pilots.
+   *
+   * @maxItems 64
+   */
+  approaches: {
+    intersection_id: string;
+    street: string;
+    link_id: string;
+    /**
+     * last 5 min
+     */
+    delay_s: number | null;
+    /**
+     * HCM level of service from the control delay; null without vehicles.
+     */
+    los: "A" | "B" | "C" | "D" | "E" | "F" | null;
+    queue_veh: number;
+  }[];
+  /**
+   * @maxItems 12
+   */
+  routes:
+    | []
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ]
+    | [
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        },
+        {
+          id: string;
+          label: string;
+          /**
+           * from the current speeds of its streets
+           */
+          travel_time_s: number | null;
+          /**
+           * at the speed limit
+           */
+          free_flow_s: number;
+        }
+      ];
+  /**
+   * @maxItems 10
+   */
+  bottlenecks:
+    | []
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ]
+    | [
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        },
+        {
+          light_id: string;
+          street: string;
+          queue_veh: number;
+          cause: "spillback" | "starvation" | "oversaturated";
+        }
+      ];
+  /**
+   * @maxItems 10
+   */
+  alerts:
+    | []
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ]
+    | [
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        },
+        {
+          kind: "spillback" | "gridlock_risk" | "incident" | "teleport";
+          message: string;
+          light_id?: string;
+        }
+      ];
+  incident: {
+    link_id: string;
+    lane: number;
+    street: string;
+    /**
+     * simulated seconds
+     */
+    remaining_s: number;
+  } | null;
+  vehicle_mix: {
+    car: number;
+    motorcycle: number;
+    light_commercial: number;
+    truck: number;
+    bus: number;
+    emergency: number;
+  };
+  /**
+   * Arterial sections with traffic, every 5 s (else empty): [section index in dashboard/public/data/twin_v2.json, speed in % of the limit].
+   *
+   * @maxItems 2000
+   */
+  link_speeds: [number, number][];
+  performance: {
+    /**
+     * mean wall time of one SUMO second, last 10 s
+     */
+    sim_step_ms: number;
+    /**
+     * simulated seconds per wall second, last 10 s
+     */
+    real_time_factor: number;
+    /**
+     * mean wall time of one control decision for all lights, last 10 s
+     */
+    decision_ms: number;
+    decision_lights: number;
+    /**
+     * wall time of computing this message
+     */
+    metrics_ms: number;
+    /**
+     * CPU of the bridge process; 100 = one core
+     */
+    cpu_pct: number | null;
+    /**
+     * resident memory of the bridge process
+     */
+    memory_mb: number | null;
+  };
+  /**
+   * The second simulation with today's plans (B0), same demand and seed, in lock-step; null when off.
+   */
+  shadow: {
+    vehicles: number;
+    waiting_outside: number;
+    /**
+     * finished trips in the last 5 min, per hour
+     */
+    throughput_veh_h: number;
+    /**
+     * time lost since the start, vehicles waiting outside included
+     */
+    total_delay_veh_h: number;
+    /**
+     * since the start
+     */
+    co2_kg: number;
+    /**
+     * all vehicles in the network now
+     */
+    mean_speed_kmh: number;
+    /**
+     * extra wall time per simulated second
+     */
+    sim_step_ms: number;
+  } | null;
 }
 /**
  * DRAFT v0.2.0. Structured event from any module -> backend log store -> ai/decision_support. Time, source service, correlation id and the synthetic flag are in the envelope.

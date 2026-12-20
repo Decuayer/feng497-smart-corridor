@@ -4,6 +4,19 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added: congestion study and recommendation (simulation only)
+- **Simulation:** digital twin `izmir_twin_v2` asks for 100 % of the peak demand (morning: counted; evening: morning counts scaled by the daily profile) without locking up (16 documented network fixes); peak, incident, event and off-peak scenarios; validation report with met and unmet targets ([ADR 0010](docs/decisions/0010-twin-v2-full-demand.md)). Street measures (bus bays, turn bans, new signals) as variants. A camera count can now also lower the simulated demand.
+- **AI:** one strategy portfolio ([ADR 0012](docs/decisions/0012-strategy-portfolio.md)): re-timed and actuated plans, max-pressure, DQN and IPPO retrained, congestion-aware MARL, spillback guard, perimeter gating; congestion KPIs (total delay with vehicles that cannot enter, MFD, level of service, spillback); registered evaluation plan, paired statistics with Holm correction, results v2.0 and an options appraisal.
+- **Live demo:** strategy, demand, incident and emergency controls, a shadow baseline in lock-step, and measured performance numbers ([ADR 0011](docs/decisions/0011-live-control-and-shadow-baseline.md)).
+- **Dashboard:** Live control, Congestion and System performance show only values of the running stack; Results with scorecard, options and 95 % CIs; before/after replay of the peak hour.
+- **Edge:** counting accuracy measured against a hand count; a stronger model for offline counts; one detection model per class, so ambulance detection no longer costs accuracy on cars.
+- **Docs:** [recommendation to the municipality](docs/congestion/RECOMMENDATION.md) (Turkish: `presentation/recommendation_tr.md`).
+
+### Fixed (congestion study)
+- The ambulance recording for the dashboard pre-cleared only the six pilot lights, unlike the live demo, and mixed two approaches of one light.
+- Camera transitions of the same second are logged in the order they happened.
+- Simulated detector `inference_ms` is no longer shown as edge latency.
+
 ### Added: presentation-ready demo (simulation only)
 - **Simulation:** digital twin `izmir_twin_v1` (OSM network, IZUM-calibrated demand, ESHOT buses, incident) with one-command build and a validation report; route files sorted by departure (an unsorted file had silently lost about 60 % of the demand). `corridor_twin camera <session>` builds camera-calibrated scenarios with GEH per 5-min bin ([ADR 0008](docs/decisions/0008-camera-flows-calibrate-twin-demand.md)). Handoff: `simulation/HANDOFF.md`.
 - **AI:** DQN and IPPO retrained on the twin (3 seeds each); results v1.0 (`ai/reports/results_v1.0/`) with a plain-language summary, a scorecard against the proposal, Webster saturation-flow sweep, green-wave variants selected on training seeds, and the measured empty-corridor ceiling (34 % at normal demand). Runtime control of the bridge: controller switch at a phase boundary, scenario, speed, dispatch, reset ([ADR 0009](docs/decisions/0009-runtime-control.md)). Live twin mode: the backend's stored camera bins set the simulated demand on the camera's lanes, never the signals; isolation tests in unit and SUMO suites.

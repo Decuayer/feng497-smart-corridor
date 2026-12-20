@@ -23,6 +23,8 @@ class TrafficState:
         self.signals: dict[str, dict] = {}  # iid -> last command and controller state
         self.devices: dict[str, dict] = {}  # "edge/lozan", "ai", ... -> last heartbeat
         self.ai_runtime: dict | None = None  # the ai-bridge's `runtime` block (ADR 0009)
+        self.sim_metrics: dict | None = None  # the twin's last `ai/metrics` (ADR 0011)
+        self.sim_trail: deque[dict] = deque(maxlen=900)  # MFD trail of the current run
         self.links: dict[str, Link] = {}
         self.mqtt_connected = False
         self.msg_count = 0

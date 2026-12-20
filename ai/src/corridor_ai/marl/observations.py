@@ -27,8 +27,13 @@ from corridor_ai.sim.phase_machine import PhaseMachine
 from corridor_ai.sim.tls_model import TLSModel
 
 
-def observation_size(k_max: int, n_agents: int) -> int:
-    return 5 * k_max + 3 + n_agents
+def observation_size(k_max: int, n_agents: int, version: int = 1) -> int:
+    base = 5 * k_max + 3 + n_agents
+    if version == 1:
+        return base
+    from corridor_ai.marl.pressure import extra_size
+
+    return base + extra_size(k_max)
 
 
 def lane_capacity(model: TLSModel, lane: str, vehicle_length_m: float) -> float:
@@ -36,9 +41,13 @@ def lane_capacity(model: TLSModel, lane: str, vehicle_length_m: float) -> float:
 
 
 def observe_agents(
-    sim, agent_tls: dict[str, str], models: dict[str, TLSModel], k_max: int, limits, env_cfg
-) -> dict[str, np.ndarray]:
-    """Observation of every agent from the running simulation (training and live bridge)."""
+    sim, agent_tls: dict[str, str], models: dict[str, TLSModel], k_max: int, limits, env_cfg,
+    congestion=None,
+) -> dict[str, np.ndarray]:  # fmt: skip
+    """Observation of every agent from the running simulation (training and live bridge).
+    `congestion` (a CongestionState) is needed for obs_version 2."""
+    if env_cfg.obs_version == 2 and congestion is None:
+        raise ValueError("obs_version 2 needs a CongestionState")
     out = {}
     for idx, (agent, tls) in enumerate(agent_tls.items()):
         stats = {
@@ -48,6 +57,8 @@ def observe_agents(
         out[agent] = build_observation(
             models[tls], sim.machines[tls], stats, idx, len(agent_tls), k_max, limits, env_cfg
         )
+        if env_cfg.obs_version == 2:
+            out[agent] = np.concatenate([out[agent], congestion.features(sim, tls, k_max)])
     return out
 
 

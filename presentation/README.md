@@ -1,53 +1,50 @@
 # Presentation pack
 
 Everything here is generated from committed data or from runs that the commands below repeat.
-Results are from the **SUMO digital twin `izmir_twin_v1` only** (simulation). No number in
+Results are from the **SUMO digital twin `izmir_twin_v2` only** (simulation). No number in
 this folder was measured on a real traffic light.
 
 | Path | What | Made by |
 |---|---|---|
-| `summary_one_page.md` | One-page summary (English): problem, approach, results with status, limitations, next steps | written from `ai/reports/results_v1.0/` |
+| `summary_one_page.md` | One-page summary (English): problem, approach, results with status, limitations, next steps | written from `ai/reports/results_v2.0/` |
 | `demo_script_tr.md` | Live demo flow, 12–15 min, minute by minute, with expected numbers, fallback, professor questions and the checklist (Turkish) | written |
 | `slides_outline.md` | 11 slides: title, key message, figure, Turkish speaker notes | written |
+| `recommendation_tr.md` | Recommendation to the municipality (Turkish; English: `docs/congestion/RECOMMENDATION.md`) | written, number tables by `corridor_ai.reporting.recommendation` |
 | `figures/*.png, *.svg` | Slide figures; `figures/FIGURES.md` lists every caption with its source, scenario and seeds | `make presentation` |
-| `video/*.gif` | Animations drawn from recorded SUMO runs (gitignored, rebuild locally) | `make presentation` |
+| `video/*.mp4` | Videos drawn from recorded SUMO runs: before/after and green wave (gitignored, rebuild locally; GIF without ffmpeg) | `make presentation` |
 
 ## Rebuild
 
 ```bash
-make presentation        # figures + animations from the existing results
+brew install ffmpeg      # once, for MP4; without it the videos become GIFs
+make presentation        # figures + videos from the existing results
 ```
 
-`scripts/presentation.sh` does four things in order:
+`scripts/presentation.sh`:
 
-1. rebuilds `ai/reports/results_v1.0/` if the evaluation runs exist (`ai/runs/eval/v1_0/`);
-2. makes sure the dashboard's demo data exist (`dashboard/public/data/`: replay and green wave);
-3. copies `results.json` to the dashboard;
-4. runs `python -m corridor_ai.reporting.presentation_media`, which draws `figures/` and `video/`.
+1. rebuilds `ai/reports/results_v2.0/` and the number tables of the recommendation if this computer ran the
+   evaluation (`ai/runs/congestion/final/runs.jsonl`); otherwise it uses the committed results;
+2. makes sure the dashboard's demo data exist (`scripts/demo.sh data`);
+3. draws `figures/` and `video/` (`python -m corridor_ai.reporting.presentation_media`).
 
-To repeat the measurements behind the numbers (hours of compute, all in the background):
+To repeat the measurements behind the numbers (many hours of compute, in the background):
 
 ```bash
-make checkpoints                                                  # DQN + IPPO seed 0 (demo)
-cd ai && python -m corridor_ai.reporting.eval_v1_0 all --jobs 10    # 4 controllers x 5 scenarios x 10 held-out seeds
-python -m corridor_ai.reporting.greenwave_v1_0 ...                  # see ai/reports/results_v1.0/REPORT.md
-python -m corridor_ai.reporting.results_v1_0                        # report, scorecard, figures
+make checkpoints                                                         # demo policies, seed 0
+python -m corridor_ai.congestion.final --out ai/runs/congestion/final    # the registered evaluation
 ```
 
-## Video
+## Videos
 
-The brief asked for sumo-gui recordings encoded as H.264. On the presentation laptop there is
-no ffmpeg, and sumo-gui needs XQuartz on macOS, which is not installed. ASSUMPTION: the
-animations are drawn instead from the same recorded SUMO vehicle positions and signal states
-that the dashboard's "Before / after" and "Green wave" tabs replay. They show the same seed and
-the same traffic, but not the sumo-gui look. To make real sumo-gui videos later, run
-`sumo-gui` with `--start --quit-on-end` and TraCI `gui.screenshot` per step on a machine with
-X11, then `ffmpeg -framerate 10 -i frame_%05d.png -c:v libx264 -pix_fmt yuv420p out.mp4`.
+They are drawn from recorded SUMO vehicle positions and signal states, the same files that the dashboard's
+"Before / after" and "Green wave" tabs replay: same seed and traffic on both sides, nothing smoothed or
+invented. sumo-gui recordings would need XQuartz, which is not installed (ASSUMPTION: the drawn view is
+enough).
 
 ## Honesty rules used
 
 - Every figure caption names its data source, scenario and seeds.
-- Scorecard rule fixed before the numbers were read (see `ai/reports/results_v1.0/REPORT.md`):
+- Scorecard rule fixed before the numbers were read (see `ai/reports/results_v2.0/REPORT.md`):
   met / partial / not met / pending. A missed target is never rounded up.
 - No camera frame, URL or image is in this folder or in git.
-- DQN/IPPO numbers are the mean of three training seeds per held-out seed; no seed was picked.
+- Learned policies are tested over all three training seeds (test seed modulo 3); no seed was picked.

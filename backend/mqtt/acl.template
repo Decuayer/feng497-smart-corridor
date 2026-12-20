@@ -15,6 +15,10 @@ topic read @PREFIX@/v2i/status
 topic read @PREFIX@/ai/+/signal_command
 topic read @PREFIX@/ai/status
 topic read @PREFIX@/ai/briefing
+# DRAFT (ADR 0011): live measurements of the twin, display only
+topic read @PREFIX@/ai/metrics
+# the broker's own counters, for GET /system/performance
+topic read $SYS/broker/#
 topic read @PREFIX@/control/+/state
 topic read @PREFIX@/control/+/status
 topic read @PREFIX@/logs/+
@@ -37,6 +41,7 @@ topic read @PREFIX@/ai/control
 topic write @PREFIX@/ai/+/signal_command
 topic write @PREFIX@/ai/status
 topic write @PREFIX@/ai/briefing
+topic write @PREFIX@/ai/metrics
 topic write @PREFIX@/logs/ai
 
 user edge

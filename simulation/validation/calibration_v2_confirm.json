@@ -1,0 +1,268 @@
+{
+  "seeds": [
+    2000,
+    2001,
+    2002
+  ],
+  "ranges": null,
+  "rows": [
+    {
+      "id": 3,
+      "score": 8.215,
+      "params": {
+        "entry_load.am": 0.52,
+        "entry_load.pm": 0.65,
+        "entry_load.off_peak": 0.4,
+        "tau": 1.084,
+        "minGap": 2.102,
+        "sigma": 0.246,
+        "speedDev": 0.058,
+        "impatience": 0.474,
+        "jmTimegapMinor": 1.362,
+        "lcStrategic": 2.32,
+        "reroute_share": 0.013
+      },
+      "hours": {
+        "am": {
+          "geh_mean": 5.992787274203049,
+          "geh_below_5": 0.4583333333333333,
+          "segment_kmh": 32.47499825213592,
+          "network_kmh": 20.661315194460787,
+          "teleport_share": 0.0001943712851501721,
+          "backlog_share": 0.02551579284134765
+        },
+        "pm": {
+          "geh_mean": 18.5922975689964,
+          "geh_below_5": 0.08333333333333333,
+          "segment_kmh": 15.353212000928044,
+          "network_kmh": 15.83357071817356,
+          "teleport_share": 0.001467541396673144,
+          "backlog_share": 0.07504104003325672
+        },
+        "off_peak": {
+          "geh_mean": 2.9717544892976835,
+          "geh_below_5": 0.7916666666666666,
+          "segment_kmh": 30.900296563822327,
+          "network_kmh": 22.609615660979628,
+          "teleport_share": 0.000278688479714697,
+          "backlog_share": 0.019127961429102575
+        }
+      }
+    },
+    {
+      "id": 2,
+      "score": 8.313,
+      "params": {
+        "entry_load.am": 0.52,
+        "entry_load.pm": 0.57,
+        "entry_load.off_peak": 0.4,
+        "tau": 1.084,
+        "minGap": 2.102,
+        "sigma": 0.246,
+        "speedDev": 0.058,
+        "impatience": 0.474,
+        "jmTimegapMinor": 1.362,
+        "lcStrategic": 2.32,
+        "reroute_share": 0.013
+      },
+      "hours": {
+        "am": {
+          "geh_mean": 5.992787274203049,
+          "geh_below_5": 0.4583333333333333,
+          "segment_kmh": 32.47499825213592,
+          "network_kmh": 20.661315194460787,
+          "teleport_share": 0.0001943712851501721,
+          "backlog_share": 0.02551579284134765
+        },
+        "pm": {
+          "geh_mean": 20.33680395426701,
+          "geh_below_5": 0.08333333333333333,
+          "segment_kmh": 16.62428990424139,
+          "network_kmh": 17.46446248033471,
+          "teleport_share": 0.0023712557934174702,
+          "backlog_share": 0.0426232586620505
+        },
+        "off_peak": {
+          "geh_mean": 2.9717544892976835,
+          "geh_below_5": 0.7916666666666666,
+          "segment_kmh": 30.900296563822327,
+          "network_kmh": 22.609615660979628,
+          "teleport_share": 0.000278688479714697,
+          "backlog_share": 0.019127961429102575
+        }
+      }
+    },
+    {
+      "id": 5,
+      "score": 8.759,
+      "params": {
+        "entry_load.am": 0.52,
+        "entry_load.pm": 0.65,
+        "entry_load.off_peak": 0.4,
+        "tau": 1.031,
+        "minGap": 1.86,
+        "sigma": 0.258,
+        "speedDev": 0.093,
+        "impatience": 0.389,
+        "jmTimegapMinor": 1.423,
+        "lcStrategic": 2.373,
+        "reroute_share": 0.043
+      },
+      "hours": {
+        "am": {
+          "geh_mean": 7.745918443570376,
+          "geh_below_5": 0.3333333333333333,
+          "segment_kmh": 28.873494639670753,
+          "network_kmh": 19.791560328646998,
+          "teleport_share": 0.0021170595782762673,
+          "backlog_share": 0.02061823637401518
+        },
+        "pm": {
+          "geh_mean": 17.999311189952675,
+          "geh_below_5": 0.041666666666666664,
+          "segment_kmh": 17.67843379288792,
+          "network_kmh": 16.238371580193736,
+          "teleport_share": 0.002152167148776847,
+          "backlog_share": 0.06202657168254927
+        },
+        "off_peak": {
+          "geh_mean": 3.0100385931282667,
+          "geh_below_5": 0.7916666666666666,
+          "segment_kmh": 33.64833685709883,
+          "network_kmh": 23.36099374137355,
+          "teleport_share": 0.00012707004473345098,
+          "backlog_share": 0.010824358999310509
+        }
+      }
+    },
+    {
+      "id": 4,
+      "score": 8.88,
+      "params": {
+        "entry_load.am": 0.52,
+        "entry_load.pm": 0.57,
+        "entry_load.off_peak": 0.4,
+        "tau": 1.031,
+        "minGap": 1.86,
+        "sigma": 0.258,
+        "speedDev": 0.093,
+        "impatience": 0.389,
+        "jmTimegapMinor": 1.423,
+        "lcStrategic": 2.373,
+        "reroute_share": 0.043
+      },
+      "hours": {
+        "am": {
+          "geh_mean": 7.745918443570376,
+          "geh_below_5": 0.3333333333333333,
+          "segment_kmh": 28.873494639670753,
+          "network_kmh": 19.791560328646998,
+          "teleport_share": 0.0021170595782762673,
+          "backlog_share": 0.02061823637401518
+        },
+        "pm": {
+          "geh_mean": 18.914110643680853,
+          "geh_below_5": 0.041666666666666664,
+          "segment_kmh": 20.341263431752747,
+          "network_kmh": 18.036644592956446,
+          "teleport_share": 0.0022760956970463053,
+          "backlog_share": 0.02822093761866017
+        },
+        "off_peak": {
+          "geh_mean": 3.0100385931282667,
+          "geh_below_5": 0.7916666666666666,
+          "segment_kmh": 33.64833685709883,
+          "network_kmh": 23.36099374137355,
+          "teleport_share": 0.00012707004473345098,
+          "backlog_share": 0.010824358999310509
+        }
+      }
+    },
+    {
+      "id": 1,
+      "score": 9.873,
+      "params": {
+        "entry_load.am": 0.52,
+        "entry_load.pm": 0.65,
+        "entry_load.off_peak": 0.4,
+        "tau": 1.051,
+        "minGap": 1.734,
+        "sigma": 0.22,
+        "speedDev": 0.069,
+        "impatience": 0.231,
+        "jmTimegapMinor": 1.271,
+        "lcStrategic": 2.768,
+        "reroute_share": 0.062
+      },
+      "hours": {
+        "am": {
+          "geh_mean": 9.850088664300037,
+          "geh_below_5": 0.2916666666666667,
+          "segment_kmh": 24.504698496298655,
+          "network_kmh": 19.04144040609042,
+          "teleport_share": 0.001673816167130644,
+          "backlog_share": 0.024621004099028038
+        },
+        "pm": {
+          "geh_mean": 17.3195445185003,
+          "geh_below_5": 0.08333333333333333,
+          "segment_kmh": 19.86517051398553,
+          "network_kmh": 16.29599834524701,
+          "teleport_share": 0.0024791000282642574,
+          "backlog_share": 0.05730039341107212
+        },
+        "off_peak": {
+          "geh_mean": 3.21258179427763,
+          "geh_below_5": 0.6666666666666666,
+          "segment_kmh": 36.944353648143895,
+          "network_kmh": 24.6333007401022,
+          "teleport_share": 2.133606434957008e-05,
+          "backlog_share": 0.006800570266416609
+        }
+      }
+    },
+    {
+      "id": 0,
+      "score": 10.149,
+      "params": {
+        "entry_load.am": 0.52,
+        "entry_load.pm": 0.57,
+        "entry_load.off_peak": 0.4,
+        "tau": 1.051,
+        "minGap": 1.734,
+        "sigma": 0.22,
+        "speedDev": 0.069,
+        "impatience": 0.231,
+        "jmTimegapMinor": 1.271,
+        "lcStrategic": 2.768,
+        "reroute_share": 0.062
+      },
+      "hours": {
+        "am": {
+          "geh_mean": 9.850088664300037,
+          "geh_below_5": 0.2916666666666667,
+          "segment_kmh": 24.504698496298655,
+          "network_kmh": 19.04144040609042,
+          "teleport_share": 0.001673816167130644,
+          "backlog_share": 0.024621004099028038
+        },
+        "pm": {
+          "geh_mean": 18.22092406570094,
+          "geh_below_5": 0.041666666666666664,
+          "segment_kmh": 23.194957711246655,
+          "network_kmh": 18.801200342027897,
+          "teleport_share": 0.0020693529050437157,
+          "backlog_share": 0.019236035227770773
+        },
+        "off_peak": {
+          "geh_mean": 3.21258179427763,
+          "geh_below_5": 0.6666666666666666,
+          "segment_kmh": 36.944353648143895,
+          "network_kmh": 24.6333007401022,
+          "teleport_share": 2.133606434957008e-05,
+          "backlog_share": 0.006800570266416609
+        }
+      }
+    }
+  ]
+}

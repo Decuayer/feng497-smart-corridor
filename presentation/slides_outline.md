@@ -1,68 +1,54 @@
-# Slide outline (11 slides)
+# Slide outline (12 slides)
 
-Figures are in `presentation/figures/` (PNG for slides, SVG for print). Captions with source,
-scenario and seeds: `figures/FIGURES.md`. Speaker notes are in Turkish. Every number comes from
-`ai/reports/results_v1.0/REPORT.md` (simulation only).
+Figures are in `presentation/figures/` (PNG for slides, SVG for print), videos in `presentation/video/`.
+Captions with source, scenario and seeds: `figures/FIGURES.md`. Speaker notes are in Turkish. Every number
+comes from `ai/reports/results_v2.0/REPORT.md` or the twin's validation report (simulation only).
 
 | # | Title | Key message | Figure |
 |---|---|---|---|
-| 1 | Izmir Smart Corridor | AI signal control and an emergency green corridor for Alsancak–Konak, tested in a digital twin | – (team, university) |
-| 2 | The problem | Fixed-time lights ignore traffic; ambulances lose minutes at red lights | – (corridor photo or map) |
+| 1 | Izmir Smart Corridor | What can signals do about the jam in Alsancak–Konak? Tested in a digital twin | – (team, university) |
+| 2 | The problem | In the peaks more cars want in than the streets can serve | `accumulation` |
 | 3 | System | One safety layer between every decision and every light; simulation and testbench only | `system_architecture` |
-| 4 | Digital twin | 24 real junctions from OSM, IZUM-calibrated demand; carries only part of the counted traffic | `twin_validation_flows` |
-| 5 | Camera → twin | Tekel camera counts set the simulated demand, never a signal | `camera_twin_pipeline`, `tekel_lanes_map` |
-| 6 | Learning controllers | DQN and IPPO learn on the twin; 0 safety violations | `learning_curves`, `safety_summary` |
-| 7 | Results by scenario | Clear gain only in the morning peak; elsewhere no significant difference | `controllers_mean_waiting_time_s`, `peak_vs_fixed_time` |
-| 8 | Green wave | −19.8 % at normal demand; ceiling 34 %, so 50 % is out of reach on this route | `greenwave_timespace`, `ev_transit_with_without` |
-| 9 | Detection at the edge | Ambulances now detectable (AP50 0.85); 15.7 ms per frame on the laptop | `detection_ap50`, `edge_latency` |
-| 10 | Scorecard | 1 met, 5 partial, 2 pending, stated honestly | `kpi_scorecard` |
-| 11 | Limits and next steps | Twin capacity, field plans, more cameras, hardware and analysis by the team | – |
+| 4 | Digital twin v2 | Full peak demand and real jams; not every accuracy target is met | `v2_mfd`, `v2_geh_scatter` |
+| 5 | Diagnosis | Full streets block the junctions behind them; signals do not create capacity | `spillback_map` |
+| 6 | Options | Better fixed plans, adaptive rules, learning, gating, street works: all on the same 12 seeds | `delay_vs_b0`, `throughput_vs_b0` |
+| 7 | Before and after | The same traffic under today's assumed plans and under the package | `replay_side_by_side.mp4` |
+| 8 | The price | Side streets wait longer under max-pressure; B1 is the alternative | `routes`, `los_pm_peak_100` |
+| 9 | Street works | Bus bays and one turn ban add to the signals | `measures_vs_b0` |
+| 10 | Ambulance | The green wave and its ceiling on these streets | `green_wave`, `greenwave_timespace` |
+| 11 | Scorecard | Met, partial, not met and pending, stated as measured | `kpi_scorecard` |
+| 12 | Recommendation | Data, shadow mode, supervised pilot, scale-up; with rollback rules | – |
 
 ## Speaker notes (Türkçe)
 
-**1. Izmir Smart Corridor.** "Projemiz Alsancak–Konak koridorundaki trafik ışıklarını yapay
-zekâ ile yönetmek ve ambulanslar için yeşil koridor açmak. Bugün göstereceğim her şey
-simülasyonda; gerçek bir ışığa komut göndermiyoruz." Ekibi kısaca tanıt (modül sahipleri).
+**1. Izmir Smart Corridor.** "Sorumuz basit: Alsancak–Konak'taki sıkışıklığa ışıklarla ne yapılabilir? Bugün
+göstereceğim her şey simülasyonda; gerçek bir ışığa komut göndermiyoruz." Ekibi tanıt.
 
-**2. Problem.** "Bugünkü sabit zamanlı ışıklar trafiğe bakmıyor. Ambulans kırmızıda bekliyor.
-Önerimizdeki hedefler: seyahat süresinde %30,6, beklemede %35,3, CO₂'de %20 azalma ve ambulansın
-en az %50 daha hızlı geçmesi; sıfır güvenlik ihlali."
+**2. Problem.** "Ağda yaklaşık 2.150 araçtan sonra her yeni araç, geçen araç sayısını azaltıyor. Bugünkü planlarla akşam, baktığımız 90 dakikanın 66'sı bu sınırın üzerinde geçiyor."
 
-**3. Sistem.** "Karar veren yapay zekâ ile ışık arasında her zaman bir güvenlik katmanı var:
-yeşil 10–60 s, sarı 3 s, tüm-kırmızı 1 s, çakışan yeşil asla. Denetleyiciler ve V2I vericileri
-şimdilik simülatör; gerçek donanım Tolga'da. Kamera sadece gözlem yapıyor."
+**3. Sistem.** "Karar ile ışık arasında her zaman bir güvenlik katmanı var: yeşil 10–60 s, sarı 3 s,
+tüm-kırmızı 1 s, çakışan yeşil asla. Kamera hiçbir zaman ışık seçmez."
 
-**4. Dijital ikiz.** "OpenStreetMap'ten 24 sinyalli kavşak; trafik IZUM sayımlarından. Dürüst
-olmak gerekirse: model, kilitlenmeden sayılan trafiğin ancak dörtte biri ile yarısını
-taşıyabiliyor ve sinyal planları tahmin. Bu yüzden sonuçlar modelde göreli sonuçlar."
+**4. Dijital ikiz.** "Sabah sayımlarının tamamı, akşam için aynı sayımların 1,14 katı. Sokaklar sabah sayılan
+araçların %87–89'unu geçirebiliyor. GEH hedefi zirvelerde tutmuyor: sabah %38, akşam %0, hedef %85. Bu
+yüzden stratejileri birbiriyle karşılaştırıyoruz, İzmir için mutlak dakika söylemiyoruz."
 
-**5. Kamera → ikiz.** "Tekel kamerasında araçları takip edip şerit başına sayıyoruz. Bu sayılar
-sadece simülasyona kaç araç gireceğini belirliyor. Kamera hiçbir zaman bir ışığı seçmiyor; bunu
-testlerle de kanıtlıyoruz. Belediye sunucusu için tek bağlantı ve zaman sınırı var. 18 Aralık
-öğle oturumu (11 dk): iki şeritte saatte 344 ve 184 araç; ikiz ikinci şeritte 9 dilimin 7'sinde
-GEH < 5, birincide 0/9 (IZUM profili orada zaten ~980 araç/sa taşıyor; kamera ekler, çıkaramaz)."
-Kaynak: `simulation/scenarios/izmir_twin_v1/camera_calibrated_20261218_midday/calibration.json`.
+**5. Teşhis.** "Yeşil yanıyor ama öndeki sokak dolu: yeşil boşa gidiyor. Işıklar kapasite yaratmaz; kimin
+nerede bekleyeceğine karar verir."
 
-**6. Öğrenen kontrolcüler.** "DQN ve IPPO ikizde eğitildi, her biri üç farklı tohumla.
-Değerlendirmede tohum seçmedik, üçünün ortalamasını raporluyoruz. 400 değerlendirme koşusunda
-sıfır güvenlik ihlali."
+**6. Seçenekler.** "Max-pressure toplam gecikmeyi akşam %24, sabah %10 azalttı. Yalnızca sabit planları yeniden ayarlamak bile %18 ve %9 kazandırdı. Öğrenen yöntemler burada kazanmadı; bunu saklamıyoruz."
 
-**7. Senaryolara göre sonuçlar.** "Sabah zirvesinde DQN beklemeyi %12,4, IPPO %15,5 azaltıyor;
-istatistiksel olarak net. Ama akşam zirvesinde, normal ve yoğun talepte fark anlamlı değil.
-Yani yapay zekâ her durumda kazandırmıyor; bunu saklamıyoruz."
+**7. Önce ve sonra.** "Aynı trafik, aynı tohum. Tek koşu, yani bir örnek; kanıt bir önceki slayttaki 12 tohum."
 
-**8. Yeşil dalga.** "Ambulans normal talepte %19,8, yoğun talepte %23,2 daha hızlı. Hedef
-%50'ydi. Tavanı da ölçtük: boş yolda bütün ışıklar yeşilken bile ambulans en fazla %34 daha hızlı
-olabiliyor. Yani %50'yi bu rotada sadece ışıklarla almak mümkün değil."
+**8. Bedeli.** "S1 ile en kötü yan sokaklarda gecikme 334 saniyeden 567 saniyeye, Basmane'de 57'den 131'e çıkıyor. Sabah B1'den belirgin biçimde iyi değil. Bunu istemeyen şehir B1 ile devam eder."
 
-**9. Kenar tespit.** "Hazır modeller ambulansı tanımıyordu; ince ayarla AP50 0,85'e çıktı. Bedeli:
-otomobilde 0,59'dan 0,50'ye düşüş. İtfaiye için veri yok. Gecikme dizüstünde 15,7 ms; Jetson
-henüz ölçülmedi."
+**9. Sokak önlemleri.** "S1 ile birlikte akşam −%32, sabah −%31; B1 ile −%27 ve −%25. Bunlar saha kararı ister; otobüs ceplerinin hepsinin yapılabildiğini
+varsaydık, yani üst sınır."
 
-**10. Sonuç kartı.** "Bir hedef tam tuttu: güvenlik. Beşi kısmen: yön doğru ve istatistiksel
-olarak net ama hedefin altında. İkisi arkadaşlarımızda devam ediyor: arıza güvenliği (Tolga),
-kuyruk analizi ve maliyet (Ayça)."
+**10. Ambulans.** "Yeşil dalga akşam yolculuğu 583 saniyeden 318'e indiriyor: −%45. Hedef %50 idi, tutmadı. Bu sokaklarda mümkün olan en çok %52."
 
-**11. Sınırlar ve sonraki adımlar.** "Önce ikizin kavşak kapasitesi, sonra gerçek sinyal planları
-ve daha fazla kamera. Donanımlı test (Tolga) ve maliyet analizi (Ayça). Teşekkürler; sorular?"
-Ardından canlı demoya geç (`demo_script_tr.md`).
+**11. Sonuç kartı.** "Güvenlik ihlali 0: tuttu. Yolculuk süresi, CO₂, ambulans: doğru yönde ama hedefin altında. Kavşaklardaki bekleme: tutmadı. Arıza güvenliği Tolga'da, kuyruk analizi ve maliyet Ayça'da sürüyor."
+
+**12. Öneri.** "Önce veri, sonra en az dört hafta gölge modu, sonra operatör eşliğinde bir iki kavşakta pilot:
+bir gün bugünkü plan, bir gün yenisi. Tek bir güvenlik ihlalinde yerel plana dönülür. Teşekkürler."
+Ardından canlı demo (`demo_script_tr.md`).

@@ -1,0 +1,13 @@
+# S2 on izmir_twin_v2: the v1.0 IPPO method (queue reward, v1 observation), retrained on the
+# congested PM peak with the same number of episodes as the DQN.
+name: s2_ippo_queue
+algo: ppo
+fixture: izmir_twin_v2_pm_peak_100
+sim: {warmup_s: 1800, horizon_s: 3600, time_to_teleport_s: 600}
+env: {control_mode: network}
+ppo:
+  episodes: 80
+  train_scale_min: 0.8
+  train_scale_max: 1.2
+  eval_every: 0
+  checkpoint_every: 20

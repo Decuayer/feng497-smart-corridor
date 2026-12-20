@@ -9,7 +9,7 @@
 #   scripts/demo.sh live-camera   # Tekel camera live into the demo: weekdays 09:00-17:00 only
 #   scripts/demo.sh preflight     # the checks of `up`, nothing started
 #
-# Presentation mode (default for `up`): DQN starts, no simulated camera outages, simulation speed
+# Presentation mode (default for `up`): max-pressure (S1) starts, no simulated camera outages, simulation speed
 # DEMO_SPEED (default 1). `DEMO_PRESENTATION=0 scripts/demo.sh up` keeps the .env settings.
 # Never kills a process it did not start: a busy port is reported, not freed.
 set -euo pipefail
@@ -18,8 +18,9 @@ ROOT="$PWD"
 PROJECT="${COMPOSE_PROJECT_NAME:-smart-corridor}"
 DC=(docker compose -p "$PROJECT" --env-file .env)
 DATA="dashboard/public/data"
-DQN_CKPT="ai/checkpoints/dqn/izmir_twin_v1/twin1_dqn_seed0/model_final.pt"
-IPPO_CKPT="ai/checkpoints/ppo_ippo/izmir_twin_v1/twin1_ppo_seed0/model_final.pt"
+DQN_CKPT="ai/checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt"
+IPPO_CKPT="ai/checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt"
+MARL_CKPT="ai/checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt"
 
 say() { printf '%s\n' "$*"; }
 ok() { printf '  ok    %s\n' "$*"; }
@@ -74,10 +75,11 @@ preflight() {
     ok "DQN checkpoint $DQN_CKPT"
     export AI_WITH_TORCH=true
   else
-    warn "no DQN checkpoint ($DQN_CKPT): the AI starts with Webster and says so on the dashboard."
-    warn "train one with: make checkpoints   (about 25 min on a laptop)"
+    warn "no DQN checkpoint ($DQN_CKPT): switching to DQN falls back to Webster and says so."
+    warn "train one with: make checkpoints   (about 90 min on a laptop)"
   fi
   [ -f "$IPPO_CKPT" ] && ok "IPPO checkpoint present" || warn "no IPPO checkpoint: switching to IPPO falls back to Webster"
+  [ -f "$MARL_CKPT" ] && ok "MARL v2 checkpoint present" || warn "no MARL v2 checkpoint: switching to MARL v2 falls back to Webster"
 }
 
 # Camera-calibrated scenarios built in simulation/ (ADR 0008) -> the control bar's list.
@@ -85,11 +87,11 @@ scenario_list() {
   python3 - "$DATA/scenarios.json" <<'PY'
 import json, pathlib, sys
 rows = []
-for cal in sorted(pathlib.Path("simulation/scenarios/izmir_twin_v1").glob("camera_calibrated_*/calibration.json")):
+for cal in sorted(pathlib.Path("simulation/scenarios/izmir_twin_v2").glob("camera_calibrated_*/calibration.json")):
     c = json.loads(cal.read_text("utf-8"))
     name = cal.parent.name
     rows.append({"id": name, "label": f"Camera session {c.get('start_local', name)[:16].replace('T', ' ')}",
-                 "geh_share_below_5": c.get("geh_share_below_5_vs_target")})
+                 "geh_share_below_5": c.get("geh_share_below_5")})
 pathlib.Path(sys.argv[1]).write_text(json.dumps({"camera_calibrated": rows}, indent=1), "utf-8")
 print(f"  camera-calibrated scenarios: {len(rows)}")
 PY
@@ -98,25 +100,24 @@ PY
 data() {
   say "demo data (simulation output, gitignored)"
   mkdir -p "$DATA"
-  if [ -f ai/reports/results_v1.0/results.json ]; then
-    cp ai/reports/results_v1.0/results.json "$DATA/results_v1_0.json"
-    ok "results: ai/reports/results_v1.0/results.json"
+  if [ -f ai/reports/results_v2.0/results.json ]; then
+    cp ai/reports/results_v2.0/results.json "$DATA/results_v2_0.json"
+    ok "results: ai/reports/results_v2.0/results.json"
   else
-    warn "no ai/reports/results_v1.0/results.json: the Results tab says so"
+    warn "no ai/reports/results_v2.0/results.json: the Results tab says so"
   fi
+  PYTHONPATH=ai/src python3 -m corridor_ai.reporting.camera_twin --out "$DATA/camera_twin.json" \
+    || warn "no camera_twin.json: the Camera tab shows no recorded session"
   scenario_list
-  if [ -f "$DATA/replay.json.gz" ] && [ -f "$DATA/greenwave.json" ] && [ "${1:-}" != "--force" ]; then
+  if [ -f "$DATA/replay/index.json" ] && [ -f "$DATA/greenwave.json" ] && [ "${1:-}" != "--force" ]; then
     ok "replay and green-wave data present ($DATA)"
     return
   fi
   "${DC[@]}" --profile demo build ai-bridge >/dev/null
-  local controllers="fixed_time dqn"
-  [ -f "$DQN_CKPT" ] || controllers="fixed_time webster"
-  # shellcheck disable=SC2086
-  "${DC[@]}" --profile demo run --rm --no-deps -T -v "$ROOT/$DATA:/out" \
-    -e AI_CHECKPOINT_DQN=/app/$DQN_CKPT ai-bridge \
-    python -m corridor_ai.reporting.demo_data all --out /out --controllers $controllers
-  ok "replay ($controllers) and green wave written to $DATA"
+  local run=("${DC[@]}" --profile demo run --rm --no-deps -T -v "$ROOT/$DATA:/out" ai-bridge)
+  "${run[@]}" python -m corridor_ai.reporting.replay_v2 --strategies b0 s1_acyclic --out /out/replay
+  "${run[@]}" python -m corridor_ai.reporting.demo_data greenwave --out /out
+  ok "replay (b0, s1_acyclic) and green wave written to $DATA"
 }
 
 # The dashboard calls the API from the browser (URL fixed at build time) and the backend allows
@@ -140,9 +141,10 @@ up() {
   preflight
   follow_ports
   if [ "${DEMO_PRESENTATION:-1}" = "1" ]; then
-    export AI_CONTROLLER="${AI_CONTROLLER:-dqn}" FAKE_CAMERA_OUTAGE_EVERY_S=0
+    export AI_CONTROLLER="${AI_CONTROLLER:-max_pressure}" FAKE_CAMERA_OUTAGE_EVERY_S=0
     export AI_CHECKPOINT_DQN="${AI_CHECKPOINT_DQN:-/app/$DQN_CKPT}"
     export AI_CHECKPOINT_IPPO="${AI_CHECKPOINT_IPPO:-/app/$IPPO_CKPT}"
+    export AI_CHECKPOINT_MARL_V2="${AI_CHECKPOINT_MARL_V2:-/app/$MARL_CKPT}"
     say "presentation mode: start controller $AI_CONTROLLER, no simulated camera outages"
   fi
   # read-only login for the live twin (camera bins -> simulated demand only, ADR 0008)
@@ -171,6 +173,14 @@ check() {
   local token
   token=$(curl -fsS -X POST "$api/api/v1/auth/login" -H 'content-type: application/json' \
     -d "{\"username\":\"$user\",\"password\":\"$pass\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+  # The AI reports once its 30-min warm-up is simulated: one to two minutes after the start.
+  local i
+  for i in $(seq 36); do
+    curl -fsS "$api/api/v1/ai/runtime" -H "authorization: Bearer $token" 2>/dev/null \
+      | grep -q '"controller"' && break
+    [ "$i" = 1 ] && say "  waiting for the simulation's warm-up (up to 3 min)"
+    sleep 5
+  done
   curl -fsS "$api/api/v1/ai/runtime" -H "authorization: Bearer $token" | python3 -c '
 import json, sys
 r = json.load(sys.stdin) or {}
@@ -180,7 +190,7 @@ if not rt:
 print("  ok    AI: controller %s, scenario %s, demand %s, speed x%s%s" % (
     rt.get("controller"), rt.get("scenario"), rt.get("demand_source"), rt.get("speed"),
     ("; NOTICE: " + rt["notice"]) if rt.get("notice") else ""))'
-  for f in replay.json.gz greenwave.json results_v1_0.json; do
+  for f in replay/index.json greenwave.json results_v2_0.json; do
     [ -f "$DATA/$f" ] && ok "recorded data $f" || warn "missing $DATA/$f (make demo-data)"
   done
 }

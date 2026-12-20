@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Edge patch for izmir_twin_v2 (netconvert stage 2). Every entry is a recorded decision.
+
+  634192220: OSM way 634192220 (highway=primary_link, lanes=1, oneway, no name) is the
+  slip road that leaves Talatpaşa Blv. at node 14455830 and joins Ziya Gökalp Blv. at
+  node 1080419144. The tekel-meydani camera shows it as the single lane to the right
+  of the two Talatpaşa lanes. Named so that reports and the lane map are readable.
+  ASSUMPTION: the name is descriptive; OSM has none.
+-->
+<edges>
+    <edge id="634192220" name="Ziya Gökalp Blv. link"/>
+</edges>

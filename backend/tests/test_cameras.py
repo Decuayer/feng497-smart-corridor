@@ -680,6 +680,31 @@ def test_a_few_transitions_stay_single_log_events(rig, monkeypatch):
     assert [e["data"].get("camera_id") for e in logs(ws)] == FLEET[:4]
 
 
+@pytest.mark.parametrize("cameras", [1, 10])
+def test_back_online_and_down_again_within_a_second_is_logged_in_that_order(rig, cameras):
+    hub, ws, _, _, feed, tick = rig
+    fleet = FLEET[:cameras]
+
+    def all_report(state, previous):
+        for cid in fleet:
+            feed(topic("health", cid), health(state, previous, camera_id=cid))
+
+    for cid in fleet:
+        feed(topic("observation", cid), snap(cid, interval=60))
+    all_report("OFFLINE", "ONLINE")
+    tick()
+    all_report("ONLINE", "OFFLINE")
+    for cid in fleet:
+        feed(topic("observation", cid), snap(cid, interval=60))
+    all_report("OFFLINE", "ONLINE")  # before the next tick
+    tick()
+    down, up, again = logs(ws)  # one entry per direction, single or aggregated
+    assert [e["event_type"] for e in (down, up, again)] == [
+        "sensor_offline", "sensor_online", "sensor_offline"]  # fmt: skip
+    # the last word of the log is what is true now
+    assert hub.cameras.detail(fleet[0]).state == "OFFLINE"
+
+
 def test_fleet_data_never_changes_control_state(rig):
     """Rule 1 with 60+ cameras, live and synthetic, mapped and unmapped."""
     hub, ws, pub, _, feed, tick = rig

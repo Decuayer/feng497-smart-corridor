@@ -35,7 +35,11 @@ import {
 } from "@/lib/fleet";
 import { locate, prettyId } from "@/lib/locations";
 import type { Light } from "@/lib/registry";
-import type { Emergency, IntersectionView } from "@/lib/types";
+import type { Preclear } from "@/lib/greenwave";
+import type { SimState } from "@/lib/simMetrics";
+import type { TwinMap } from "@/lib/twinMap";
+import type { Emergency, IntersectionView, Signal } from "@/lib/types";
+import { type MapLayer, TwinLayer } from "./TwinLayer";
 
 // Queue thresholds are for the *sum of all arms* in metres.
 function colour(v: IntersectionView) {
@@ -153,6 +157,13 @@ export default function MapView({
   onSelectCamera,
   showCandidates = false,
   fitKey = 0,
+  sim = null,
+  twin = null,
+  layer = "los",
+  signals = {},
+  preclears = [],
+  selectedLink,
+  onPickLink,
 }: {
   views: IntersectionView[];
   lights: Light[];
@@ -166,6 +177,14 @@ export default function MapView({
   showCandidates?: boolean;
   /** Change it to fit the map to every camera. */
   fitKey?: number;
+  /** The running twin; without it the map falls back to the queues of the telemetry. */
+  sim?: SimState | null;
+  twin?: TwinMap | null;
+  layer?: MapLayer;
+  signals?: Record<string, Signal>;
+  preclears?: Preclear[];
+  selectedLink?: string;
+  onPickLink?: (linkId: string) => void;
 }) {
   const reporting = new Set(views.map((v) => v.intersection_id));
   return (
@@ -187,23 +206,64 @@ export default function MapView({
           </Polyline>
         ) : null,
       )}
+      {sim ? (
+        <TwinLayer
+          sim={sim}
+          twin={twin}
+          layer={layer}
+          signals={signals}
+          preclears={preclears}
+          selectedLink={selectedLink}
+          onPickLink={onPickLink}
+          onSelect={onSelect}
+        />
+      ) : (
+        <TelemetryLights
+          views={views}
+          lights={lights.filter((l) => !reporting.has(l.id))}
+          onSelect={onSelect}
+        />
+      )}
+      {showCandidates && <PilotCandidatesLayer />}
+      <CameraLayer
+        cameras={cameras}
+        now={now}
+        selectedCamera={selectedCamera}
+        onSelect={onSelect}
+        onSelectCamera={onSelectCamera}
+      />
+      <FitFleet cameras={cameras} trigger={fitKey} />
+    </MapContainer>
+  );
+}
+
+/** Fallback when the twin does not report: queues of the telemetry, as circles. */
+function TelemetryLights({
+  views,
+  lights,
+  onSelect,
+}: {
+  views: IntersectionView[];
+  lights: Light[];
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <>
       {/* Lights without edge data: small neutral dots. */}
-      {lights
-        .filter((l) => !reporting.has(l.id))
-        .map((l) => (
-          <CircleMarker
-            key={l.id}
-            center={locate(l.id)}
-            radius={5}
-            pathOptions={{ color: "#ffffff", weight: 1, fillColor: "#57606a", fillOpacity: 0.9 }}
-          >
-            <Tooltip>
-              <strong>{l.display_name}</strong>
-              <br />
-              {l.class === "pilot" ? "No data yet" : "Signal only, no edge data"}
-            </Tooltip>
-          </CircleMarker>
-        ))}
+      {lights.map((l) => (
+        <CircleMarker
+          key={l.id}
+          center={locate(l.id)}
+          radius={5}
+          pathOptions={{ color: "#ffffff", weight: 1, fillColor: "#57606a", fillOpacity: 0.9 }}
+        >
+          <Tooltip>
+            <strong>{l.display_name}</strong>
+            <br />
+            {l.class === "pilot" ? "No data yet" : "Signal only, no edge data"}
+          </Tooltip>
+        </CircleMarker>
+      ))}
       {views.map((v) => (
         <CircleMarker
           key={v.intersection_id}
@@ -219,16 +279,7 @@ export default function MapView({
           </Tooltip>
         </CircleMarker>
       ))}
-      {showCandidates && <PilotCandidatesLayer />}
-      <CameraLayer
-        cameras={cameras}
-        now={now}
-        selectedCamera={selectedCamera}
-        onSelect={onSelect}
-        onSelectCamera={onSelectCamera}
-      />
-      <FitFleet cameras={cameras} trigger={fitKey} />
-    </MapContainer>
+    </>
   );
 }
 

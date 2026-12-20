@@ -54,18 +54,6 @@ def camera_payload(sim: CorridorSim, light: Light) -> dict[str, Any]:
     return {"intersection_id": light.id, "model": {"name": "sumo-camera"}, "lanes": lanes}
 
 
-def insert_vehicle(sim: CorridorSim, vehicle_id: str, vehicle_type: str) -> None:
-    """Let an emergency vehicle start on the corridor route now (route and types come from
-    ``write_ev_routes``). SUMO inserts it as soon as there is room."""
-    sim.api.vehicle.add(
-        vehicle_id,
-        "ev_corridor",
-        typeID=SUMO_TYPE[vehicle_type],
-        departLane="best",
-        departSpeed="max",
-    )
-
-
 class Transponders:
     """On-board units of SUMO's emergency vehicles.
 

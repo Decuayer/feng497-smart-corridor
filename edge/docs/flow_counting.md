@@ -65,14 +65,14 @@ north-east towards the camera); the first recording checks them (`outbound` must
 | `... record-flows --live --session morning --minutes 45` | Records. Refuses outside weekdays 09:00–17:00 Istanbul time, above 45 min per session or above the 120-min budget in `data/raw/edge_telemetry/live_ledger.json`; one connection; stops at the first counted drop and on HTTP 403/429 |
 | `python -m corridor_edge flows ../data/raw/tekel_flows/<session>` | Offline tracking and counting of a session |
 | `scripts/record_flows.sh` | The three weekday sessions (09:00–09:45, 12:00–12:30, 16:10–16:55), each followed by `flows` |
+| `scripts/record_flows.sh --date 2026-12-21 --peaks` | Waits for that weekday, then records the two peak sessions only. Refuses on battery, checks the power again before each session and logs the `pmset` state |
 
 ## Accuracy
 
-Measured on a hand-counted daylight sample of the recordings: see
-[`reports/flows/`](../reports/flows/) (method: a person steps through the saved pictures of at
-least 5 minutes per lane and notes every vehicle crossing the count line; precision = matched
-automatic counts / automatic counts, recall = matched / hand counts). Pending until the first
-daylight recording exists.
+Hand-counted on the recording of 2026-12-18 ([`reports/flows/`](../reports/flows/)), on a window that was not
+used for choosing the model: the **live** model finds 46 % of the vehicles, the larger **offline** model of
+`flows` 71 %; 85–87 % of their counts are real. Camera counts are therefore too low. State this next to
+every flow taken from them.
 
 ## Tests
 

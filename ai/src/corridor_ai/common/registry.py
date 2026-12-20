@@ -39,6 +39,12 @@ class Fixture:
     @property
     def disclaimer(self) -> str:
         if not self.placeholder:
+            if self.name.startswith(TWIN_V2):
+                return (
+                    f"Fixture: {self.name}. Digital twin izmir_twin_v2 (simulation/): OSM network "
+                    "with documented fixes, 100 % of the observed counts, estimated (Webster) "
+                    "signal plans, not field plans. Simulation only."
+                )
             return (
                 f"Fixture: {self.name}. Digital twin izmir_twin_v1 (simulation/): OSM network, "
                 "IZUM-calibrated cordon demand at a network-capacity factor, estimated "
@@ -82,10 +88,30 @@ def camera_fixture(base: dict, scenario: str) -> dict:
     }
 
 
+TWIN_V2 = "izmir_twin_v2"
+
+
+def twin_v2_fixture(base: dict, scenario: str) -> dict:
+    """`izmir_twin_v2_<scenario>`: every scenario folder of the twin is a fixture."""
+    folder = f"../simulation/scenarios/{TWIN_V2}/{scenario}"
+    meta = resolve(f"{folder}/scenario.yaml", AI_DIR)
+    if not re.fullmatch(r"[a-z0-9_]{1,64}", scenario) or not meta.exists():
+        raise KeyError(f"no scenario '{scenario}' in {TWIN_V2}")
+    info = yaml.safe_load(meta.read_text("utf-8"))
+    files = [str(resolve(f"{folder}/{f}", AI_DIR)) for f in info["route_files"]]
+    return base | {
+        "description": info.get("description", info["label"]),
+        "demand": {"type": "file", "path": f"{folder}/{info['route_files'][0]}",
+                   "extra_files": files[1:], "scenario": scenario},
+    }  # fmt: skip
+
+
 def load_fixture(name: str, fixtures_file: Path | None = None) -> Fixture:
     data = yaml.safe_load((fixtures_file or CONFIG_DIR / "fixtures.yaml").read_text("utf-8"))
     if name not in data and (m := CAMERA_FIXTURE.fullmatch(name)):
         data[name] = camera_fixture(data["izmir_twin_v1"], m.group(1))
+    if name not in data and name.startswith(TWIN_V2 + "_"):
+        data[name] = twin_v2_fixture(data[TWIN_V2], name.removeprefix(TWIN_V2 + "_"))
     if name not in data:
         raise KeyError(f"unknown fixture '{name}'; available: {sorted(data)}")
     raw = data[name]

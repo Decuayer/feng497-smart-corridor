@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
 
@@ -341,6 +342,20 @@ def get_ai_runtime():
     return state.ai_runtime
 
 
+@api.get("/ai/metrics")
+def get_sim_metrics():
+    """What the running twin measures (SIMULATION, ADR 0011): the latest report, null before the
+    first one, and the trail of the current run for the MFD."""
+    return {"latest": state.sim_metrics, "trail": list(state.sim_trail)}
+
+
+@api.get("/system/performance")
+def system_performance():
+    """Measured in this process or by the broker, last 60 s; null = not measured yet."""
+    uptime = time.time() - state.started
+    return hub.perf.view(uptime, state.rejected_count, len(ws_manager.clients))
+
+
 @public.websocket("/ws")
 async def ws_endpoint(ws: WebSocket, ticket: str | None = None):
     user = auth.redeem_ticket(ticket) if config.AUTH_ENABLED else auth.User("anonymous", "admin")
@@ -359,6 +374,7 @@ async def ws_endpoint(ws: WebSocket, ticket: str | None = None):
                 "signals": list(state.signals.values()),
                 "cameras": [c.model_dump(mode="json") for c in hub.cameras.summaries()],
                 "ai_runtime": state.ai_runtime,
+                "sim_metrics": state.sim_metrics,
             },
         }
     )

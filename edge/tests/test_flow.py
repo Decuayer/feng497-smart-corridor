@@ -382,3 +382,21 @@ def test_live_run_with_a_spent_budget_refuses(monkeypatch, tmp_path):
         monkeypatch, tmp_path, friday_noon, ["--live", "--budget-id", "presentation-test"]
     )
     assert result.exit_code != 0 and built == []
+
+
+def test_cached_boxes_are_only_reused_for_the_same_settings(tmp_path):
+    from corridor_edge.flow.offline import load_cache
+
+    f = tmp_path / "detections.jsonl"
+    f.write_text('{"seq": 1, "weights": "abc@640/0.25", "boxes": [["car", 0.5, [0, 0, 9, 9]]]}\n')
+    assert set(load_cache(f, "abc@640/0.25")) == {1}
+    assert load_cache(f, "abc@960/0.1") == {}
+
+
+def test_offline_counting_has_its_own_model_and_the_live_one_stays_small():
+    from corridor_edge import paths
+    from corridor_edge.ingest.config import LiveSettings
+
+    s = LiveSettings.load(paths.LIVE_CONFIG, {})
+    assert s.model.weights == "yolov8n.pt" and s.offline_model.weights == "yolov8m.pt"
+    assert s.offline_model.conf <= 0.15  # the tracker's low-confidence stage gets its boxes

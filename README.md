@@ -86,21 +86,21 @@ Message formats are defined in [`shared/contracts/`](shared/contracts/) and summ
 
 ### Measured so far
 
-On `osm_corridor_v1`, our rebuilt OpenStreetMap network of the pilot area, at normal demand (1-hour runs, 10 test seeds):
+Simulation only, on our digital twin `izmir_twin_v2` at 100 % of the peak demand (morning counted, evening estimated). Change of the total delay against today's signal plans, which are **assumed**; 12 test seeds, ± 95 % interval:
 
-| Controller | Mean waiting time | vs fixed-time |
+| Option | Evening peak | Morning peak |
 |---|---|---|
-| Fixed-time | 46.2 s | – |
-| Webster | 33.9 s | −26.6 % |
-| IPPO (learned) | 29.2 s | −36.8 % |
-| DQN (learned) | 28.2 s | −38.8 % |
+| B1, re-timed fixed plans | −18.4 % ± 1.9 | −8.6 % ± 2.8 |
+| **S1, max-pressure (lowest delay)** | −23.9 % ± 3.5 | −9.6 % ± 4.0 |
+| S1 + bus bays and one turn ban | −32.4 % ± 4.2 | −31.3 % ± 2.7 |
+| S3, best learned controller | −5.3 % ± 5.1, not clear | +19.7 % ± 7.8 |
 
-**These are relative results on a placeholder network** with uncalibrated demand and synthesized signal plans, not results for Izmir and not proof that a KPI target is met. On the same network:
+- **Against the targets above:** travel time (−11.6 %), CO₂ (−13.9 %) and ambulance trips (−47.0 %) improve but stay below target. Waiting time at the six pilots is **not met**: it rises by 19 % under S1.
+- **S1 has a price:** side streets and Basmane wait longer, and it needs working detectors. In the morning it is not clearly better than B1.
+- **Safety:** 0 violations of the signal limits in 1,872 runs.
+- **The twin is not a perfect copy:** it misses the usual count accuracy target (GEH) in both peaks.
 
-- **Emergency green corridor:** the green wave shortens emergency-vehicle transit by at most 38 % (against fixed-time, with all 11 lights of the route pre-cleared; 17 % with the six pilot lights only), and by 23–27 % against DQN. The ≥ 50 % target is not reached. 0 safety violations and 0 gridlocks caused by preemption.
-- **Calibrated morning peak (IZUM counts):** the network entries saturate (about 1,700–2,350 vehicles cannot enter within the hour), so the controllers differ by only a few per cent; DQN waits 5–6 % less than fixed-time.
-
-All criteria, other demand levels and negative results: [results report v0.3](ai/reports/results_v0.3/REPORT.md).
+All results, including the negative ones: [results report v2.0](ai/reports/results_v2.0/REPORT.md). What we advise the city: [recommendation](docs/congestion/RECOMMENDATION.md).
 
 ## Repository layout
 

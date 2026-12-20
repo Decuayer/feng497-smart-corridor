@@ -68,11 +68,15 @@ async def run_consumer(hub: Hub, publisher: MqttPublisher) -> None:
                 log.info("connected to MQTT %s:%s", config.MQTT_HOST, config.MQTT_PORT)
                 for topic, qos in config.SUBSCRIPTIONS:
                     await client.subscribe(f"{config.MQTT_TOPIC_PREFIX}/{topic}", qos=qos)
+                await client.subscribe("$SYS/broker/#", qos=0)  # the broker's own counters
                 publisher.client = client
                 hub.state.mqtt_connected = True
                 heartbeat = asyncio.create_task(_heartbeat(publisher))
                 try:
                     async for msg in client.messages:
+                        if str(msg.topic).startswith("$SYS/"):
+                            hub.perf.broker_value(str(msg.topic), msg.payload)
+                            continue
                         await hub.handle(str(msg.topic), msg.payload)
                 finally:
                     # The broker sends no last will after a clean disconnect, so say goodbye:

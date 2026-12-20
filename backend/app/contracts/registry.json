@@ -16,7 +16,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 10.0,
+          "default_green_s": 50.0,
           "lanes": [
             "west_1",
             "west_2"
@@ -25,7 +25,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 22.0,
+          "default_green_s": 42.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -58,16 +58,9 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 10.0,
+          "default_green_s": 41.0,
           "lanes": [
-            "north_1"
-          ]
-        },
-        {
-          "phase_id": "P2",
-          "sumo_index": 1,
-          "default_green_s": 15.0,
-          "lanes": [
+            "north_1",
             "north_east_1",
             "north_east_2",
             "south_1",
@@ -75,9 +68,9 @@
           ]
         },
         {
-          "phase_id": "P3",
-          "sumo_index": 2,
-          "default_green_s": 15.0,
+          "phase_id": "P2",
+          "sumo_index": 1,
+          "default_green_s": 41.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -117,7 +110,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 31.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_1",
             "north_2",
@@ -149,7 +142,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 17.0,
+          "default_green_s": 43.0,
           "lanes": [
             "east_3",
             "north_1",
@@ -162,7 +155,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 15.0,
+          "default_green_s": 39.0,
           "lanes": [
             "east_1",
             "east_2",
@@ -195,7 +188,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 11.0,
+          "default_green_s": 44.0,
           "lanes": [
             "east_1",
             "east_2",
@@ -207,7 +200,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 10.0,
+          "default_green_s": 30.0,
           "lanes": [
             "east_2_1",
             "east_2_2",
@@ -219,7 +212,7 @@
         {
           "phase_id": "P3",
           "sumo_index": 2,
-          "default_green_s": 11.0,
+          "default_green_s": 34.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -258,7 +251,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 14.0,
+          "default_green_s": 22.0,
           "lanes": [
             "east_2_1",
             "east_2_2",
@@ -269,7 +262,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 11.0,
+          "default_green_s": 13.0,
           "lanes": [
             "east_1",
             "east_2",
@@ -280,7 +273,7 @@
         {
           "phase_id": "P3",
           "sumo_index": 2,
-          "default_green_s": 10.0,
+          "default_green_s": 43.0,
           "lanes": [
             "east_1",
             "east_2_1",
@@ -314,7 +307,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_east_1",
             "north_east_2"
@@ -348,7 +341,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -386,7 +379,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -397,7 +390,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 10.0,
+          "default_green_s": 12.0,
           "lanes": [
             "south_east_1",
             "west_1"
@@ -426,7 +419,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -466,7 +459,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 60.0,
           "lanes": [
             "east_1",
             "east_2",
@@ -504,27 +497,39 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 20.0,
+          "default_green_s": 56.0,
           "lanes": [
-            "south_1",
-            "south_2"
+            "north_1",
+            "north_2",
+            "south_east_1",
+            "south_east_2"
           ]
         },
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 12.0,
+          "default_green_s": 56.0,
           "lanes": [
             "south_west_1",
-            "south_west_2"
+            "south_west_2",
+            "west_1",
+            "west_2",
+            "west_3",
+            "west_4"
           ]
         }
       ],
       "lanes": {
-        "south_1": "south",
-        "south_2": "south",
+        "north_1": "north",
+        "north_2": "north",
+        "south_east_1": "south_east",
+        "south_east_2": "south_east",
         "south_west_1": "south_west",
-        "south_west_2": "south_west"
+        "south_west_2": "south_west",
+        "west_1": "west",
+        "west_2": "west",
+        "west_3": "west",
+        "west_4": "west"
       }
     },
     {
@@ -540,7 +545,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 41.0,
           "lanes": [
             "north_1",
             "south_1"
@@ -549,7 +554,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 10.0,
+          "default_green_s": 41.0,
           "lanes": [
             "west_1"
           ]
@@ -582,7 +587,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 24.0,
+          "default_green_s": 60.0,
           "lanes": [
             "west_1",
             "west_2",
@@ -612,7 +617,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 17.0,
+          "default_green_s": 44.0,
           "lanes": [
             "east_1",
             "east_2",
@@ -623,7 +628,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 15.0,
+          "default_green_s": 38.0,
           "lanes": [
             "north_east_1"
           ]
@@ -650,16 +655,17 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 12.0,
+          "default_green_s": 41.0,
           "lanes": [
             "south_1",
+            "west_1",
             "west_2"
           ]
         },
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 20.0,
+          "default_green_s": 41.0,
           "lanes": [
             "west_1",
             "west_2"
@@ -685,7 +691,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 24.0,
+          "default_green_s": 55.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -696,7 +702,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 10.0,
+          "default_green_s": 27.0,
           "lanes": [
             "east_1",
             "south_west_1"
@@ -724,18 +730,20 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 10.0,
+          "default_green_s": 36.0,
           "lanes": [
-            "north_east_1",
-            "north_east_2"
+            "north_east_2_1",
+            "south_west_1",
+            "south_west_2"
           ]
         },
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 23.0,
+          "default_green_s": 46.0,
           "lanes": [
-            "north_east_2_1",
+            "north_east_1",
+            "north_east_2",
             "south_west_1",
             "south_west_2"
           ]
@@ -762,7 +770,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -804,23 +812,16 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 10.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_1",
-            "south_1"
+            "south_1",
+            "west_1"
           ]
         },
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 10.0,
-          "lanes": [
-            "west_1"
-          ]
-        },
-        {
-          "phase_id": "P3",
-          "sumo_index": 2,
           "default_green_s": 10.0,
           "lanes": [
             "south_west_1"
@@ -847,7 +848,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 24.0,
+          "default_green_s": 41.0,
           "lanes": [
             "east_1",
             "east_2",
@@ -861,7 +862,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 10.0,
+          "default_green_s": 41.0,
           "lanes": [
             "north_1",
             "south_1"
@@ -892,7 +893,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 32.0,
+          "default_green_s": 60.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -930,7 +931,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 21.0,
+          "default_green_s": 55.0,
           "lanes": [
             "north_east_1",
             "north_east_2",
@@ -941,7 +942,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 11.0,
+          "default_green_s": 27.0,
           "lanes": [
             "east_1",
             "north_west_1",
@@ -971,7 +972,7 @@
         {
           "phase_id": "P1",
           "sumo_index": 0,
-          "default_green_s": 18.0,
+          "default_green_s": 42.0,
           "lanes": [
             "east_1",
             "east_2",
@@ -985,7 +986,7 @@
         {
           "phase_id": "P2",
           "sumo_index": 1,
-          "default_green_s": 14.0,
+          "default_green_s": 40.0,
           "lanes": [
             "east_1",
             "east_2",

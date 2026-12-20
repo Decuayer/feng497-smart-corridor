@@ -1,0 +1,179 @@
+# Strategy portfolio of the congestion study (docs/congestion/). Tuned on the calibration seeds
+# (2000-2002) only; the held-out test seeds are used once, by the final evaluation.
+
+sim:                      # izmir_twin_v2 scenarios: 30-min warm-up, 1 h peak, 30-min cool-down
+  warmup_s: 1800
+  horizon_s: 5400
+  time_to_teleport_s: 600 # a teleport is a failure KPI, not a relief valve
+
+# From the twin's validation (simulation/validation/REPORT_v2.md, tuning seeds): above this number
+# of vehicles the network lets fewer through.
+mfd: {critical_vehicles: 2150}
+
+# What the live bridge runs for the contract's "max_pressure"
+live: {max_pressure: s1_acyclic}
+
+# B1: plans per period, from the demand of the period's 100 % scenario (not of the stress tests)
+b1:
+  cycle_s: {am: 90, pm: 100, off_peak: 90}   # best of 90, 100, 120 on the tuning seeds
+  design_scenario: {am: am_peak_100, pm: pm_peak_100, off_peak: offpeak}
+
+actuated: {zone_m: 35.0, max_gap_s: 3}
+max_pressure: {decision_s: 5, hysteresis: 0.15, jam: 0.85, max_red_s: 120, hold_s: 35}
+guard: {jam: 0.85, blocked_share: 0.5, min_vehicles: 2}
+
+# Routes a city report would name: the fastest path from -> via -> to on the twin.
+routes:
+  konak_to_alsancak: {label: "Konak Pier → Alsancak station (corridor)", corridor: konak_to_alsancak}
+  alsancak_to_konak: {label: "Alsancak station → Konak Pier (corridor)", corridor: alsancak_to_konak}
+  sahil_to_fevzipasa: {label: "Mustafa Kemal Sahil Blv. → Fevzi Paşa Blv.", from: "713181702#0", to: "739763301#7"}
+  altinyol_to_kordon: {label: "Altınyol → Talatpaşa Blv. → Kordon (Atatürk Cd.)", from: "496988379", to: "23615959#0"}
+  yesildere_to_cumhuriyet: {label: "Yeşildere Cd. → Gazi Osman Paşa Blv. → Cumhuriyet Blv.", from: "542990800#0", to: "1557925054#2"}
+
+# Emergency green wave (congestion/greenwave.py), on top of any strategy. `flush`: starts clearing
+# the queues on the approaches earlier and further ahead. `yield`: drivers give way (bluelight).
+green_wave:
+  none: {preempt: false}
+  wave: {preempt: true}
+  flush: {preempt: true, lookahead: 4, margin_s: 20.0}
+  none_yield: {preempt: false, yielding: true}
+  wave_yield: {preempt: true, yielding: true}
+  flush_yield: {preempt: true, yielding: true, lookahead: 4, margin_s: 20.0}
+  ceiling: {preempt: true, lookahead: 12, margin_s: 60.0}   # with 2 % of the traffic
+  ceiling_yield: {preempt: true, yielding: true, lookahead: 12, margin_s: 60.0}   # bound of the *_yield variants
+
+# S5: perimeter gating. Core = convex hull of the six pilots + 300 m (52.9 lane-km). ASSUMPTION.
+# With a margin of 100 or 200 m the core never passes its critical load on the tuning seeds, so
+# metering cannot help there. With 300 m its traffic output peaks at 500-600 vehicles and falls by
+# 10 % above that. `gates`: light -> phases that feed the core.
+gate:
+  pi: {n_critical: 550, kp: 1.5, ki: 0.3, period_s: 60, u_min: 0.3, on_share: 0.85}
+  gates:
+    "basmane": [1]
+    "cluster_1080441799_2315290967": [1]
+    "cluster_2156095983_6097005244_6097005245": [1]
+  core_edges: ['-1284227019', '-1359944714', '-1359944723', -1360403881#0, -1360403881#1, -1471697141#2,
+      -153705974#2, -153717105#0, -153717105#1, -153717109#0, -153717109#1, -153717135#1, -153717135#3,
+      -153717135#4, -1557682108#1, -1557682108#3, -1557682108#4, -1557682108#5, -1557918180#1, -1557918180#2,
+      -1558084857#0, -1558084857#1, -1558611786#0, -1558611786#1, -1567018027#2, -198288633#0, -198288633#1,
+      -203277569#1, -203277569#3, -203277569#5, -203277569#8, '-209965239', -209965248#1, '-209965259',
+      '-209965385', -209965440#0, -209965440#2, -209965455#0, -209965455#1, -209965455#2, -209965458#0,
+      -209965458#2, '-209965468', -209965474#0, -209965474#1, -209965474#2, -209965544#1, '-210146296',
+      '-210146317', -210146320#0, -210146320#2, -210146349#2, -217630326#1, -217630326#3, -217630326#4,
+      '-24838165', '-256317188', -295783678#0, -295783678#1, -3038929#3, -37194937#0, -37194937#1, -37194937#3,
+      '-49419564', '-504707984', -51973157#2, -711142693#1, -857609282#0, -857609282#1, -857609282#3,
+      '-859230322', -859230323#0, '-863695447', -900351174#0, -900351174#1, -900351174#2, -913230958#1,
+      -93197575#1, -93197575#2, -93197575#3, -93197575#4, -93200395#0, -93200395#1, -93200395#2, -93200395#3,
+      -93200396#0, -93200396#1, -93200396#2, -93200396#3, '-970848847', 1024652350#0, '1052446915',
+      1186090379#0, '1284227019', 1284227022#0, 1284227022#1, 1284227023#0, 1304275012#0, 1304275012#1,
+      '1304275013', '1304275014', '1304277888', '1359944714', '1359944723', 1359944727#0, 1359944728#0,
+      1359944728#1, 1359944728#6, 1360403881#0, 1360403881#1, '1360403882', 1360403889#0, 1360403889#4,
+      1360403890#1, '1362049428', 1362049431#0, 1441652667#0, 1457210619#2, 1471697141#0, '1505104641',
+      '1505104642', 1505104661#1, 153044144#0, 153705974#0, 153706006#0, 153717105#0, 153717105#1, 153717109#0,
+      153717109#1, 153717135#0, 153717135#2, 153717135#4, 1557682107#0, 1557682108#0, 1557682108#2,
+      1557682108#4, 1557682108#5, 1557682109#0, 1557682109#1, 1557682109#2, 1557790525#0, 1557910528#0,
+      1557910529#0, 1557910529#2, 1557918180#0, 1557918180#2, 1557925053#0, 1557925053#2, 1557925053#3,
+      1557925053#4, 1557925053#5, 1557925054#0, 1557925054#1, 1557925054#2, 1558084857#0, 1558084857#1,
+      1558084858#0, 1558084859#1, 1558611786#0, 1558611786#1, 1567018027#1, 1567555078#0, 1567555078#3,
+      1567555078#6, 163789272#0, 163789272#1, 178294394#0, 178313043#0, 179782424#0, 179782424#2, 179782424#4,
+      179782424#5, 179782424#7, 179782424#8, 179782424#9, 182704922#0, 183360017#0, 183360017#3, 198288633#0,
+      198288633#1, 203276866#0, 203276866#4, 203276866#5, 203276866#6, 203276866#7, 203277569#0, 203277569#2,
+      203277569#4, 203277569#6, 205637708#0, 205637708#1, 209048856#0, 209048856#2, '209055338', '209055340',
+      '209965239', 209965248#0, '209965259', 209965266#0, 209965266#1, '209965385', 209965388#0, 209965388#1,
+      209965388#2, 209965440#0, 209965440#1, 209965455#0, 209965455#1, 209965455#2, 209965458#0, 209965458#1,
+      '209965468', 209965474#0, 209965474#1, 209965474#2, 209965544#0, '210145400', '210145430', '210145440',
+      210145547#0, 210145547#2, 210145547#3, '210146296', 210146306#0, '210146317', 210146320#0, 210146320#1,
+      210146332#1, 210146349#0, 211261560#0, 211261563#0, '211261571', 217630323#0, 217630326#0, 217630326#2,
+      217630326#4, 231076970#0, 231076970#2, 231076970#3, 231076972#0, 23615841#0, 23615844#0, 23615844#1,
+      23615844#2, 23615850#0, 23615850#1, 23615850#2, 23615927#0, 23615927#3, 23615927#4, 23615930#0,
+      23615930#1, 23615930#2, 23615933#0, 23615933#1, 23615933#2, 23615933#5, 23615933#6, 23615934#1,
+      23615934#2, 23615934#3, 23615937#0, 23615937#3, 23615939#0, 23615939#1, 23615939#2, 23615939#3,
+      23615951#0, 23615951#1, 23615959#0, 23615967#0, 23615980#0, 23615980#1, 23615980#2, 23615980#3,
+      23615981#1, 23615982#1, 23616008#0, 23616008#3, 23616008#5, '24838165', 256289865#0, 256289865#2,
+      '256297477', 256297478#0, '256317188', 293840660#0, 293840660#1, 293840660#2, 293840660#3, 293840660#5,
+      295783303#1, 295783303#2, 295783678#0, 295783678#1, 3038929#0, 3038957#0, 3038957#10, 3038957#11,
+      3038957#13, 3038957#14, 3038957#2, 3038957#3, 3038957#7, 37192294#9, 37194937#0, 37194937#1, 37194937#2,
+      37195837#0, '42757221', 4581804#0, 4581804#3, 46262934#2, 492396303#0, 492396303#1, 492396303#2,
+      '49419564', 496988371#0, 497362677#0, 497362677#3, '504707984', 510550706#0, 510687702#0, 510687704#0,
+      510687704#1, '510687706', 510687711#0, 510687711#2, 510687711#3, 51973157#0, 51973159#0, 51973159#2,
+      51973712#0, 51973713#0, 533133347#0, 533133347#3, '533133348', 539961561#0, 542983100#0, 549361710#0,
+      549361716#0, 549361716#1, '549361718', 554607243#0, 554607243#1, 55971739#0, 55971739#2, 55971741#0,
+      55971741#1, 55971741#2, 55971741#4, 55971741#5, 566316430#0, 566316430#1, 566316435#0, 566316435#2,
+      566316435#4, 620406519#0, 620406521#0, 620406521#3, 620406521#4, 620447095#1, 620476751#0, 620476751#2,
+      620476753#0, 634020124#1, 634020124#2, 634030432#6, '634192220', 649742760#0, 709902094#4, 709905884#0,
+      710759373#0, 710759373#2, 710759373#3, 710759373#6, 710759373#7, 711137751#0, 711137756#0, 711137756#2,
+      711138940#0, 711138940#1, 711138941#0, 711138941#1, 711142693#1, 732268593#0, 732268593#1, 732268593#2,
+      732268594#0, 732268594#1, 732268594#11, 732268594#2, 732268594#4, 732268594#6, 739763293#0, 739763301#0,
+      739763301#1, 739763301#3, 739763301#4, 739763301#7, 857609282#0, 857609282#1, 857609282#2, 857609283#0,
+      857609284#0, '859230322', 859230323#0, 862501937#0, '862501938', '863695447', 866462562#0, 866462563#0,
+      868423843#0, 868423843#1, 868423843#3, 868423843#5, 868423843#6, 899630554#0, 899630555#0, 900351174#0,
+      900351174#1, 900351174#2, 900351175#0, 900351175#1, 909138222#0, 909138222#1, 913230958#0, 913230959#0,
+      913230960#0, 913230969#0, 913230970#1, 9266671#0, 9266671#1, 93191171#0, 93194156#0, 93194156#1,
+      93194156#10, 93194156#2, 93194156#5, 93194156#7, 93197574#0, 93197574#2, 93197574#3, 93197575#1,
+      93197575#2, 93197575#3, 93197575#4, 93197579#0, 93197579#2, 93197579#4, 93200395#0, 93200395#1,
+      93200395#2, 93200395#3, 93200396#0, 93200396#1, 93200396#2, 93200396#3, 93202727#0, 93202727#1,
+      93202728#1, 9380195#1, 9380195#3, 9381787#0, 9381792#0, 9381792#2, 9381794#0, 9381794#3, 9381794#4,
+      9381795#2, 9381795#3, 9381795#4, 9381795#7, 9381795#8, 9381795#9, 9381802#0, 9381802#1, 9381802#3,
+      '970848847', '987451646', '99287786']
+
+# The registered final evaluation (docs/congestion/evaluation_plan.md). Do not change after registration.
+final:
+  package: s1_acyclic
+  strategies: [b0, b1, b2, s1_cyclic, s1_acyclic, s2_dqn, s2_ippo, s3, b1@six, b2@six, s1_cyclic@six, s1_acyclic@six]
+  ablations: [s1_acyclic+guard, s1_acyclic+gate, s1_acyclic+guard+gate, s3_no_hold, s3_queue_reward, s3_no_spillback,
+      s3_no_curriculum]
+  measures: [bus_bays, ban_left_cankaya, street_package]
+
+# Trained policies (weights are not in git; `make checkpoints`). Test seed modulo 3 picks the
+# training seed, so all three are tested.
+policies:
+  s2_dqn:
+    control_mode: network
+    obs_version: 1
+    checkpoints:
+      - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s2_ippo:
+    control_mode: network
+    obs_version: 1
+    checkpoints:
+      - checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  # ablations: one change each against s3
+  s3_no_hold:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3_queue_reward:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_abl_queue_reward/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_abl_queue_reward/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_abl_queue_reward/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3_no_spillback:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_abl_no_spillback/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_abl_no_spillback/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_abl_no_spillback/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3_no_curriculum:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_abl_no_curriculum/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_abl_no_curriculum/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_abl_no_curriculum/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt

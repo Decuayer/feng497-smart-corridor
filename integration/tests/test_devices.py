@@ -87,11 +87,11 @@ def test_command_goes_through_the_gateway_and_the_report_comes_back(hub):
     d = device(hub)
     t = run(d, 0, 12)
     corr = str(uuid.uuid4())
-    msg = command("P3", 1, corr)
+    msg = command("P2", 1, corr)
     asyncio.run(hub.handle(PREFIX + "ai/lozan/signal_command", json.dumps(msg).encode()))
     run(d, t, 10)
     signal = hub.state.signals["lozan"]
-    assert signal["controller"]["phase_id"] == "P3" and signal["controller"]["mode"] == "remote"
+    assert signal["controller"]["phase_id"] == "P2" and signal["controller"]["mode"] == "remote"
     assert signal["controller"]["last_command"] == {
         "command_id": msg["payload"]["command_id"],
         "result": "applied",

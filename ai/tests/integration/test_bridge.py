@@ -1,4 +1,4 @@
-"""ai-bridge on SUMO (osm_corridor_v1), with the backend's part played by the test."""
+"""ai-bridge on SUMO (izmir_twin_v2_offpeak), with the backend's part played by the test."""
 
 import base64
 import json
@@ -31,7 +31,7 @@ def bridge():
                 **over,
             },
         )
-        b = Bridge(load_fixture("osm_corridor_v1"), cfg, policy, KEYS)
+        b = Bridge(load_fixture("izmir_twin_v2_offpeak"), cfg, policy, KEYS)
         made.append(b)
         b.start(0)
         return b
@@ -128,7 +128,7 @@ def test_link_loss_means_webster_and_silence(bridge):
     first_session = b.commands.session_id
     b.set_link(False)
     out = run(b, 60)
-    assert not out["commands"] and b.controller is b.webster
+    assert not out["commands"] and b.controllers[0] is b.webster
     kinds = [e for _, e in out["events"]]
     assert {"link_lost", "fallback_webster_engaged"} <= set(kinds)
     b.set_link(True)
@@ -140,10 +140,10 @@ def test_learned_policy_and_its_fallback(bridge, tmp_path):
     from corridor_ai.marl.env import CorridorParallelEnv
 
     cfg = load_experiment_config()
-    env = CorridorParallelEnv(load_fixture("osm_corridor_v1"), cfg)
+    env = CorridorParallelEnv(load_fixture("izmir_twin_v2_offpeak"), cfg)
     agent = PPOAgent(env.obs_dim, env.k_max + 1, cfg.ppo)  # untrained
     path = tmp_path / "policy.pt"
-    agent.save(path, {"fixture": "osm_corridor_v1"})
+    agent.save(path, {"fixture": "izmir_twin_v2_offpeak"})
 
     b = bridge(str(path))
     out = run(b, 120)

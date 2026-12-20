@@ -19,8 +19,18 @@ from . import config
 from .auth import User
 from .contracts import AiControlChecked as AiControl
 
-SCENARIO = r"^(base|am_peak|pm_peak|incident|live_camera|camera_calibrated_[a-z0-9_]{1,48})$"
-Command = Literal["set_controller", "set_scenario", "set_speed", "dispatch_emergency", "reset"]
+SCENARIO = (
+    r"^(base|am_peak|pm_peak|incident|live_camera|am_peak_100|pm_peak_100|pm_peak_110|pm_peak_120|"
+    r"pm_incident|pm_emergency|event_kordon|offpeak|camera_calibrated_[a-z0-9_]{1,48})$"
+)
+Command = Literal[
+    "set_controller", "set_scenario", "set_speed", "dispatch_emergency", "reset",
+    "set_demand", "inject_incident", "clear_incident", "set_shadow",
+]  # fmt: skip
+Controller = Literal[
+    "fixed_time", "webster", "dqn", "ippo",
+    "optimised_fixed", "actuated", "max_pressure", "marl_v2",
+]  # fmt: skip
 
 
 class ControlRequest(BaseModel):
@@ -29,11 +39,18 @@ class ControlRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     command: Command
-    controller: Literal["fixed_time", "webster", "dqn", "ippo"] | None = None
+    controller: Controller | None = None
+    guard: bool | None = None
+    gate: bool | None = None
     scenario: str | None = Field(None, pattern=SCENARIO)
     speed: int | None = Field(None, ge=1, le=8)
     route_id: str | None = Field(None, pattern=r"^[a-z0-9_]{1,48}$")
     vehicle_type: Literal["ambulance", "fire_truck"] | None = None
+    demand_pct: int | None = Field(None, ge=60, le=130)
+    link_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_#:.-]{1,64}$")
+    lane: int | None = Field(None, ge=0, le=7)
+    duration_s: int | None = Field(None, ge=60, le=3600)
+    enabled: bool | None = None
 
     @model_validator(mode="after")
     def _needed(self) -> ControlRequest:
@@ -42,6 +59,9 @@ class ControlRequest(BaseModel):
             "set_scenario": ["scenario"],
             "set_speed": ["speed"],
             "dispatch_emergency": ["vehicle_type"],
+            "set_demand": ["demand_pct"],
+            "inject_incident": ["link_id", "lane", "duration_s"],
+            "set_shadow": ["enabled"],
         }.get(self.command, [])
         if missing := [f for f in need if getattr(self, f) is None]:
             raise ValueError(f"{self.command} needs {', '.join(missing)}")

@@ -9,7 +9,7 @@ root:
 
 ```bash
 python3 scripts/init_env.py   # once: random secrets in .env
-make checkpoints              # once, if ai/checkpoints/ is empty: DQN + IPPO seed 0 (~25 + 50 min)
+make checkpoints              # once, if ai/checkpoints/ is empty: learned policies, seed 0 (about 90 min each)
 make demo                     # build, start, wait until healthy, print URL and logins
 make demo-check               # health of backend, dashboard, AI controller, demo data
 make demo-stop                # stop the stack (data volumes kept)
@@ -20,26 +20,32 @@ make demo-stop                # stop the stack (data volumes kept)
 - uses the compose project `smart-corridor` (`COMPOSE_PROJECT_NAME` to change it);
 - reads the ports from `DEMO_API_PORT`, `DEMO_DASHBOARD_PORT`, `DEMO_MQTT_PORT` and
   `DEMO_MQTT_WS_PORT` (env, then `.env`, then the defaults 8000/3000/1883/9001);
-- in presentation mode (`DEMO_PRESENTATION=1`, the default) starts with the DQN controller and
-  turns off the simulated camera outages;
+- in presentation mode (`DEMO_PRESENTATION=1`, the default) starts with max-pressure (S1) on the
+  evening peak at 100 % of the observed demand and turns off the simulated camera outages;
 - generates the dashboard's replay and green-wave data if they are missing
   (`make demo-data` regenerates them);
-- copies `ai/reports/results_v1.0/results.json` for the Results tab.
+- copies `ai/reports/results_v2.0/results.json` for the Results and Overview tabs, and writes the
+  recorded camera session with its counting accuracy for the Camera tab.
 
-Without a DQN checkpoint the bridge falls back to Webster and says so in the control bar.
+Max-pressure needs no checkpoint. If you switch to a learned policy whose checkpoint is missing, the
+bridge falls back to Webster and says so in the control bar.
 
 | Show | Where | Expect |
 |---|---|---|
-| What the system does | Overview tab | 5 steps, what is real and what is simulated |
-| Controller switch | Live control → Fixed-time / Webster / DQN / IPPO | "applied" after the next phase boundary; never mid-yellow |
-| Scenario | Live control → scenario list | Morning/evening peak, incident, live camera, and each camera-calibrated session that `simulation/` built |
+| What the system does | Overview | What is real and what is simulated |
+| Congestion now | Live control | Network tiles, level of service per light, MFD point against the critical accumulation; all values from the running simulation |
+| Strategy switch | Live control → strategy list | "applied" after the next phase boundary; never mid-yellow |
+| Demand, incident | Live control → demand and incident controls | Queues react within a few simulated minutes; only the simulation is changed |
+| Shadow baseline | Live control → tick "Shadow baseline" | A second simulation with the same seed under today's plans, next to the active strategy |
 | Ambulance | Live control → "Send ambulance" | ETA countdown, the lights on its route turn green one after the other, event log `preemption_started` |
-| Before / after | Before / after tab | Same seed, fixed-time and DQN side by side |
-| Green wave | Green wave tab | Time–space diagram with and without the green wave |
-| Camera → twin | Camera → twin tab | Demand source badge (`IZUM profile`, `recorded camera`, `live camera`) |
-| Results | Results tab | Scorecard with met / partial / not met / pending and 95 % CIs |
+| Where it jams | Congestion | Queues, spillback and route travel times of the running simulation |
+| Before / after | Before / after | Same seed: today's plans and the compared strategy side by side |
+| Results, recommendation | Results | Scorecard (met / partial / not met / pending), 95 % CIs, options and steps |
+| Green wave | Green wave | Time–space diagram with and without the green wave |
+| Camera → twin | Camera → twin | Recorded session, counting accuracy, demand source badge |
+| Health | System performance | Measured latencies and status of every service |
 
-**If something fails during the talk:** the Before / after, Green wave and Results tabs run
+**If something fails during the talk:** the Before / after, Results and Green wave tabs run
 from files and do not need the simulation. Switch to them and continue.
 
 **Live camera (optional, weekdays 09:00–17:00 Istanbul only):** `make demo-live-camera` runs
@@ -84,7 +90,7 @@ $env:DEMO_SPEED = "4"; docker compose --profile demo up -d
 
 The fallback itself is visible in the controllers' reports, not on the dashboard, because the dashboard needs the backend.
 
-**Trained policy.** `make demo` does this for you. By hand: set `AI_WITH_TORCH=true`, `AI_CONTROLLER=dqn` and `AI_CHECKPOINT_DQN=/app/ai/checkpoints/dqn/izmir_twin_v1/twin1_dqn_seed0/model_final.pt` (and `AI_CHECKPOINT_IPPO` likewise) in `.env`, then start with `--build`. The policies must be trained on the fixture the bridge runs (`izmir_twin_v1`); a missing or mismatched checkpoint falls back to Webster with a log event.
+**Learned policies.** `make demo` sets them up. By hand: `AI_WITH_TORCH=true`, `AI_CONTROLLER=marl_v2` (or `dqn`, `ippo`) and the matching `AI_CHECKPOINT_*` path under `/app/ai/checkpoints/` in `.env`, then start with `--build`. A policy must be trained on the fixture the bridge runs (`izmir_twin_v2_*`); a missing or mismatched checkpoint falls back to Webster with a log event.
 
 **Local LLM.** Install Ollama on the host, run `ollama pull qwen3:4b-instruct`, and set `LLM_PROVIDER=ollama` in `.env`. Text that fails the grounding check is replaced by the template.
 

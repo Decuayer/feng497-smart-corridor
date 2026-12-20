@@ -543,12 +543,11 @@ def flows(
 
     try:
         settings = LiveSettings.load(config)
+        model = settings.offline_model or settings.model
         if device:
-            settings.model.device = device
+            model.device = device
         roi = Roi.load(paths.ROI / f"{camera}.yaml")
-        detector = make_detector(
-            settings.model, load_class_map(settings.model, paths.CLASS_MAP), paths.MODELS
-        )
+        detector = make_detector(model, load_class_map(model, paths.CLASS_MAP), paths.MODELS)
         summary = run_offline(session_dir, roi, detector)
         typer.echo(json.dumps(summary, indent=2, ensure_ascii=False))
     except (OSError, ValueError, RuntimeError) as exc:

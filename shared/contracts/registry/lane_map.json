@@ -1,8 +1,8 @@
 {
   "status": "DRAFT",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "generated_by": "ai/scripts/export_contract_registry.py",
-  "fixture": "simulation/network/izmir_twin_v1",
+  "fixture": "simulation/network/izmir_twin_v2",
   "intersections": {
     "alsancak_station": {
       "north_east_1": {
@@ -397,25 +397,55 @@
       }
     },
     "gaziler_x_fevzi_pasa": {
-      "south_1": {
-        "approach": "south",
+      "north_1": {
+        "approach": "north",
+        "sumo_lane_id": "9381787#0_0",
+        "street": "(unnamed)"
+      },
+      "north_2": {
+        "approach": "north",
+        "sumo_lane_id": "9381787#0_1",
+        "street": "(unnamed)"
+      },
+      "south_east_1": {
+        "approach": "south_east",
         "sumo_lane_id": "183477813#7_0",
         "street": "Gaziler Caddesi"
       },
-      "south_2": {
-        "approach": "south",
+      "south_east_2": {
+        "approach": "south_east",
         "sumo_lane_id": "183477813#7_1",
         "street": "Gaziler Caddesi"
       },
       "south_west_1": {
         "approach": "south_west",
-        "sumo_lane_id": "711138941#0_0",
+        "sumo_lane_id": "711138941#1_0",
         "street": "(unnamed)"
       },
       "south_west_2": {
         "approach": "south_west",
-        "sumo_lane_id": "711138941#0_1",
+        "sumo_lane_id": "711138941#1_1",
         "street": "(unnamed)"
+      },
+      "west_1": {
+        "approach": "west",
+        "sumo_lane_id": "739763301#7_0",
+        "street": "Fevzi Paşa Bulvarı"
+      },
+      "west_2": {
+        "approach": "west",
+        "sumo_lane_id": "739763301#7_1",
+        "street": "Fevzi Paşa Bulvarı"
+      },
+      "west_3": {
+        "approach": "west",
+        "sumo_lane_id": "739763301#7_2",
+        "street": "Fevzi Paşa Bulvarı"
+      },
+      "west_4": {
+        "approach": "west",
+        "sumo_lane_id": "739763301#7_3",
+        "street": "Fevzi Paşa Bulvarı"
       }
     },
     "ziya_gokalp_x_ali_cetinkaya": {
