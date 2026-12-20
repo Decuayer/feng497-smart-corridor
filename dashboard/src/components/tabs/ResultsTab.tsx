@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, Empty } from "@/components/Card";
-import { strategyLabel } from "@/lib/replay";
+import { measureLabel, strategyLabel } from "@/lib/replay";
 import { STATUS_LABEL } from "@/lib/results";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import {
@@ -36,8 +36,7 @@ const BASE_LABEL: Record<Baseline, string> = {
 
 /** "S1 max-pressure + street package" */
 function name(id: string): string {
-  const [strategy, measure] = id.split("|");
-  return strategyLabel(strategy) + (measure ? ` + ${measure.replace(/_/g, " ")}` : "");
+  return strategyLabel(id);
 }
 
 function CompareTable({
@@ -160,7 +159,7 @@ export function ResultsTab() {
                   {s.with_measures?.map((w) => (
                     <div key={w.package}>
                       {changeText({ pct: w.measured_pct, pct_ci95: w.ci95_pct, diff: 0, ci95: 0 })}{" "}
-                      with street works ({STATUS_LABEL[w.status]})
+                      with {measureLabel(w.package)} ({STATUS_LABEL[w.status]})
                     </div>
                   ))}
                   {s.conditions && <div className="sub">{s.conditions}</div>}

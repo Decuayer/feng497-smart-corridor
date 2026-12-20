@@ -94,6 +94,9 @@ describe("replay", () => {
     expect(strategyLabel("s1_acyclic@six+guard")).toBe(
       "S1 Max-pressure (six pilots only) + spillback guard",
     );
+    expect(strategyLabel("s1_acyclic|ban_left_cankaya")).toBe(
+      "S1 Max-pressure + no left turn at Çankaya",
+    );
   });
 });
 

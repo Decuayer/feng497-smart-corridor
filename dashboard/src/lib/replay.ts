@@ -150,18 +150,33 @@ export const STRATEGY_LABEL: Record<string, string> = {
   s2_dqn: "S2 DQN (AI)",
   s2_ippo: "S2 IPPO (AI)",
   s3: "S3 MARL v2 (AI)",
+  s3_no_hold: "S3 without hold",
+  s3_queue_reward: "S3 with queue reward",
+  s3_no_spillback: "S3 without spillback penalty",
+  s3_no_curriculum: "S3 without curriculum",
+};
+const MEASURE: Record<string, string> = {
+  bus_bays: "bus bays",
+  ban_left_cankaya: "no left turn at Çankaya",
+  street_package: "both street works",
+};
+/** "s1_acyclic|bus_bays" -> "bus bays" */
+export const measureLabel = (name: string): string => {
+  const m = name.split("|")[1] ?? "";
+  return MEASURE[m] ?? m.replace(/_/g, " ");
 };
 const SCOPE: Record<string, string> = {
   six: "six pilots only",
   corridor: "corridor lights only",
 };
-/** "s1_acyclic@six+guard" -> "S1 Max-pressure (six pilots only) + spillback guard" */
+/** "s1_acyclic@six+guard|bus_bays" -> "S1 Max-pressure (six pilots only) + spillback guard + bus bays" */
 export function strategyLabel(name: string): string {
-  const [head, ...plus] = name.split("+");
+  const [head, ...plus] = name.split("|")[0].split("+");
   const [base, scope] = head.split("@");
   const extra = plus.map((p) => ({ guard: "spillback guard", gate: "gating" })[p] ?? p);
   return [
     `${STRATEGY_LABEL[base] ?? base}${scope && SCOPE[scope] ? ` (${SCOPE[scope]})` : ""}`,
     ...extra,
+    ...(name.includes("|") ? [measureLabel(name)] : []),
   ].join(" + ");
 }
