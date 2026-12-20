@@ -16,7 +16,7 @@ const STEPS = [
   {
     id: "diagnosis",
     title: "Diagnosis",
-    body: "Most of the delay is queues that reach back from traffic lights into the junctions before them. Signals can share out the road space better; they cannot add any.",
+    body: "Full streets block the junctions behind them, so green time is lost. Signals can share out the road space better; they cannot add any.",
   },
   {
     id: "options",
@@ -26,7 +26,7 @@ const STEPS = [
   {
     id: "package",
     title: "Recommended package",
-    body: "The strategy with the least delay on separate tuning runs, then measured once on runs nobody had seen.",
+    body: "Re-time the fixed plans, decide on two street works, then test max-pressure control in a supervised pilot. Max-pressure had the least delay, but side streets wait longer.",
   },
   {
     id: "field",
@@ -83,7 +83,7 @@ export function OverviewTab({
           <>
             <Figures title="Evening peak with today's plans" items={h.problem} />
             <Figures
-              title={`With the recommended strategy: ${strategyLabel(r.meta.package)}`}
+              title={`With the strategy for the pilot: ${strategyLabel(r.meta.package)}`}
               items={h.effect}
             />
             <p className="sub">

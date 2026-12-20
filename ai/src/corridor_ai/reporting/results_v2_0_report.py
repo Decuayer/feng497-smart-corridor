@@ -336,7 +336,7 @@ def case_name(case: str) -> str:
     if case.startswith("demand"):
         return f"demand {case.removeprefix('demand')} %"
     return {"dropout10": "10 % of the detectors dead", "dropout30": "30 % of the detectors dead",
-            "noise20": "counts ±20 % noisy", "bias30": "counts 30 % too high",
+            "noise20": "counts ±20 % noisy", "bias30": "counts off by up to ±30 % per lane",
             "link_loss": "central link lost in mid-peak"}.get(case, case)  # fmt: skip
 
 

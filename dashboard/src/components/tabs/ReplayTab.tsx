@@ -353,7 +353,8 @@ function Player({
                 const [a, b] = pair.map((s) =>
                   valueAt(meta.runs[s].series[m.id], t, meta.sample_s),
                 );
-                const d = a === null || b === null ? 0 : b - a;
+                const diff = a === null || b === null ? 0 : b - a;
+                const d = fmt(Math.abs(diff)) === "0" ? 0 : diff; // what reads as 0 is the same
                 const better = m.less ? d < 0 : d > 0;
                 return (
                   <tr key={m.id}>

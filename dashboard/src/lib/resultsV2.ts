@@ -122,6 +122,7 @@ export const signed = (v: number, digits = 1) =>
 /** "wave_yield" -> "green wave, drivers make way" */
 export const variantText = (v: string) =>
   v
+    .replace(/^none_yield$/, "no green wave, drivers make way")
     .replace(/^wave/, "green wave")
     .replace(/_yield$/, ", drivers make way")
     .replace(/_/g, " ");

@@ -36,6 +36,7 @@ const r = {
 describe("results v2.0", () => {
   it("names the green-wave variants in words", () => {
     expect(variantText("wave")).toBe("green wave");
+    expect(variantText("none_yield")).toBe("no green wave, drivers make way");
     expect(variantText("wave_yield")).toBe("green wave, drivers make way");
   });
 

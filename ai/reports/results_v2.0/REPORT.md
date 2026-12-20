@@ -273,7 +273,7 @@ An earlier camera scenario had already run on seeds 1000, 1001, 1002 (see the pl
 | 10 % of the detectors dead | −17.0 % ± 14.8 | +1.8 % ± 18.1 | +9.1 % ± 19.8 |
 | 30 % of the detectors dead | −6.2 % ± 15.0 | +15.1 % ± 18.2 | +23.3 % ± 20.0 |
 | counts ±20 % noisy | **−21.8 % ± 3.6** | −4.1 % ± 3.2 | +2.8 % ± 3.4 |
-| counts 30 % too high | **−21.5 % ± 3.7** | −3.8 % ± 2.8 | **+3.1 % ± 2.1** |
+| counts off by up to ±30 % per lane | **−21.5 % ± 3.7** | −3.8 % ± 2.8 | **+3.1 % ± 2.1** |
 | central link lost in mid-peak | **−18.8 % ± 2.7** | −0.4 % ± 2.9 | **+6.7 % ± 2.3** |
 
 ## Emergency vehicles
