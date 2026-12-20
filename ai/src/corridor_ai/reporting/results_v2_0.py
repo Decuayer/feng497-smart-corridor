@@ -328,7 +328,10 @@ def build(
     every = [r for rows in groups.values() for r in rows]
     violations = sum(r["safety_violations"] for r in every)
     tab = table(groups["strategies"], metrics)
-    measures = table(measure_rows(groups), metrics) if "measures" in groups else {}
+    # only the strategies that also ran with a street measure, not every ablation again
+    both = {r["strategy"] for r in groups.get("measures", [])}
+    compared = [r for r in measure_rows(groups) if r["strategy"].partition("|")[0] in both]
+    measures = table(compared, metrics) if "measures" in groups else {}
     ev = emergency(groups["emergency"]) if "emergency" in groups else []
     return {
         "meta": {

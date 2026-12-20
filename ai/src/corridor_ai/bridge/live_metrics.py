@@ -67,14 +67,17 @@ class Totals:
     def restart(self, sim) -> None:
         self.since = sim.time_s
         self.delay_s = self.co2_mg = 0.0
-        self.vehicles = self.waiting = 0
-        self.speed_kmh = 0.0
         self.production: deque[float] = deque(maxlen=MINUTE)  # veh m/s
         self.arrived: deque[tuple[float, int]] = deque(maxlen=WINDOW + 1)
         self.arrived.append((sim.time_s, sim.arrived))
         self.edges: dict[str, tuple[int, float]] = {}  # edge -> vehicles, speed
         vehicle = sim.api.vehicle
         self._lost = {v: vehicle.getTimeLoss(v) for v in vehicle.getIDList()}
+        # The first report may come before the first sample: start with the state now, not at zero.
+        dist = sum(max(vehicle.getSpeed(v), 0.0) for v in self._lost)
+        self.vehicles, self.waiting = len(self._lost), len(sim.api.simulation.getPendingVehicles())
+        self.speed_kmh = 3.6 * dist / max(self.vehicles, 1)
+        self.production.append(dist)
 
     def sample(self, sim) -> None:
         edge, vehicle = sim.api.edge, sim.api.vehicle

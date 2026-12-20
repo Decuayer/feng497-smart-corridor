@@ -164,7 +164,7 @@ export function AnalyticsTab({ traffic, cams }: { traffic: TrafficStream; cams: 
         </Card>
         <Card
           title="Tekel: IZUM camera next to the twin"
-          sub="Real camera counts (left) and simulated queues (right) on the same lanes. Two sources, never merged; the camera never controls a signal."
+          sub="Camera counts (left; the column says whether they are real or synthetic) and simulated queues (right) on the same lanes. Two sources, never merged; the camera never controls a signal."
         >
           <LiveVsSimPanel
             intersectionId={TEKEL_LIGHT}

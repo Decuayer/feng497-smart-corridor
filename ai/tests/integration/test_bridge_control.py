@@ -185,6 +185,8 @@ def test_incident_blocks_a_lane_and_clears_by_itself():
     b = Bridge(load_fixture(FIXTURE), config(), "fixed_time")
     rt = Runtime(FIXTURE)
     b.start(0)
+    first = b.metrics_payload()["network"]  # before the first step: the real state, no zeros
+    assert first["vehicles"] > 0 and first["production_veh_km_h"] > 0
     try:
         bad = rt.apply(b, command("inject_incident", link_id="1557925054#2", lane=7, duration_s=60))
         assert bad["result"] == "rejected" and "lanes" in bad["reason"]

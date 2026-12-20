@@ -32,7 +32,6 @@ const MAX_TRAIL = 900; // as the backend keeps
 export function addToTrail(old: TrailPoint[], s: Omit<SimState, "at">): TrailPoint[] {
   const last = old[old.length - 1];
   if (last && s.sim_time_s === last.sim_time_s) return old;
-  if (s.network.elapsed_s < 60) return old; // flow is a mean over the last minute
   const point: TrailPoint = {
     sim_time_s: s.sim_time_s,
     vehicles: s.network.vehicles,
