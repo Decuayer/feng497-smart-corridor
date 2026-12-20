@@ -1,6 +1,6 @@
 """Camera-calibrated scenario from one recorded Tekel session (ADR 0008: demand only).
 
-    python -m corridor_twin camera ../data/raw/tekel_flows/<session> [--seeds 1000 1001 1002]
+    python -m corridor_twin camera ../data/raw/tekel_flows/<session> [--seeds 3000 3001 3002]
 
 Reads the session's 5-min flow bins (`flows_5min.jsonl`, written by `corridor_edge flows`),
 maps the camera's count lanes to SUMO edges (shared/contracts/registry/lane_map.json, the

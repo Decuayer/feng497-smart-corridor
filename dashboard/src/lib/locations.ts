@@ -10,5 +10,13 @@ export function locate(id: string): [number, number] {
   return [38.43 + (h % 40) / 2000, 27.14 + (Math.floor(h / 40) % 25) / 1000];
 }
 
+/** Simulation lights without a registry id, named by their streets (twin_v2.json). */
+const simNames = new Map<string, string>();
+export function nameLights(names: Record<string, string>): void {
+  for (const [id, name] of Object.entries(names)) simNames.set(id, name);
+}
+
 export const prettyId = (id: string) =>
-  getLight(id)?.display_name ?? id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  getLight(id)?.display_name ??
+  simNames.get(id) ??
+  id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());

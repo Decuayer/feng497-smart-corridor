@@ -63,7 +63,7 @@ Change of total delay against B0; rounds 4–7 in `_local/congestion/dev4..dev7`
   (`edge/reports/flows/`). The hand count is by Claude; a person should recount one window.
 - **Car detection** fixed by a model per class: cars always come from the stock model, the fine-tuned one
   only adds ambulance. 88 of 94 test ambulances are labelled twice; a corrected table is in the report.
-- **Camera scenario** rebuilt with the better counts: GEH < 5 in 29 % of the bins (74 % before, from counts
+- **Camera scenario** rebuilt with the better counts: GEH < 5 in 36 % of the bins (74 % before, from counts
   that were too low). Not met; the peak scenarios do not use the camera.
 - **Recording** of Monday 2026-12-21 (09:00–09:45, 16:10–16:55) waits in the background
   (`edge/scripts/record_flows.sh --date 2026-12-21 --peaks`, log `data/raw/tekel_flows/recorder_2026-12-21.log`).

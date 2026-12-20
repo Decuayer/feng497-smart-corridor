@@ -38,7 +38,7 @@ bridge falls back to Webster and says so in the control bar.
 | Demand, incident | Live control → demand and incident controls | Queues react within a few simulated minutes; only the simulation is changed |
 | Shadow baseline | Live control → tick "Shadow baseline" | A second simulation with the same seed under today's plans, next to the active strategy |
 | Ambulance | Live control → "Send ambulance" | ETA countdown, the lights on its route turn green one after the other, event log `preemption_started` |
-| Where it jams | Congestion analytics | Queues, spillback and route travel times of the running simulation |
+| Where it jams | Congestion | Queues, spillback and route travel times of the running simulation |
 | Before / after | Before / after | Same seed: today's plans and the compared strategy side by side |
 | Results, recommendation | Results | Scorecard (met / partial / not met / pending), 95 % CIs, options and steps |
 | Green wave | Green wave | Time–space diagram with and without the green wave |

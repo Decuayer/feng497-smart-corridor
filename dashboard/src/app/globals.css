@@ -233,6 +233,7 @@ h3 {
 }
 .card-head {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 12px;

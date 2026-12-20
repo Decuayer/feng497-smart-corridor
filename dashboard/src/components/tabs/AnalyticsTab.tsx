@@ -28,6 +28,7 @@ import type { CameraStream, TrafficStream } from "@/lib/streams";
 
 /** The camera junction of the study (Tekel), for the camera-vs-twin panel. */
 const TEKEL_LIGHT = "alsancak_station";
+const TEKEL_CAMERA = "tekel-meydani"; // the only camera with a verified lane map
 const MIX_LABEL: Record<string, string> = {
   car: "Cars",
   motorcycle: "Motorcycles",
@@ -55,7 +56,7 @@ export function AnalyticsTab({ traffic, cams }: { traffic: TrafficStream; cams: 
   const ids = views.map((v) => v.intersection_id);
   const light = selected ?? ids[0] ?? null;
   const view = views.find((v) => v.intersection_id === light);
-  const tekel = cams.cameras.find((c) => c.view.intersection?.id === TEKEL_LIGHT);
+  const tekel = cams.cameras.find((c) => c.view.camera_id === TEKEL_CAMERA);
 
   return (
     <>

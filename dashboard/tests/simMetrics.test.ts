@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { nameLights, prettyId } from "../src/lib/locations";
 import { describe, expect, it } from "vitest";
 import { CONTROLLERS, DEMAND, runtimeLine, SCENARIOS, type AiRuntime } from "../src/lib/aiControl";
 import { duration, ms, NOT_MEASURED, summaryText } from "../src/lib/performance";
@@ -142,6 +143,11 @@ describe("street map of the twin", () => {
         expect(lon).toBeGreaterThan(27.0);
         expect(lon).toBeLessThan(27.3);
       }
+  });
+  it("names the lights that have no registry id by their streets", () => {
+    nameLights(map.lights);
+    expect(Object.keys(map.lights).length).toBeGreaterThan(5);
+    for (const id of Object.keys(map.lights)) expect(prettyId(id)).not.toMatch(/cluster|joined/i);
   });
   it("offers only named sections an incident can block, with contract-valid ids", () => {
     const id = new RegExp(schema.properties.link_id.pattern);

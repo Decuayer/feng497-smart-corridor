@@ -66,7 +66,9 @@ def test_rows_of_other_owners_stay_pending():
     c = {"pct": -20.0, "pct_ci95": 2.0, "p_holm": 0.001, "n": 12, "verdict": "better"}
     tab = {"pm": {"s1": {k: {"vs": {"b0": c}} for k, *_ in R.TARGETS}}}
     card = R.scorecard(tab, "s1", "pm", 0, 99)
-    assert [r["status"] for r in card] == ["partial", "partial", "met", "met", "pending", "pending"]
+    assert [r["status"] for r in card] == [
+        "partial", "partial", "met", "partial", "met", "pending", "pending"
+    ]  # fmt: skip
     assert all(r.get("owner") for r in card if r["status"] == "pending")
 
 
@@ -140,3 +142,18 @@ def test_the_report_names_the_gain_the_price_and_the_simulation(tmp_path):
     assert (tmp_path / "figures" / "delay_vs_b0.png").exists()
     assert (tmp_path / "tables" / "strategies.csv").read_text().count("\n") > 100
     assert "+street" not in report(res, {}, [])  # no measure was run, none is claimed
+
+
+def test_scorecard_compares_the_ambulance_with_today_and_never_calls_the_mac_met():
+    def runs(strategy, tag, seconds):
+        return [{"scenario": "pm", "strategy": strategy, "tag": tag, "seed": s,
+                 "ev": {"trips": {"1": {"time_s": seconds + s, "arrived": True}}}}
+                for s in range(12)]  # fmt: skip
+
+    ev = R.emergency(runs("b0", "ev_none", 500) + runs("s1", "ev_none", 400)
+                     + runs("s1", "ev_wave", 200) + runs("s1", "ev_ceiling", 190))  # fmt: skip
+    (row,) = R.green_wave_row(ev, "s1", "pm")
+    assert round(row["measured_pct"]) == -59 and round(ev[0]["change"]["pct"]) == -49
+    assert R.green_wave_row([], "s1", "pm") == []
+    (edge,) = R.edge_latency_row()
+    assert edge["status"] == "partial" and "not the edge device" in edge["conditions"]

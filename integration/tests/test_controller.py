@@ -92,7 +92,7 @@ def test_random_commands_never_break_the_limits(seed):
 
 
 def test_a_command_waits_for_the_minimum_green_and_is_then_applied():
-    b = Bench().until("green").run(2)
+    b = Bench("cankaya").until("green").run(2)
     assert b.send("P3")["result"] == "accepted"
     b.run(7)
     assert (b.fw.stage, b.fw.phase) == ("green", "P1")

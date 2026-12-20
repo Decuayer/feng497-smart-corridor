@@ -1,4 +1,6 @@
 // Street sections of izmir_twin_v2 (public/twin_v2.json, made by ai/scripts/export_twin_map.py).
+import { nameLights } from "./locations";
+
 export interface TwinLink {
   id: string;
   name: string;
@@ -11,6 +13,8 @@ export interface TwinLink {
 export interface TwinMap {
   attribution: string;
   routes: Record<string, { label: string; line: number[] }>;
+  /** names of the lights without a registry id */
+  lights: Record<string, string>;
   /** in the order of the `link_speeds` indices of sim_metrics */
   links: TwinLink[];
 }
@@ -21,7 +25,8 @@ export function loadTwinMap(): Promise<TwinMap | null> {
     .then((r) => (r.ok ? (r.json() as Promise<TwinMap>) : null))
     .catch(() => null)
     .then((m) => {
-      if (!m) cache = null; // try again next time
+      if (m) nameLights(m.lights);
+      else cache = null; // try again next time
       return m;
     });
   return cache;

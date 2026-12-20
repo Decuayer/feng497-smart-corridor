@@ -26,8 +26,11 @@ export interface CameraTwin {
   } | null;
 }
 
+/** The session of the running scenario, else the newest one (shown as a recording either way). */
 export function cameraSession(d: CameraTwin | null, scenario: string | undefined) {
-  return d?.sessions.find((s) => s.scenario === scenario) ?? null;
+  const all = d?.sessions ?? [];
+  const newest = [...all].sort((a, b) => b.start_local.localeCompare(a.start_local))[0];
+  return all.find((s) => s.scenario === scenario) ?? newest ?? null;
 }
 
 const pct = (v: number) => `${Math.round(v * 100)} %`;

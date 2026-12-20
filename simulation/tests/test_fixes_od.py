@@ -221,3 +221,10 @@ def test_score_is_zero_when_every_target_is_met():
     m = {"geh_mean": 0, "segment_kmh": 27.9, "network_kmh": 20, "teleport_share": 0.005}
     assert W.score({"off_peak": m}) == 0
     assert W.score({"off_peak": {**m, "teleport_share": 0.03}}) == pytest.approx(2)
+
+
+def test_the_camera_scenario_never_runs_on_a_held_out_seed(tmp_path):
+    from corridor_twin.camera_lp import build_camera_lp
+
+    with pytest.raises(ValueError, match="held out"):
+        build_camera_lp(None, tmp_path, [3000, 1001])

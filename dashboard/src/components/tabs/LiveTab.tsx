@@ -48,7 +48,10 @@ export function LiveTab({ traffic, cams }: { traffic: TrafficStream; cams: Camer
   const selCamera = cams.cameras.find((c) => c.view.camera_id === pickedCamera) ?? cams.cameras[0];
   // The camera of the selected light, for the live-vs-simulation panel (the picked one first).
   const atSelected = cams.cameras.filter((c) => c.view.intersection?.id === selected);
-  const selectedLightCamera = atSelected.find((c) => c === selCamera) ?? atSelected[0];
+  const selectedLightCamera =
+    atSelected.find((c) => c === selCamera) ??
+    atSelected.find((c) => c.view.observation?.lanes.some((l) => l.lane_map_id)) ?? // has lanes to pair
+    atSelected[0];
   const pickCamera = (cameraId: string) => {
     setPickedCamera(cameraId);
     const at = cams.cameras.find((c) => c.view.camera_id === cameraId)?.view.intersection;

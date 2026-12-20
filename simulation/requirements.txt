@@ -1,7 +1,8 @@
-# simulation/ (izmir_twin_v1). Unit tests (-m "not sumo") need only these.
+# simulation/. Unit tests (-m "not sumo") need only these.
 # The build itself also needs SUMO (pip eclipse-sumo, the version pinned in ai/requirements.txt)
 # and corridor_ai (signal limits and transition states): run it in the ai venv.
 pyyaml>=6
 numpy>=1.24
+scipy>=1.10     # O/D programme of izmir_twin_v2
 sumolib>=1.20   # network reading for the contract-consistency tests (pure Python)
 pytest>=8

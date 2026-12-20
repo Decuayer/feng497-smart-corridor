@@ -130,7 +130,8 @@ export function errorText(status: number, body: { detail?: unknown }): string {
 
 /** One line for the status strip, e.g. "DQN · Morning peak · IZUM profile · ×2". */
 export function runtimeLine(r: AiRuntime | null): string {
-  if (!r) return "AI simulation not reporting";
+  if (!r)
+    return "AI simulation not reporting (after a start, its warm-up takes one to two minutes)";
   const ctrl = CONTROLLERS.find((c) => c.id === r.controller)?.label ?? r.controller;
   const scen = SCENARIOS.find((s) => s.id === r.scenario)?.label ?? r.scenario;
   const extra = `${r.guard ? " + spillback guard" : ""}${r.gate ? " + gating" : ""}`;

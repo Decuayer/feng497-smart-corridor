@@ -70,7 +70,7 @@ export function CameraTwinTab({
       {rec && (
         <Card
           title={`Recorded camera session ${rec.start_local.slice(0, 16).replace("T", " ")}`}
-          sub={`Automatic counts of a real Tekel session (numbers only) set the demand on these streets. Simulation over seeds ${rec.seeds.join(", ")}: GEH < 5 in ${Math.round(rec.geh_share_below_5 * 100)} % of the 5-min bins (target 85 %: ${rec.geh_target_met ? "met" : "not met"}).`}
+          sub={`Automatic counts of a real Tekel session (numbers only) set the demand on these streets${rec.scenario === runtime?.scenario ? "" : "; scenario not running now"}. Simulation over seeds ${rec.seeds.join(", ")}: GEH < 5 in ${Math.round(rec.geh_share_below_5 * 100)} % of the 5-min bins (target 85 %: ${rec.geh_target_met ? "met" : "not met"}).`}
         >
           <table className="table">
             <thead>
@@ -107,7 +107,10 @@ export function CameraTwinTab({
         {withFlow.length === 0 && (
           <Empty>
             No camera is sending counts right now
-            {rec ? " (this scenario uses the recorded session above)" : ""}.
+            {rec?.scenario === runtime?.scenario
+              ? " (this scenario uses the recorded session above)"
+              : ""}
+            .
           </Empty>
         )}
         {withFlow.map((c) => {

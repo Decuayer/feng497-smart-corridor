@@ -19,6 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from corridor_ai.common.paths import AI_DIR
 from corridor_ai.congestion import stats as S
 from corridor_ai.congestion.evaluate import portfolio
 from corridor_ai.congestion.kpi import los
@@ -136,10 +137,13 @@ def emergency(rows: list[Row]) -> list[dict[str, Any]]:
         bound = "ev_ceiling_yield" if tag.endswith("_yield") else "ev_ceiling"
         free = [seed_mean(k) for k in runs if k[0] == scen and k[2] == bound]
         c = S.paired(base, new)
+        today = (scen, "b0", "ev_none")  # what the proposal compares with
+        now = {s: seed_mean((*today, s)) for s in seeds if (*today, s) in runs}
         ceiling = 100 * (statistics.fmean(free) / statistics.fmean(base.values()) - 1)
         out.append({
             "scenario": scen, "strategy": strat, "variant": tag.removeprefix("ev_"),
             "base_s": statistics.fmean(base.values()), "time_s": statistics.fmean(new.values()),
+            "vs_today": S.paired(now, new) if len(now) == len(seeds) else None,
             "change": c, "ceiling_pct": ceiling, "share_of_ceiling_pct": 100 * c["pct"] / ceiling,
             "not_arrived": sum(not t["arrived"] for s in seeds
                                for t in runs[(scen, strat, tag, s)].values()),
@@ -150,7 +154,37 @@ def emergency(rows: list[Row]) -> list[dict[str, Any]]:
         e["change"]["p_holm"] = adjusted[i]
         e["change"]["verdict"] = S.verdict(e["change"], "less")
         e["target_met"] = e["target_met"] and e["change"]["verdict"] == "better"
+    both = {i: e["vs_today"] for i, e in enumerate(out) if e["vs_today"]}
+    for i, p in S.holm({i: c["p"] for i, c in both.items()}).items():
+        both[i]["p_holm"] = p
+        both[i]["verdict"] = S.verdict(both[i], "less")
     return out
+
+
+def green_wave_row(ev: list[dict[str, Any]], package: str, scenario: str) -> list[dict[str, Any]]:
+    """Package with the green wave against today's plans without one; drivers do not make way."""
+    e = next((e for e in ev if (e["scenario"], e["strategy"], e["variant"])
+              == (scenario, package, "wave") and e["vs_today"]), None)  # fmt: skip
+    if e is None:
+        return []
+    c = e["vs_today"]
+    return [{"kpi": "Emergency vehicle travel time", "target": "12 → 4.5 min, at least −50 %",
+             "target_pct": EV_TARGET_PCT, "measured_pct": c["pct"], "ci95_pct": c["pct_ci95"],
+             "p_holm": c["p_holm"], "status": status(c, EV_TARGET_PCT),
+             "conditions": f"{package} with green wave against b0 without, {scenario}, "
+                           f"{c['n']} seeds, simulation"}]  # fmt: skip
+
+
+def edge_latency_row() -> list[dict[str, Any]]:
+    """The committed benchmark. Never "met": the target is for the edge device, not a Mac."""
+    path = AI_DIR.parent / "dashboard" / "public" / "edge_benchmark.json"
+    b = json.loads(path.read_text("utf-8"))
+    p95 = [r["p95_ms"] for r in b["runtimes"] if "p95_ms" in r]
+    ok = max(p95) < b["target_ms"]
+    return [{"kpi": "Edge inference latency", "target": f"under {b['target_ms']:g} ms",
+             "measured_text": f"p95 {min(p95):.1f} to {max(p95):.1f} ms, by runtime",
+             "status": "partial" if ok else "not_met",
+             "conditions": f"benchmark of {b['date']}, {b['device']}; Jetson pending"}]  # fmt: skip
 
 
 def detail(rows: list[Row], scenarios: tuple[str, ...]) -> dict[str, Any]:
@@ -216,6 +250,7 @@ def scorecard(
     violations: float,
     runs: int,
     measures: dict[str, Any] | None = None,
+    ev: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Package against today's plans (B0). Rows of other owners stay pending with their name.
     The status is that of the signals alone; `with_measures` shows the same with street works."""
@@ -225,7 +260,7 @@ def scorecard(
         out.append({
             "kpi": label, "target": target, "target_pct": pct, "measured_pct": c["pct"],
             "ci95_pct": c["pct_ci95"], "p_holm": c["p_holm"], "status": status(c, pct),
-            "conditions": f"{package} against b0, {scenario}, {c['n']} held-out seeds, simulation",
+            "conditions": f"{package} against b0, {scenario}, {c['n']} seeds, simulation",
             "with_measures": [
                 {"package": st, "measured_pct": m["pct"], "ci95_pct": m["pct_ci95"],
                  "p_holm": m["p_holm"], "status": status(m, pct)}
@@ -233,6 +268,7 @@ def scorecard(
                 if st.startswith(f"{package}|") for m in [v[key]["vs"]["b0"]]
             ],
         })  # fmt: skip
+    out += green_wave_row(ev or [], package, scenario) + edge_latency_row()
     out.append({"kpi": "Signal safety violations", "target": "0", "measured": violations,
                 "status": "met" if violations == 0 else "not_met",
                 "conditions": f"all {runs} evaluation runs, simulation"})  # fmt: skip
@@ -267,6 +303,7 @@ def build(
     violations = sum(r["safety_violations"] for r in every)
     tab = table(groups["strategies"], metrics)
     measures = table(measure_rows(groups), metrics) if "measures" in groups else {}
+    ev = emergency(groups["emergency"]) if "emergency" in groups else []
     return {
         "meta": {
             "title": "Results v2.0 on the digital twin izmir_twin_v2",
@@ -278,7 +315,7 @@ def build(
                     for k, m in metrics.items()},
         "scenario_names": {k: SCENARIO_NAMES.get(k, k) for k in tab},
         "route_names": {k: v["label"] for k, v in portfolio()["routes"].items()},
-        "scorecard": scorecard(tab, package, primary, violations, len(every), measures),
+        "scorecard": scorecard(tab, package, primary, violations, len(every), measures, ev),
         "strategies": tab,
         "measures": measures,
         "detail": detail(
@@ -286,7 +323,7 @@ def build(
         ),
         "robustness": robustness(groups, package, metrics["delay"], primary)
         if "robustness" in groups else [],
-        "emergency": emergency(groups["emergency"]) if "emergency" in groups else [],
+        "emergency": ev,
     }  # fmt: skip
 
 

@@ -87,8 +87,8 @@ export function OverviewTab({
               items={h.effect}
             />
             <p className="sub">
-              Source: {r.meta.source}; {r.meta.seeds.length} held-out seeds. Simulation, not a
-              measurement in the street.
+              Source: {r.meta.source}; {r.meta.seeds.length} seeds. Simulation, not a measurement in
+              the street.
             </p>
           </>
         ) : (

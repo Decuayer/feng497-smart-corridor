@@ -431,6 +431,7 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
     rows = []
     for r in res["scorecard"]:
         value = (f"{num(r['measured_pct'], 1)} % ± {num(r['ci95_pct'], 1)}" if "measured_pct" in r
+                 else r["measured_text"] if "measured_text" in r
                  else num(r["measured"], 0) if "measured" in r else f"pending: {r.get('owner')}")  # fmt: skip
         more = "; ".join(f"{num(w['measured_pct'], 1)} % ± {num(w['ci95_pct'], 1)} ({STATUS[w['status']]})"
                          for w in r.get("with_measures", [])) or "–"  # fmt: skip

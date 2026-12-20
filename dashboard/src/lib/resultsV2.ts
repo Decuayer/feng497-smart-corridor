@@ -33,6 +33,14 @@ export interface ScoreRowV2 {
   measured_pct?: number;
   ci95_pct?: number;
   measured?: number;
+  measured_text?: string;
+  /** the same KPI with the street works added to the signals */
+  with_measures?: {
+    package: string;
+    measured_pct: number;
+    ci95_pct: number;
+    status: ScoreRowV2["status"];
+  }[];
   conditions?: string;
   owner?: string;
 }

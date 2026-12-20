@@ -20,7 +20,7 @@ describe("camera twin data", () => {
   it("finds the calibration of the running scenario only", () => {
     const d = { sessions: [{ scenario: "camera_calibrated_x" }] } as unknown as CameraTwin;
     expect(cameraSession(d, "camera_calibrated_x")).toBe(d.sessions[0]);
-    expect(cameraSession(d, "pm_peak_100")).toBeNull();
+    expect(cameraSession(d, "pm_peak_100")).toBe(d.sessions[0]); // the newest recording
     expect(cameraSession(null, "camera_calibrated_x")).toBeNull();
   });
   it("says so when the accuracy is unknown", () => {

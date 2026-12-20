@@ -18,7 +18,7 @@ describe("runtime control", () => {
     expect(runtimeLine(rt)).toBe(
       "DQN (AI) → webster at the next phase end · Morning peak, 100 % of the real demand · demand: IZUM profile · ×2",
     );
-    expect(runtimeLine(null)).toBe("AI simulation not reporting");
+    expect(runtimeLine(null)).toContain("AI simulation not reporting");
   });
   it("turns API errors into plain words", () => {
     expect(errorText(403, {})).toContain("operator or admin");

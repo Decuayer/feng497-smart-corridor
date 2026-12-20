@@ -170,6 +170,14 @@ check() {
   local token
   token=$(curl -fsS -X POST "$api/api/v1/auth/login" -H 'content-type: application/json' \
     -d "{\"username\":\"$user\",\"password\":\"$pass\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+  # The AI reports once its 30-min warm-up is simulated: one to two minutes after the start.
+  local i
+  for i in $(seq 36); do
+    curl -fsS "$api/api/v1/ai/runtime" -H "authorization: Bearer $token" 2>/dev/null \
+      | grep -q '"controller"' && break
+    [ "$i" = 1 ] && say "  waiting for the simulation's warm-up (up to 3 min)"
+    sleep 5
+  done
   curl -fsS "$api/api/v1/ai/runtime" -H "authorization: Bearer $token" | python3 -c '
 import json, sys
 r = json.load(sys.stdin) or {}

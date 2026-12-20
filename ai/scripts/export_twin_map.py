@@ -14,9 +14,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 
 from corridor_ai.bridge.actions import MIN_LINK_M
 from corridor_ai.bridge.live_metrics import arterial_edges
+from corridor_ai.bridge.messages import load_lights
 from corridor_ai.common.paths import AI_DIR
 from corridor_ai.common.registry import load_fixture
 from corridor_ai.congestion.evaluate import named_routes, portfolio, sumo_net
@@ -57,6 +59,7 @@ def build() -> str:
         for k, edges in named_routes(net, fx).items():
             routes[k] = {"label": portfolio()["routes"][k]["label"],
                          "line": sum((line(net.getEdge(e)) for e in edges), [])}  # fmt: skip
+        names = light_names(net)
     finally:
         libsumo.close()
     head = {"generated_by": "ai/scripts/export_twin_map.py",
@@ -64,7 +67,21 @@ def build() -> str:
     rows = ",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in links)
     return (json.dumps(head, ensure_ascii=False)[:-1] + ',\n"routes":'
             + json.dumps(routes, ensure_ascii=False, separators=(",", ":"))
+            + ',\n"lights":' + json.dumps(names, ensure_ascii=False, separators=(",", ":"))
             + ',\n"links":[\n' + rows + "\n]}\n")  # fmt: skip
+
+
+def light_names(net) -> dict[str, str]:
+    """Readable names ("Street × Street") for the lights without an id in the contracts registry."""
+    known, out = load_lights(), {}
+    for tls in net.getTrafficLights():
+        if tls.getID() in known:
+            continue
+        links = tls.getConnections()
+        streets = [lane.getEdge().getName() for c in links for lane in c[:2]]
+        top = [s for s, _ in Counter(s for s in streets if s).most_common(2)]
+        out[tls.getID()] = " × ".join(sorted(top)) if top else "unnamed street"
+    return dict(sorted(out.items()))
 
 
 def portfolio_label(corridor: str) -> str:

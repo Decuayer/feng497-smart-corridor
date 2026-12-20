@@ -346,6 +346,8 @@ def scorecard_value(r: dict) -> str:
         for w in r.get("with_measures", []):
             text += f"; {w['measured_pct']:+.1f} % ± {w['ci95_pct']:.1f} with street works"
         return text.replace("-", "−")
+    if "measured_text" in r:
+        return r["measured_text"]
     return f"{r['measured']:g}" if "measured" in r else "–"
 
 

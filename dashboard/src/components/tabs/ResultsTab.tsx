@@ -16,6 +16,17 @@ import {
   verdictText,
 } from "@/lib/resultsV2";
 
+const CASE_TEXT: Record<string, string> = {
+  demand80: "20 % less traffic",
+  demand90: "10 % less traffic",
+  demand110: "10 % more traffic",
+  demand120: "20 % more traffic",
+  dropout10: "10 % of the lane detectors fail",
+  dropout30: "30 % of the lane detectors fail",
+  noise20: "Random count errors of ±20 %",
+  bias30: "Counts wrong by ±30 %, per lane",
+  link_loss: "Central link lost in mid-peak",
+};
 const BASE_LABEL: Record<Baseline, string> = {
   b0: "today's plans (B0)",
   b1: "re-timed fixed plans (B1)",
@@ -135,10 +146,21 @@ export function ResultsTab() {
                   {s.owner ? (
                     <em>pending: {s.owner}</em>
                   ) : s.measured_pct !== undefined ? (
-                    `${s.measured_pct.toFixed(1)} % ± ${(s.ci95_pct ?? 0).toFixed(1)}`
+                    changeText({
+                      pct: s.measured_pct,
+                      pct_ci95: s.ci95_pct ?? 0,
+                      diff: 0,
+                      ci95: 0,
+                    })
                   ) : (
-                    s.measured
+                    (s.measured_text ?? s.measured)
                   )}
+                  {s.with_measures?.map((w) => (
+                    <div key={w.package}>
+                      {changeText({ pct: w.measured_pct, pct_ci95: w.ci95_pct, diff: 0, ci95: 0 })}{" "}
+                      with street works ({STATUS_LABEL[w.status]})
+                    </div>
+                  ))}
                   {s.conditions && <div className="sub">{s.conditions}</div>}
                 </td>
                 <td>
@@ -220,7 +242,7 @@ export function ResultsTab() {
             <tbody>
               {r.robustness.map((x) => (
                 <tr key={x.case}>
-                  <th scope="row">{x.case.replace(/_/g, " ")}</th>
+                  <th scope="row">{CASE_TEXT[x.case] ?? x.case.replace(/_/g, " ")}</th>
                   {[x.vs_b0, x.vs_b1, x.vs_normal].map((c, i) => (
                     <td key={i}>
                       {changeText(c)} <div className="sub">{verdictText(c.verdict)}</div>

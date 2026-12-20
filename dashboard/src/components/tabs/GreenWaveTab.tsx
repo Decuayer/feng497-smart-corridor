@@ -57,7 +57,7 @@ export function GreenWaveTab() {
         {save !== null && (
           <strong>
             Transit {Math.round(save * 100)} % shorter with the green wave (this one run; the
-            Results tab has the 10-seed figures)
+            Results tab has the figures over many seeds)
           </strong>
         )}
       </div>

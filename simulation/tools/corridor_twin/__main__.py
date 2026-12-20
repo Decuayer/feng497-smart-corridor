@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--stage", type=int, choices=(1, 2), default=1)
     c = sub.add_parser("camera", help="camera-calibrated scenario from a recorded Tekel session")
     c.add_argument("session", help="session folder with flows_5min.jsonl (corridor_edge flows)")
-    c.add_argument("--seeds", nargs="*", type=int, default=[1000, 1001, 1002])
+    c.add_argument("--seeds", nargs="*", type=int, default=[3000, 3001, 3002])
     c.add_argument("--scale", type=float, default=1.0, help="factor on the measured flows")
     sub.add_parser("measures", help="S6 street measures as variants of the twin")
     args = ap.parse_args(argv)

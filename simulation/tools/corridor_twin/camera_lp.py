@@ -30,6 +30,8 @@ from corridor_twin.config import TwinConfig
 
 
 def build_camera_lp(cfg: TwinConfig, session: Path, seeds: list[int], log=print) -> dict[str, Any]:
+    if any(1000 <= x <= 1011 for x in seeds):
+        raise ValueError("seeds 1000-1011 are held out for the final evaluation")
     bins = C.read_bins(session)
     if not bins:
         raise ValueError(f"{session}: no 5-min bins")
