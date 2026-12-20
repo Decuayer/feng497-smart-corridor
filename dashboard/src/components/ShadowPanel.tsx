@@ -45,8 +45,9 @@ export function ShadowPanel({ sim }: { sim: SimState | null }) {
       </div>
       <p className="sub">
         How to read this: both columns are simulations, {clock(sim.network.elapsed_s)} (min:s of
-        simulated time) after the strategy took over. This is one run with one seed, so it
-        illustrates; the Results tab has the paired comparison over many seeds.
+        simulated time) after the running strategy took over. Delay and CO₂ count from that moment;
+        after a switch, the streets still hold the queues of the strategy before. This is one run
+        with one seed, so it illustrates; the Results tab has the paired comparison over many seeds.
       </p>
     </>
   );

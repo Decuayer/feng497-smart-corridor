@@ -19,6 +19,7 @@ from corridor_ai.common.registry import Fixture
 log = logging.getLogger("bridge.shadow")
 Action = tuple[str, dict[str, Any]]
 TIMEOUT_S = 60.0
+TAKEOVER = "takeover"  # the live run changed its strategy: both count from this second
 
 
 def _run(conn, fixture: Fixture, cfg: ExperimentConfig, seed: int, files: list, pct: int) -> None:
@@ -40,7 +41,10 @@ def _run(conn, fixture: Fixture, cfg: ExperimentConfig, seed: int, files: list, 
         while (todo := conn.recv()) is not None:
             began = time.perf_counter()
             for name, kw in todo:
-                actions.apply(name, kw)
+                if name == TAKEOVER:
+                    totals.takeover(sim)
+                else:
+                    actions.apply(name, kw)
             sim.step_second(plans.act(sim))
             actions.after_step()
             if int(sim.time_s) % SAMPLE_S == 0:

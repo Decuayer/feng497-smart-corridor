@@ -18,7 +18,9 @@
    topic and nothing feeds it back into control.
 4. The **shadow baseline** is a second SUMO in a child process, with today's plans (B0), the same
    demand, seed and operator actions, in lock-step. Switching it on starts the simulation again, so
-   that both runs begin together. If it fails, the live run goes on without it.
+   that both runs begin together. When the live run changes its strategy, delay and CO₂ count from
+   zero in both, so a strategy is never credited with the savings of the one before. If the shadow
+   fails, the live run goes on without it.
 5. `GET /system/performance` returns only what the backend timed or counted, or what the broker
    reports in `$SYS`. A value that was not measured is null.
 

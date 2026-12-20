@@ -236,6 +236,28 @@ def test_shadow_runs_in_lock_step_and_sees_the_same_traffic():
         b.close()
 
 
+def test_a_switch_restarts_the_totals_in_both_runs():
+    """The new strategy must not be credited with what the one before it saved."""
+    b = Bridge(load_fixture(FIXTURE), config(**{"env.control_mode": "network"}), "fixed_time")
+    b.shadow_on = True
+    b.start(3)
+    try:
+        run(b, 100)
+        before = b.metrics_payload()
+        assert before["network"]["elapsed_s"] == 100 and before["shadow"]["total_delay_veh_h"] > 0.1
+        assert b.request_controller("webster")[0] == "pending"
+        b.step()
+        after = b.metrics_payload()
+        assert after["network"]["elapsed_s"] == 1
+        for side in ("network", "shadow"):
+            assert after[side]["total_delay_veh_h"] == 0 and after[side]["co2_kg"] == 0
+            assert after[side]["throughput_veh_h"] > 0  # a sliding window, not a total
+        run(b, 60)
+        assert b.metrics_payload()["shadow"]["total_delay_veh_h"] > 0
+    finally:
+        b.close()
+
+
 def test_live_delay_equals_the_kpi_of_the_evaluation(tmp_path):
     """The 5-second samples of the dashboard against SUMO's own trip records."""
     from corridor_ai.bridge.live_metrics import Totals

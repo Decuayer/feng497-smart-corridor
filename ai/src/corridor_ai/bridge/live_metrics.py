@@ -79,6 +79,13 @@ class Totals:
         self.speed_kmh = 3.6 * dist / max(self.vehicles, 1)
         self.production.append(dist)
 
+    def takeover(self, sim) -> None:
+        """Another strategy takes over: delay and CO2 count from now. The sliding windows go on."""
+        vehicle = sim.api.vehicle
+        self.since = sim.time_s
+        self.delay_s = self.co2_mg = 0.0
+        self._lost = {v: vehicle.getTimeLoss(v) for v in vehicle.getIDList()}
+
     def sample(self, sim) -> None:
         edge, vehicle = sim.api.edge, sim.api.vehicle
         lost, loss, dist, co2 = {}, 0.0, 0.0, 0.0

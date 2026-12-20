@@ -18,7 +18,7 @@ from corridor_ai.bridge.commands import CommandStream
 from corridor_ai.bridge.live_metrics import LiveMetrics
 from corridor_ai.bridge.messages import Light, load_lights, log_event_payload, request_to_v01
 from corridor_ai.bridge.policy import MarlController, PolicyError
-from corridor_ai.bridge.shadow import Shadow
+from corridor_ai.bridge.shadow import TAKEOVER, Shadow
 from corridor_ai.bridge.world import Transponders, camera_payload
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.log_events import build_log_event
@@ -127,6 +127,7 @@ class Bridge:
         self.commands = CommandStream(self.lights, named, valid_for_ms=15_000)
         self._todo: list[tuple[str, dict[str, Any]]] = []  # operator actions, next second
         self.demand_pct = 100
+        self._takeover = False  # another controller since the last second
         self.shadow_on = False
         self.shadow: Shadow | None = None
         self.metrics: LiveMetrics | None = None
@@ -287,6 +288,7 @@ class Bridge:
         for p in parts:
             p.reset(sim)
         self.controllers = parts
+        self._takeover = True
 
     def _strategy(self, name: str, policy=None) -> list:
         """Controllers of a strategy of the study, as in the evaluation."""
@@ -393,8 +395,11 @@ class Bridge:
         while self._departures and self._departures[0][0] <= sim.time_s:
             self.add_emergency(VTYPE_TO_VEHICLE_TYPE[self._departures.pop(0)[1]])
         todo, self._todo = self._todo, []
+        takeover, self._takeover = self._takeover, False
+        if takeover:  # the totals belong to one strategy, here and in the shadow baseline
+            self.metrics.totals.takeover(sim)
         if self.shadow:
-            self._shadow("begin_step", todo)
+            self._shadow("begin_step", [(TAKEOVER, {})] * takeover + todo)
         for name, kw in todo:
             self.actions.apply(name, kw)
         began = time.perf_counter()
