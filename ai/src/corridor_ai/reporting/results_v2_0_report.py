@@ -142,14 +142,15 @@ def figures(res: dict[str, Any], out: Path) -> dict[str, str]:
         ax.set_axisbelow(True)
         ax.tick_params(length=0)
 
-    def forest(tab: dict[str, Any], stem: str, caption: str) -> None:
+    def forest(tab: dict[str, Any], stem: str, caption: str, key: str = "delay") -> None:
         sc = [s for s in peaks if s in tab]
         rows = [s for s in order(tab[sc[0]]) if s != "b0"][::-1]
+        label = {"delay": "total delay", "throughput": "finished trips"}[key]
         fig, axes = plt.subplots(1, len(sc), figsize=(9.5, 1.3 + 0.32 * len(rows)), sharey=True,
                                  sharex=True, squeeze=False)  # fmt: skip
         for ax, s in zip(axes[0], sc, strict=True):
             for y, st in enumerate(rows):
-                if not (c := tab[s].get(st, {}).get("delay", {}).get("vs", {}).get("b0")):
+                if not (c := tab[s].get(st, {}).get(key, {}).get("vs", {}).get("b0")):
                     continue
                 mine = st.split("|")[0] == m["package"]
                 ax.errorbar(c["pct"], y, xerr=c["pct_ci95"], fmt="o", ms=7, lw=2,
@@ -158,13 +159,16 @@ def figures(res: dict[str, Any], out: Path) -> dict[str, str]:
                             textcoords="offset points", ha="center", fontsize=8)  # fmt: skip
             ax.axvline(0, color=MUTED, lw=1)
             ax.set_title(res["scenario_names"][s], fontsize=9, loc="left", color=INK)
-            ax.set_xlabel("total delay, change against B0 (%)")
+            ax.set_xlabel(f"{label}, change against B0 (%)")
             ax.set_ylim(-0.6, len(rows) - 0.2)
             clean(ax, "x")
         axes[0][0].set_yticks(range(len(rows)), [name(r) for r in rows])
         _save(fig, out, stem, caption + " Blue: the recommended signal strategy. " + src, cap)
 
     forest(res["strategies"], "delay_vs_b0", "Total delay of every strategy against today's plans.")
+    forest(res["strategies"], "throughput_vs_b0",
+           "Finished trips per hour of every strategy against today's plans (more is better), "
+           "in the order of the delay chart.", "throughput")  # fmt: skip
     if res["measures"]:
         forest(res["measures"], "measures_vs_b0",
                "Signals and street works: total delay against B0 on today's streets.")  # fmt: skip
@@ -488,7 +492,7 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
         return [f"![{stem.replace('_', ' ')}](figures/{stem}.png)", "", f"*{cap[stem]}*", ""]
 
     L += ["## All strategies, evening and morning peak", ""]
-    L += fig("delay_vs_b0")
+    L += fig("delay_vs_b0") + fig("throughput_vs_b0")
     for scen in [s for s in (prim, "am_peak_100") if s in tab]:
         L += [f"### {res['scenario_names'][scen]}", "", main_table(res, tab, scen), ""]
     others = [s for s in tab if s not in (prim, "am_peak_100")]

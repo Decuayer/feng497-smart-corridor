@@ -11,7 +11,7 @@ comes from `ai/reports/results_v2.0/REPORT.md` or the twin's validation report (
 | 3 | System | One safety layer between every decision and every light; simulation and testbench only | `system_architecture` |
 | 4 | Digital twin v2 | Full peak demand and real jams; not every accuracy target is met | `v2_mfd`, `v2_geh_scatter` |
 | 5 | Diagnosis | Full streets block the junctions behind them; signals do not create capacity | `spillback_map` |
-| 6 | Options | Better fixed plans, adaptive rules, learning, gating, street works: all on the same 12 seeds | `delay_vs_b0` |
+| 6 | Options | Better fixed plans, adaptive rules, learning, gating, street works: all on the same 12 seeds | `delay_vs_b0`, `throughput_vs_b0` |
 | 7 | Before and after | The same traffic under today's assumed plans and under the package | `replay_side_by_side.mp4` |
 | 8 | The price | Side streets wait longer under max-pressure; B1 is the alternative | `routes`, `los_pm_peak_100` |
 | 9 | Street works | Bus bays and one turn ban add to the signals | `measures_vs_b0` |

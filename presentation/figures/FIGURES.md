@@ -38,6 +38,12 @@ KPI scorecard against the proposal targets (met / partial / not met / pending, r
 
 Total delay of every strategy against today's plans. Blue: the recommended signal strategy. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI.
 
+## throughput_vs_b0
+
+![throughput_vs_b0](throughput_vs_b0.png)
+
+Finished trips per hour of every strategy against today's plans (more is better), in the order of the delay chart. Blue: the recommended signal strategy. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI.
+
 ## measures_vs_b0
 
 ![measures_vs_b0](measures_vs_b0.png)

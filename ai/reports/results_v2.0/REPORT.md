@@ -38,6 +38,10 @@
 
 *Total delay of every strategy against today's plans. Blue: the recommended signal strategy. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI.*
 
+![throughput vs b0](figures/throughput_vs_b0.png)
+
+*Finished trips per hour of every strategy against today's plans (more is better), in the order of the delay chart. Blue: the recommended signal strategy. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI.*
+
 ### Evening peak, 100 % demand (estimated)
 
 | Strategy | Total delay (veh-h) | vs B0 | vs B1 | Finished trips/h | Route time / free flow | Delay at pilots (s) | Blocked greens (h) | Side streets p95 (s) | CO₂ (g/km) |
