@@ -28,6 +28,35 @@ def login_of(env_file: Path) -> tuple[str, str]:
     raise SystemExit("AUTH_USERS missing in .env (run scripts/init_env.py)")
 
 
+def states(page, out: Path, wait: float) -> None:
+    """Live control and Congestion while the controls are in use (changes the simulation)."""
+
+    def shot(name: str) -> None:
+        for tab in ("live", "analytics"):
+            page.click(f"#tab-{tab}")
+            page.wait_for_timeout(1000 * wait)
+            page.screenshot(path=str(out / f"state_{name}_{tab}.png"), full_page=True)
+            print(out / f"state_{name}_{tab}.png")
+        page.click("#tab-live")
+
+    page.click("#tab-live")
+    page.get_by_label("Shadow baseline").check()  # restarts the run: both warm up together
+    page.wait_for_selector("text=/both columns are simulations/", timeout=300000)
+    page.get_by_role("button", name="×8").click()
+    page.wait_for_selector(r"text=/simulations, \d\d:\d\d/", timeout=300000)  # 10 min or more
+    shot("shadow")
+    page.locator("fieldset", has_text="Incident").locator("select").first.select_option(index=1)
+    page.get_by_role("button", name="Block lane").click()
+    page.get_by_role("button", name="×2").click()
+    page.get_by_role("button", name="Send ambulance").click()
+    page.wait_for_selector("text=/is blocked, clears in/", timeout=60000)
+    page.wait_for_selector("[aria-label='Green wave'] .eta-time", timeout=60000)
+    shot("incident_ambulance")
+    page.get_by_role("button", name="B1 Optimised fixed").click()
+    page.wait_for_selector("text=/^Optimised fixed[^→]*$/", timeout=120000)  # at a phase end
+    shot("switched_b1")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
@@ -35,6 +64,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=ROOT / "_local" / "screenshots" / "presentation")
     ap.add_argument("--env-file", type=Path, default=ROOT / ".env")
     ap.add_argument("--wait", type=float, default=4.0, help="seconds per tab before the picture")
+    ap.add_argument("--states", action="store_true",
+                    help="also use the controls: shadow, incident, ambulance")  # fmt: skip
     args = ap.parse_args()
     from playwright.sync_api import sync_playwright
 
@@ -48,8 +79,8 @@ def main() -> None:
                 page = browser.new_page(viewport={"width": w, "height": h},
                                         color_scheme=theme)  # fmt: skip
                 page.on("pageerror", lambda e: problems.add(f"error: {e}"))
-                page.on("console", lambda m: m.type == "error"
-                        and problems.add(f"console: {m.text}"))  # fmt: skip
+                page.on("console", lambda m: m.type == "error" and problems.add(
+                    f"console: {m.text} {m.location.get('url', '')}"))  # fmt: skip
                 page.goto(args.url)
                 page.fill("input[autocomplete=username], input[name=username]", user)
                 page.fill("input[type=password]", password)
@@ -69,6 +100,8 @@ def main() -> None:
                     path = args.out / f"{tab}_{w}x{h}_{theme}.png"
                     page.screenshot(path=str(path), full_page=(w, h) == SIZES[0])
                     print(path)
+                if args.states and theme == "light" and (w, h) == SIZES[0]:
+                    states(page, args.out, args.wait)
                 page.close()
         browser.close()
     for x in sorted(problems):
