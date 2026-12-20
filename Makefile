@@ -5,7 +5,7 @@
 #   make demo-stop          stop and remove the stack (docker compose down -v)
 #   make demo-data          regenerate the replay and green-wave data
 #   make demo-live-camera   Tekel camera live into the running demo (weekdays 09:00-17:00 only)
-#   make checkpoints        train the demo's DQN and IPPO policies (seed 0) on izmir_twin_v2
+#   make checkpoints        train the demo's DQN, IPPO and MARL v2 policies (seed 0) on izmir_twin_v2
 #   make presentation       figures, one-page summary, scripts -> presentation/
 #
 # PYTHON: an environment with ai/requirements.txt (and SUMO) for the targets that run the AI on
@@ -37,6 +37,8 @@ checkpoints:
 	PYTHONPATH=ai/src $(PYTHON) -m corridor_ai.marl.train --config ai/configs/marl_v2_queue.yaml \
 	  --seed 0 --run-name v2_seed0
 	PYTHONPATH=ai/src $(PYTHON) -m corridor_ai.marl.train --config ai/configs/marl_v2_ippo.yaml \
+	  --seed 0 --run-name v2_seed0
+	PYTHONPATH=ai/src $(PYTHON) -m corridor_ai.marl.train --config ai/configs/marl_v2_hold20.yaml \
 	  --seed 0 --run-name v2_seed0
 
 presentation:

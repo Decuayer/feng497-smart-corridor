@@ -126,10 +126,46 @@ policies:
       - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
       - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
       - checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s2_ippo:
+    control_mode: network
+    obs_version: 1
+    checkpoints:
+      - checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
   s3:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  # ablations: one change each against s3
+  s3_no_hold:
     control_mode: network
     obs_version: 2
     checkpoints:
       - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
       - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
       - checkpoints/s3_dqn_pressure/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3_queue_reward:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_abl_queue_reward/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_abl_queue_reward/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_abl_queue_reward/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3_no_spillback:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_abl_no_spillback/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_abl_no_spillback/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_abl_no_spillback/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt
+  s3_no_curriculum:
+    control_mode: network
+    obs_version: 2
+    checkpoints:
+      - checkpoints/s3_abl_no_curriculum/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt
+      - checkpoints/s3_abl_no_curriculum/izmir_twin_v2_pm_peak_100/v2_seed1/model_final.pt
+      - checkpoints/s3_abl_no_curriculum/izmir_twin_v2_pm_peak_100/v2_seed2/model_final.pt

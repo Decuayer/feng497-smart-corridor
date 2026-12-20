@@ -20,6 +20,7 @@ DC=(docker compose -p "$PROJECT" --env-file .env)
 DATA="dashboard/public/data"
 DQN_CKPT="ai/checkpoints/s2_dqn_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt"
 IPPO_CKPT="ai/checkpoints/s2_ippo_queue/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt"
+MARL_CKPT="ai/checkpoints/s3_hold20/izmir_twin_v2_pm_peak_100/v2_seed0/model_final.pt"
 
 say() { printf '%s\n' "$*"; }
 ok() { printf '  ok    %s\n' "$*"; }
@@ -78,6 +79,7 @@ preflight() {
     warn "train one with: make checkpoints   (about 90 min on a laptop)"
   fi
   [ -f "$IPPO_CKPT" ] && ok "IPPO checkpoint present" || warn "no IPPO checkpoint: switching to IPPO falls back to Webster"
+  [ -f "$MARL_CKPT" ] && ok "MARL v2 checkpoint present" || warn "no MARL v2 checkpoint: switching to MARL v2 falls back to Webster"
 }
 
 # Camera-calibrated scenarios built in simulation/ (ADR 0008) -> the control bar's list.
@@ -142,6 +144,7 @@ up() {
     export AI_CONTROLLER="${AI_CONTROLLER:-max_pressure}" FAKE_CAMERA_OUTAGE_EVERY_S=0
     export AI_CHECKPOINT_DQN="${AI_CHECKPOINT_DQN:-/app/$DQN_CKPT}"
     export AI_CHECKPOINT_IPPO="${AI_CHECKPOINT_IPPO:-/app/$IPPO_CKPT}"
+    export AI_CHECKPOINT_MARL_V2="${AI_CHECKPOINT_MARL_V2:-/app/$MARL_CKPT}"
     say "presentation mode: start controller $AI_CONTROLLER, no simulated camera outages"
   fi
   # read-only login for the live twin (camera bins -> simulated demand only, ADR 0008)
