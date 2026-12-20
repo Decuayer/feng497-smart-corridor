@@ -142,7 +142,10 @@ export function OverviewTab({
             </tr>
             <tr>
               <td>Cameras</td>
-              <td>real public IZUM streams, numbers only, never used for signal control</td>
+              <td>
+                real public IZUM streams or a synthetic test feed, labelled LIVE or SYNTHETIC on
+                every camera; numbers only, never used for signal control
+              </td>
             </tr>
             <tr>
               <td>Traffic lights, ESP32, V2I radio</td>

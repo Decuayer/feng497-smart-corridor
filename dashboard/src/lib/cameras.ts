@@ -53,6 +53,14 @@ export function provenanceLabel(p: CameraProvenance | null | undefined): Provena
   return p.source === "live_izum" && !p.synthetic ? "LIVE · IZUM camera" : "SYNTHETIC";
 }
 
+/** How many cameras send generated numbers, in words; null when none does. */
+export function syntheticText(cameras: CameraEntry[]): string | null {
+  const n = cameras.filter((c) => provenanceLabel(c.view.provenance) === "SYNTHETIC").length;
+  if (n === 0) return null;
+  const who = n === cameras.length ? "All" : `${n} of ${cameras.length}`;
+  return `${who} cameras below are SYNTHETIC: a generator makes their numbers, no street is measured.`;
+}
+
 // ---- health, stale and age -----------------------------------------------------------------
 export interface CameraEntry {
   view: CameraView;

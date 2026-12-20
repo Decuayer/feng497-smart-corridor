@@ -14,6 +14,7 @@ import {
   pairLiveVsSim,
   queueText,
   sumOrNull,
+  syntheticText,
   type CameraEntry,
 } from "../src/lib/cameras";
 import {
@@ -304,5 +305,22 @@ describe("pilot candidates layer", () => {
     });
     expect(layer).toEqual({ candidates: [], areas: [], attribution: "" });
     expect(parsePilotLayer(undefined).candidates).toEqual([]);
+  });
+});
+
+describe("synthetic cameras are named", () => {
+  const entry = (source: string, synthetic: boolean) =>
+    ({ view: { provenance: { source, synthetic } }, receivedAt: 0 }) as unknown as CameraEntry;
+  const live = entry("live_izum", false);
+  const fake = entry("synthetic", true);
+
+  it("says how many send generated numbers", () => {
+    expect(syntheticText([live])).toBeNull();
+    expect(syntheticText([fake, fake])).toMatch(/^All cameras below are SYNTHETIC/);
+    expect(syntheticText([live, fake])).toMatch(/^1 of 2 cameras/);
+  });
+
+  it("does not trust a live source that is flagged synthetic", () => {
+    expect(syntheticText([entry("live_izum", true)])).toMatch(/SYNTHETIC/);
   });
 });
