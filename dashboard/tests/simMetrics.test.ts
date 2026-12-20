@@ -127,7 +127,7 @@ describe("controls match the contract", () => {
       demand_pct: 110,
     } as AiRuntime;
     expect(runtimeLine(rt)).toBe(
-      "Max-pressure + spillback guard + gating · Evening peak, 100 % of the real demand · demand: IZUM profile at 110 % · ×4",
+      "Max-pressure + spillback guard + gating · Evening peak, 100 % demand (estimated) · demand: IZUM profile at 110 % · ×4",
     );
   });
 });

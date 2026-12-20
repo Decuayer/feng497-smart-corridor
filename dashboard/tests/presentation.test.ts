@@ -16,7 +16,7 @@ describe("runtime control", () => {
   } as AiRuntime;
   it("describes what runs, including a pending switch", () => {
     expect(runtimeLine(rt)).toBe(
-      "DQN (AI) → webster at the next phase end · Morning peak, 100 % of the real demand · demand: IZUM profile · ×2",
+      "DQN (AI) → webster at the next phase end · Morning peak, 100 % demand (counted) · demand: IZUM profile · ×2",
     );
     expect(runtimeLine(null)).toContain("AI simulation not reporting");
   });
