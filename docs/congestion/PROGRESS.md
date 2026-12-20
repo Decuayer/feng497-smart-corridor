@@ -23,9 +23,9 @@ Opening document: [problem_statement.md](problem_statement.md). Gaps:
 | 2 strategies | done | Package chosen on the tuning seeds: S1 acyclic; alternative B1 ([plan, "Outcome"](evaluation_plan.md)). S3 holds a green for 20 s. All ablations trained |
 | 3 evaluation | done | 1,872 runs, 0 errors, 0 safety violations: [results v2.0](../../ai/reports/results_v2.0/REPORT.md) |
 | 4 recommendation | done | [RECOMMENDATION.md](RECOMMENDATION.md), Turkish: `presentation/recommendation_tr.md` |
-| 5 dashboard | done | Checked in the browser with the live controls; final screenshots wait for the results |
-| 6 data | counting and detection done | Recorder waits for Monday 2026-12-21 |
-| 7 presentation, QA, PR | in progress | Texts and figures done; final QA, screenshots and PR open |
+| 5 dashboard | done | Every page and state checked in screenshots at 1440 and 1280 px, light and dark |
+| 6 data | done, recordings open | Counting accuracy and per-class detection measured. The recorder waits for Monday 2026-12-21 (09:00–09:45 and 16:10–16:55); nothing in the results depends on it |
+| 7 presentation, QA, PR | done | PR #39. Fresh clone: `make demo` ready in under 2 min, `make demo-check` all ok; 23 end-to-end tests pass |
 
 ## Final run
 
