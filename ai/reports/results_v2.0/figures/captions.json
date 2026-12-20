@@ -1,0 +1,11 @@
+{
+ "delay_vs_b0": "Total delay of every strategy against today's plans. Blue: the recommended signal strategy. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI.",
+ "measures_vs_b0": "Signals and street works: total delay against B0 on today's streets. Blue: the recommended signal strategy. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI.",
+ "accumulation": "Vehicles in the network. Above the dashed line the network lets fewer vehicles through. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Mean of the seeds.",
+ "los_pm_peak_100": "Control delay per vehicle and level of service (HCM, A best, F worst) at the six pilots, peak hour of pm_peak_100. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Mean of the seeds.",
+ "los_am_peak_100": "Control delay per vehicle and level of service (HCM, A best, F worst) at the six pilots, peak hour of am_peak_100. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Mean of the seeds.",
+ "routes": "Travel time on the named routes, pm_peak_100. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Mean of the seeds.",
+ "spillback_map": "Green time blocked by a full street, per light, pm_peak_100. The circle area is the time. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Mean of the seeds.",
+ "robustness": "S1 max-pressure under disturbed conditions, pm_peak_100. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI.",
+ "green_wave": "Emergency green wave. The ceiling is the same trip on nearly empty streets with every light already green; 'yield' assumes that drivers make way. Source: SUMO digital twin izmir_twin_v2 (simulation), 12 seeds 1000–1011, 90 min after a 30-min warm-up. Whiskers: 95 % CI."
+}

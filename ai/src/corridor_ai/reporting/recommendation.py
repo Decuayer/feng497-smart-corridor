@@ -18,7 +18,7 @@ from typing import Any
 
 from corridor_ai.common.paths import AI_DIR, REPO_ROOT
 from corridor_ai.congestion import impact as I
-from corridor_ai.reporting.results_v2_0_report import md, num
+from corridor_ai.reporting.results_v2_0_report import md, num, signed
 
 RESULTS = AI_DIR / "reports" / "results_v2.0" / "results.json"
 DOCS = {
@@ -71,7 +71,7 @@ def effect(c: dict[str, Any] | None, t: dict[str, Any]) -> str:
         return "–"
     word = {"better": t["better"], "worse": t["worse"]}.get(c["verdict"], t["flat"])
     lo, hi = c["pct"] - c["pct_ci95"], c["pct"] + c["pct_ci95"]
-    return f"{num(c['pct'], 1)} % ({num(lo, 1)} … {num(hi, 1)}), {word}"
+    return f"{signed(c['pct'], 1)} % ({signed(lo, 1)} … {signed(hi, 1)}), {word}"
 
 
 def versus(res: dict[str, Any], scen: str, st: str, metric: str, base: str = "b0") -> dict | None:
@@ -168,11 +168,26 @@ def summary(res: dict[str, Any]) -> dict[str, Any]:
 
 
 BLOCKS = {"appraisal": appraisal, "steps": steps, "impact": impact}
+NUMBER = re.compile(r"(?<![\w.])([+−]?)(\d[\d,]*)(\.\d+)?( %)?")
+
+
+def turkish(text: str) -> str:
+    """1,300 -> 1.300 and −18.4 % -> −%18,4; names such as p95 and v1.0 stay."""
+    return NUMBER.sub(
+        lambda m: m[1]
+        + ("%" if m[4] else "")
+        + m[2].replace(",", ".")
+        + (m[3] or "").replace(".", ","),
+        text,
+    )
+
+
 MARK = re.compile(r"(<!-- auto:(\w+) -->\n).*?(<!-- /auto -->)", re.S)
 
 
 def fill(text: str, res: dict[str, Any], lang: str) -> str:
-    return MARK.sub(lambda m: f"{m[1]}\n{BLOCKS[m[2]](res, lang)}\n\n{m[3]}", text)
+    localise = turkish if lang == "tr" else str
+    return MARK.sub(lambda m: f"{m[1]}\n{localise(BLOCKS[m[2]](res, lang))}\n\n{m[3]}", text)
 
 
 def main(argv: list[str] | None = None) -> int:

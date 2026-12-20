@@ -244,7 +244,8 @@ def detail(rows: list[Row], scenarios: tuple[str, ...]) -> dict[str, Any]:
                 seen = [r["pilots"][p]["approaches"][e] for r in rs]
                 if n := sum(x["vehicles"] for x in seen):  # weighted: a quiet run counts less
                     x = sum(v["delay_s"] * v["vehicles"] for v in seen if v["vehicles"]) / n
-                    approaches[e] = {"street": a["street"], "delay_s": x, "los": los(x)}
+                    approaches[e] = {"street": a["street"], "vehicles": n / len(rs), "delay_s": x,
+                                     "los": los(x)}  # fmt: skip
             pilots[p] = {"delay_s": d, "los": los(d), "approaches": approaches}
         lights: dict[str, float] = defaultdict(float)
         for r in rs:
@@ -374,6 +375,15 @@ def build(
     }  # fmt: skip
 
 
+def compact(x: Any) -> Any:
+    """Six significant digits: more than any table shows, and a smaller file."""
+    if isinstance(x, dict):
+        return {k: compact(v) for k, v in x.items()}
+    if isinstance(x, list | tuple):
+        return [compact(v) for v in x]
+    return float(f"{x:.6g}") if isinstance(x, float) else x
+
+
 def main(argv: list[str] | None = None) -> int:
     from corridor_ai.congestion.evaluate import TEST_SEEDS
 
@@ -387,7 +397,9 @@ def main(argv: list[str] | None = None) -> int:
 
     res["recommendation"] = summary(res)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(res, indent=1, ensure_ascii=False, allow_nan=False), "utf-8")
+    args.out.write_text(
+        json.dumps(compact(res), indent=1, ensure_ascii=False, allow_nan=False), "utf-8"
+    )
     from corridor_ai.reporting.results_v2_0_report import write
 
     write(res, args.out.parent)

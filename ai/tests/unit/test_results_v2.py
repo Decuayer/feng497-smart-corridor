@@ -183,3 +183,11 @@ def test_the_primary_result_is_repeated_without_the_seeds_used_before():
     assert [(c["strategy"], c["against"]) for c in got["changes"]] == [
         ("s1", "b0"), ("s1", "b1"), ("b1", "b0")]  # fmt: skip
     assert all(c["n"] == 9 and c["diff"] == 0 for c in got["changes"])
+
+
+def test_turkish_tables_use_turkish_number_formats():
+    from corridor_ai.reporting.recommendation import turkish
+
+    assert turkish("−18.4 % (−20.4 … +8.8)") == "−%18,4 (−20,4 … +8,8)"
+    assert turkish("180,000 … 250,000") == "180.000 … 250.000"
+    assert turkish("S2: DQN (v1.0), p95") == "S2: DQN (v1.0), p95"

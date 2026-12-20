@@ -142,7 +142,9 @@ Any config value can be overridden with `--set key=value`, e.g. `--set env.rewar
 
 ## Results
 
-> **Current: [`reports/results_v1.0/REPORT.md`](reports/results_v1.0/REPORT.md)** on the digital twin `izmir_twin_v1` (plain-language summary, scorecard against the proposal, 400 held-out runs, green-wave variants and the empty-corridor ceiling). Rebuild: `python -m corridor_ai.reporting.eval_v1_0 all`, `greenwave_v1_0 select|heldout|ceiling`, then `results_v1_0`. The sections below are the history on older networks.
+> **Current: [`reports/results_v2.0/REPORT.md`](reports/results_v2.0/REPORT.md)** on the congested twin `izmir_twin_v2` (1,872 registered runs on 12 held-out seeds, scorecard, robustness, what gets worse). Rebuild: `python -m corridor_ai.congestion.final`, then `python -m corridor_ai.reporting.results_v2_0` and `python -m corridor_ai.reporting.recommendation`.
+>
+> Before that: [`reports/results_v1.0/REPORT.md`](reports/results_v1.0/REPORT.md) on the digital twin `izmir_twin_v1` (plain-language summary, scorecard against the proposal, 400 held-out runs, green-wave variants and the empty-corridor ceiling). Rebuild: `python -m corridor_ai.reporting.eval_v1_0 all`, `greenwave_v1_0 select|heldout|ceiling`, then `results_v1_0`. The sections below are the history on older networks.
 >
 > The consolidated results report for the supervisor, with the scorecard, every experiment family, figures, per-seed tables and the inconsistencies found between the PRs and the raw data, is [`reports/results_v0.3/REPORT.md`](reports/results_v0.3/REPORT.md). v0.3 adds the emergency corridor and the calibrated morning peaks on `osm_corridor_v1`; [v0.2](reports/results_v0.2/REPORT.md) and [v0.1](reports/results_v0.1/REPORT.md) are kept for comparison. Where it differs from this README, the report follows the raw data.
 

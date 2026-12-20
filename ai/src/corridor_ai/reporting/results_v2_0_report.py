@@ -30,6 +30,8 @@ SUFFIX = {
     "guard": "spillback guard",
     "gate": "gating",
 }
+MEASURES = {"bus_bays": "bus bays", "ban_left_cankaya": "no left turn at Çankaya",
+            "street_package": "both street works"}  # fmt: skip
 PILOTS = {"alsancak_station": "Alsancak Station", "lozan": "Lozan", "montro": "Montrö",
           "basmane": "Basmane", "cankaya": "Çankaya", "konak_pier": "Konak Pier"}  # fmt: skip
 EV_SCENARIOS = {"pm_peak_100": "Evening", "am_peak_100": "Morning", "offpeak": "Off-peak"}
@@ -58,14 +60,18 @@ KEY = (
 )
 
 
+def measure_name(measure: str) -> str:
+    return MEASURES.get(measure, measure.replace("_", " "))
+
+
 def name(strategy: str) -> str:
-    """`b1+gate|street_package` -> B1 re-timed fixed plans + gating + street package"""
+    """`b1+gate|bus_bays` -> B1 re-timed fixed plans + gating + bus bays"""
     base, _, measure = strategy.partition("|")
     base, *extra = base.split("+")
     base, _, where = base.partition("@")
     parts = [NAMES.get(base, base) + (f" ({SUFFIX.get(where, where)})" if where else "")]
     parts += [SUFFIX.get(x, x) for x in extra]
-    return " + ".join(parts + ([measure.replace("_", " ")] if measure else []))
+    return " + ".join(parts + ([measure_name(measure)] if measure else []))
 
 
 def num(x: float | None, digits: int | None = None) -> str:
@@ -76,14 +82,17 @@ def num(x: float | None, digits: int | None = None) -> str:
     return f"{x:,.{digits}f}".replace("-", "−")
 
 
+def signed(x: float, digits: int | None = None) -> str:
+    return ("+" if x > 0 else "") + num(x, digits)
+
+
 def change(c: dict[str, Any] | None) -> str:
     """−27 % ± 4; bold when the corrected test is clear."""
     if not c:
         return "–"
     if c["pct"] is None:
         return f"{num(c['diff'])} (absolute)"
-    sign = "+" if c["pct"] > 0 else ""
-    text = f"{sign}{num(c['pct'], 1)} % ± {num(c['pct_ci95'], 1)}"
+    text = f"{signed(c['pct'], 1)} % ± {num(c['pct_ci95'], 1)}"
     return f"**{text}**" if c["verdict"] in ("better", "worse") else text
 
 
@@ -100,10 +109,10 @@ def order(strats: dict[str, Any]) -> list[str]:
 
 
 def shown(res: dict[str, Any], scenario: str) -> list[str]:
-    """Baselines, package, package with the street measures: the few that share one chart."""
+    """Baselines, package, package with all street works: the few that share one chart."""
     have = res["detail"].get(scenario, {})
     pkg = res["meta"]["package"]
-    want = ["b0", "b1", pkg, *(s for s in have if s.startswith(f"{pkg}|"))]
+    want = ["b0", "b1", pkg, f"{pkg}|street_package"]
     return [s for s in dict.fromkeys(want) if s in have]
 
 
@@ -305,7 +314,7 @@ def spillback_map(res: dict[str, Any], out: Path, cap: dict[str, str], src: str)
         for e in net.getEdges():
             main = any(k in e.getType() for k in ("trunk", "primary", "secondary"))
             ax.plot(*zip(*e.getShape(), strict=True), color="#c4c9d1" if main else "#e9ebee",
-                    lw=1.1 if main else 0.5, zorder=1)  # fmt: skip
+                    lw=1.1 if main else 0.5, zorder=1, rasterized=True)  # fmt: skip
         spots = data[st]["spillback_min_by_light"]
         xy = [where[k] for k in spots]
         ax.scatter([p[0] for p in xy], [p[1] for p in xy], s=[7 * v for v in spots.values()],
@@ -363,12 +372,34 @@ def tables(res: dict[str, Any], out: Path) -> list[str]:
         done.append(f"{part}.csv")
     with (out / "los_approaches.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")
-        w.writerow(["scenario", "strategy", "pilot", "approach_edge", "street", "delay_s", "los"])
+        w.writerow(
+            [
+                "scenario",
+                "strategy",
+                "pilot",
+                "approach_edge",
+                "street",
+                "vehicles_per_run",
+                "delay_s",
+                "los",
+            ]
+        )
         for scen, strats in res["detail"].items():
             for st, d in strats.items():
                 for p, v in d["pilots"].items():
                     for e, a in v["approaches"].items():
-                        w.writerow([scen, st, p, e, a["street"], f"{a['delay_s']:.1f}", a["los"]])
+                        w.writerow(
+                            [
+                                scen,
+                                st,
+                                p,
+                                e,
+                                a["street"],
+                                f"{a['vehicles']:.0f}",
+                                f"{a['delay_s']:.1f}",
+                                a["los"],
+                            ]
+                        )
     return [*done, "los_approaches.csv"]
 
 
@@ -413,10 +444,17 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
           f"the total delay by {change(c0)} against today's assumed plans"
           + (f" and by {change(c1)} against re-timed fixed plans" if c1 else "") + "."]  # fmt: skip
     for s in full:
-        L.append(f"- **With the street works ({s.split('|')[1].replace('_', ' ')}):** "
-                 f"{change(meas[prim][s]['delay']['vs']['b0'])} against today.")  # fmt: skip
+        L.append(f"- **With {measure_name(s.split('|')[1])} added:** "
+                 f"{change(meas[prim][s]['delay']['vs']['b0'])} against B0.")  # fmt: skip
     if b1 := tab[prim].get("b1"):
-        L.append(f"- **What better fixed plans alone give:** {change(b1['delay']['vs']['b0'])}.")
+        L.append(f"- **Better fixed plans alone (B1):** {change(b1['delay']['vs']['b0'])}.")
+    if am := tab.get("am_peak_100", {}).get(pkg, {}).get("delay", {}).get("vs"):
+        L.append(f"- **Morning peak:** {change(am.get('b0'))} against B0 and {change(am.get('b1'))} against B1. "
+                 "Changes that are not bold are not clear.")  # fmt: skip
+    dead = [f"{change(e['vs_b0'])} with {case_name(e['case'])}" for e in res["robustness"]
+            if e["case"].startswith("dropout")]  # fmt: skip
+    if dead:
+        L.append(f"- **It needs working detectors:** {' and '.join(dead)}, against B0.")
     waves = [e for e in res["emergency"] if e["scenario"] == prim and e["variant"] == "wave"]
     L += [f"- **Ambulance, green wave on {name(e['strategy'])}:** {change(e['change'])}; that is "
           f"{num(e['share_of_ceiling_pct'], 0)} % of what is possible on these streets ({num(e['ceiling_pct'], 0)} %)."
@@ -432,10 +470,10 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
     L += ["## Scorecard against the proposal", ""]
     rows = []
     for r in res["scorecard"]:
-        value = (f"{num(r['measured_pct'], 1)} % ± {num(r['ci95_pct'], 1)}" if "measured_pct" in r
+        value = (f"{signed(r['measured_pct'], 1)} % ± {num(r['ci95_pct'], 1)}" if "measured_pct" in r
                  else r["measured_text"] if "measured_text" in r
                  else num(r["measured"], 0) if "measured" in r else f"pending: {r.get('owner')}")  # fmt: skip
-        more = "; ".join(f"{num(w['measured_pct'], 1)} % ± {num(w['ci95_pct'], 1)} ({STATUS[w['status']]})"
+        more = "; ".join(f"{measure_name(w['package'].split('|')[-1])}: {signed(w['measured_pct'], 1)} % ± {num(w['ci95_pct'], 1)} ({STATUS[w['status']]})"
                          for w in r.get("with_measures", [])) or "–"  # fmt: skip
         rows.append(
             [r["kpi"], r["target"], value, STATUS[r["status"]], more, r.get("conditions", "–")]
@@ -470,7 +508,7 @@ def report(res: dict[str, Any], cap: dict[str, str], csvs: list[str], extra: str
     L += [f"- {x}" for x in bad] or ["Nothing clearly."]
     for s in full:
         if also := worse_rows(res, s, meas):
-            L += ["", f"With {s.split('|')[1].replace('_', ' ')}:", "", *(f"- {x}" for x in also)]
+            L += ["", f"With {measure_name(s.split('|')[1])}:", "", *(f"- {x}" for x in also)]
     L.append("")
     if abl := res.get("ablations"):
         L += ["## Ablations: one change at a time", "",
