@@ -116,6 +116,14 @@ gate:
       9381795#2, 9381795#3, 9381795#4, 9381795#7, 9381795#8, 9381795#9, 9381802#0, 9381802#1, 9381802#3,
       '970848847', '987451646', '99287786']
 
+# The registered final evaluation (docs/congestion/evaluation_plan.md). Do not change after registration.
+final:
+  package: s1_acyclic
+  strategies: [b0, b1, b2, s1_cyclic, s1_acyclic, s2_dqn, s2_ippo, s3, b1@six, b2@six, s1_cyclic@six, s1_acyclic@six]
+  ablations: [s1_acyclic+guard, s1_acyclic+gate, s1_acyclic+guard+gate, s3_no_hold, s3_queue_reward, s3_no_spillback,
+      s3_no_curriculum]
+  measures: [bus_bays, ban_left_cankaya, street_package]
+
 # Trained policies (weights are not in git; `make checkpoints`). Test seed modulo 3 picks the
 # training seed, so all three are tested.
 policies:

@@ -1,8 +1,15 @@
 # Evaluation plan: congestion strategies on `izmir_twin_v2`
 
-Status: **DRAFT**. The plan is registered by the commit that changes this line to REGISTERED. No run
-on a test seed (1000–1011) happens before that commit; `corridor_ai.congestion.evaluate` refuses
-those seeds without `--final`. Simulation only.
+Status: **REGISTERED** on 2026-12-20, by the commit that added this line. `corridor_ai.congestion.evaluate`
+refuses the test seeds (1000–1011) without `--final`, and `final.py` refuses them until this line says
+REGISTERED. Simulation only.
+
+**Disclosure.** Seeds 1000–1002 were not completely untouched: an earlier build of the camera-calibrated
+scenario on this twin ran on them by a wrong default. It compared camera counts with the model, not
+strategies, and nothing in this plan was chosen from it. The scenario was rebuilt on seeds 3000–3002, and
+its command now refuses the test seeds. Results v1.0 used seeds 1000–1009 on the older twin
+`izmir_twin_v1`, with other streets and other demand. To let a reader check that this does not matter, the
+primary result is also reported for seeds 1003–1011 alone.
 
 ## Question
 
@@ -93,3 +100,29 @@ Guard and gating variants are candidates too. The street measures are added to i
 If the chosen strategy makes the side streets wait longer than B0, the recommendation names that next to
 the gain and gives the best strategy without that price as the alternative. The final run then only
 estimates the effects; it does not change the choice.
+
+**Outcome** (tuning seeds, 3 per peak, no significance claimed; no safety violation in any run). Change of
+the total delay against B0:
+
+| Strategy | Mean of both peaks | Evening | Morning | Side streets, 95th percentile, evening / morning |
+|---|---|---|---|---|
+| **S1 acyclic (chosen)** | **−18.6 %** | −27.1 % | −10.0 % | +52 % / +83 % |
+| B1 (alternative) | −14.1 % | −21.0 % | −7.2 % | −31 % / −32 % |
+| S1 acyclic + gating | −13.9 % | −24.0 % | −3.8 % | +45 % / +83 % |
+| S1 acyclic + guard | −7.1 % | −18.1 % | +3.9 % | +80 % / +119 % |
+| B2 on the six pilots | −4.5 % | −4.0 % | −4.9 % | +8 % / +36 % |
+| S1 acyclic on the six pilots | −4.3 % | −3.4 % | −5.2 % | −10 % / +1 % |
+| B1 + guard | −4.2 % | −10.5 % | +2.2 % | −25 % / −10 % |
+| S1 cyclic | −3.3 % | −14.5 % | +7.9 % | +47 % / +27 % |
+| B1 on the six pilots | −2.4 % | −2.1 % | −2.6 % | +10 % / −8 % |
+| S1 cyclic on the six pilots | +1.0 % | −0.4 % | +2.3 % | +5 % / +39 % |
+| B2 | +7.6 % | −10.5 % | +25.8 % | +63 % / +94 % |
+| S3 | +11.7 % | −2.8 % | +26.1 % | +5 % / −13 % |
+| S2 IPPO | +17.1 % | +16.3 % | +17.8 % | −30 % / −18 % |
+| S2 DQN | +31.4 % | +9.9 % | +53.0 % | −27 % / +0 % |
+
+The package is **S1 acyclic**, with the street measures as a separate step. **B1** is the alternative for a
+city that does not accept longer waits in the side streets. The exact lists of the final run are in the
+`final:` block of `ai/configs/strategies.yaml`. Two S3 ablations (without spillback penalty, without
+curriculum) were still training at registration; their settings were fixed in
+`ai/configs/marl_v2_abl_*.yaml`, and nothing is chosen from them.

@@ -47,3 +47,14 @@ def test_held_out_seeds_stay_closed_until_the_plan_is_registered(monkeypatch, tm
     monkeypatch.setattr(F, "run_batch", lambda *a: pytest.fail("a run was started"))
     with pytest.raises(SystemExit):
         F.main(["--out", str(tmp_path)])
+
+
+def test_the_registered_block_is_complete():
+    """The package is a tested strategy and every learned label has its three training seeds."""
+    cfg = portfolio()
+    todo = F.jobs(cfg)
+    policies = cfg["policies"]
+    bases = {st.split("@")[0].split("+")[0] for _, st, *_ in todo}
+    assert {"b0", "b1", cfg["final"]["package"]} <= bases
+    assert all(len(policies[b]["checkpoints"]) == 3 for b in bases if b in policies)
+    assert not [b for b in bases if b.startswith("s2") or b.startswith("s3") if b not in policies]
