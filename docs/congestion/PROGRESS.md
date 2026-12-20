@@ -20,12 +20,21 @@ Opening document: [problem_statement.md](problem_statement.md). Gaps:
 |---|---|---|
 | 0 inventory, problem statement | done | Baseline 2026-12-19: 968 tests passed, 2 skipped, 0 failed; contracts, ruff, black, file sizes clean; Docker up, ports free |
 | 1 congested twin v2 | done | 100 % of the counts requested, no deadlock in 40 runs; GEH and two speed targets not met: [REPORT_v2.md](../../simulation/validation/REPORT_v2.md) |
-| 2 strategies | in progress | Rule-based strategies, KPIs and the runner work; tuning on seeds 2000–2002 in `_local/congestion/dev*` |
-| 3 evaluation | open | Pre-register before the final runs |
-| 4 recommendation | open | |
-| 5 dashboard | open | |
-| 6 data | open | Today is Saturday: the next live window is Monday 2026-12-21 09:00 |
-| 7 presentation, QA, PR | open | |
+| 2 strategies | done, 2 ablations training | Package chosen on the tuning seeds: S1 acyclic; alternative B1 ([plan, "Outcome"](evaluation_plan.md)). S3 holds a green for 20 s. Ablations without spillback penalty and without curriculum: `_local/logs/train/abl_*` |
+| 3 evaluation | running | Plan registered in 6926c7d. 1,872 runs on seeds 1000–1011 since 2026-12-20 04:08, see "Final run" |
+| 4 recommendation | texts drafted | Number tables are filled by `corridor_ai.reporting.recommendation`; summaries wait for the results |
+| 5 dashboard | done | Checked in the browser with the live controls; final screenshots wait for the results |
+| 6 data | counting and detection done | Recorder waits for Monday 2026-12-21 |
+| 7 presentation, QA, PR | open | Texts need the final numbers |
+
+## Final run
+
+- `_local/final.sh <jobs>` runs the registered list from the frozen snapshot `_local/snap/final` (code of
+  6926c7d) into `ai/runs/congestion/final/runs.jsonl`; log `_local/logs/final.log`. Started again, it
+  continues after the finished runs. Use 7 jobs while the trainings run, 13 afterwards.
+- The four S3 ablations need the checkpoints `s3_abl_no_spillback` and `s3_abl_no_curriculum`.
+- Then: `python -m corridor_ai.reporting.results_v2_0 --runs ai/runs/congestion/final/runs.jsonl --out
+  ai/reports/results_v2.0/results.json` and `python -m corridor_ai.reporting.recommendation`.
 
 ## Phase 1 result
 
@@ -49,11 +58,9 @@ Change of total delay against B0; rounds 4–7 in `_local/congestion/dev4..dev7`
   −34 % AM. B1 shortens the 95th percentile of the side-street delay (−55 % PM, −25 % AM), S1 lengthens
   it (+48 % PM, +113 % AM). Under S1 alone the mean control delay at the six pilots rises in the PM peak
   (+11 %). The trade-off belongs in the recommendation.
-- **Why S2 and S3 lose:** about 160 changes of green per light and hour against 85 for B0 and S1. A 20 s
-  hold on the untrained-for policy brings S3 to the level of B0. Retraining with a hold of 20 and 35 s,
-  the queue-reward ablation and IPPO has been running since 2026-12-20 01:24 (`_local/train2.sh`).
-- **To do when training ends:** `python ai/scripts/stamp_hold.py` on the new checkpoints; end-to-end tests
-  in `integration/e2e/test_control.py` still need a run on the Docker stack before they are committed.
+- **Why S2 and S3 lose:** without a hold they change the green about 160 times per light and hour, B0 and S1
+  about 85 times. Retrained with a hold of 20 s, S3 reaches −3 % PM and +26 % AM; with 35 s +7 % and +37 %;
+  with the queue reward +2 % and +39 %; IPPO +16 % and +18 %.
 - **Green wave (PM):** ambulance −44 % under B0 and −46 % with S1 against today; the ceiling without
   yielding drivers is −50 %. Variants with yielding drivers need the ceiling `ceiling_yield`.
 
