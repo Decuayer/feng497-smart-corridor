@@ -1,6 +1,7 @@
 import asyncio
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -50,12 +51,15 @@ async def run_pipeline(server, mode, tmp_path, seconds, live=None, samples=None,
 
 
 async def test_stream_to_valid_jsonl(server, tmp_path):
+    start = time.monotonic()
     pipeline, lines = await run_pipeline(
         server, "normal", tmp_path, 2, samples=Samples(tmp_path / "s", 0.5)
     )
+    elapsed = time.monotonic() - start  # a busy machine stops later than after 2 s
     kinds = [m["type"] for m in lines]
     assert kinds[0] == "camera_health"
-    assert 7 <= kinds.count("camera_observation") <= 11
+    # at most one picture every 1/5 s, plus the first one
+    assert 7 <= kinds.count("camera_observation") <= 5 * elapsed + 1
     for message in lines:
         validate(message)
         # The stub detector on a fake server is not a live IZUM picture.
