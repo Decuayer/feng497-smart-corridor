@@ -18,13 +18,19 @@ plans?
 | B1 | Optimised fixed-time: Webster splits per period, common cycle, offsets on the main flows | all |
 | B2 | Vehicle-actuated | all |
 | S1 | Max-pressure with finite storage, cyclic and acyclic | all |
-| S2 | The v1.0 method (Double DQN, queue reward), retrained on the v2 twin | all |
-| S3 | Congestion-aware MARL: pressure reward, spillback penalty, throughput, demand curriculum, and a hold on the greens (length chosen on the tuning seeds) | all |
+| S2 | The v1.0 methods (Double DQN and IPPO, queue reward), retrained on the v2 twin | all |
+| S3 | Congestion-aware MARL: pressure reward, spillback penalty, throughput, demand curriculum, and a 20 s hold on the greens (20 s against 35 s on the tuning seeds) | all |
 | +S4 | Spillback guard on top of a strategy | as the strategy |
 | +S5 | Perimeter gating of the Alsancak core on top of a strategy | gate lights |
 | S6 | Street measures (bus bays, turn bans, new signals), with B0, B1 and the package strategy, in the two peaks | – |
 
-The same strategies also run on the six pilots only (`@six`), because the project controls six.
+The rule-based strategies (B1, B2, S1) also run on the six pilots only (`@six`), because the project
+controls six. S2 and S3 do not: a learned policy fits the set of lights it was trained on.
+
+**Street measures in the final run.** Eight single measures were screened on the tuning seeds. Only bus
+bays and the ban on left turns from Gazi Osman Paşa Blv. at Çankaya lowered the delay in both peaks.
+These two and their combination (`street_package`) go into the final run. The other six are reported
+with their tuning results (3 seeds, no test of significance), as screened out.
 
 ## Design
 
@@ -79,7 +85,11 @@ B1 are the comparison. The link is lost in the middle of the peak hour and stays
 
 ## Choice of the package
 
-The recommended package is the strategy with the lowest total delay on the **calibration seeds**. It is
-fixed in this file before the final run, together with its cost: if the strategy with the lowest delay
-makes the side streets wait longer than B0, the recommendation names that next to the gain and gives
-the best strategy without that price as the alternative; the final run then only estimates its effect.
+**Rule**, written before the tuning runs of all candidates were complete: the recommended signal strategy
+is the one with the lowest total delay on the tuning seeds 2000–2002, as the mean of its relative
+difference to B0 in `pm_peak_100` and `am_peak_100`, among the strategies without a safety violation.
+Guard and gating variants are candidates too. The street measures are added to it as a separate step.
+
+If the chosen strategy makes the side streets wait longer than B0, the recommendation names that next to
+the gain and gives the best strategy without that price as the alternative. The final run then only
+estimates the effects; it does not change the choice.
