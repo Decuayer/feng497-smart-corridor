@@ -28,6 +28,11 @@ JWT_EXPIRE_MIN = int(os.getenv("JWT_EXPIRE_MIN", "480"))
 # "name:password:role;name2:password2:role2"; role = viewer | operator | admin; no ':' or ';' in
 # passwords. Required outside DEMO_MODE.
 AUTH_USERS = os.getenv("AUTH_USERS", "")
+# Optional sign-in with Firebase (the mobile app). Empty FIREBASE_PROJECT_ID = disabled.
+# FIREBASE_USERS is an allowlist "email:role;email2:role2" (role = viewer | operator | admin):
+# a Firebase account that is not listed, or whose email is not verified, is refused.
+FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "").strip()
+FIREBASE_USERS = os.getenv("FIREBASE_USERS", "")
 # Origins (comma separated) of the dashboards that browsers may use against this API.
 CORS_ORIGINS = [
     o.strip()
