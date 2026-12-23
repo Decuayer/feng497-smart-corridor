@@ -1,0 +1,13 @@
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+pubspec.lock.bak
+.idea/
+*.iml
+local.properties
+# Firebase client config files are created locally (see README); never commit real ones.
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
