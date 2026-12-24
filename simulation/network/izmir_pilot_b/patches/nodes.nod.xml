@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Manual joins of pilot area B, applied in netconvert stage 1. The two halves of a divided road
+     were left as two junctions with a 0 m link between them; a crossing vehicle cannot wait there
+     and blocks the road. Node ids are OSM ids of the extract named in ../build_config.yaml. -->
+<nodes>
+    <!-- Eşrefpaşa Cd. × 574. Sokak -->
+    <join nodes="667797637 69332708"/>
+    <!-- Ali Rıza Avni Blv. × Saim Çıkrıkçı Cd. -->
+    <join nodes="255775014 2190596100 2209720921"/>
+    <!-- Halide Edip Adıvar Cd. × 510. Sokak -->
+    <join nodes="255775064 665125341 2190596141"/>
+    <!-- İnönü Cd. × 269. Sokak -->
+    <join nodes="11897319531 1665284885 665125314 5462749044"/>
+</nodes>

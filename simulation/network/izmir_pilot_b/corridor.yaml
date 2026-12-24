@@ -3,13 +3,14 @@
 # arterial chain; no edge repeats. konak_to_alsancak is the emergency KPI route.
 routes:
   yesilyurt_to_eski_izmir:
-    length_m: 1493.3
+    length_m: 1492.3
     agents_in_order:
     - yesilyurt
     - sokak_510
     - kostence_koprusu
     - eski_izmir
-    background_lights: []
+    background_lights:
+    - cluster_2190596100_2209720921_255775014
     streets:
     - '-'
     - Ali Rıza Avni Bulvarı
@@ -28,7 +29,6 @@ routes:
     - 227070131#8
     - 227070131#9
     - 227070131#10
-    - 227070131#11
     - 227070131#12
     - 227070131#13
     - 1268787050#1

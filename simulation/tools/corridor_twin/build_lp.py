@@ -134,13 +134,17 @@ def solve_hour(
     rates = D.entry_rates([net.getEdge(e) for e in entries], spec["entry_rate_veh_h_per_lane"])
     counts = {p["edge"]: p["vph"][hour] for p in targets["points"].values()}
     counts.update(extra_counts or {})
+    exits = None
+    if lp.get("exit_slack"):
+        ends = [net.getEdge(e) for e in sorted({r[-1] for r in routes})]
+        exits = D.entry_rates(ends, spec["entry_rate_veh_h_per_lane"])
     buses = bus_edge_flow(cfg, net, hour)  # the counts include the buses
     counts = {e: max(v - buses.get(e, 0.0), 0.0) for e, v in counts.items()}
     return O.solve(
         net, routes, {e: v * load for e, v in rates.items()}, counts,
         float(lp["saturation_veh_h_per_lane"]), float(lp["capacity_use"][hour]) * relax,
         float(lp["max_route_share"]), rates if lp.get("counts_over_entry_load") else None,
-        lp.get("delay_steps"), free_green,
+        lp.get("delay_steps"), free_green, exits, float(lp.get("exit_slack") or 0),
     )  # fmt: skip
 
 

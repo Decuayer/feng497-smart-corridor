@@ -203,6 +203,22 @@ def green_variables(net, edges, moves, saturation: float, cycle_s: float = 120.0
     return const, coef.tocsr(), np.array(low), np.array(high), groups
 
 
+def pair_limits(
+    routes: list[tuple[str, ...]], wanted: dict[str, float], exits: dict[str, float], slack: float
+) -> dict[tuple[str, str], float]:
+    """Upper limit (veh/h) per entry-exit pair: `slack` x the entry's load x the exit's share of the
+    capacity of all exits this entry reaches."""
+    pairs = sorted({(r[0], r[-1]) for r in routes})
+    total: dict[str, float] = defaultdict(float)
+    for a, b in pairs:
+        total[a] += exits.get(b, 0.0)
+    return {
+        (a, b): slack * wanted.get(a, 0.0) * exits.get(b, 0.0) / total[a]
+        for a, b in pairs
+        if total[a] > 0
+    }
+
+
 def solve(
     net,
     routes: list[tuple[str, ...]],
@@ -214,6 +230,8 @@ def solve(
     physical: dict[str, float] | None = None,
     delay_steps: list[list[float]] | None = None,
     free_green: bool = False,
+    exits: dict[str, float] | None = None,
+    exit_slack: float = 1.5,
 ) -> ODResult:
     """Route flows (veh/h). Priorities: counts (cost 100 per missing vehicle), entry loads (1),
     then short travel times.
@@ -226,7 +244,10 @@ def solve(
     curve for streets and turns. Without it the shortest route is filled to its limit (v2).
 
     `free_green`: the green shares are variables within the signal limits, not those of the plans in
-    `net`. The demand then fits some feasible plan instead of today's plan (sensitivity test)."""
+    `net`. The demand then fits some feasible plan instead of today's plan (sensitivity test).
+
+    `exits` (exit -> capacity): spread the destinations with `pair_limits`. For areas without
+    counts: nothing else keeps an entry from using its nearest exits only, past the pilot lights."""
     import numpy as np
     import scipy.sparse as sp
     from scipy.optimize import linprog
@@ -307,6 +328,15 @@ def solve(
         b_ub.append(np.array([limit for _, limit in groups]))
         cost = np.concatenate([cost, np.zeros(len(g_low))])
         low, upper = np.concatenate([low, g_low]), np.concatenate([upper, g_high])
+    if exits:
+        limit = pair_limits(routes, wanted, exits, exit_slack)
+        px = {p: i for i, p in enumerate(limit)}
+        spread = sp.lil_matrix((len(limit), a_ub.shape[1]))
+        for j, r in enumerate(routes):
+            if (r[0], r[-1]) in px:
+                spread[px[r[0], r[-1]], j] = 1
+        a_ub = sp.vstack([a_ub, spread]).tocsr()
+        b_ub.append(np.array(list(limit.values())))
     res = linprog(
         cost,
         A_ub=a_ub,

@@ -3,8 +3,8 @@
 # inside the area (the demand is an ASSUMPTION from road classes), no buses.
 
 osm:
-  file: data/raw/osm/izmir_pilot_b/area.osm      # Overpass extract of 2026-12-24T05:12:52Z (query.txt beside it)
-  sha256: 912a2da9a1eba95a5aa8c3c07ac863546453366922c9280d0f5070b1ef7923be
+  file: data/raw/osm/izmir_pilot_b/area.osm      # Overpass extract of 2026-12-24T05:29:21Z (query.txt beside it)
+  sha256: 289df5bdf0844251ff17c7d5e88194178c0eee60f03180991a792ac902aa9975
 
 # Untagged urban arterials: 50 km/h (general urban limit in Turkey, ASSUMPTION).
 # OSM maxspeed tags always win (netconvert uses them over the type speed).
@@ -83,13 +83,19 @@ corridor:
   class_weight: {trunk: 1.0, primary: 1.0, secondary: 1.0, trunk_link: 1.5, primary_link: 1.5,
                  secondary_link: 1.5, tertiary: 2.0, tertiary_link: 2.0, default: 5.0}
 
-patches: {nodes: null, edges: null, connections: null, tllogic: null}
+patches: {nodes: patches/nodes.nod.xml, edges: null, connections: null, tllogic: null}
 
 # ---------------------------------------------------------------- network fixes (FIXES.md)
 fixes:
   zipper_merges: true              # F01: arterial merges with more lanes in than out alternate
   merge_compatible_phases: true    # F14: compatible and side-street-only phases merged
-  signals: []
+  signals:
+    # ASSUMPTION: crossings of two arterials that lock up without a light; OSM has no signal there.
+    # To be checked on a camera picture or on site.
+    - {node: "667797637", where: "Eşrefpaşa Cd. × 574. Sokak", evidence: ASSUMPTION}
+    - {node: "255775014", where: "Ali Rıza Avni Blv. × Saim Çıkrıkçı Cd.", evidence: ASSUMPTION}
+    - {node: "255775064", where: "Halide Edip Adıvar Cd. × 510. Sokak", evidence: ASSUMPTION}
+    - {node: "2209720712", where: "Ordu Cd. × Ant Cd.", evidence: ASSUMPTION}
 
 outputs:
   net: twin.net.xml.gz
@@ -144,6 +150,9 @@ demand:
     design_entry_load: 0.254
     saturation_veh_h_per_lane: 1800  # as in `webster`
     capacity_use: {am: 0.92, pm: 0.92, off_peak: 0.92}
+    # ASSUMPTION: no count pulls traffic into the area, so destinations follow the capacity of the
+    # exits: an entry sends at most 1.5 x the proportional share to one exit.
+    exit_slack: 1.5
     max_route_share: 0.35            # ASSUMPTION: at most this share of an entry on one route
   # Unobserved arterial entries: lanes x class rate (capacity at g/C 0.5) x `entry_load`.
   # ASSUMPTION, calibrated (simulation/validation/REPORT_v2.md).
