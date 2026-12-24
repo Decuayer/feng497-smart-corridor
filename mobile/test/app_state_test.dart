@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:izmir_corridor_mobile/api_client.dart';
-import 'package:izmir_corridor_mobile/app_state.dart';
-import 'package:izmir_corridor_mobile/models.dart';
+import 'package:smart_corridor/api_client.dart';
+import 'package:smart_corridor/app_state.dart';
+import 'package:smart_corridor/models.dart';
 
 // JSON copied from the real backend (develop, DEMO_MODE) so the app is tested against its shapes.
 const intersectionJson = {
@@ -16,7 +16,13 @@ const intersectionJson = {
       'approach': 'N',
       'queue_length_m': 24.6,
       'occupancy_pct': 30.8,
-      'vehicle_counts': {'car': 6, 'light_commercial': 0, 'bus': 0, 'ambulance': 0, 'fire_truck': 0},
+      'vehicle_counts': {
+        'car': 6,
+        'light_commercial': 0,
+        'bus': 0,
+        'ambulance': 0,
+        'fire_truck': 0,
+      },
       'inference_ms': 88.7,
     },
     'NE': {
@@ -43,9 +49,9 @@ const emergencyJson = {
 };
 
 AppState newState() => AppState(
-      api: ApiClient(baseUrl: 'http://localhost:8000'),
-      idToken: ({bool force = false}) async => 'token',
-    );
+  api: ApiClient(baseUrl: 'http://localhost:8000'),
+  idToken: ({bool force = false}) async => 'token',
+);
 
 String msg(String type, Object data) => jsonEncode({'type': type, 'data': data});
 
@@ -66,35 +72,41 @@ void main() {
 
   test('snapshot, telemetry and emergency messages update the state', () {
     final s = newState();
-    s.handleMessage(msg('snapshot', {
-      'intersections': [intersectionJson],
-      'signals': [],
-      'cameras': [],
-      'ai_runtime': null,
-      'sim_metrics': null,
-    }));
+    s.handleMessage(
+      msg('snapshot', {
+        'intersections': [intersectionJson],
+        'signals': [],
+        'cameras': [],
+        'ai_runtime': null,
+        'sim_metrics': null,
+      }),
+    );
     expect(s.views.keys, ['lozan']);
 
-    s.handleMessage(msg('telemetry', {
-      'ts': '2026-12-21T12:15:01.514000Z',
-      'intersection_id': 'lozan',
-      'approach': 'N',
-      'queue_length_m': 40.0,
-      'occupancy_pct': 50.0,
-      'vehicle_counts': {'car': 12},
-      'inference_ms': 90.0,
-    }));
+    s.handleMessage(
+      msg('telemetry', {
+        'ts': '2026-12-21T12:15:01.514000Z',
+        'intersection_id': 'lozan',
+        'approach': 'N',
+        'queue_length_m': 40.0,
+        'occupancy_pct': 50.0,
+        'vehicle_counts': {'car': 12},
+        'inference_ms': 90.0,
+      }),
+    );
     expect(s.views['lozan']!.approaches['N']!.queueLengthM, 40.0);
     expect(s.history['lozan|N']!.length, 1);
 
-    s.handleMessage(msg('telemetry', {
-      'ts': '2026-12-21T12:15:02.514000Z',
-      'intersection_id': 'basmane', // an intersection that was not in the snapshot
-      'approach': 'S',
-      'queue_length_m': 10.0,
-      'occupancy_pct': 5.0,
-      'vehicle_counts': {},
-    }));
+    s.handleMessage(
+      msg('telemetry', {
+        'ts': '2026-12-21T12:15:02.514000Z',
+        'intersection_id': 'basmane', // an intersection that was not in the snapshot
+        'approach': 'S',
+        'queue_length_m': 10.0,
+        'occupancy_pct': 5.0,
+        'vehicle_counts': {},
+      }),
+    );
     expect(s.views['basmane']!.status, 'online');
 
     s.handleMessage(msg('emergency', emergencyJson));
@@ -105,18 +117,20 @@ void main() {
 
   test('log events are kept newest first and capped', () {
     final s = newState();
-    for (var i = 0; i < 120; i++) {
-      s.handleMessage(msg('log', {
-        'event_id': 'e$i',
-        'ts': '2026-12-21T12:15:00+00:00',
-        'component': 'backend',
-        'severity': 'warning',
-        'event_type': 'sensor_offline',
-        'message': 'm$i',
-      }));
+    for (var i = 0; i < 220; i++) {
+      s.handleMessage(
+        msg('log', {
+          'event_id': 'e$i',
+          'ts': '2026-12-21T12:15:00+00:00',
+          'component': 'backend',
+          'severity': 'warning',
+          'event_type': 'sensor_offline',
+          'message': 'm$i',
+        }),
+      );
     }
-    expect(s.logs.length, 100);
-    expect(s.logs.first.id, 'e119');
+    expect(s.logs.length, 200);
+    expect(s.logs.first.id, 'e219');
   });
 
   test('bad or unknown messages are ignored', () {
@@ -140,7 +154,12 @@ void main() {
       'provider': 'template',
       'fallback': true,
       'alerts': [
-        {'severity': 'warning', 'time_range': '12:00-ongoing', 'text': 'Queue at Lozan', 'intersection_id': 'lozan'},
+        {
+          'severity': 'warning',
+          'time_range': '12:00-ongoing',
+          'text': 'Queue at Lozan',
+          'intersection_id': 'lozan',
+        },
       ],
     });
     expect(b.alerts.single.intersectionId, 'lozan');
