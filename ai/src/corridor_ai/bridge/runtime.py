@@ -13,44 +13,41 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from corridor_ai.common.registry import load_fixture
+from corridor_ai.common.registry import active_twin, load_fixture
 
 log = logging.getLogger("bridge")
 
-# Scenario name of the contract -> fixture of ai/configs/fixtures.yaml.
-# Every scenario of izmir_twin_v2 (ADR 0010); the first four names are the old ones of the v1 twin.
-SCENARIO_FIXTURES = {
-    "base": "izmir_twin_v2_offpeak",
-    "am_peak": "izmir_twin_v2_am_peak_100",
-    "pm_peak": "izmir_twin_v2_pm_peak_100",
-    "incident": "izmir_twin_v2_pm_incident",
+# Scenario name of the contract -> scenario folder of the active twin (CORRIDOR_TWIN; ADR 0010).
+# The first names are the old ones of the v1 twin.
+SCENARIOS = {
+    "base": "offpeak",
+    "am_peak": "am_peak_100",
+    "pm_peak": "pm_peak_100",
+    "incident": "pm_incident",
     # live_camera: the off-peak demand plus the live twin's extra vehicles on the camera's lanes
     # (bridge/live_demand.py, ADR 0008); without recent camera bins it stays on the profile.
-    "live_camera": "izmir_twin_v2_offpeak",
+    "live_camera": "offpeak",
     **{
-        s: f"izmir_twin_v2_{s}"
+        s: s
         for s in ("am_peak_100", "pm_peak_100", "pm_peak_110", "pm_peak_120", "pm_incident",
                   "pm_emergency", "event_kordon", "offpeak")
     },
 }  # fmt: skip
 OLD_NAMES = ("base", "am_peak", "pm_peak", "incident", "live_camera")
+CAMERA = r"camera_calibrated_[a-z0-9_]{1,48}"
 
 
 def scenario_fixture(name: str) -> str:
-    if name in SCENARIO_FIXTURES:
-        return SCENARIO_FIXTURES[name]
-    if re.fullmatch(r"camera_calibrated_[a-z0-9_]{1,48}", name):
-        return f"izmir_twin_v2_{name}"
-    raise ValueError(f"unknown scenario {name}")
+    folder = SCENARIOS.get(name) or (name if re.fullmatch(CAMERA, name) else None)
+    if folder is None:
+        raise ValueError(f"unknown scenario {name}")
+    return f"{active_twin()}_{folder}"
 
 
 def fixture_scenario(fixture: str) -> str:
     """Contract scenario name for a fixture (others are reported as base)."""
-    for scen, fx in SCENARIO_FIXTURES.items():
-        if fx == fixture and scen not in OLD_NAMES:
-            return scen
-    m = re.fullmatch(r"izmir_twin_v2_(camera_calibrated_[a-z0-9_]{1,48})", fixture)
-    return m.group(1) if m else "base"
+    m = re.fullmatch(rf"izmir_twin_v\d+_({CAMERA}|{'|'.join(SCENARIOS)})", fixture)
+    return m.group(1) if m and m.group(1) not in OLD_NAMES else "base"
 
 
 def demand_source(scenario: str, fixture: str) -> str:

@@ -88,12 +88,12 @@ class Light:
 
 
 def twin_tls(entry: dict[str, Any]) -> str:
-    """SUMO id of a registry light in izmir_twin_v2 (mostly the same as in v1)."""
+    """SUMO id of a registry light in izmir_twin_v2 and v3 (mostly the same as in v1)."""
     return (entry.get("izmir_twin_v2") or entry["prototype_fixture_v1"])["tls_id"]
 
 
 def load_lights() -> dict[str, Light]:
-    """TLS id in izmir_twin_v2 -> light."""
+    """TLS id in izmir_twin_v2 and v3 -> light."""
     reg = yaml.safe_load((CONTRACTS_DIR / "intersections.yaml").read_text("utf-8"))
     folder = CONTRACTS_DIR / "registry"
     plans = json.loads((folder / "phase_plans.json").read_text("utf-8"))["plans"]

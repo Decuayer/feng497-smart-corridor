@@ -1,0 +1,37 @@
+# Every item of the evidence pack. `make evidence` writes EVIDENCE.md from this file and fails when a
+# file of a `ready` item is missing. `open` items are listed as missing, never hidden.
+# where: git = in the repository; built = made by `make evidence`, gitignored; local = _local/evidence, camera pictures
+videos:
+  - {id: V1, status: ready, where: built, file: presentation/video/1_alsancak_aksam_sikisikligi.mp4, claim: "Akşam aşırı yükünde Alsancak Garı'nda dur-kalk ve kuyruk", source: "Simülasyon, izmir_twin_v2, pm_peak_100 (aşırı yük), tohum 2000", used: "Slayt 2"}
+  - {id: V2, status: ready, where: built, file: presentation/video/2_once_sonra.mp4, claim: "Aynı trafikte S1 ile daha az duran araç", source: "Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu", used: "Slayt 8"}
+  - {id: V3, status: ready, where: built, file: presentation/video/3_ambulans_yesil_dalga.mp4, claim: "Yeşil dalga ambulansın önünü açıyor", source: "Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu", used: "Slayt 11"}
+  - {id: V4, status: open, where: local, claim: "Gerçek kamerada algılama, takip ve sayım", source: "Tekel kaydı", missing: "Kayıt işlenmedi"}
+  - {id: V5, status: open, where: local, claim: "Aynı yaklaşımda gerçek ve simülasyon", source: "Tekel kaydı ve ikiz", missing: "V4'ten sonra"}
+  - {id: V6, status: open, where: built, claim: "Pilot A ve B, önce ve sonra", source: "Simülasyon", missing: "Pilot alanlar kurulmadı"}
+  - {id: V7, status: open, where: built, claim: "Panelde ve telefonda baştan sona gösterim", source: "Çalışan demo", missing: "Çekilmedi"}
+figures:
+  - {id: F1, status: ready, where: git, file: presentation/figures/real_counts.png, claim: "Gerçek araç sayımları: sabah ve akşam", source: "İzBB Açık Veri, İZUM sayımları", used: "Slayt 3"}
+  - {id: F2, status: ready, where: git, file: presentation/figures/real_counts_trend.png, claim: "Sayımların yıllara göre seyri", source: "İzBB Açık Veri, İZUM sayımları"}
+  - {id: F3, status: ready, where: git, file: presentation/figures/real_speeds.png, claim: "Günün saatine göre gerçek hızlar", source: "İzBB Açık Veri"}
+  - {id: F4, status: ready, where: git, file: presentation/figures/real_incidents.png, claim: "Gerçek trafik olayları", source: "İzBB Açık Veri"}
+  - {id: F5, status: ready, where: git, file: presentation/figures/real_camera.png, claim: "Tekel kamerasında dakika dakika sayım ve kuyruk", source: "Kamera kaydı, 2026-12-18, 10,9 dakika", used: "Slayt 12"}
+  - {id: F6, status: ready, where: git, file: simulation/validation/figures/v2_geh_scatter.png, claim: "İkiz, sabah sayımlarının altında kalıyor: hedef tutmadı", source: "izmir_twin_v2, tohum 3000–3004", used: "Slayt 5"}
+  - {id: F7, status: ready, where: git, file: simulation/validation/figures/v3_speedmap_pm_peak_100.png, claim: "Kuyruklar gerçek yollarda geriye uzuyor", source: "izmir_twin_v3, tohum 3100; v3 v2'den iyi doğrulanmadı"}
+  - {id: F8, status: ready, where: git, file: presentation/figures/delay_vs_b0.png, claim: "Toplam gecikmenin değişimi, %95 güven aralığıyla", source: "Sonuçlar v2.0, tohum 1000–1011", used: "Slayt 7"}
+  - {id: F9, status: ready, where: git, file: presentation/figures/routes.png, claim: "Adı bilinen yollarda yolculuk süresi", source: "Sonuçlar v2.0, tohum 1000–1011", used: "Slayt 18"}
+  - {id: F10, status: ready, where: git, file: presentation/figures/green_wave.png, claim: "Ambulans süresi: hedef %50, ölçülen %45", source: "Sonuçlar v2.0, tohum 1000–1011"}
+  - {id: F11, status: ready, where: git, file: presentation/figures/detection_ap50.png, claim: "Algılama başarısı", source: "Open Images test fotoğrafları"}
+  - {id: F12, status: ready, where: git, file: edge/reports/detection/figures/weather_recall.png, claim: "Canlı model karanlıkta ve şiddetli yağmurda araçların çoğunu kaçırıyor", source: "369 test fotoğrafı, hava koşulu görüntü işlemeyle eklendi"}
+  - {id: F13, status: ready, where: git, file: presentation/figures/edge_latency.png, claim: "Algılama gecikmesi", source: "Geliştirme bilgisayarı, Jetson değil"}
+  - {id: F14, status: ready, where: git, file: presentation/figures/kpi_scorecard.png, claim: "Hedeflerin karnesi", source: "Sonuçlar v2.0"}
+  - {id: F15, status: ready, where: git, file: presentation/figures/robustness.png, claim: "Algılayıcı arızasında ve farklı talepte kazanç", source: "Sonuçlar v2.0", used: "Slayt 20"}
+  - {id: F16, status: ready, where: git, file: presentation/figures/system_architecture.png, claim: "Sistem mimarisi", source: "docker-compose tanımı", used: "Slayt 4"}
+  - {id: F17, status: open, where: git, claim: "CO₂ ve yakıt grafiği", source: "Sonuçlar v2.0", missing: "Sayılar tablolarda, grafik yok"}
+  - {id: F18, status: open, where: git, claim: "Pilot alanların karşılaştırması", source: "Simülasyon", missing: "Pilot alanlar kurulmadı"}
+documents:
+  - {id: D1, status: ready, where: git, file: presentation/Izmir-Smart-Corridor.pptx, claim: "Türkçe sunum", source: "Sonuçlar v2.0"}
+  - {id: D2, status: ready, where: git, file: docs/delivery/report_results.docx, claim: "Rapor bölümü (İngilizce)", source: "Sonuçlar v2.0"}
+  - {id: D3, status: ready, where: git, file: presentation/tables.docx, claim: "Bütün tablolar, rapora yapıştırılabilir", source: "Sonuç ve doğrulama raporları"}
+  - {id: D4, status: ready, where: git, file: presentation/demo_script_tr.md, claim: "Demo akışı", source: "Elle yazıldı"}
+  - {id: D5, status: ready, where: git, file: docs/delivery/tuning_v3.md, claim: "Sıralama talebin kuruluşuna duyarlı", source: "Ayar tohumları 2000–2002, güven aralığı yok"}
+  - {id: D6, status: open, where: git, claim: "Soru-cevap kâğıdı", source: "Sonuçlar", missing: "Yazılmadı"}

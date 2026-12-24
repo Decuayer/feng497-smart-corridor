@@ -86,7 +86,7 @@ Message formats are defined in [`shared/contracts/`](shared/contracts/) and summ
 
 ### Measured so far
 
-Simulation only, on our digital twin `izmir_twin_v2` at 100 % of the peak demand (morning counted, evening estimated). Change of the total delay against today's signal plans, which are **assumed**; 12 test seeds, ± 95 % interval:
+Simulation only, on our digital twin `izmir_twin_v2` at 100 % of the peak demand (morning counted; evening estimated with a factor that later proved about a third too high, so read it as an overload). Change of the total delay against today's signal plans, which are **assumed**; 12 test seeds, ± 95 % interval:
 
 | Option | Evening peak | Morning peak |
 |---|---|---|

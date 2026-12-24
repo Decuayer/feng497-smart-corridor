@@ -81,5 +81,7 @@ def stops_on_route(
 
 def stop_elements(stops: list[dict[str, Any]], dwell_s: float) -> str:
     return "".join(
-        f'<stop lane="{s["lane"]}" endPos="{s["end"]}" duration="{dwell_s:g}"/>' for s in stops
+        f'<stop {"parking=" + chr(34) + "true" + chr(34) + " " if s.get("bay") else ""}'
+        f'lane="{s["lane"]}" endPos="{s["end"]}" duration="{dwell_s:g}"/>'
+        for s in stops
     )

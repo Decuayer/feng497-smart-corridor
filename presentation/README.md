@@ -10,6 +10,8 @@ this folder was measured on a real traffic light.
 | `demo_script_tr.md` | Live demo flow, 12–15 min, minute by minute, with expected numbers, fallback, professor questions and the checklist (Turkish) | written |
 | `slides_outline.md` | 11 slides: title, key message, figure, Turkish speaker notes | written |
 | `recommendation_tr.md` | Recommendation to the municipality (Turkish; English: `docs/congestion/RECOMMENDATION.md`) | written, number tables by `corridor_ai.reporting.recommendation` |
+| `Izmir-Smart-Corridor.pptx`, `tables.docx`, `tables/*.csv` | Turkish deck with speaker notes; every table for Word and as CSV | `make evidence` |
+| `EVIDENCE.md` | Index of the evidence pack: claim, file, source, and what is still missing (from `evidence.yaml`) | `make evidence` |
 | `figures/*.png, *.svg` | Slide figures; `figures/FIGURES.md` lists every caption with its source, scenario and seeds | `make presentation` |
 | `video/*.mp4` | Videos drawn from recorded SUMO runs: before/after and green wave (gitignored, rebuild locally; GIF without ffmpeg) | `make presentation` |
 

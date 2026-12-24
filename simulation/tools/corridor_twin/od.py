@@ -66,12 +66,17 @@ def lane_green_shares(net) -> dict[str, float]:
     return out
 
 
-def candidate_routes(net, k: int = 6, penalty: float = 0.5) -> tuple[list[tuple[str, ...]], list]:
+def candidate_routes(
+    net, k: int = 6, penalty: float = 0.5, strict: bool = False
+) -> tuple[list[tuple[str, ...]], list]:
     """Loop-free arterial routes between cordon edges: k rounds of shortest paths, each round
-    making the edges already used more expensive (so alternatives appear)."""
+    making the edges already used more expensive (so alternatives appear).
+    `strict`: only roads that really end at the map edge (`demand.cordon`; twins from v3 on)."""
     import networkx as nx
 
-    from corridor_twin.demand import _boundary
+    from corridor_twin.demand import _boundary, cordon
+
+    at_edge = cordon if strict else _boundary
 
     art = [e for e in net.getEdges() if is_arterial(e) and e.allows("passenger")]
     ids = {e.getID() for e in art}
@@ -80,8 +85,8 @@ def candidate_routes(net, k: int = 6, penalty: float = 0.5) -> tuple[list[tuple[
         for o in e.getOutgoing():
             if o.getID() in ids:
                 g.add_edge(e.getID(), o.getID(), w=o.getLength() / o.getSpeed() + 2)
-    entries = sorted(e.getID() for e in art if _boundary(e.getFromNode()) and e.getID() in g)
-    exits = sorted(e.getID() for e in art if _boundary(e.getToNode()))
+    entries = sorted(e.getID() for e in art if at_edge(e.getFromNode()) and e.getID() in g)
+    exits = sorted(e.getID() for e in art if at_edge(e.getToNode()))
     routes: set[tuple[str, ...]] = set()
     for s in entries:
         use: dict[str, int] = defaultdict(int)
@@ -143,6 +148,61 @@ def turn_capacities(net, moves, saturation: float) -> list[float]:
     return out
 
 
+def green_variables(net, edges, moves, saturation: float, cycle_s: float = 120.0):
+    """Capacity without a given plan: cap = const + coef @ share, share = one green share per phase.
+
+    Returns const, coef, the lower and upper bounds of the shares and, per light, the columns whose
+    sum may not exceed 1 - lost time. Limits: 10-60 s green, 4 s yellow and all-red per phase."""
+    import numpy as np
+    import scipy.sparse as sp
+
+    cols: dict[tuple[str, int], int] = {}
+    low, high, groups, state = [], [], [], {}
+    for t in net.getTrafficLights():
+        phases = [p.state for p in next(iter(t.getPrograms().values())).getPhases()
+                  if any(c in GREEN for c in p.state) and "y" not in p.state]  # fmt: skip
+        n = len(phases)
+        for k, st in enumerate(phases):
+            cols[t.getID(), k] = len(low)
+            state[t.getID(), k] = st
+            low.append(10 / cycle_s)
+            high.append(60 / (60 + 10 * (n - 1) + 4 * n))
+        groups.append(([cols[t.getID(), k] for k in range(n)], 1 - 4 * n / cycle_s))
+    links_of: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    for t in net.getTrafficLights():
+        for lane, _, i in t.getConnections():
+            links_of[lane.getID()].append((t.getID(), i))
+    const = np.zeros(len(edges) + len(moves))
+    coef = sp.lil_matrix((len(const), len(low)))
+    for r, e in enumerate(edges):
+        for ln in net.getEdge(e).getLanes():
+            if not ln.allows("passenger"):
+                continue
+            links = links_of.get(ln.getID())
+            if not links:
+                const[r] += saturation
+                continue
+            for (t, k), c in cols.items():
+                if any(t == tt and state[t, k][i] in GREEN for tt, i in links):
+                    coef[r, c] += saturation
+    for q, (a, b) in enumerate(moves):
+        r = len(edges) + q
+        ea, eb = net.getEdge(a), net.getEdge(b)
+        zipper = ea.getToNode().getType() == "zipper"
+        lanes: dict[int, float] = {}
+        for c in ea.getOutgoing()[eb]:
+            i = c.getFromLane().getIndex()
+            if not c.getTLSID():
+                lanes[i] = max(lanes.get(i, 0.0), 1.0 if zipper or c.getState() in "M=" else 0.5)
+            elif i not in lanes:
+                lanes[i] = 0.0
+                for (t, k), col in cols.items():
+                    if t == c.getTLSID() and (s := state[t, k][c.getTLLinkIndex()]) in GREEN:
+                        coef[r, col] += saturation * (1.0 if s == "G" else 0.5)
+        const[r] = saturation * min(sum(lanes.values()), eb.getLaneNumber())
+    return const, coef.tocsr(), np.array(low), np.array(high), groups
+
+
 def solve(
     net,
     routes: list[tuple[str, ...]],
@@ -151,9 +211,22 @@ def solve(
     saturation: float = 1800.0,
     capacity_use: float = 0.95,
     max_route_share: float = 0.35,
+    physical: dict[str, float] | None = None,
+    delay_steps: list[list[float]] | None = None,
+    free_green: bool = False,
 ) -> ODResult:
     """Route flows (veh/h). Priorities: counts (cost 100 per missing vehicle), entry loads (1),
-    then short travel times."""
+    then short travel times.
+
+    `wanted` is an assumption (entry load), the counts are observed. With `physical` (what an entry
+    can carry) an entry may exceed its assumed load, at cost 5, when a count needs the vehicles.
+    Without it the assumed load caps the counts too (v2).
+
+    `delay_steps`: [share of capacity, extra seconds per vehicle above it], a stepwise volume-delay
+    curve for streets and turns. Without it the shortest route is filled to its limit (v2).
+
+    `free_green`: the green shares are variables within the signal limits, not those of the plans in
+    `net`. The demand then fits some feasible plan instead of today's plan (sensitivity test)."""
     import numpy as np
     import scipy.sparse as sp
     from scipy.optimize import linprog
@@ -183,11 +256,12 @@ def solve(
     cap_m = np.array(turn_capacities(net, moves, saturation))
     names = sorted(wanted)
     m, k = len(counts), len(names)
-    size = n + m + k  # route flows, missing counts, missing entry flow
+    x = k if physical else 0
+    size = n + m + k + x  # route flows, missing counts, missing entry flow, flow above the load
     time = np.array([
         sum(net.getEdge(e).getLength() / net.getEdge(e).getSpeed() for e in r) for r in routes
     ])  # fmt: skip
-    cost = np.concatenate([time * 1e-4, np.full(m, 100.0), np.full(k, 1.0)])
+    cost = np.concatenate([time * 1e-4, np.full(m, 100.0), np.full(k, 1.0), np.full(x, 5.0)])
     eq = sp.lil_matrix((m + k, size))
     rhs = []
     for i, (e, v) in enumerate(counts.items()):
@@ -201,23 +275,53 @@ def solve(
     for i, e in enumerate(names):
         for j in by_entry.get(e, []):
             eq[m + i, j] = 1
-            upper[j] = max(wanted[e] * max_route_share, 20.0)
+            upper[j] = max((physical or wanted)[e] * max_route_share, 20.0)
         eq[m + i, n + m + i] = 1
+        if physical:
+            eq[m + i, n + m + k + i] = -1
+            upper[n + m + k + i] = max(physical[e] - wanted[e], 0.0)
         rhs.append(wanted[e])
     limits = sp.vstack([on_edge, on_move.tocsr()])
+    cap = np.concatenate([cap_e, cap_m])
+    rows = [[limits, sp.csr_matrix((len(cap), size - n))]]
+    b_ub = [capacity_use * cap]
+    if free_green:
+        const, coef, g_low, g_high, groups = green_variables(net, edges, moves, saturation)
+        b_ub = [capacity_use * const]
+    for share, extra_s in delay_steps or []:  # flow - over <= share x capacity
+        rows = [[*r, sp.csr_matrix((r[0].shape[0], len(cap)))] for r in rows]
+        blank = [sp.csr_matrix((len(cap), b.shape[1])) for b in rows[0][1:-1]]
+        rows.append([limits, *blank, -sp.identity(len(cap))])
+        b_ub.append(share * (const if free_green else cap))
+        cost = np.concatenate([cost, np.full(len(cap), extra_s * 1e-4)])
+        upper = np.concatenate([upper, np.full(len(cap), np.inf)])
+    a_ub, low = sp.vstack([sp.hstack(r) for r in rows]).tocsr(), np.zeros(len(cost))
+    if free_green:
+        use_of = [capacity_use, *(s for s, _ in delay_steps or [])]
+        a_ub = sp.hstack([a_ub, sp.vstack([-u * coef for u in use_of])])
+        lost = sp.lil_matrix((len(groups), a_ub.shape[1]))
+        for i, (members, _) in enumerate(groups):
+            for c in members:
+                lost[i, len(cost) + c] = 1
+        a_ub = sp.vstack([a_ub, lost]).tocsr()
+        b_ub.append(np.array([limit for _, limit in groups]))
+        cost = np.concatenate([cost, np.zeros(len(g_low))])
+        low, upper = np.concatenate([low, g_low]), np.concatenate([upper, g_high])
     res = linprog(
         cost,
-        A_ub=sp.hstack([limits, sp.csr_matrix((limits.shape[0], m + k))]).tocsr(),
-        b_ub=capacity_use * np.concatenate([cap_e, cap_m]),
-        A_eq=eq.tocsr(),
+        A_ub=a_ub,
+        b_ub=np.concatenate(b_ub),
+        A_eq=sp.hstack([eq, sp.csr_matrix((m + k, len(cost) - size))]).tocsr(),
         b_eq=rhs,
-        bounds=list(zip(np.zeros(size), upper, strict=True)),
+        bounds=list(zip(low, upper, strict=True)),
         method="highs",
     )
     if res.status:
         raise RuntimeError(f"O/D programme failed: {res.message}")
     f = res.x[:n]
     q = on_edge @ f
+    if free_green:
+        cap_e = (const + coef @ res.x[-len(g_low) :])[: len(edges)]
     use = sorted(((float(q[i] / cap_e[i]), e) for i, e in enumerate(edges) if cap_e[i] > 0),
                  reverse=True)  # fmt: skip
     names_ub = edges + [f"{a} -> {b}" for a, b in moves]
@@ -225,7 +329,7 @@ def solve(
         (
             (round(-float(y), 2), names_ub[i])
             for i, y in enumerate(res.ineqlin.marginals)
-            if y < -0.5
+            if y < -0.5 and i < len(names_ub)  # not the rows of `free_green`
         ),
         reverse=True,
     )

@@ -93,7 +93,7 @@ def validate(cfg: TwinConfig, seeds: list[int], tag: str = "") -> dict[str, Any]
     net = sumolib.net.readNet(str(cfg.net_out), withPrograms=True)
     targets = json.loads((cfg.generated_dir / "izum_targets.json").read_text("utf-8"))
     speeds = V.observed_speeds(cfg.data_file("data/raw/izbb-hiz-sure-verileri.xlsx"))
-    seg_edges = {k: V.segment_edges(net, spec) for k, spec in V.SPEED_SEGMENTS.items()}
+    seg_edges = {k: V.segment_edges(net, spec) for k, spec in V.speed_segments(cfg.raw).items()}
     results: dict[str, Any] = {"seeds": seeds, "scenarios": {}}
     for name in cfg.scenarios:
         meta = yaml.safe_load((SCEN_DIR / name / "scenario.yaml").read_text("utf-8"))

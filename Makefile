@@ -7,6 +7,7 @@
 #   make demo-live-camera   Tekel camera live into the running demo (weekdays 09:00-17:00 only)
 #   make checkpoints        train the demo's DQN, IPPO and MARL v2 policies (seed 0) on izmir_twin_v2
 #   make presentation       figures, one-page summary, scripts -> presentation/
+#   make evidence           deck, report chapter, videos, real-data figures, EVIDENCE.md
 #
 # PYTHON: an environment with ai/requirements.txt (and SUMO) for the targets that run the AI on
 # the host; the demo itself needs only Docker.
@@ -14,7 +15,7 @@ PYTHON ?= python3
 SUMO_HOME ?= $(shell $(PYTHON) -c 'import sumo; print(sumo.SUMO_HOME)' 2>/dev/null)
 export SUMO_HOME
 
-.PHONY: demo demo-check demo-stop demo-data demo-live-camera checkpoints presentation
+.PHONY: demo demo-check demo-stop demo-data demo-live-camera checkpoints presentation evidence
 
 demo:
 	@bash scripts/demo.sh up
@@ -43,3 +44,6 @@ checkpoints:
 
 presentation:
 	@bash scripts/presentation.sh
+
+evidence:
+	@PYTHON="$(PYTHON)" bash scripts/evidence.sh

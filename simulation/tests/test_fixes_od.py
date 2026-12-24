@@ -228,3 +228,25 @@ def test_the_camera_scenario_never_runs_on_a_held_out_seed(tmp_path):
 
     with pytest.raises(ValueError, match="held out"):
         build_camera_lp(None, tmp_path, [3000, 1001])
+
+
+def test_an_observed_count_may_exceed_the_assumed_entry_load(merge_net):
+    routes = [("in1", "main", "out"), ("in2", "main", "out")]
+    load, counts = {"in1": 500, "in2": 500}, {"main": 1500}
+    capped = O.solve(merge_net, routes, load, counts, max_route_share=1.0)
+    assert capped.counts["main"] == pytest.approx(1000)
+    free = O.solve(merge_net, routes, load, counts, max_route_share=1.0,
+                   physical={"in1": 1800, "in2": 1800})  # fmt: skip
+    assert free.counts["main"] == pytest.approx(1500)
+    low = O.solve(merge_net, routes, load, {"main": 800}, max_route_share=1.0,
+                  physical={"in1": 1800, "in2": 1800})  # fmt: skip
+    assert low.total == pytest.approx(800)  # nothing extra without a count that asks for it
+
+
+def test_a_volume_delay_curve_spreads_the_flow_before_the_limit(merge_net):
+    """in1 -> main is the only way; in2 joins it. Above 60 % of `main` more vehicles cost time."""
+    routes = [("in1", "main", "out"), ("in2", "main", "out")]
+    args = (merge_net, routes, {"in1": 1500, "in2": 1500}, {"main": 2400})
+    plain = O.solve(*args, max_route_share=1.0)
+    curved = O.solve(*args, max_route_share=1.0, delay_steps=[[0.6, 30], [0.85, 300]])
+    assert plain.counts["main"] == pytest.approx(2400) == curved.counts["main"]  # counts still win

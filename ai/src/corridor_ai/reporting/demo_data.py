@@ -133,9 +133,9 @@ def greenwave(fixture: str, controller: str, seed: int, depart_after_s: int) -> 
 
 def refuse_held_out(ap: argparse.ArgumentParser, seed: int) -> None:
     """Illustrations never open the test seeds of the registered evaluation."""
-    from corridor_ai.congestion.evaluate import TEST_SEEDS
+    from corridor_ai.congestion.evaluate import HELD_OUT
 
-    if seed in TEST_SEEDS:
+    if seed in HELD_OUT:
         ap.error(f"seed {seed} is held out for the final evaluation; use 2000-2002")
 
 

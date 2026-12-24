@@ -11,8 +11,9 @@ about it, what can they not do, and what should the municipality try first?
 ## Approach
 
 - **Digital twin** `izmir_twin_v2`: OpenStreetMap streets, 38 lights, 100 % of the peak demand (morning:
-  counted; evening: morning counts × 1.14). It jams like a city centre. It is not a perfect copy: GEH < 5 in
-  38 % of the morning and 0 % of the evening intervals (target 85 %).
+  counted; evening: morning counts × 1.14). **The evening factor was wrong:** the daily totals of the same data
+  set give 0.85. Read "evening peak" below as an overload, about a third above a normal evening.
+  The twin is not a perfect copy: GEH < 5 in 38 % of the morning intervals (target 85 %).
 - **Options on the same traffic:** today's plans (assumed), re-timed plans, vehicle actuation, max-pressure,
   three learned controllers, a spillback guard, gating, and street measures.
 - **Method:** tuned on 3 seeds, plan registered, then 1,872 runs on 12 test seeds. Paired comparison with
@@ -25,7 +26,7 @@ about it, what can they not do, and what should the municipality try first?
 
 Change of the total delay against today's assumed plans, 12 seeds, ± 95 % interval:
 
-| | Evening peak | Morning peak |
+| | Evening overload | Morning peak |
 |---|---|---|
 | B1, re-timed fixed plans | −18.4 % ± 1.9 | −8.6 % ± 2.8 |
 | **S1, max-pressure** | **−23.9 % ± 3.5** | **−9.6 % ± 4.0** |

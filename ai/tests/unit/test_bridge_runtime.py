@@ -4,7 +4,7 @@ import pytest
 
 from corridor_ai.bridge.messages import build
 from corridor_ai.bridge.runtime import (
-    SCENARIO_FIXTURES,
+    SCENARIOS,
     Runtime,
     demand_source,
     fixture_scenario,
@@ -13,7 +13,7 @@ from corridor_ai.bridge.runtime import (
 from corridor_ai.common.registry import load_fixture
 
 
-@pytest.mark.parametrize("scenario", sorted(SCENARIO_FIXTURES))
+@pytest.mark.parametrize("scenario", sorted(SCENARIOS))
 def test_every_contract_scenario_has_a_fixture(scenario):
     assert load_fixture(scenario_fixture(scenario)).name.startswith("izmir_twin_v2")
 
@@ -60,3 +60,9 @@ def test_camera_calibrated_scenario_needs_its_built_demand(tmp_path, monkeypatch
                         R.Path(base, p).resolve())  # fmt: skip
     fx = R.load_fixture("izmir_twin_v1_camera_calibrated_20261218_morning")
     assert fx.demand["path"] == str(routes) and fx.agents == R.load_fixture("izmir_twin_v1").agents
+
+
+def test_scenarios_follow_the_active_twin(monkeypatch):
+    monkeypatch.setenv("CORRIDOR_TWIN", "izmir_twin_v3")
+    assert scenario_fixture("pm_peak") == "izmir_twin_v3_pm_peak_100"
+    assert fixture_scenario("izmir_twin_v3_pm_peak_100") == "pm_peak_100"

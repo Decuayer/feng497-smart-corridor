@@ -102,11 +102,45 @@ def hour_profile(df, artery: str, am_window: tuple[str, str]) -> dict[str, Any]:
     }
 
 
+def hour_profile_daily(df, artery: str, am_window: tuple[str, str]) -> dict[str, Any]:
+    """As `hour_profile`, but on the day's total of the direction: normal lanes + reversible lane.
+
+    The artery has two rows per date and window, `EK_SERIT` 0 (normal lanes) and 1 (the reversible
+    extra lane, a quarter of their flow). `hour_profile` takes one median over both kinds of rows,
+    which is neither; its evening ratio (1.14) is wrong and v1 and v2 are built on it.
+    19:00-20:00: only days whose extra lane was counted until 20:00. On those days the normal
+    lanes are listed until 19:30 with a full hour's traffic: ASSUMPTION, a slip in the end time."""
+    a = df[df["ANA_ARTER_ADI"] == artery]
+
+    def totals(b: str, e: str, main_end: str | None = None):
+        m = a[(a["b"] == _clock_h(b)) & (a["EK_SERIT"] == 0) & (a["e"] == _clock_h(main_end or e))]
+        x = a[(a["b"] == _clock_h(b)) & (a["EK_SERIT"] == 1) & (a["e"] == _clock_h(e))]
+        by = [r.groupby(["TARIH", "ISTIKAMET"])["ARAC_SAYISI"].sum() for r in (m, x)]
+        hours = _clock_h(e) - _clock_h(b)
+        return ((by[0] + by[1]).dropna()) / hours
+
+    b0, b1 = _clock_h(am_window[0]), _clock_h(am_window[1])
+    parts = [totals(f"{h:02d}:00", f"{h + 1:02d}:00") for h in range(int(b0), int(b1))]
+    am = sum(float(s.median()) for s in parts) / len(parts)
+    pm, off = totals("17:00", "18:00"), totals("19:00", "20:00", main_end="19:30")
+    return {
+        "artery": artery,
+        "method": "daily totals of normal and reversible lanes",
+        "am_vph": round(am, 1),
+        "pm_vph": round(float(pm.median()), 1),
+        "off_peak_vph": round(float(off.median()), 1),
+        "n_days": {"am": [len(s) for s in parts], "pm": len(pm), "off_peak": len(off)},
+        "ratio": {"am": 1.0, "pm": round(float(pm.median()) / am, 3),
+                  "off_peak": round(float(off.median()) / am, 3)},
+    }  # fmt: skip
+
+
 def izum_targets(cfg: TwinConfig) -> dict[str, Any]:
     """Observed targets (veh/h) per count point and hour; aggregates only."""
     spec = cfg.raw["demand"]["izum"]
     df = load_izum(cfg)
-    prof = hour_profile(df, spec["profile_artery"], tuple(spec["am_window"]))
+    profile = hour_profile_daily if spec.get("profile_method") == "daily_totals" else hour_profile
+    prof = profile(df, spec["profile_artery"], tuple(spec["am_window"]))
     b, e = (_clock_h(x) for x in CLOCK["am"])
     points = {}
     for pid, p in spec["points"].items():
@@ -141,6 +175,15 @@ def _boundary(node) -> bool:
     nb = {e.getFromNode().getID() for e in node.getIncoming()}
     nb |= {e.getToNode().getID() for e in node.getOutgoing()}
     return len(nb - {node.getID()}) == 1
+
+
+def cordon(node) -> bool:
+    """A boundary node where the road really ends. `_boundary` also accepts a one-way street that
+    was cut in two inside a joined junction: both halves touch the same junction. Such a street
+    is recognised by its OSM way, which arrives and leaves with the same direction."""
+    way = lambda e: e.getID().split("#")[0]  # noqa: E731
+    through = {way(e) for e in node.getIncoming()} & {way(e) for e in node.getOutgoing()}
+    return _boundary(node) and not through
 
 
 def boundary_entries(net) -> list:
@@ -359,11 +402,19 @@ def _cut(path: list[str], net, light: str, keep: str) -> list[str]:
     return path
 
 
-def bus_routes(net) -> dict[str, dict[str, list[str]]]:
-    out = {}
+def bus_ends(cfg: TwinConfig) -> dict[str, list[str]]:
+    """`demand.buses.ends`: group (or `konak`: exit and entry on the coast road) -> [entry, exit]
+    for twins whose roads end elsewhere than those of v1."""
+    return cfg.raw["demand"]["buses"].get("ends") or {}
+
+
+def bus_routes(net, ends: dict[str, list[str]] | None = None) -> dict[str, dict[str, list[str]]]:
+    ends, out = ends or {}, {}
+    konak_exit, konak_entry = ends.get("konak", (KONAK_EXIT, KONAK_ENTRY))
     for g, (_, entry, exit_) in BUS_GROUPS.items():
-        p_in, _ = net.getFastestPath(net.getEdge(entry), net.getEdge(KONAK_EXIT), vClass="bus")
-        p_out, _ = net.getFastestPath(net.getEdge(KONAK_ENTRY), net.getEdge(exit_), vClass="bus")
+        entry, exit_ = ends.get(g, (entry, exit_))
+        p_in, _ = net.getFastestPath(net.getEdge(entry), net.getEdge(konak_exit), vClass="bus")
+        p_out, _ = net.getFastestPath(net.getEdge(konak_entry), net.getEdge(exit_), vClass="bus")
         if not p_in or not p_out:
             raise RuntimeError(f"bus group {g}: no route")
         r_in = _cut([e.getID() for e in p_in], net, "konak_pier", "before")

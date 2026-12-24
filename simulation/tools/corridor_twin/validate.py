@@ -24,6 +24,14 @@ SPEED_SEGMENTS = {
     ("Marina Kavşağı", "Konak Pier"): {"from": "713181702#0", "to_light": "konak_pier"},
     ("Konak Pier", "Marina Kavşağı"): {"from_light": "konak_pier", "to": "23616116#3"},
 }
+
+
+def speed_segments(raw: dict[str, Any]) -> dict[tuple[str, str], dict[str, str]]:
+    """The segments of a twin: `validation.speed_segments` of its config, else those of v1."""
+    own = raw.get("validation", {}).get("speed_segments")
+    return {tuple(s["between"]): s for s in own} if own else SPEED_SEGMENTS
+
+
 SNAPSHOT_SCENARIO = {"08:15": "am_peak", "09:15": "am_peak", "19:05": "base"}
 
 

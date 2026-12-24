@@ -68,7 +68,7 @@ def vtypes_xml(behaviour: dict[str, Any]) -> str:
 
 
 def bus_lines(cfg: TwinConfig, net, hour: str, end_s: int, stops: dict) -> list[str]:
-    freq, routes = D.bus_frequencies(cfg, hour), D.bus_routes(net)
+    freq, routes = D.bus_frequencies(cfg, hour), D.bus_routes(net, D.bus_ends(cfg))
     dwell = float(cfg.raw["demand"]["buses"]["dwell_s"])
     out = []
     for line in D.bus_xml(freq, routes, end_s):
@@ -85,23 +85,31 @@ def bus_stops(cfg: TwinConfig, net) -> dict[str, list[dict[str, Any]]]:
     pos, stops = ST.osm_nodes(cfg.osm_file)
     to_xy = ST.projector(net, pos)
     points = [{**s, "xy": to_xy(*pos[s["id"]])} for s in stops]
-    return {
+    bays = {str(x) for x in spec.get("bays", [])}
+    out = {
         f"bus_{g}_{d}": ST.stops_on_route(
             net, r[d], points, float(spec["stop_max_dist_m"]), float(spec["stop_min_spacing_m"])
         )
-        for g, r in D.bus_routes(net).items()
+        for g, r in D.bus_routes(net, D.bus_ends(cfg)).items()
         for d in ("in", "out")
     }
+    for s in (s for ss in out.values() for s in ss if s["id"] in bays):
+        s["bay"] = True  # the bus leaves the lane while it dwells
+    return out
 
 
 def bus_edge_flow(cfg: TwinConfig, net, hour: str) -> dict[str, float]:
     out: dict[str, float] = {}
     freq = D.bus_frequencies(cfg, hour)
-    for g, r in D.bus_routes(net).items():
+    for g, r in D.bus_routes(net, D.bus_ends(cfg)).items():
         for d in ("in", "out"):
             for e in r[d]:
                 out[e] = out.get(e, 0.0) + freq[g][d]
     return out
+
+
+def strict_cordon(cfg: TwinConfig) -> bool:
+    return bool(cfg.raw["demand"]["lp"].get("strict_cordon", False))
 
 
 def solve_hour(
@@ -114,6 +122,7 @@ def solve_hour(
     entry_load: float | None = None,
     extra_counts: dict[str, float] | None = None,
     relax: float = 1.0,
+    free_green: bool = False,
 ) -> O.ODResult:
     spec = cfg.raw["demand"]
     lp = spec["lp"]
@@ -126,7 +135,8 @@ def solve_hour(
     return O.solve(
         net, routes, {e: v * load for e, v in rates.items()}, counts,
         float(lp["saturation_veh_h_per_lane"]), float(lp["capacity_use"][hour]) * relax,
-        float(lp["max_route_share"]),
+        float(lp["max_route_share"]), rates if lp.get("counts_over_entry_load") else None,
+        lp.get("delay_steps"), free_green,
     )  # fmt: skip
 
 
@@ -188,6 +198,9 @@ def scenario_xml(
     )
     buses = bus_lines(tw.cfg, tw.net, spec["hour"], end_s, tw.stops)
     xml = routes_xml(head, vtypes_xml(behaviour), flows, buses)
+    if "kerb_stops" in tw.cfg.raw:
+        kerb = S.kerb_stops_xml(tw.cfg.raw["kerb_stops"], tw.net, end_s)
+        xml = S.sort_by_depart(S.insert_before_end(xml, kerb))
     if "incident" in spec:
         xml = S.sort_by_depart(S.insert_before_end(xml, S.incident_xml(spec["incident"], tw.net)))
     return xml
@@ -200,16 +213,17 @@ def design_network(cfg: TwinConfig, start_net: Path, targets: dict, log=print):
     work, gen = cfg.work_dir, cfg.generated_dir
     net_file = start_net
     net = sumolib.net.readNet(str(net_file), withPrograms=True)
-    routes, entries = O.candidate_routes(net)
+    routes, entries = O.candidate_routes(net, strict=strict_cordon(cfg))
     hour = cfg.scenarios[cfg.raw["webster"]["design_scenario"]]["hour"]
     end_s = int(cfg.raw["scenarios"]["hour_s"])
     relax = float(cfg.raw["demand"]["lp"]["design_relax"])
+    load = cfg.raw["demand"]["lp"].get("design_entry_load")  # None: the load of the hour
     best = None  # (missed vehicles, round): the rounds can oscillate, so keep the best plan
     tll, kept = gen / "tllogic.tll.xml", work / "best.tll.xml"
     report: dict[str, Any] = {}
     latest: dict[str, Any] = {}
     for k in range(int(cfg.raw["demand"]["lp"]["rounds"]) + 1):
-        od = solve_hour(cfg, net, routes, entries, targets, hour)
+        od = solve_hour(cfg, net, routes, entries, targets, hour, entry_load=load)
         missed = 100 * sum(od.wanted_counts[e] - v for e, v in od.counts.items())
         missed += sum(u for _, u in od.entries.values())
         log(f"    round {k}: {O.summary(od)}")
@@ -219,9 +233,9 @@ def design_network(cfg: TwinConfig, start_net: Path, targets: dict, log=print):
             shutil.copy(tll, kept)
         # Webster on flows the old plan already limits would keep starving the same approach:
         # the next plan is designed for demand with relaxed capacities
-        want = solve_hour(cfg, net, routes, entries, targets, hour, relax=relax)
+        want = solve_hour(cfg, net, routes, entries, targets, hour, entry_load=load, relax=relax)
         flows = O.flow_xml(want, [1.0], end_s)
-        buses = D.bus_xml(D.bus_frequencies(cfg, hour), D.bus_routes(net), end_s)
+        buses = D.bus_xml(D.bus_frequencies(cfg, hour), D.bus_routes(net, D.bus_ends(cfg)), end_s)
         design = work / "design.rou.xml"
         design.write_text(routes_xml("design hour", vtypes_xml({}), flows, buses), "utf-8")
         latest = P.webster_programs(net, work / "initial.tll.xml", design, cfg.raw["webster"], tll)
@@ -239,7 +253,7 @@ def load_twin(cfg: TwinConfig) -> Twin:
     import sumolib
 
     net = sumolib.net.readNet(str(cfg.net_out), withPrograms=True)
-    routes, entries = O.candidate_routes(net)
+    routes, entries = O.candidate_routes(net, strict=strict_cordon(cfg))
     return Twin(cfg, net, cfg.net_out, routes, entries, D.izum_targets(cfg), bus_stops(cfg, net))
 
 
@@ -311,7 +325,7 @@ def write_report(tw: Twin, res, webster: dict, summaries: dict) -> None:
     lines = [
         f"# {cfg.name} build report",
         "",
-        "GENERATED by `python -m corridor_twin --twin izmir_twin_v2 build`; do not edit.",
+        f"GENERATED by `python -m corridor_twin --twin {cfg.name} build`; do not edit.",
         "",
         f"- OSM extract sha256 `{res.sha}`",
         f"- traffic lights: {len(webster)}; edges: {len(net.getEdges())}",

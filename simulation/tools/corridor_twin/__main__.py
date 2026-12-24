@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--jobs", type=int, default=12)
     w.add_argument("--points", default=None, help="JSON list of parameter sets instead of the LHS")
     w.add_argument("--tag", default="")
-    w.add_argument("--stage", type=int, choices=(1, 2), default=1)
+    w.add_argument("--stage", type=int, choices=(1, 2, 3, 4), default=1)
     c = sub.add_parser("camera", help="camera-calibrated scenario from a recorded Tekel session")
     c.add_argument("session", help="session folder with flows_5min.jsonl (corridor_edge flows)")
     c.add_argument("--seeds", nargs="*", type=int, default=[3000, 3001, 3002])
@@ -81,11 +81,12 @@ def main(argv: list[str] | None = None) -> int:
         import json
         from pathlib import Path
 
-        from corridor_twin.sweep import RANGES_2, sweep
+        from corridor_twin.sweep import RANGES_2, RANGES_3, RANGES_4, sweep
 
         pts = json.loads(Path(args.points).read_text("utf-8")) if args.points else None
+        ranges = {2: RANGES_2, 3: RANGES_3, 4: RANGES_4}.get(args.stage)
         for r in sweep(cfg, args.samples, args.seeds, args.jobs, points=pts, tag=args.tag,
-                       ranges=RANGES_2 if args.stage == 2 else None)[:8]:  # fmt: skip
+                       ranges=ranges)[:8]:  # fmt: skip
             print(json.dumps(r))
         return 0
     if args.cmd == "validate" and cfg.name != "izmir_twin_v1":

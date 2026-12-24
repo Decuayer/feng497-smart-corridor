@@ -29,7 +29,8 @@ göstereceğim her şey simülasyonda; gerçek bir ışığa komut göndermiyoru
 **3. Sistem.** "Karar ile ışık arasında her zaman bir güvenlik katmanı var: yeşil 10–60 s, sarı 3 s,
 tüm-kırmızı 1 s, çakışan yeşil asla. Kamera hiçbir zaman ışık seçmez."
 
-**4. Dijital ikiz.** "Sabah sayımlarının tamamı, akşam için aynı sayımların 1,14 katı. Sokaklar sabah sayılan
+**4. Dijital ikiz.** "Sabah sayımlarının tamamı, akşam için aynı sayımların 1,14 katı. Bu
+katsayının yanlış olduğunu sonradan bulduk, doğrusu 0,85: akşam sonuçları bir aşırı yük senaryosudur. Sokaklar sabah sayılan
 araçların %87–89'unu geçirebiliyor. GEH hedefi zirvelerde tutmuyor: sabah %38, akşam %0, hedef %85. Bu
 yüzden stratejileri birbiriyle karşılaştırıyoruz, İzmir için mutlak dakika söylemiyoruz."
 

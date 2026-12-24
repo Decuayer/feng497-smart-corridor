@@ -28,7 +28,10 @@ LIM = SignalLimits()
 
 class Lanes:
     def __init__(self):
-        self.n, self.h = {}, {}
+        self.n, self.h, self.w = {}, {}, {}
+
+    def getWaitingTime(self, ln):
+        return self.w.get(ln, 0.0)
 
     def getLastStepVehicleNumber(self, ln):
         return self.n.get(ln, 0)
@@ -99,6 +102,41 @@ def test_max_pressure_never_feeds_a_full_exit():
     sim.lane.h = {"y": 10}  # ten standing cars fill 75 m
     states = sim.run(MaxPressure({}, topology(), ("t",), MaxPressureParams()), 50)
     assert set(states) == {"Gr"}
+
+
+def test_fair_variant_serves_a_long_waiting_side_street_before_the_red_cap():
+    def fifty_seconds(wait_s):  # shorter than the green limit, which would force a change
+        sim = Sim()
+        sim.lane.n, sim.lane.w = {"a": 8, "b": 2}, {"b": 2 * 90.0}
+        ctrl = MaxPressure({}, topology(), ("t",), MaxPressureParams(wait_s=wait_s))
+        return set(sim.run(ctrl, 50))
+
+    assert fifty_seconds(0) == {"Gr"}
+    assert "rG" in fifty_seconds(20)
+
+
+def test_fair_variant_leans_towards_the_coordinated_plan():
+    plan = TimedPlanController({"t": TimedPlan((26, 26))})  # phase 1 from second 30
+    sim = Sim()
+    sim.lane.n = {"a": 6, "b": 6}
+    assert set(sim.run(MaxPressure({}, topology(), ("t",), MaxPressureParams()), 60)) == {"Gr"}
+    sim = Sim()  # a fresh light: the first run ends at the green limit
+    sim.lane.n = {"a": 6, "b": 6}
+    biased = MaxPressure({}, topology(), ("t",), MaxPressureParams(plan_bias=0.5), plan)
+    states = sim.run(biased, 60)
+    assert "rG" in states and states.index("rG") >= 30
+
+
+def test_a_plan_light_follows_its_plan_whatever_the_queues():
+    plan = TimedPlanController({"t": TimedPlan((26, 26))})
+    sim = Sim()
+    sim.lane.n = {"a": 50}
+    states = sim.run(
+        MaxPressure({}, topology(), ("t",), MaxPressureParams(plan_lights=("t",)), plan), 120
+    )
+    assert 40 <= states.count("rG") <= 56
+    with pytest.raises(ValueError, match="need the B1 plans"):
+        MaxPressure({}, topology(), ("t",), MaxPressureParams(plan_bias=0.1))
 
 
 def test_guard_leaves_a_blocked_phase_and_keeps_the_signal_limits():

@@ -28,6 +28,10 @@ bugünkünden kötü sonuç bile görülüyor. **Bunu kabul etmeyen bir şehir B
 **Ambulanslar.** Yeşil dalga, bugünkü planlarla yolculuğu %45 kısaltıyor. Bu, bu sokaklarda mümkün olanın
 %87'si ve %50'lik hedefin biraz altında.
 
+**Düzeltme, 24.12.2026.** Akşam talebi, sabah sayımlarının 1,14 katı alınarak kurulmuştu. Aynı belediye verisinin
+günlük toplamları 0,85 veriyor. Buradaki bütün "akşam" sonuçları ve onlara dayanan yıllık tasarruflar, normal
+bir akşamın yaklaşık üçte bir üzerindeki bir aşırı yükü anlatıyor. Sabah sonuçları bundan etkilenmiyor.
+
 **Bütün yüzdeler, bugünkü sinyal planlarının varsayıldığı bir benzetimden geliyor.** Bu yüzden sıradaki adım
 doğrudan geçiş değil, veri ve gölge çalışmadır (5. bölüm).
 
@@ -61,7 +65,7 @@ mühendislik değerlendirmemizdir (VARSAYIM), maliyet tahmini değildir.
 
 <!-- auto:appraisal -->
 
-| Seçenek | Akşam zirvesi, gecikme | Sabah zirvesi, gecikme | Yan sokaklar p95, akşam | Otobüsler, akşam | Maliyet sınıfı | Uygulama zorluğu | Ana risk |
+| Seçenek | Akşam aşırı yükü, gecikme | Sabah zirvesi, gecikme | Yan sokaklar p95, akşam | Otobüsler, akşam | Maliyet sınıfı | Uygulama zorluğu | Ana risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | B1: sabit planları yeniden ayarlamak | −%18,4 (−20,4 … −16,5), belirgin | −%8,6 (−11,4 … −5,8), belirgin | −%27,2 (−63,2 … +8,8), belirgin değil | −%35,9 (−40,3 … −31,6), belirgin | hızlı kazanım | düşük: mevcut kontrolcülere yeni plan | trafik değişince planlar eskir |
 | B2: araç uyarmalı | −%12,5 (−15,4 … −9,6), belirgin | +%23,9 (+19,3 … +28,5), belirgin kötü | +%54,2 (+9,9 … +98,5), belirgin değil | −%37,4 (−43,2 … −31,5), belirgin | orta | orta: her yaklaşımda algılayıcı | uzun yeşiller dolu sokakları besler |
@@ -83,7 +87,7 @@ Her adım tek başına da yararlıdır ve bugünkü sokaklardaki bugünkü planl
 
 <!-- auto:steps -->
 
-| Adım | Akşam zirvesi, gecikme | Sabah zirvesi, gecikme | Yan sokaklar p95, akşam |
+| Adım | Akşam aşırı yükü, gecikme | Sabah zirvesi, gecikme | Yan sokaklar p95, akşam |
 | --- | --- | --- | --- |
 | B1: sabit planları yeniden ayarlamak | −%18,4 (−20,4 … −16,5), belirgin | −%8,6 (−11,4 … −5,8), belirgin | −%27,2 (−63,2 … +8,8), belirgin değil |
 | S1: max-pressure | −%23,9 (−27,4 … −20,4), belirgin | −%9,6 (−13,6 … −5,6), belirgin | +%69,9 (+35,0 … +104,9), belirgin değil |

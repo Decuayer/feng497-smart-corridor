@@ -52,13 +52,13 @@ def area(net, edges: list[str], margin_m: float = 200.0) -> list[float]:
     return [min(xs) - margin_m, min(ys) - margin_m, max(xs) + margin_m, max(ys) + margin_m]
 
 
-def record(
-    scenario: str, strategy: str, seed: int, window_s: int, out: Path, params: dict | None = None
-) -> dict[str, Any]:
-    from corridor_ai.bridge.live_metrics import SAMPLE_S, LiveMetrics
+def warmed_up(scenario: str, strategy: str, seed: int, params: dict | None = None,
+              extra_routes: list[Path] | None = None):  # fmt: skip
+    """(sim, controllers, net, topology, fixture, portfolio) at the moment the strategy takes
+    over: the same set-up as in the evaluation."""
     from corridor_ai.common.registry import load_fixture
     from corridor_ai.congestion import evaluate as E
-    from corridor_ai.congestion.strategies import StrategySpec, build_controllers
+    from corridor_ai.congestion.strategies import NEEDS_PLANS, StrategySpec, build_controllers
     from corridor_ai.control.fixed_time import fixed_time_controller
     from corridor_ai.control.topology import load_topology
     from corridor_ai.sim.core import CorridorSim
@@ -67,19 +67,28 @@ def record(
     fx = load_fixture(cfg.fixture)
     net, topo = E.sumo_net(str(fx.net)), load_topology(str(fx.net))
     merged = {**E.portfolio(), **(params or {})}
-    sim = CorridorSim(fx, cfg, seed,
-                      extra_route_files=[Path(p) for p in fx.demand["extra_files"]])  # fmt: skip
+    sim = CorridorSim(fx, cfg, seed, extra_route_files=[
+        *(Path(p) for p in fx.demand["extra_files"]), *(extra_routes or [])])  # fmt: skip
     policy = None
     if spec.base in (merged.get("policies") or {}):
         from corridor_ai.congestion.policy import load_policy
 
         policy = load_policy(merged["policies"][spec.base], fx, cfg, seed)
-    plans = E.b1_plans(scenario, sim.models, cfg.limits) if spec.base == "b1" else None
+    plans = E.b1_plans(scenario, sim.models, cfg.limits) if spec.base in NEEDS_PLANS else None
     ctrls = build_controllers(spec, fx, cfg, sim.models, topo, merged, plans, policy)
     sim.start()
     sim.run_controllers([fixed_time_controller(sim.models, cfg.limits)], cfg.sim.warmup_s)
     for c in ctrls:
         c.reset(sim)
+    return sim, ctrls, net, topo, fx, merged
+
+
+def record(
+    scenario: str, strategy: str, seed: int, window_s: int, out: Path, params: dict | None = None
+) -> dict[str, Any]:
+    from corridor_ai.bridge.live_metrics import SAMPLE_S, LiveMetrics
+
+    sim, ctrls, net, topo, fx, merged = warmed_up(scenario, strategy, seed, params)
     live = LiveMetrics(sim, net, topo, set(fx.agents.values()), {}, {},
                        merged["mfd"]["critical_vehicles"])  # fmt: skip
     sim.second_hooks.append(live)
@@ -120,6 +129,7 @@ def record(
 
 
 def main(argv: list[str] | None = None) -> None:
+    from corridor_ai.common.registry import active_twin
     from corridor_ai.congestion.evaluate import portfolio
     from corridor_ai.reporting.demo_data import refuse_held_out
 
@@ -143,7 +153,7 @@ def main(argv: list[str] | None = None) -> None:
         "scenario": args.scenario, "seed": args.seed, "window_s": args.window,
         "chunk_s": CHUNK_S, "sample_s": 5,
         "critical_vehicles": portfolio()["mfd"]["critical_vehicles"],
-        "source": "SUMO digital twin izmir_twin_v2 (simulation), one run per strategy, "
+        "source": f"SUMO digital twin {active_twin()} (simulation), one run per strategy, "
                   "corridor_ai.reporting.replay_v2",
         **shared,
         "runs": {r["strategy"]: {k: r[k] for k in ("series", "los", "safety_violations", "ids")}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -39,11 +40,11 @@ class Fixture:
     @property
     def disclaimer(self) -> str:
         if not self.placeholder:
-            if self.name.startswith(TWIN_V2):
+            if not self.name.startswith("izmir_twin_v1"):
                 return (
-                    f"Fixture: {self.name}. Digital twin izmir_twin_v2 (simulation/): OSM network "
-                    "with documented fixes, 100 % of the observed counts, estimated (Webster) "
-                    "signal plans, not field plans. Simulation only."
+                    f"Fixture: {self.name}. Digital twin {self.net.parent.name} (simulation/): "
+                    "OSM network with documented fixes, 100 % of the observed counts, "
+                    "estimated (Webster) signal plans, not field plans. Simulation only."
                 )
             return (
                 f"Fixture: {self.name}. Digital twin izmir_twin_v1 (simulation/): OSM network, "
@@ -91,12 +92,18 @@ def camera_fixture(base: dict, scenario: str) -> dict:
 TWIN_V2 = "izmir_twin_v2"
 
 
-def twin_v2_fixture(base: dict, scenario: str) -> dict:
-    """`izmir_twin_v2_<scenario>`: every scenario folder of the twin is a fixture."""
-    folder = f"../simulation/scenarios/{TWIN_V2}/{scenario}"
+def active_twin() -> str:
+    """The twin of the congestion study: `CORRIDOR_TWIN`, by default izmir_twin_v2."""
+    return os.environ.get("CORRIDOR_TWIN") or TWIN_V2
+
+
+def twin_fixture(base: dict, twin: str, scenario: str) -> dict:
+    """`<twin>_<scenario>`: every scenario folder of a twin is a fixture. A twin is an entry of
+    fixtures.yaml with `scenarios: true`."""
+    folder = f"../simulation/scenarios/{twin}/{scenario}"
     meta = resolve(f"{folder}/scenario.yaml", AI_DIR)
     if not re.fullmatch(r"[a-z0-9_]{1,64}", scenario) or not meta.exists():
-        raise KeyError(f"no scenario '{scenario}' in {TWIN_V2}")
+        raise KeyError(f"no scenario '{scenario}' in {twin}")
     info = yaml.safe_load(meta.read_text("utf-8"))
     files = [str(resolve(f"{folder}/{f}", AI_DIR)) for f in info["route_files"]]
     return base | {
@@ -110,8 +117,11 @@ def load_fixture(name: str, fixtures_file: Path | None = None) -> Fixture:
     data = yaml.safe_load((fixtures_file or CONFIG_DIR / "fixtures.yaml").read_text("utf-8"))
     if name not in data and (m := CAMERA_FIXTURE.fullmatch(name)):
         data[name] = camera_fixture(data["izmir_twin_v1"], m.group(1))
-    if name not in data and name.startswith(TWIN_V2 + "_"):
-        data[name] = twin_v2_fixture(data[TWIN_V2], name.removeprefix(TWIN_V2 + "_"))
+    if name not in data:
+        for twin in [t for t, d in data.items() if d.get("scenarios")]:
+            if name.startswith(twin + "_"):
+                data[name] = twin_fixture(data[twin], twin, name.removeprefix(twin + "_"))
+                break
     if name not in data:
         raise KeyError(f"unknown fixture '{name}'; available: {sorted(data)}")
     raw = data[name]

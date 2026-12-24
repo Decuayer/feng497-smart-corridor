@@ -211,6 +211,7 @@ izmir_twin_v1_incident:
 # (simulation/network/izmir_twin_v2, FIXES.md; validation: simulation/validation/REPORT_v2.md).
 # Every scenario folder is a fixture: izmir_twin_v2_<scenario>, e.g. izmir_twin_v2_pm_peak_100.
 izmir_twin_v2:
+  scenarios: true
   description: Digital twin izmir_twin_v2, PM peak at 100 % demand (the worst regular hour).
   placeholder: false
   net: ../simulation/network/izmir_twin_v2/twin.net.xml.gz
@@ -220,4 +221,19 @@ izmir_twin_v2:
   agents: *twin_agents
   corridor:
     file: ../simulation/network/izmir_twin_v2/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+# Digital twin izmir_twin_v3: v2 with its feeder roads, loaded from real roads only
+# (simulation/network/izmir_twin_v3; validation: simulation/validation/REPORT_v3.md).
+izmir_twin_v3:
+  scenarios: true
+  description: Digital twin izmir_twin_v3, PM peak at 100 % demand.
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v3/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v3/pm_peak_100/pm_peak_100.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v3/corridor.yaml
     kpi_route: konak_to_alsancak

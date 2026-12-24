@@ -5,7 +5,7 @@
 
 One JSON line per run in <out>/runs.jsonl; finished runs are skipped, so an interrupted
 evaluation continues where it stopped. Every strategy gets the same demand, the same seed and
-the same warm-up under b0. Test seeds (1000-1011) need --final, after the plan is registered.
+the same warm-up under b0. Test seeds need --final, after the plan is registered.
 """
 
 from __future__ import annotations
@@ -26,11 +26,12 @@ import yaml
 
 from corridor_ai.common.config import ExperimentConfig, load_experiment_config
 from corridor_ai.common.paths import AI_DIR, CONFIG_DIR, resolve
-from corridor_ai.common.registry import TWIN_V2, load_fixture
+from corridor_ai.common.registry import active_twin, load_fixture
 from corridor_ai.congestion import greenwave as GW
 from corridor_ai.congestion import kpi as K
 from corridor_ai.congestion.faults import LinkLoss, SensorFaults, with_faults
 from corridor_ai.congestion.strategies import (
+    NEEDS_PLANS,
     StrategySpec,
     build_controllers,
     optimised_plans,
@@ -43,18 +44,26 @@ from corridor_ai.emergency.preemption import PreemptionManager
 from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.metrics import parse_tripinfo
 
-TEST_SEEDS = range(1000, 1012)
+TEST_SEEDS = range(1000, 1012)  # results v2.0
+HELD_OUT = (*TEST_SEEDS, *range(1100, 1112))  # and of v3.0: `test_seeds` of its portfolio
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=4)
+def _portfolio(twin: str) -> dict[str, Any]:
+    base = yaml.safe_load((CONFIG_DIR / "strategies.yaml").read_text("utf-8"))
+    own = CONFIG_DIR / f"strategies_{twin}.yaml"  # replaces whole top-level sections
+    return base | (yaml.safe_load(own.read_text("utf-8")) if own.exists() else {})
+
+
 def portfolio() -> dict[str, Any]:
-    return yaml.safe_load((CONFIG_DIR / "strategies.yaml").read_text("utf-8"))
+    """configs/strategies.yaml with the sections that the active twin overrides."""
+    return _portfolio(active_twin())
 
 
 def experiment(scenario: str, seed: int) -> ExperimentConfig:
     sim = {f"sim.{k}": v for k, v in portfolio()["sim"].items()}
     return load_experiment_config(
-        overrides={"fixture": f"{TWIN_V2}_{scenario}", "seed": seed, **sim}
+        overrides={"fixture": f"{active_twin()}_{scenario}", "seed": seed, **sim}
     )
 
 
@@ -67,15 +76,24 @@ def sumo_net(path: str):
 
 def with_measure(fixture, scenario: str, name: str):
     """The fixture with a street measure (S6), built by `python -m corridor_twin measures`."""
-    path = resolve("../simulation/.cache/build_v2/measures/measures.json", AI_DIR)
+    path = resolve(
+        f"../simulation/.cache/build_{active_twin().removeprefix('izmir_twin_')}/measures/measures.json",
+        AI_DIR,
+    )
     m = json.loads(path.read_text("utf-8"))[name]
     demand = {**fixture.demand, "path": m["routes"][scenario]}
     return dataclasses.replace(fixture, net=Path(m["net"]), demand=demand)
 
 
 def scenario_meta(scenario: str) -> dict[str, Any]:
-    p = resolve(f"../simulation/scenarios/{TWIN_V2}/{scenario}/scenario.yaml", AI_DIR)
+    p = resolve(f"../simulation/scenarios/{active_twin()}/{scenario}/scenario.yaml", AI_DIR)
     return yaml.safe_load(p.read_text("utf-8"))
+
+
+def design_source(spec: dict[str, Any], scenario: str, hour: str) -> str:
+    """Scenario whose traffic B1 is designed for: the 100 % scenario of the period, or the scenario
+    itself if it has another traffic pattern (`design_own`) and is not a stress test."""
+    return scenario if scenario in spec.get("design_own", ()) else spec["design_scenario"][hour]
 
 
 def b1_plans(scenario: str, models, limits, cycle_s: int | None = None, measure: str | None = None):
@@ -83,14 +101,17 @@ def b1_plans(scenario: str, models, limits, cycle_s: int | None = None, measure:
     measure they are designed for the rebuilt streets and the traffic that follows from them."""
     spec = portfolio()["b1"]
     hour = scenario_meta(scenario)["hour"]
-    design = scenario_meta(spec["design_scenario"][hour])
+    source = design_source(spec, scenario, hour)
+    design = scenario_meta(source)
     begin, end = design["warmup_s"], design["warmup_s"] + design["measure_s"]
-    fx = load_fixture(f"{TWIN_V2}_{spec['design_scenario'][hour]}")
+    fx = load_fixture(f"{active_twin()}_{source}")
     if measure:
-        fx = with_measure(fx, spec["design_scenario"][hour], measure)
+        fx = with_measure(fx, source, measure)
     flows = route_flows(Path(fx.demand["path"]), begin, end)
     cycle = cycle_s or int(spec["cycle_s"][hour])
-    return optimised_plans(sumo_net(str(fx.net)), flows, models, limits, cycle)
+    return optimised_plans(
+        sumo_net(str(fx.net)), flows, models, limits, cycle, spec.get("own_cycle_above")
+    )
 
 
 def named_routes(net, fixture) -> dict[str, list[str]]:
@@ -142,9 +163,9 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
         fixture, cfg, seed, output_dir=work, scale=scale, extra_route_files=extra,
         additional_files=[K.edgedata_additional(work / "add.xml", ed)],
     )  # fmt: skip
-    merged = {**portfolio(), **(params or {})}
+    merged = {**portfolio(), "seed": seed, **(params or {})}
     plans = None
-    if spec.base == "b1":
+    if spec.base in NEEDS_PLANS:
         plans = b1_plans(
             scenario, sim.models, cfg.limits, (params or {}).get("b1_cycle_s"), measure
         )
@@ -320,8 +341,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--final", action="store_true", help="allow the held-out test seeds")
     args = ap.parse_args(argv)
-    if not args.final and set(args.seeds) & set(TEST_SEEDS):
-        ap.error("seeds 1000-1011 are held out; use --final for the registered evaluation")
+    if not args.final and set(args.seeds) & set(HELD_OUT):
+        ap.error(
+            "seeds 1000-1011 and 1100-1111 are held out; use --final for the registered evaluation"
+        )
     jobs = [(sc, st, s, args.scale, None)
             for s in args.seeds for sc in args.scenarios for st in args.strategies]  # fmt: skip
     rows = run_batch(jobs, args.out.resolve(), args.jobs)

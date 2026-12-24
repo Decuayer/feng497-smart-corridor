@@ -21,6 +21,7 @@ from typing import Any
 import yaml
 
 from corridor_twin import demand as D
+from corridor_twin import queues as Q
 from corridor_twin import validate as V
 from corridor_twin.config import TwinConfig
 from corridor_twin.paths import VALIDATION_DIR
@@ -33,6 +34,11 @@ SNAPSHOTS = {"08:15": "am_peak_100", "09:15": "am_peak_100", "19:05": "offpeak"}
 TOMTOM_KMH = {"am_peak_100": 23.4, "pm_peak_100": 17.3}
 TOMTOM_RANGE = (17.3, 23.4)
 SPILLBACK_OCCUPANCY = 40.0  # % of the edge covered by vehicles: standing traffic
+
+
+def report_tag(cfg: TwinConfig) -> str:
+    """v2, v3 ...: suffix of the result files."""
+    return cfg.raw.get("validation", {}).get("report", "v2")
 
 
 def run(cfgfile: Path, seed: int, out: Path, scale: float = 1.0) -> dict[str, Any]:
@@ -114,8 +120,10 @@ def validate(cfg: TwinConfig, seeds: list[int], jobs: int = 12) -> dict[str, Any
     net = sumolib.net.readNet(str(cfg.net_out), withPrograms=True)
     targets = json.loads((cfg.generated_dir / "izum_targets.json").read_text("utf-8"))
     speeds = V.observed_speeds(cfg.data_file("data/raw/izbb-hiz-sure-verileri.xlsx"))
-    segs = {k: V.segment_edges(net, spec) for k, spec in V.SPEED_SEGMENTS.items()}
+    segs = {k: V.segment_edges(net, spec) for k, spec in V.speed_segments(cfg.raw).items()}
     succ = {e.getID(): [o.getID() for o in e.getOutgoing()] for e in net.getEdges()}
+    paths = Q.approach_paths(net, cfg.raw.get("validation", {}).get("approaches", []))
+    maps: dict[str, dict[str, Any]] = {}  # speed maps of the first seed, both peaks
     work = cfg.work_dir / "validate"
     path = lambda n: cfg.scen_dir / n / f"{n}.sumocfg"  # noqa: E731
     tasks = [(n, s, 1.0) for n in cfg.scenarios for s in seeds]
@@ -165,6 +173,16 @@ def validate(cfg: TwinConfig, seeds: list[int], jobs: int = 12) -> dict[str, Any
                                / (meta["measure_s"] / 3600) for e in set(camera_edges())},
                 "mfd": [[round(x, 1) for x in p] for p in pts],
             })  # fmt: skip
+            if paths:
+                r["runs"][-1]["queues"] = Q.approach_queues(peak, net, paths)
+            if paths and s == seeds[0] and n in ("am_peak_100", "pm_peak_100"):
+                maps[n] = {}
+                for a, es in paths.items():
+                    km = [0.0]
+                    for e in es:
+                        km.append(km[-1] + net.getEdge(e).getLength() / 1000)
+                    minutes = [iv[0] / 60 for iv in ivs] + [ivs[-1][0] / 60 + PERIOD_S / 60]
+                    maps[n][a] = {"km": km, "t": minutes, "v": Q.speed_map(ivs, net, es)}
             edge.unlink(missing_ok=True)
     res["critical"] = critical_accumulation(scan)
     res["mfd_scan"] = [[round(a), round(p)] for a, p in scan]
@@ -172,9 +190,16 @@ def validate(cfg: TwinConfig, seeds: list[int], jobs: int = 12) -> dict[str, Any
     res["observed_speeds"] = {f"{a} -> {b} {t}": v for (a, b, t), v in speeds.items()}
     res["status"] = status(res)
     VALIDATION_DIR.mkdir(exist_ok=True)
-    D.write_json(VALIDATION_DIR / "results_v2.json", json.loads(json.dumps(res, default=str)))
-    figures(res)
-    (cfg.work_dir / "tables_v2.md").write_text(tables(res), "utf-8")  # for REPORT_v2.md
+    tag = report_tag(cfg)
+    D.write_json(VALIDATION_DIR / f"results_{tag}.json", json.loads(json.dumps(res, default=str)))
+    figures(res, cfg.name, tag)
+    for n, m in maps.items():
+        queue = res["scenarios"][n]["runs"][0]["queues"]
+        longest = sorted(m, key=lambda a: -queue[a]["max_m"])[:4]
+        out = VALIDATION_DIR / "figures" / f"{tag}_speedmap_{n}.png"
+        source = f"Source: SUMO run of {cfg.name}, seed {seeds[0]}; 5-min means per street"
+        Q.figure({a: m[a] for a in longest}, out, f"Speed on the longest queues, {n}", source)
+    (cfg.work_dir / f"tables_{tag}.md").write_text(tables(res), "utf-8")  # for REPORT_v2.md
     return res
 
 
@@ -280,10 +305,12 @@ def tables(res: dict[str, Any]) -> str:
             f"{statistics.mean(len(x['spillback']) for x in r['runs']):.0f} | "
             f"{sum(bool(x['deadlocks']) for x in r['runs'])}/{len(r['runs'])} | "
             f"{max(acc):.0f} | {sum(x > crit for x in acc) / len(acc):.0%} |")  # fmt: skip
+    if "queues" in res["scenarios"]["pm_peak_100"]["runs"][0]:
+        rows += ["", Q.table(res, ["am_peak_100", "pm_peak_100", "pm_peak_110", "offpeak"])]
     return "\n".join(rows) + "\n"
 
 
-def figures(res: dict[str, Any]) -> None:
+def figures(res: dict[str, Any], twin: str = "izmir_twin_v2", tag: str = "v2") -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -291,7 +318,7 @@ def figures(res: dict[str, Any]) -> None:
 
     fig_dir = VALIDATION_DIR / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    src = f"Source: SUMO runs of izmir_twin_v2, seeds {res['seeds'][0]}-{res['seeds'][-1]}"
+    src = f"Source: SUMO runs of {twin}, seeds {res['seeds'][0]}-{res['seeds'][-1]}"
     crit = res["critical"]
     names = list(res["scenarios"])
     cols = 3
@@ -317,7 +344,7 @@ def figures(res: dict[str, Any]) -> None:
     fig.text(0.01, 0.005, src + f"; grey: pm_peak_100 x {MFD_FACTORS[0]}-{MFD_FACTORS[-1]}, seeds "
              f"{res['mfd_seeds']}", fontsize=6, color="#555")  # fmt: skip
     fig.tight_layout(rect=(0, 0.02, 1, 1))
-    fig.savefig(fig_dir / "v2_mfd.png", dpi=130)
+    fig.savefig(fig_dir / f"{tag}_mfd.png", dpi=130)
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(5.2, 4.6))
@@ -339,5 +366,5 @@ def figures(res: dict[str, Any]) -> None:
     ax.legend(fontsize=7)
     fig.text(0.01, 0.005, "Counts: IZUM (IZBB open data). " + src, fontsize=6, color="#555")
     fig.tight_layout(rect=(0, 0.02, 1, 1))
-    fig.savefig(fig_dir / "v2_geh_scatter.png", dpi=130)
+    fig.savefig(fig_dir / f"{tag}_geh_scatter.png", dpi=130)
     plt.close(fig)

@@ -1,0 +1,6 @@
+# Extra packages of `make evidence` (close-up videos, slide deck, Word report). Not needed by the
+# controllers, the tests or the containers: pip install -r ai/requirements-evidence.txt
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+python-docx==1.2.0
+python-pptx==1.0.2
