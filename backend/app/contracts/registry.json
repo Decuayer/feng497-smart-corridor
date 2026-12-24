@@ -2175,5 +2175,97 @@
       },
       "priority_tier": 1
     }
+  ],
+  "areas": [
+    {
+      "id": "yesilyurt_kostence",
+      "name": "Yeşilyurt – Köstence Köprüsü",
+      "twin": "izmir_pilot_b",
+      "demand": "assumed",
+      "bbox": {
+        "lat_min": 38.3955,
+        "lat_max": 38.4062,
+        "lon_min": 27.1125,
+        "lon_max": 27.135
+      },
+      "intersections": [
+        {
+          "id": "yesilyurt",
+          "display_name": "Yeşilyurt Kavşağı",
+          "actuation": "sim_only",
+          "location": {
+            "lat": 38.40231,
+            "lon": 27.11627
+          },
+          "sumo_tls_id": "yesilyurt"
+        },
+        {
+          "id": "sokak_510",
+          "display_name": "Ali Rıza Avni Blv. × 510. Sokak",
+          "actuation": "sim_only",
+          "location": {
+            "lat": 38.40028,
+            "lon": 27.12142
+          },
+          "sumo_tls_id": "sokak_510"
+        },
+        {
+          "id": "kostence_koprusu",
+          "display_name": "Köstence Köprüsü",
+          "actuation": "sim_only",
+          "location": {
+            "lat": 38.39978,
+            "lon": 27.12815
+          },
+          "sumo_tls_id": "kostence_koprusu"
+        },
+        {
+          "id": "eski_izmir",
+          "display_name": "Eski İzmir Cd. × Yeşillik Cd.",
+          "actuation": "sim_only",
+          "location": {
+            "lat": 38.40212,
+            "lon": 27.12945
+          },
+          "sumo_tls_id": "eski_izmir"
+        }
+      ],
+      "results": null
+    },
+    {
+      "id": "konak_south_west",
+      "name": "Konak güneybatı (Halil Rıfat Paşa Cd., Mustafa Kemal Sahil Blv.)",
+      "twin": "izmir_pilot_a",
+      "demand": "counted",
+      "bbox": {
+        "lat_min": 38.41281,
+        "lat_max": 38.42383,
+        "lon_min": 27.12037,
+        "lon_max": 27.13367
+      },
+      "intersections": [
+        {
+          "id": "halil_rifat_pasa",
+          "display_name": "Halil Rıfat Paşa Cd. × Varyant",
+          "actuation": "sim_only",
+          "location": {
+            "lat": 38.41436,
+            "lon": 27.129
+          },
+          "sumo_tls_id": "halil_rifat_pasa"
+        },
+        {
+          "id": "mithatpasa_konak",
+          "display_name": "Mithatpaşa Cd. × Konak",
+          "actuation": "sim_only",
+          "location": {
+            "lat": 38.41403,
+            "lon": 27.12307
+          },
+          "sumo_tls_id": "mithatpasa_konak"
+        }
+      ],
+      "results": null
+    }
   ]
 }

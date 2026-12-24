@@ -97,6 +97,7 @@ def registry() -> str:
     reg = yaml.safe_load((CONTRACTS / "intersections.yaml").read_text(encoding="utf-8"))
     read = lambda n: json.loads((CONTRACTS / "registry" / n).read_text("utf-8"))  # noqa: E731
     plans, lanes = read("phase_plans.json")["plans"], read("lane_map.json")["intersections"]
+    results = read("area_results.json")["areas"]
     out = {
         "_note": NOTE,
         "status": reg["status"],
@@ -111,6 +112,8 @@ def registry() -> str:
         ],
         # IZUM cameras (observability only), from registry/cameras.json.
         "cameras": read("cameras.json")["cameras"],
+        # Further pilot areas: simulation only, shown as recorded results, never live.
+        "areas": [{**a, "results": results.get(a["id"])} for a in reg.get("areas", [])],
     }
     return json.dumps(out, indent=2, ensure_ascii=False) + "\n"
 
