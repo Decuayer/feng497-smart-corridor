@@ -18,7 +18,7 @@ Checked against the running demo stack (`make demo`). Severity: **high** = wrong
 | A12 | fresh clone | `make demo` from a new clone of `develop` (`769df93`) on other ports | – | – | Ready after 98 s, `make demo-check` passes, no error in the logs. Learned policies need `make checkpoints` and say so | none needed | checked |
 | A13 | dashboard, other tabs | Congestion, Before / after, Green wave, System performance opened and read | low | – | Screenshots; sources named on every card | "What is real" now names RECORDED | checked |
 | A14 | MQTT broker | The proposal's limit (at least 500 messages per second) had never been measured | medium | Question without an answer | [mqtt_throughput.json](../../integration/bench/mqtt_throughput.json) | Benchmark script; 2,000 messages/s of 2.2 kB arrive without loss (QoS 1, development computer, no logins) | fixed |
-| A15 | edge | No synthetic night, rain or fog images, although objective 3.4 names them | medium | Objective without a result | `edge/docs/dataset.md` | Planned with the camera work (M4): recall under simulated weather | open |
+| A15 | edge | No synthetic night, rain or fog images, although objective 3.4 names them | medium | Objective without a result | `edge/docs/dataset.md` | Recall measured on 369 test photos with synthetic night, rain and fog (`edge/reports/detection/REPORT.md`) | fixed |
 
 ## Proposal objectives
 
@@ -35,7 +35,7 @@ Status words: **met**, **partial** (works, but a limit or part is missing), **no
 | 3.3 Backend (FastAPI, MQTT, WebSocket, REST) | met | `backend/`, end-to-end tests in CI | Jetson input is replaced by the edge code on a Mac |
 | 3.3 BPR routing service | partial | `POST /route/recommend` | Recommends a split; it does not reroute simulated traffic |
 | 3.3 Operator dashboard and KPIs | met | `dashboard/`, this audit | – |
-| 3.4 Camera collection and synthetic weather images | partial | `edge/reports/flows/` | A15 |
+| 3.4 Camera collection and synthetic weather images | done (weather is simulated by image processing) | `edge/reports/flows/`, `edge/reports/detection/weather.json` | A15 |
 | 3.4 YOLOv8-nano, under 85 ms per frame | partial | [benchmark.json](../../edge/reports/detection/benchmark.json) | Met on the development Mac (p95 15.7–19.8 ms); no Jetson or TensorRT measurement |
 | 3.4 Detection and queue estimation | partial | `edge/reports/flows/`, `edge/reports/detection/REPORT.md` | Finds 71 % of the vehicles; no fire-truck class; queue in metres is an estimate |
 | 3.5 V2I radio with HMAC/AES | pending | Message format and checks run in `integration/testbench` | Radio hardware: Tolga |

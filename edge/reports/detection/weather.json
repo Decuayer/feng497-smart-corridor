@@ -1,0 +1,426 @@
+{
+ "conf": 0.25,
+ "classes": [
+  "car",
+  "bus",
+  "light_commercial",
+  "motorcycle"
+ ],
+ "names": {
+  "live": "yolov8n",
+  "offline": "yolov8m"
+ },
+ "models": {
+  "live": {
+   "clear": {
+    "recall": 0.7331,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.6634,
+      "precision": 0.4963,
+      "ap50": 0.5899
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8385,
+      "precision": 0.7297,
+      "ap50": 0.8242
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.6438,
+      "precision": 0.2461,
+      "ap50": 0.2353
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.7564,
+      "precision": 0.7239,
+      "ap50": 0.7949
+     }
+    }
+   },
+   "night": {
+    "recall": 0.6605,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.5644,
+      "precision": 0.473,
+      "ap50": 0.5147
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8012,
+      "precision": 0.8217,
+      "ap50": 0.826
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.5753,
+      "precision": 0.2625,
+      "ap50": 0.2046
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.6795,
+      "precision": 0.7681,
+      "ap50": 0.7305
+     }
+    }
+   },
+   "night_heavy": {
+    "recall": 0.3818,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.3168,
+      "precision": 0.4539,
+      "ap50": 0.2992
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.4907,
+      "precision": 0.8061,
+      "ap50": 0.5678
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.5205,
+      "precision": 0.2484,
+      "ap50": 0.1634
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.2885,
+      "precision": 0.7627,
+      "ap50": 0.4517
+     }
+    }
+   },
+   "rain": {
+    "recall": 0.6132,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.5,
+      "precision": 0.472,
+      "ap50": 0.4622
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.7702,
+      "precision": 0.7209,
+      "ap50": 0.7835
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.5205,
+      "precision": 0.2303,
+      "ap50": 0.177
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.641,
+      "precision": 0.7092,
+      "ap50": 0.702
+     }
+    }
+   },
+   "rain_heavy": {
+    "recall": 0.2652,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.1881,
+      "precision": 0.4318,
+      "ap50": 0.2252
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.4596,
+      "precision": 0.6379,
+      "ap50": 0.4907
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.1644,
+      "precision": 0.1667,
+      "ap50": 0.0701
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.2115,
+      "precision": 0.6875,
+      "ap50": 0.2835
+     }
+    }
+   },
+   "fog": {
+    "recall": 0.6909,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.6287,
+      "precision": 0.4704,
+      "ap50": 0.5547
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8261,
+      "precision": 0.7112,
+      "ap50": 0.8327
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.5753,
+      "precision": 0.2625,
+      "ap50": 0.191
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.6859,
+      "precision": 0.7133,
+      "ap50": 0.725
+     }
+    }
+   },
+   "fog_heavy": {
+    "recall": 0.6014,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.5644,
+      "precision": 0.4831,
+      "ap50": 0.5069
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.7702,
+      "precision": 0.6966,
+      "ap50": 0.803
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.4795,
+      "precision": 0.2632,
+      "ap50": 0.1801
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.5321,
+      "precision": 0.7217,
+      "ap50": 0.6009
+     }
+    }
+   }
+  },
+  "offline": {
+   "clear": {
+    "recall": 0.7872,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.7129,
+      "precision": 0.4377,
+      "ap50": 0.621
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8509,
+      "precision": 0.7527,
+      "ap50": 0.8624
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.6575,
+      "precision": 0.2264,
+      "ap50": 0.2187
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.8782,
+      "precision": 0.7527,
+      "ap50": 0.8633
+     }
+    }
+   },
+   "night": {
+    "recall": 0.772,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.698,
+      "precision": 0.4716,
+      "ap50": 0.6005
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8696,
+      "precision": 0.7735,
+      "ap50": 0.8741
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.6027,
+      "precision": 0.2328,
+      "ap50": 0.1851
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.8462,
+      "precision": 0.75,
+      "ap50": 0.8567
+     }
+    }
+   },
+   "night_heavy": {
+    "recall": 0.6588,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.5495,
+      "precision": 0.4549,
+      "ap50": 0.4843
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8385,
+      "precision": 0.7377,
+      "ap50": 0.8396
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.5205,
+      "precision": 0.2452,
+      "ap50": 0.1612
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.6795,
+      "precision": 0.7626,
+      "ap50": 0.7272
+     }
+    }
+   },
+   "rain": {
+    "recall": 0.6689,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.6485,
+      "precision": 0.4323,
+      "ap50": 0.5624
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.7516,
+      "precision": 0.7118,
+      "ap50": 0.7697
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.5205,
+      "precision": 0.2111,
+      "ap50": 0.1553
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.6795,
+      "precision": 0.6503,
+      "ap50": 0.6925
+     }
+    }
+   },
+   "rain_heavy": {
+    "recall": 0.4459,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.4109,
+      "precision": 0.3739,
+      "ap50": 0.3588
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.5776,
+      "precision": 0.7381,
+      "ap50": 0.597
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.3014,
+      "precision": 0.2018,
+      "ap50": 0.1173
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.4231,
+      "precision": 0.6535,
+      "ap50": 0.4489
+     }
+    }
+   },
+   "fog": {
+    "recall": 0.7872,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.703,
+      "precision": 0.4479,
+      "ap50": 0.6107
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8634,
+      "precision": 0.7514,
+      "ap50": 0.8647
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.6438,
+      "precision": 0.2282,
+      "ap50": 0.2149
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.8846,
+      "precision": 0.7582,
+      "ap50": 0.8705
+     }
+    }
+   },
+   "fog_heavy": {
+    "recall": 0.7838,
+    "per_class": {
+     "car": {
+      "instances": 202,
+      "recall": 0.6881,
+      "precision": 0.4728,
+      "ap50": 0.5984
+     },
+     "bus": {
+      "instances": 161,
+      "recall": 0.8882,
+      "precision": 0.7606,
+      "ap50": 0.8857
+     },
+     "light_commercial": {
+      "instances": 73,
+      "recall": 0.6301,
+      "precision": 0.246,
+      "ap50": 0.2199
+     },
+     "motorcycle": {
+      "instances": 156,
+      "recall": 0.8718,
+      "precision": 0.7391,
+      "ap50": 0.8419
+     }
+    }
+   }
+  }
+ },
+ "images": 369
+}
