@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "integration"))
 
-from testbench.link import Link, environment  # noqa: E402
+from testbench.link import Link, environment, file_values  # noqa: E402
 
 API = os.getenv("E2E_API", "http://localhost:8000")
 DASHBOARD_URL = os.getenv("E2E_DASHBOARD", "http://localhost:3000/")
@@ -89,6 +89,9 @@ def env():
     if not backend_ready():
         pytest.exit("the stack is not running: docker compose --profile demo up -d", returncode=2)
     env = dict(environment(ENV_FILE))
+    # tests/conftest.py puts made-up keys into the environment when both suites run together;
+    # the running stack has the keys of the file
+    env["V2I_KEYS"] = file_values(ENV_FILE)["V2I_KEYS"]
     # a stack on other ports (scripts/demo.sh, DEMO_MQTT_PORT): the broker is published there
     port = os.getenv("DEMO_MQTT_PORT") or env.get("DEMO_MQTT_PORT")
     if port:

@@ -170,7 +170,8 @@ export const TR: Record<string, string> = {
   // control bar
   "Demand {0} %": "Talep %{0}",
   "Simulation control": "Simülasyon kontrolü",
-  "last command {0}: {1}{2}": "son komut {0}: {1}{2}",
+  "last command {0}: {1} ({2})": "son komut {0}: {1} ({2})",
+  "last command {0}: {1}": "son komut {0}: {1}",
   Strategy: "Strateji",
   Controller: "Kontrolcü",
   "Strategy {0}": "Strateji {0}",
@@ -1320,7 +1321,6 @@ export const TR: Record<string, string> = {
   "p95 15.7 to 19.8 ms, by runtime": "p95 15,7–19,8 ms, çalıştırma ortamına göre",
   applied: "uygulandı",
   rejected: "reddedildi",
-  "last command {0}: {1} ({2})": "son komut {0}: {1} ({2})",
   "{0}, lane {1}; clears by itself": "{0}, {1}. şerit; kendiliğinden açılır",
   "operator-dispatched (simulation); preemption via its V2I frames":
     "operatör gönderdi (simülasyon); yeşil dalga V2I iletileriyle",
@@ -1332,4 +1332,5 @@ export const TR: Record<string, string> = {
     "Kuyruk: {1} yaklaşımında {0} duran araç (eşik {2}).",
   "Queue of {0} halting vehicles on the {1} approach (threshold {2}).":
     "Kuyruk: {1} yaklaşımında {0} duran araç (eşik {2}).",
+  "{0}: sent": "{0}: gönderildi",
 };

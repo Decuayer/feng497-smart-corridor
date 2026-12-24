@@ -45,6 +45,9 @@ bridge falls back to Webster and says so in the control bar.
 | Camera → twin | Camera → twin | Recorded session, counting accuracy, demand source badge |
 | Health | System performance | Measured latencies and status of every service |
 
+**Without internet:** run `make demo` once while online. After that it also starts offline: the build fails, the
+script says so and starts the images of the last build. The background map stays grey, everything else works.
+
 **Before the talk:** `python scripts/soak.py --minutes 60` runs the demo under load for an hour (strategy
 switches, incidents, ambulances) and fails on a crash, a broken signal rule or growing memory.
 

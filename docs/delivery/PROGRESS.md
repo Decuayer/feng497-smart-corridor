@@ -1,6 +1,6 @@
 # Final delivery: progress
 
-Updated 2026-12-24 13:40 (Istanbul). Work can resume from this file.
+Updated 2026-12-24 14:35 (Istanbul). Work can resume from this file.
 
 | Milestone | State |
 |---|---|
@@ -11,7 +11,7 @@ Updated 2026-12-24 13:40 (Istanbul). Work can resume from this file.
 | M5 results v3.0 | Done (#50, tag `demo-ready-M5`): `ai/reports/results_v3.0`, 972 runs, 0 violations |
 | M6 pilot areas | Done (#48, tag `demo-ready-M6`) |
 | M7 evidence | Done: all seven videos, deck, report chapter, number check. Rebuild after the afternoon count |
-| M8 final QA | All suites green, screenshots checked, soak running; open: fresh clone, offline run, secret scan |
+| M8 final QA | Soak, fresh clone, offline run, click-through, all suites: ok, see [FINAL_QA.md](FINAL_QA.md). Open: merge, tag `demo-ready-final` |
 
 ## Running jobs
 
@@ -19,10 +19,10 @@ Updated 2026-12-24 13:40 (Istanbul). Work can resume from this file.
 
 ## Next steps
 
-1. Soak result (`_local/soak_final.log`), then the PR of `feat/integration-final-qa`.
-2. Fresh clone, offline run, secret scan.
-3. Afternoon recording: count, compare with the morning.
-4. #40.
+1. Merge the PR of `feat/integration-final-qa`.
+2. Afternoon recording: count, compare with the morning, rebuild the evidence.
+3. #40.
+4. Tag `demo-ready-final`, final report.
 
 ## Branches
 

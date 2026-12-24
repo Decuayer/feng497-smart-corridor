@@ -11,14 +11,19 @@ from typing import Any
 import paho.mqtt.client as mqtt
 
 
-def environment(env_file: Path | None = None) -> dict[str, str]:
-    """Environment variables, with the file's values for those that are not set."""
+def file_values(env_file: Path) -> dict[str, str]:
+    """The settings of a .env file."""
     values = {}
-    for line in env_file.read_text("utf-8").splitlines() if env_file else ():
+    for line in env_file.read_text("utf-8").splitlines():
         key, sep, value = line.partition("=")
         if sep and not line.lstrip().startswith("#"):
             values[key.strip()] = value.strip()
-    return {**values, **os.environ}
+    return values
+
+
+def environment(env_file: Path | None = None) -> dict[str, str]:
+    """Environment variables, with the file's values for those that are not set."""
+    return {**(file_values(env_file) if env_file else {}), **os.environ}
 
 
 class Link:
