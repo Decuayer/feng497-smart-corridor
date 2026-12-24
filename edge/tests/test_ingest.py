@@ -76,10 +76,24 @@ async def test_snapshots_take_turns_on_one_connection(server):
 
 
 async def test_permanent_stream_is_thinned_out_to_the_wanted_rate(server):
-    live = Live(server, [("normal", "a")], mode="stream", hz=5)
-    supervisor = await live.run(2)
+    settings = fast()
+    settings.stream.inter_frame_timeout_s = 5  # a stalled CI runner is not a dead camera
+    live = Live(server, [("normal", "a")], settings, mode="stream", hz=5)
+
+    # Waits for 8 pictures, not for a time: a stalled runner gets fewer of them in 2 s.
+    async def stop_after_8():
+        while not (frame := live.supervisor.frames.peek("a")) or frame.seq < 8:
+            await asyncio.sleep(0.02)
+        live.stop.set()
+
+    watcher = asyncio.create_task(stop_after_8())
+    start = time.monotonic()
+    supervisor = await live.run(30)
+    elapsed = time.monotonic() - start
+    watcher.cancel()
     assert server.requests["/normal/a"] == 1
-    assert 7 <= supervisor.frames.peek("a").seq <= 10
+    # at most one picture every 1/5 s, plus the first one
+    assert 8 <= supervisor.frames.peek("a").seq <= 5 * elapsed + 1
     states = live.seen("a")
     assert states[0] is State.ONLINE and State.DEGRADED not in states  # not slow at the start
 
