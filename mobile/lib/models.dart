@@ -191,6 +191,77 @@ class RegistryLight {
   }
 }
 
+/// One strategy in an area: mean, 95 % CI and the paired change against today's plans.
+class AreaResult {
+  const AreaResult({
+    required this.strategy,
+    required this.delayVehH,
+    required this.ci,
+    required this.sideStreetS,
+    this.changePct,
+    this.changeCi,
+  });
+
+  final String strategy;
+  final double delayVehH;
+  final double ci;
+  final double? sideStreetS; // null: no side street vehicle was measured
+  final double? changePct; // null for today's plans
+  final double? changeCi;
+
+  /// The interval of the change does not include zero.
+  bool get clear => changePct != null && changePct!.abs() > (changeCi ?? 0);
+}
+
+/// `areas` of GET /registry: a pilot area with a simulation network of its own.
+class PilotArea {
+  const PilotArea({
+    required this.id,
+    required this.name,
+    required this.counted,
+    required this.lights,
+    required this.results,
+    required this.seeds,
+  });
+
+  final String id;
+  final String name;
+  final bool counted; // one street is counted; otherwise all traffic is assumed
+  final List<RegistryLight> lights;
+  final Map<String, List<AreaResult>> results; // by scenario
+  final int seeds;
+
+  factory PilotArea.fromJson(Map<String, dynamic> j) {
+    final scenarios = ((j['results'] as Map?)?['scenarios'] as Map?) ?? const {};
+    Map m(Object? v) => (v as Map?) ?? const {};
+    return PilotArea(
+      id: _s(j['id']),
+      name: _s(j['name']),
+      counted: j['demand'] == 'counted',
+      lights: ((j['intersections'] as List?) ?? const [])
+          .map((e) => RegistryLight.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      seeds: scenarios.values.isEmpty ? 0 : (m(scenarios.values.first)['seeds'] as List).length,
+      results: {
+        for (final sc in scenarios.entries)
+          '${sc.key}': [
+            for (final st in m(m(sc.value)['strategies']).entries)
+              AreaResult(
+                strategy: '${st.key}',
+                delayVehH: _d(m(m(st.value)['total_delay_veh_h'])['mean']),
+                ci: _d(m(m(st.value)['total_delay_veh_h'])['ci95']),
+                sideStreetS: (m(m(st.value)['side_street_delay_p95_s'])['mean'] as num?)
+                    ?.toDouble(),
+                changePct: (m(m(st.value)['total_delay_veh_h'])['change_pct'] as num?)?.toDouble(),
+                changeCi: (m(m(st.value)['total_delay_veh_h'])['change_ci95_pct'] as num?)
+                    ?.toDouble(),
+              ),
+          ],
+      },
+    );
+  }
+}
+
 class BriefingAlert {
   const BriefingAlert({
     required this.severity,

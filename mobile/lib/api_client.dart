@@ -136,6 +136,14 @@ class ApiClient {
         .toList();
   }
 
+  /// Further pilot areas: recorded simulation results, never live.
+  Future<List<PilotArea>> areas() async {
+    final j = await _send('GET', '/registry') as Map;
+    return ((j['areas'] as List?) ?? const [])
+        .map((e) => PilotArea.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   Future<List<IntersectionView>> intersections() async {
     final j = await _send('GET', '/intersections') as List;
     return j.map((e) => IntersectionView.fromJson(Map<String, dynamic>.from(e as Map))).toList();
