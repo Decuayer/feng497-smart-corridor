@@ -49,14 +49,14 @@ OPTIONS: dict[str, dict[str, tuple[str, str, str, str]]] = {
 }  # fmt: skip
 T = {
     "en": {"option": "Option", "cost": "Cost tier", "effort": "Complexity", "risk": "Main risk",
-           "pm": "Evening peak, delay", "am": "Morning peak, delay", "side": "Side streets p95, evening",
+           "pm": "Evening overload, delay", "am": "Morning peak, delay", "side": "Side streets p95, evening",
            "bus": "Buses, evening", "step": "Step", "better": "clear", "flat": "not clear", "worse": "clearly worse",
            "item": "Quantity",
            "rows": ("Vehicle hours saved per working day", "Vehicle hours saved per year", "Fuel saved per year (litres)",
                     "CO₂ avoided per year (t)", "Value of the time (million TL per year)", "Value of the fuel (million TL per year)"),
            "with": "with"},
     "tr": {"option": "Seçenek", "cost": "Maliyet sınıfı", "effort": "Uygulama zorluğu", "risk": "Ana risk",
-           "pm": "Akşam zirvesi, gecikme", "am": "Sabah zirvesi, gecikme", "side": "Yan sokaklar p95, akşam",
+           "pm": "Akşam aşırı yükü, gecikme", "am": "Sabah zirvesi, gecikme", "side": "Yan sokaklar p95, akşam",
            "bus": "Otobüsler, akşam", "step": "Adım", "better": "belirgin", "flat": "belirgin değil", "worse": "belirgin kötü",
            "item": "Büyüklük",
            "rows": ("İş günü başına kazanılan araç-saat", "Yılda kazanılan araç-saat", "Yılda kazanılan yakıt (litre)",

@@ -17,23 +17,23 @@ arasında açılır. "Camera → twin" sekmesi kayıtlı oturumu gösterir.
 
 | Süre | Ne yapılır (tıkla) | Ne söylenir | Seyirci ne görür |
 |---|---|---|---|
-| 0:00–1:30 | **Overview** | "Soru şu: akşam zirvesinde Alsancak neden kilitleniyor ve ne yapılabilir? Her şey simülasyonda." | Sorun → teşhis → denenen seçenekler → öneri → saha planı |
+| 0:00–1:30 | **Overview** | "Soru şu: akşam aşırı yükünde Alsancak neden kilitleniyor ve ne yapılabilir? Her şey simülasyonda." | Sorun → teşhis → denenen seçenekler → öneri → saha planı |
 | 1:30–3:00 | **Before / after**, Play | "Aynı trafik, aynı tohum. Solda bugünkü uzun çevrimli planlar (varsayım), sağda önerilen paket. Kırmızı noktalar duran araçlar." | İki harita yan yana, toplam gecikme sayacı |
 | 3:00–5:00 | **Live control**, **Shadow baseline**'ı işaretle, hız ×4 | "Şimdi aynı anda iki simülasyon çalışıyor: bizim strateji ve bugünkü planlar, aynı trafikle. İkisi de önce ısınıyor." | "Saved so far" tablosu dolmaya başlar (iki sütun da simülasyon) |
 | 5:00–6:30 | Strateji **B1 Optimised fixed**, sonra tekrar **S1 Max-pressure** | "Her ışık kendi fazının sonunda değişir; sarı ve tüm-kırmızı hiç kesilmez. Tablo her değişimde sıfırdan başlar, yani kimse öncekinin kazancını üstlenmez." | Durum satırında yeni strateji, olay günlüğünde değişiklik |
 | 6:30–8:00 | **Incident**: sokak ve şerit seç, **Block lane** | "Bir şerit kapandı; iki simülasyonda da aynı anda." | Haritada hizmet düzeyi harfleri, uyarı |
 | 8:00–9:30 | **Send ambulance** | "Ambulans imzalı bir V2I isteği gönderir. Işıklar sırayla yeşile döner, önce önündeki kuyruk boşaltılır." | ETA geri sayımı, rotadaki ışıklar |
 | 9:30–10:30 | **Congestion** | "Ağda kritik eşik 2.150 araç: üstünde sokaklar birbirini tıkar. Burada kuyruğun nedeni de yazar: ışık mı, arkadaki dolu sokak mı?" | MFD, darboğaz tablosu, hizmet düzeyi |
-| 10:30–11:30 | **Green wave** | "Tek bir kayıtlı koşu: yeşil dalga ile 283 s, onsuz 584 s. Genel sonuç 12 tohumdan: akşam zirvesinde yolculuk 583 s yerine 318 s, yani %45 daha kısa." | Zaman–mesafe diyagramı |
+| 10:30–11:30 | **Green wave** | "Tek bir kayıtlı koşu: yeşil dalga ile 283 s, onsuz 584 s. Genel sonuç 12 tohumdan: akşam aşırı yükünde yolculuk 583 s yerine 318 s, yani %45 daha kısa." | Zaman–mesafe diyagramı |
 | 11:30–13:30 | **Results** | "Güvenlik ihlali 0, bu hedef tuttu. Yolculuk süresi, CO₂ ve ambulans doğru yönde ama hedefin altında. Kavşaklardaki bekleme ise S1 ile arttı, yani tutmadı. Tutmayan hedefleri de gösteriyoruz." | Sonuç kartı, %95 güven aralıkları, seçenekler tablosu |
 | 13:30–14:00 | **System performance** | "Bu sayılar şu an bu bilgisayarda ölçülüyor." | Gecikme, mesaj hızı |
 | 14:00–15:00 | Slayta dön | "Işıklar kapasite yaratmaz; var olanı daha iyi dağıtır. Sıradaki adım sahada ölçüm." | Sınırlar, saha planı |
 
 ## Beklenen sayılar (ezber için)
 
-Akşam ve sabah zirvesi, %100 talep, 12 test tohumu. Değişimler bugünkü planlara (varsayım) göredir.
+Akşam aşırı yükü (normal akşamın yaklaşık üçte bir üzeri) ve sabah zirvesi, 12 test tohumu. Değişimler bugünkü planlara (varsayım) göredir.
 
-| | Akşam | Sabah |
+| | Akşam (aşırı yük) | Sabah |
 |---|---|---|
 | B1, yeniden ayarlanan sabit planlar: toplam gecikme | −%18 | −%9 |
 | S1, max-pressure: toplam gecikme | −%24 | −%10 |

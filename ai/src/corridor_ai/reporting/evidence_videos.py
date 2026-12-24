@@ -166,8 +166,8 @@ def jam(package: str, seed: int) -> Path:
                        begin_s=1800, window_s=speed * secs + 2, views=view))])  # fmt: skip
     size = (W, H - TOP - BOTTOM)
     scene, v = C.Scene(net, r["boxes"]["alsancak_station"], size, OSM), r["views"]["alsancak_station"]  # fmt: skip
-    page = Page("Akşam zirvesi: Alsancak Garı", source(r, speed), [
-        (0, "Akşam zirvesi, bugünkü planlar. Her şekil simülasyondaki bir araç."),
+    page = Page("Akşam aşırı yükü: Alsancak Garı", source(r, speed), [
+        (0, "Akşam aşırı yükü, bugünkü planlar. Her şekil simülasyondaki bir araç."),
         (12, "Yeşil yanıyor ama öndeki sokak dolu: araçlar kavşağı geçemiyor."),
         (27, "Dur-kalk dalgası geriye doğru ilerliyor; fren lambaları bunu gösterir."),
         (43, "Kuyruk uzunluğu dur çizgisinden son duran araca kadar ölçülür."),

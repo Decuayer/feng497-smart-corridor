@@ -67,7 +67,7 @@ engineering judgement (ASSUMPTION), not a cost estimate.
 
 <!-- auto:appraisal -->
 
-| Option | Evening peak, delay | Morning peak, delay | Side streets p95, evening | Buses, evening | Cost tier | Complexity | Main risk |
+| Option | Evening overload, delay | Morning peak, delay | Side streets p95, evening | Buses, evening | Cost tier | Complexity | Main risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | B1: re-time the fixed plans | −18.4 % (−20.4 … −16.5), clear | −8.6 % (−11.4 … −5.8), clear | −27.2 % (−63.2 … +8.8), not clear | −35.9 % (−40.3 … −31.6), clear | quick win | low: new plans in the existing controllers | plans age when traffic changes |
 | B2: vehicle-actuated | −12.5 % (−15.4 … −9.6), clear | +23.9 % (+19.3 … +28.5), clearly worse | +54.2 % (+9.9 … +98.5), not clear | −37.4 % (−43.2 … −31.5), clear | medium | medium: detectors on every approach | long greens feed full streets |
@@ -89,7 +89,7 @@ Each step is useful on its own, and each is compared with today's plans on today
 
 <!-- auto:steps -->
 
-| Step | Evening peak, delay | Morning peak, delay | Side streets p95, evening |
+| Step | Evening overload, delay | Morning peak, delay | Side streets p95, evening |
 | --- | --- | --- | --- |
 | B1: re-time the fixed plans | −18.4 % (−20.4 … −16.5), clear | −8.6 % (−11.4 … −5.8), clear | −27.2 % (−63.2 … +8.8), not clear |
 | S1: max-pressure | −23.9 % (−27.4 … −20.4), clear | −9.6 % (−13.6 … −5.6), clear | +69.9 % (+35.0 … +104.9), not clear |

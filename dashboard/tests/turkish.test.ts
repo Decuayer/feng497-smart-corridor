@@ -28,7 +28,7 @@ describe("Turkish interface", () => {
   it("translates the parts of composed texts", () => {
     setUiLang("tr");
     expect(translate("Drivers lose 25 % less time in the evening peak.")).toBe(
-      "Sürücüler akşam zirvesinde %25 daha az zaman kaybediyor.",
+      "Sürücüler akşam aşırı yükünde %25 daha az zaman kaybediyor.",
     );
     expect(translate("Fixed-time · Off-peak · demand: IZUM profile · ×2")).toBe(
       "Sabit süreli · Zirve dışı · talep: İZUM profili · ×2",

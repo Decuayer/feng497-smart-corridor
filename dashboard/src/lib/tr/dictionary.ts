@@ -639,7 +639,7 @@ export const TR: Record<string, string> = {
   // overview
   "Real congestion": "Gerçek sıkışıklık",
   "The twin asks for 100 % of the peak demand: the morning was counted by IZUM, the evening is estimated from it. Queues reach back over several junctions and some vehicles cannot even enter.":
-    "İkiz, zirve talebinin %100'ünü yola çıkarır: sabahı İZUM saydı, akşam ondan tahmin edildi. Kuyruklar birkaç kavşak geriye uzanır, bazı araçlar bölgeye giremez bile.",
+    "İkiz, zirve talebinin %100'ünü yola çıkarır: sabahı İZUM saydı, akşam ondan tahmin edildi ve normalin yaklaşık üçte bir üzerinde. Kuyruklar birkaç kavşak geriye uzanır, bazı araçlar bölgeye giremez bile.",
   Diagnosis: "Teşhis",
   "Full streets block the junctions behind them, so green time is lost. Signals can share out the road space better; they cannot add any.":
     "Dolu sokaklar arkalarındaki kavşakları tıkar ve yeşil süre boşa gider. Sinyaller yolu daha iyi paylaştırabilir; yeni yol ekleyemez.",
@@ -656,7 +656,7 @@ export const TR: Record<string, string> = {
   "FENG 497 capstone, Izmir University of Economics":
     "FENG 497 bitirme projesi, İzmir Ekonomi Üniversitesi",
   "Story of the study": "Çalışmanın öyküsü",
-  "Evening peak with today's plans": "Bugünkü planlarla akşam zirvesi",
+  "Evening peak with today's plans": "Bugünkü planlarla akşam aşırı yükü",
   "With the strategy for the pilot: {0}": "Pilot için önerilen stratejiyle: {0}",
   "Source: {0}; {1} seeds. Simulation, not a measurement in the street.":
     "Kaynak: {0}; {1} tohum. Simülasyon, sokakta ölçüm değil.",
@@ -681,7 +681,7 @@ export const TR: Record<string, string> = {
     "gerçek (OpenStreetMap), planlar tahmin (Webster)",
   "Traffic demand": "Trafik talebi",
   "morning peak: 100 % of the IZUM counts; evening peak: estimated from them with the daily profile; live or recorded Tekel camera counts when selected":
-    "sabah zirvesi: İZUM sayımlarının %100'ü; akşam zirvesi: günlük profille onlardan tahmin; seçilirse canlı ya da kayıtlı Tekel kamera sayımı",
+    "sabah zirvesi: İZUM sayımlarının %100'ü; akşam: günlük profille onlardan tahmin, normalin yaklaşık üçte bir üzerinde; seçilirse canlı ya da kayıtlı Tekel kamera sayımı",
   "real public IZUM streams, a replayed recording or a synthetic test feed, labelled LIVE, RECORDED or SYNTHETIC on every camera; numbers only, never used for signal control":
     "gerçek halka açık İZUM yayınları, kayıttan oynatma ya da sentetik deneme verisi; her kamerada CANLI, KAYIT ya da SENTETİK etiketi; yalnızca sayılar, sinyal kontrolünde kullanılmaz",
   "Traffic lights, ESP32, V2I radio": "Trafik ışıkları, ESP32, V2I radyosu",
@@ -737,14 +737,14 @@ export const TR: Record<string, string> = {
   "learned policy, one agent per light": "öğrenilmiş politika, ışık başına bir ajan",
   "learned policy that also sees congestion downstream":
     "öndeki tıkanıklığı da gören öğrenilmiş politika",
-  "Evening peak, 100 % demand (estimated)": "Akşam zirvesi, %100 talep (tahmin)",
+  "Evening peak, 100 % demand (estimated)": "Akşam aşırı yükü, %100 talep (tahmin)",
   "Morning peak, 100 % demand (counted)": "Sabah zirvesi, %100 talep (sayım)",
-  "Evening peak, 110 %": "Akşam zirvesi, %110",
-  "Evening peak, 120 %": "Akşam zirvesi, %120",
-  "Evening peak +10 %": "Akşam zirvesi +%10",
-  "Evening peak +20 %": "Akşam zirvesi +%20",
-  "Evening peak with an incident": "Olaylı akşam zirvesi",
-  "Evening peak with emergency vehicles": "Acil durum araçlı akşam zirvesi",
+  "Evening peak, 110 %": "Akşam aşırı yükü, %110",
+  "Evening peak, 120 %": "Akşam aşırı yükü, %120",
+  "Evening peak +10 %": "Akşam aşırı yükü +%10",
+  "Evening peak +20 %": "Akşam aşırı yükü +%20",
+  "Evening peak with an incident": "Olaylı akşam aşırı yükü",
+  "Evening peak with emergency vehicles": "Acil durum araçlı akşam aşırı yükü",
   "Event on the Kordon": "Kordon'da etkinlik",
   "Off-peak": "Zirve dışı",
   "Live camera (Tekel)": "Canlı kamera (Tekel)",
@@ -782,7 +782,7 @@ export const TR: Record<string, string> = {
   "Base demand ×1.0": "Temel talep ×1,0",
   "Base demand ×1.5": "Temel talep ×1,5",
   "Morning peak (IZUM)": "Sabah zirvesi (İZUM)",
-  "Evening peak (IZUM)": "Akşam zirvesi (İZUM)",
+  "Evening peak (IZUM)": "Akşam aşırı yükü (İZUM)",
   "Incident (lane blocked)": "Olay (şerit kapalı)",
   "Camera session {0}-{1}-{2} {3}": "Kamera kaydı {0}-{1}-{2} {3}",
 
@@ -985,7 +985,7 @@ export const TR: Record<string, string> = {
 
   // composed sentences
   "Drivers lose {0} % {1} time in the evening peak.":
-    "Sürücüler akşam zirvesinde %{0} {1} zaman kaybediyor.",
+    "Sürücüler akşam aşırı yükünde %{0} {1} zaman kaybediyor.",
   "{0} % {1} vehicles finish their trip in the same time.":
     "Aynı sürede %{0} {1} araç yolculuğunu bitiriyor.",
   "The network emits {0} % {1} CO₂.": "Ağ %{0} {1} CO₂ salıyor.",

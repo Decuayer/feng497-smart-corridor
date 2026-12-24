@@ -16,7 +16,7 @@ def slides(d, R) -> None:
     s1, b1 = R.vs(PM, S1), R.vs(PM, "b1")
     wave = R.ev(PM, "b0", "wave")
     runs, crit = tr(R.meta["runs"]), tr(R.meta["critical_vehicles"])
-    peaks = [("Akşam zirvesi", PM), ("Sabah zirvesi", AM)]
+    peaks = [("Akşam, aşırı yük", PM), ("Sabah zirvesi", AM)]
 
     # 1
     s = d.slide("İzmir Akıllı Koridor", "Sorumuz basit: Alsancak–Konak'taki sıkışıklığa trafik ışıklarıyla ne yapılabilir, ne yapılamaz? Bugün göstereceğim her sonuç simülasyondan geliyor. Hiçbir gerçek ışığa komut göndermiyoruz.\nEkibi tanıt: Öykü simülasyon, Demir yapay zekâ ve entegrasyon, Ario arka uç, panel ve mobil, Efe kamera, Tolga donanım, Ayça analiz.", dark=True)  # fmt: skip
@@ -59,7 +59,7 @@ def slides(d, R) -> None:
 
     # 2
     s = d.slide(
-        "Zirvede Alsancak'a sokakların taşıyabileceğinden fazla araç giriyor",
+        "Aşırı yükte Alsancak'a sokakların taşıyabileceğinden fazla araç geliyor",
         f"Ağda yaklaşık {crit} araçtan sonra eklenen her araç, geçen araç sayısını azaltıyor. Bugünkü planlarla akşam, baktığımız 90 dakikanın {tr(R.mean(PM, 'b0', 'above_critical'))} dakikası bu sınırın üzerinde. Videoyu oynat: tek bir koşu, araç düzeyinde.",
         R.source,
     )
@@ -128,7 +128,7 @@ def slides(d, R) -> None:
     # 5
     s = d.slide(
         "Dijital ikiz kilitlenmeyi gösteriyor ama kusursuz bir kopya değil",
-        "Sokaklar OpenStreetMap'ten. GEH hedefi zirvelerde tutmuyor. Bu yüzden stratejileri birbiriyle karşılaştırıyoruz; İzmir'de şu kadar dakika kazanılır demiyoruz.\nKendi bulduğumuz iki hata: akşam katsayısı 1,14 değil 0,85 olmalıydı, yani buradaki 'akşam %100' sayılan yollarda yaklaşık %134 yük demek. Ayrıca akşam talebinin %25'i üç kavşağın içinde bitiyor. İkisi de yeni sürümde düzeltiliyor; karşılaştırmalar aynı trafikle yapıldığı için geçerli.",
+        "Sokaklar OpenStreetMap'ten. GEH hedefi zirvelerde tutmuyor. Bu yüzden stratejileri birbiriyle karşılaştırıyoruz; İzmir'de şu kadar dakika kazanılır demiyoruz.\nKendi bulduğumuz iki hata: akşam katsayısı 1,14 değil 0,85 olmalıydı, yani buradaki 'akşam %100' sayılan yollarda yaklaşık %134 yük demek. Ayrıca akşam talebinin %25'i üç kavşağın içinde bitiyor. Üçüncü bir zayıflık: trafiği bugünkü planların kapasitesine göre dağıtmıştık. Bu varsayımı kaldırınca B1 ve S1 yine bugünkü planları geçiyor, ama kazanç daha küçük; bunu şimdilik yalnızca üç ayar tohumuyla gördük. Yeni ikiz v3'te ise sıralama bu varsayıma göre tersine dönüyor, bu yüzden v3'ü sıralama için kullanmıyoruz.",
         "Kaynak: simulation/validation/REPORT_v2.md, docs/presentation/gap_register.md (G29, G30)",
     )
     d.table(
@@ -139,13 +139,15 @@ def slides(d, R) -> None:
         [
             ["Doğrulama (GEH < 5, hedef %85)", "Ölçülen", "Durum"],
             ["Sabah zirvesi", "%38", "tutmadı"],
-            ["Akşam zirvesi", "%0", "tutmadı"],
+            ["Akşam, aşırı yük", "%0", "tutmadı"],
             ["Zirve dışı", "%88", "tuttu"],
         ],
         {"tuttu": GREEN, "tutmadı": RED},
         row_h=0.5,
     )
-    d.text(s, 0.6, 3.95, 6.6, 0.4, "Kendi bulduğumuz iki hata", size=18, bold=True, color=TC.TEXT_2)
+    d.text(
+        s, 0.6, 3.95, 6.6, 0.4, "Kendi bulduğumuz zayıflıklar", size=18, bold=True, color=TC.TEXT_2
+    )
     d.text(
         s,
         0.6,
@@ -155,7 +157,7 @@ def slides(d, R) -> None:
         [
             "- Akşam katsayısı 1,14 yerine 0,85 olmalıydı: buradaki “akşam %100” bir aşırı yük senaryosu.",
             "- Akşam talebinin %25'i üç kavşağın içinde bitiyor.",
-            "- Stratejiler aynı trafikte karşılaştırıldığı için sıralama geçerli; ikisi de yeni sürümde düzeltiliyor.",
+            "- Trafik, bugünkü planların kapasitesine göre dağıtılmıştı. Bu varsayım olmadan da B1 ve S1 bugünkü planları geçti, ama kazanç daha küçük (3 ayar tohumu).",
         ],
         size=16,
     )
@@ -188,7 +190,7 @@ def slides(d, R) -> None:
             [
                 (f"{tr(R.mean(PM, 'b0', 'spillback'), 1)} saat ", {"b": True, "c": RED, "s": 24}),
                 (
-                    f"yeşil, akşam zirvesinde bütün ışıklarda toplam olarak boşa gidiyor. Yeniden ayarlanan planlarla {less(R.vs(PM, 'b1', 'spillback')['pct'])}, max-pressure ile {less(R.vs(PM, S1, 'spillback')['pct'])}.",
+                    f"yeşil, akşam aşırı yükünde bütün ışıklarda toplam olarak boşa gidiyor. Yeniden ayarlanan planlarla {less(R.vs(PM, 'b1', 'spillback')['pct'])}, max-pressure ile {less(R.vs(PM, S1, 'spillback')['pct'])}.",
                     {"s": 18},
                 ),
             ]
@@ -255,7 +257,7 @@ def slides(d, R) -> None:
             ("B1", vals["b1"], None, TC.ACCENT_5),
             ("S1", vals[S1], None, GREEN),
         ],
-        title="Araç başına gecikme (saniye), akşam zirvesi",
+        title="Araç başına gecikme (saniye), akşam aşırı yükü",
         legend=True,
     )
     d.card(
