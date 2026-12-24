@@ -1,0 +1,98 @@
+{
+  "am_peak_100": {
+    "hour": "am",
+    "factor": 1.0,
+    "routes": 71,
+    "total_vph": 15841,
+    "counts_vph": {},
+    "entries_wanted_vph": 15922,
+    "entries_unmet_vph": 81,
+    "shadow_prices": [],
+    "tightest_edges": [
+      [
+        "636894788#3",
+        0.6
+      ],
+      [
+        "466045672#0",
+        0.6
+      ],
+      [
+        "387913766",
+        0.6
+      ],
+      [
+        "243807218",
+        0.6
+      ],
+      [
+        "243807213",
+        0.6
+      ]
+    ]
+  },
+  "pm_peak_100": {
+    "hour": "pm",
+    "factor": 1.0,
+    "routes": 43,
+    "total_vph": 13534,
+    "counts_vph": {},
+    "entries_wanted_vph": 13534,
+    "entries_unmet_vph": 0,
+    "shadow_prices": [],
+    "tightest_edges": [
+      [
+        "636894788#3",
+        0.6
+      ],
+      [
+        "466045672#0",
+        0.6
+      ],
+      [
+        "387913766",
+        0.6
+      ],
+      [
+        "243807218",
+        0.6
+      ],
+      [
+        "243807213",
+        0.6
+      ]
+    ]
+  },
+  "offpeak": {
+    "hour": "off_peak",
+    "factor": 1.0,
+    "routes": 43,
+    "total_vph": 12780,
+    "counts_vph": {},
+    "entries_wanted_vph": 12780,
+    "entries_unmet_vph": 0,
+    "shadow_prices": [],
+    "tightest_edges": [
+      [
+        "636894788#3",
+        0.6
+      ],
+      [
+        "466045672#0",
+        0.6
+      ],
+      [
+        "387913766",
+        0.6
+      ],
+      [
+        "243807218",
+        0.6
+      ],
+      [
+        "243807213",
+        0.6
+      ]
+    ]
+  }
+}

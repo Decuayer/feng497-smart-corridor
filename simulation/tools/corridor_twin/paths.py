@@ -10,7 +10,8 @@ TWIN = "izmir_twin_v1"
 NET_DIR = SIM_DIR / "network" / TWIN
 SCEN_DIR = SIM_DIR / "scenarios" / TWIN
 CONFIG = NET_DIR / "build_config.yaml"
-TWINS = ("izmir_twin_v1", "izmir_twin_v2", "izmir_twin_v3")
+# a twin is a folder with a build configuration (docs/adding_a_pilot_area.md)
+TWINS = tuple(sorted(p.parent.name for p in SIM_DIR.glob("network/izmir_*/build_config.yaml")))
 VALIDATION_DIR = SIM_DIR / "validation"
 
 

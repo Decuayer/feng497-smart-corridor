@@ -242,7 +242,7 @@ def stage1(cfg: BuildConfig, types: Path, out: Path, gen_joins: Path) -> Path:
     net_f = _stage1_pass(cfg, types, patch, True, work / "stage1a.net.xml.gz", work / "joins_a.xml")
     joins = read_joins(work / "joins_a.xml")
     short_m = float(cfg.raw["tls_rules"]["absorb_short_links_m"])
-    for k in range(4):
+    for k in range(int(cfg.raw["tls_rules"].get("absorb_rounds", 4))):
         net = sumolib.net.readNet(str(net_f), withPrograms=True)
         pilots = resolve_pilots(net, cfg, joins)
         ctl = set(pilots.values()) | {

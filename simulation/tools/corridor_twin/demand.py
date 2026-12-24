@@ -368,6 +368,8 @@ def bus_frequencies(cfg: TwinConfig, hour: str) -> dict[str, dict[str, Any]]:
     """Weekday departures per group in the modelled hour (inbound = to Konak)."""
     import pandas as pd
 
+    if not cfg.raw["demand"].get("buses"):
+        return {}
     spec = cfg.raw["demand"]["buses"]
     lines = pd.read_csv(cfg.data_file(spec["lines_file"]), sep=";")
     times = pd.read_csv(cfg.data_file(spec["times_file"]), sep=";")
@@ -406,6 +408,11 @@ def bus_ends(cfg: TwinConfig) -> dict[str, list[str]]:
     """`demand.buses.ends`: group (or `konak`: exit and entry on the coast road) -> [entry, exit]
     for twins whose roads end elsewhere than those of v1."""
     return cfg.raw["demand"]["buses"].get("ends") or {}
+
+
+def network_bus_routes(cfg: TwinConfig, net) -> dict[str, dict[str, list[str]]]:
+    """Bus routes of this twin; none for an area without `demand.buses`."""
+    return bus_routes(net, bus_ends(cfg)) if cfg.raw["demand"].get("buses") else {}
 
 
 def bus_routes(net, ends: dict[str, list[str]] | None = None) -> dict[str, dict[str, list[str]]]:

@@ -1,0 +1,190 @@
+# Pilot area B: Yeşilyurt - Köstence Köprüsü - Eski İzmir Cd. (docs/adding_a_pilot_area.md).
+# Same builder and same rules as izmir_twin_v3. Differences: its own streets, NO traffic count exists
+# inside the area (the demand is an ASSUMPTION from road classes), no buses.
+
+osm:
+  file: data/raw/osm/izmir_pilot_b/area.osm      # Overpass extract of 2026-12-24T05:12:52Z (query.txt beside it)
+  sha256: 912a2da9a1eba95a5aa8c3c07ac863546453366922c9280d0f5070b1ef7923be
+
+# Untagged urban arterials: 50 km/h (general urban limit in Turkey, ASSUMPTION).
+# OSM maxspeed tags always win (netconvert uses them over the type speed).
+urban_speed:
+  kmh: 50
+  types: [trunk, trunk_link, primary, primary_link, secondary, secondary_link,
+          tertiary, tertiary_link]
+
+netconvert:
+  # Stage 1: OSM -> network. Every option checked against `netconvert --help` (SUMO 1.28).
+  keep-edges.by-type: [highway.trunk, highway.trunk_link, highway.primary, highway.primary_link,
+                       highway.secondary, highway.secondary_link, highway.tertiary,
+                       highway.tertiary_link, highway.unclassified, highway.residential]
+  keep-edges.by-vclass: [passenger]
+  remove-edges.isolated: true
+  osm.turn-lanes: true
+  osm.lane-access: true
+  geometry.remove: true
+  junctions.join: true
+  junctions.join-dist: 10     # tuned: 10 / 15 / 20 compared; 10 gives the fewest <2 m multi-lane edges
+  junctions.corner-detail: 5
+  roundabouts.guess: true
+  ramps.guess: true
+  no-turnarounds.except-deadend: true
+  tls.guess-signals: true
+  tls.guess-signals.dist: 25
+  tls.join: true
+  tls.join-dist: 25
+  tls.discard-simple: true
+  tls.default-type: static
+  tls.layout: opposites
+  tls.yellow.time: 3          # project limits (CLAUDE.md): yellow 3 s, all-red 1 s,
+  tls.allred.time: 1          # min green 10 s, max green 60 s
+  tls.min-dur: 10
+  tls.left-green.time: 10     # protected-left phases are at least min green
+  output.street-names: true
+  output.original-names: true
+
+tls_rules:
+  # Separate controllers whose signalised nodes are closer than this become one
+  # joined controller (one controller per physical intersection).
+  merge_within_m: 25
+  # Nodes linked to a pilot or signalised junction by an edge shorter than this are
+  # joined into it (a queue cannot fit on such a link; v0's 0.1 m edge caused 56
+  # wrong-lane teleports). Applied repeatedly to netconvert's + the manual joins.
+  absorb_short_links_m: 10
+  absorb_rounds: 10           # the slip roads at Köstence Köprüsü need more than the default 4
+  # Lights with a single green phase (e.g. mid-block pedestrian signals; no
+  # pedestrians are simulated) control no conflicting vehicle streams: unset them.
+  unset_single_phase: true
+  # Phase plans of EVERY light are rebuilt from the distinct green states:
+  # green (clamped to [min, max]) -> yellow 3 s -> all-red 1 s, as the PhaseMachine shows.
+  # A green state is a near-duplicate if its green links are a subset of another
+  # state's green links and the two differ by at most this many links; it is dropped.
+  near_duplicate_max_links: 2
+  # Phase synthesis by approach groups (corridor_ai.netbuild.synth): used for a light
+  # when it needs fewer green phases than netconvert's plan (e.g. large joined
+  # junctions), with the cycle split equally between its greens.
+  # The cycle split here only gives the build a first program; the final greens come
+  # from Webster (section `webster`).
+  synthesis: {enabled: true, cycle_s: 90}
+  green_s: {min: 10, max: 60}
+
+# KPI points of the area; ids are DRAFT until the contract accepts them.
+pilot:
+  yesilyurt: {seed: ["5462749000"], name: "Yeşilyurt Kavşağı"}
+  sokak_510: {seed: ["255775015"], name: "Ali Rıza Avni Blv. × 510. Sokak"}
+  kostence_koprusu: {seed: ["2503094370"], name: "Köstence Köprüsü"}
+  eski_izmir: {seed: ["12826209144"], name: "Eski İzmir Cd. × Yeşillik Cd."}
+
+corridor:
+  routes:
+    yesilyurt_to_eski_izmir: {order: [yesilyurt, sokak_510, kostence_koprusu, eski_izmir]}
+    eski_izmir_to_yesilyurt: {order: [eski_izmir, kostence_koprusu, sokak_510, yesilyurt]}
+  kpi_route: yesilyurt_to_eski_izmir
+  class_weight: {trunk: 1.0, primary: 1.0, secondary: 1.0, trunk_link: 1.5, primary_link: 1.5,
+                 secondary_link: 1.5, tertiary: 2.0, tertiary_link: 2.0, default: 5.0}
+
+patches: {nodes: null, edges: null, connections: null, tllogic: null}
+
+# ---------------------------------------------------------------- network fixes (FIXES.md)
+fixes:
+  zipper_merges: true              # F01: arterial merges with more lanes in than out alternate
+  merge_compatible_phases: true    # F14: compatible and side-street-only phases merged
+  signals: []
+
+outputs:
+  net: twin.net.xml.gz
+  corridor: corridor.yaml
+  generated_dir: generated          # build report, plans, counts (committed, small)
+  work_dir: .cache/build_pilot_b            # simulation-relative, gitignored intermediates
+
+camera_approaches: {}               # none counted yet
+
+# ---------------------------------------------------------------- signal plans
+# ASSUMPTION: estimated, not field plans. Real controller plans of the municipality are
+# not available. Webster's method on the design-hour demand (am_peak lane flows from
+# the sampled routes), within the project limits.
+webster:
+  design_scenario: am_peak_100
+  saturation_veh_h_per_lane: 1800    # ASSUMPTION: urban arterial, no heavy-vehicle data
+  lost_time_per_phase_s: 4           # yellow 3 s + all-red 1 s (no start-up loss model)
+  max_y_total: 0.9                   # Y is capped below 1 so the formula stays finite
+  # ASSUMPTION: today's plans are one long-cycle plan all day, 90-120 s as is usual on urban
+  # arterials. The twin is calibrated on these plans and the study's baseline B0 is the same plans.
+  cycle_s: {min: 90, max: 120}
+  # A lane served in k green phases counts 1/k of its flow in each of them.
+
+# ---------------------------------------------------------------- demand
+demand:
+  izum:
+    file_env: IZUM_COUNTS_PATH       # raw counts stay local; aggregates go to generated/
+    default_file: data/raw/izbb_open/izmir-ili-arac-sayim-verileri.xlsx   # portal, 2026-12-21
+    since: "2024-01-01"              # recent weekdays only
+    weekdays_only: true
+    points: {}                       # no published count inside the area
+    # Time-of-day profile relative to the AM peak hour. Only Anadolu Cd. (outside the
+    # network) is counted in both peaks and the evening shoulder, so its ratios scale
+    # the Cumhuriyet AM counts to the other hours (ASSUMPTION: same daily shape).
+    profile_artery: Anadolu Caddesi
+    profile_method: daily_totals     # v2 mixed normal and reversible lanes (x1.14 instead of x0.85)
+    am_window: ["07:00", "09:00"]    # mean of 07-08 and 08-09 on the profile artery
+  # Demand method of v2: a linear programme over arterial cordon routes (corridor_twin/od.py).
+  # The counts are met first, at 100 %; then the assumed entry loads; never above capacity.
+  method: lp
+  lp:
+    strict_cordon: true              # no entries inside a junction (v2 had three, see REPORT_v3.md)
+    counts_over_entry_load: true     # a count is observed, an entry load is assumed
+    # [share of capacity, extra seconds per vehicle above it]: drivers avoid full streets and
+    # turns. ASSUMPTION, shaped like the BPR curve on a 1-2 min link.
+    delay_steps: [[0.6, 30], [0.75, 90], [0.85, 300]]
+    rounds: 10                       # O/D <-> Webster alternations for the design hour
+    design_relax: 1.15               # capacities x this when designing the next plan
+    # Entry load for which the plans of today (B0) are designed; the morning peak carries 0.38.
+    # ASSUMPTION: plans in the field are older than the traffic. Chosen on the calibration seeds,
+    # see simulation/validation/calibration_v3_log.md.
+    design_entry_load: 0.254
+    saturation_veh_h_per_lane: 1800  # as in `webster`
+    capacity_use: {am: 0.92, pm: 0.92, off_peak: 0.92}
+    max_route_share: 0.35            # ASSUMPTION: at most this share of an entry on one route
+  # Unobserved arterial entries: lanes x class rate (capacity at g/C 0.5) x `entry_load`.
+  # ASSUMPTION, calibrated (simulation/validation/REPORT_v2.md).
+  entry_rate_veh_h_per_lane: {trunk: 900, primary: 900, secondary: 700, tertiary: 500, default: 0}
+  # One load for all periods, scaled by the daily profile (1 : 0.851 : 0.803). Free loads per period
+  # fitted the counts better with empty side streets in the morning peak, which is not credible.
+  entry_load: {am: 0.38, pm: 0.323, off_peak: 0.305}
+  interval_s: 900                    # count intervals (15 min)
+
+# ---------------------------------------------------------------- driver behaviour
+# Calibrated within published ranges (REPORT_v3.md: 68 points on seeds 2000-2001, the four best
+# again on 2010-2012; the point that fits the counts best
+# (not the best score, see calibration_v3_log.md), then the entry load alone on 2000, 2001, 2010). `tau` must not be below the 1 s step.
+behaviour:
+  common: {tau: 1.023, minGap: 1.746, sigma: 0.258, speedDev: 0.099, impatience: 0.488,
+           jmTimegapMinor: 1.471, lcStrategic: 2.002}
+  reroute_share: 0.021
+  reroute_s: 180
+
+# ---------------------------------------------------------------- validation and calibration
+validation:
+  max_backlog_share: 0.02
+  report: pilot_b
+  approaches: []
+  speed_segments: []
+
+# ---------------------------------------------------------------- scenarios
+# 30-min warm-up + 1 h peak + 30-min cool-down, 15-min demand shape, Poisson arrivals.
+scenarios:
+  warmup_s: 1800
+  hour_s: 3600
+  cooldown_s: 1800                   # the queues dissolve: needed for the recovery time
+  time_to_teleport_s: 600            # long: a teleport is a failure KPI, not a relief valve
+  # ASSUMPTION: shoulder -> peak -> shoulder; the hour is normalised to the hourly count.
+  shape: {warmup: [0.7, 0.85], hour: [0.95, 1.05, 1.05, 0.95], cooldown: [0.6, 0.45]}
+  seeds:
+    train: [0, 1, 2, 3, 4]
+    calibration: [2000, 2001, 2002]
+    validation: [3100, 3101, 3102, 3103, 3104]   # 3000-3004 were used for tuning (calibration log)
+    test: [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111]
+  list:
+    am_peak_100: {label: "AM peak, assumed demand", hour: am, description: "Morning rush, entry loads from road classes."}
+    pm_peak_100: {label: "PM peak, assumed demand", hour: pm, description: "Evening rush, 0.851 of the morning."}
+    offpeak: {label: "Weekday off-peak, assumed demand", hour: off_peak, description: "A normal hour outside the rush."}
