@@ -14,6 +14,7 @@ import typer
 from . import check_opencv_install, paths
 from .logs import use_json_logs
 
+GUARD_EXIT = 3  # a live command was stopped by a server guard (flow/schedule.py)
 app = typer.Typer(no_args_is_help=True, add_completion=False, pretty_exceptions_enable=False)
 
 _DURATION = re.compile(r"(\d+(?:\.\d+)?)(s|m|h)")
@@ -429,7 +430,7 @@ def record_flows(
     live: bool = typer.Option(False, "--live", help="Really connect to the municipal server."),
     session: str = typer.Option(..., help="Session name, e.g. morning, midday, afternoon."),
     minutes: float = typer.Option(45, help="Length; clipped to the limits below and 17:00."),
-    hz: float = typer.Option(8.0, min=1, max=12, help="Pictures analysed and saved per second."),
+    hz: float = typer.Option(8.0, min=1, max=25, help="Pictures saved per second (25 = all)."),
     camera: str = typer.Option("tekel-meydani", help="The persistent-stream camera."),
     budget_id: str = typer.Option("presentation-2026-12", help="Live-minute budget (ledger)."),
     budget_min: float = typer.Option(120, help="Total live minutes of this budget."),
@@ -522,8 +523,59 @@ def record_flows(
             })  # fmt: skip
             typer.echo(f"saved {writer.saved} pictures in {used:.1f} min; stop: {reason or 'end'}")
         if recording and recording.stop_reason:
-            raise RuntimeError(f"stopped: {recording.stop_reason}")
-    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+            typer.echo(f"stopped: {recording.stop_reason}", err=True)
+            raise typer.Exit(GUARD_EXIT)
+    except (OSError, ValueError, AlreadyRunning) as exc:
+        raise _fail(exc) from exc
+
+
+@app.command("record-plan")
+def record_plan(
+    plan: Annotated[Path, typer.Argument(help="YAML with `slots` (docs/flow_counting.md).")],
+    log_dir: Annotated[Path, typer.Option(help="Status, log and stop flag.")] = paths.TELEMETRY
+    / "schedule",
+    dry_run: bool = typer.Option(False, help="Check the plan and print it; contacts nothing."),
+    detach: bool = typer.Option(False, help="Run in the background, independent of the shell."),
+) -> None:
+    """Run live sessions unattended at their planned times (one after the other)."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+
+    from .flow.schedule import Scheduler, load_plan
+    from .probe.store import AlreadyRunning, single_instance
+
+    try:
+        slots = load_plan(plan)
+        for s in slots:
+            typer.echo(f"{s.start:%Y-%m-%d %H:%M}-{s.end:%H:%M} {s.name}: {' '.join(s.command)}")
+        if dry_run:
+            return
+        log_dir.mkdir(parents=True, exist_ok=True)
+        if detach:
+            args = [sys.executable, "-m", "corridor_edge", "record-plan", str(plan.resolve()),
+                    "--log-dir", str(log_dir.resolve())]  # fmt: skip
+            if shutil.which("caffeinate"):
+                args = ["caffeinate", "-i", *args]
+            with (log_dir / "schedule.log").open("ab") as out:
+                child = subprocess.Popen(
+                    args, stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True
+                )
+            (log_dir / "schedule.pid").write_text(f"{child.pid}\n", "utf-8")
+            typer.echo(f"started in the background (pid {child.pid}); status: {log_dir}")
+            return
+
+        def run(command: list[str]) -> int:
+            return subprocess.run(
+                [sys.executable, "-m", "corridor_edge", *command], env=os.environ.copy()
+            ).returncode
+
+        with single_instance(log_dir / ".lock"):
+            code = Scheduler(slots, run, log_dir / "status.json", log_dir / "STOPPED").run()
+        if code:
+            raise typer.Exit(code)
+    except (OSError, ValueError, KeyError, AlreadyRunning) as exc:
         raise _fail(exc) from exc
 
 
@@ -904,18 +956,33 @@ def fleet_kill(
 def fleet_snapshots(
     live: bool = typer.Option(False, "--live", help="Really connect (one camera at a time)."),
     any_time: bool = typer.Option(False, help="Also outside 09:00-16:00 (lanes need daylight)."),
+    ids: str = typer.Option("", help="Only these cameras (comma-separated)."),
+    frames: int = typer.Option(1, min=1, max=5, help="Pictures kept per camera, 1 s apart."),
+    budget_id: str = typer.Option("", help="Charge the live minutes to this ledger budget."),
+    budget_min: float = typer.Option(120, help="Total live minutes of that budget."),
     config: Path = paths.LIVE_CONFIG,
 ) -> None:
     """One daytime picture per enabled camera to data/raw/izum_snapshots/ (local only), for
-    drawing lanes with roi-tool. Same budget, pauses and guards as the fleet."""
+    drawing lanes with roi-tool. Same budget, pauses and guards as the fleet. With --budget-id
+    also the live window and the ledger of `record-flows`."""
+    import time as _time
+
     from .cameras.state import CameraStates
     from .fleet.capture import capture_all, daylight_now
     from .fleet.killswitch import KillSwitch
+    from .flow.guard import Ledger, plan_minutes
+    from .flow.recorder import now_utc
     from .probe.store import AlreadyRunning, single_instance
 
     try:
         settings, registry, plan, sources, why = _fleet_inputs(config)
-        typer.echo(f"{len(sources)} cameras, one picture each; {why}")
+        if ids:
+            wanted = [i.strip() for i in ids.split(",") if i.strip()]
+            sources = [s for s in sources if s.id in wanted or set(s.camera_ids) & set(wanted)]
+            found = {i for s in sources for i in (s.id, *s.camera_ids)}
+            if missing := [i for i in wanted if i not in found]:
+                typer.echo(f"no stream for: {', '.join(missing)}")
+        typer.echo(f"{len(sources)} cameras, {frames} picture(s) each; {why}")
         if not live:
             typer.echo("nothing was contacted (add --live to connect)")
             return
@@ -923,19 +990,33 @@ def fleet_snapshots(
             raise ValueError("outside 09:00-16:00 Izmir time: lanes need daylight (--any-time)")
         kill = KillSwitch(paths.REPO / settings.fleet.kill_file, settings.fleet.kill_poll_s)
         kill.check_clear()
-        with single_instance(paths.PROBE_RAW / ".lock"):
-            saved, stopped = asyncio.run(
-                capture_all(
-                    sources,
-                    settings,
-                    plan,
-                    paths.SNAPSHOTS,
-                    CameraStates.load(paths.CAMERA_STATE),
-                    lambda states: states.save(paths.CAMERA_STATE),
-                    paths.DROP_LOG,
-                    kill,
+        ledger = None
+        if budget_id:
+            ledger = Ledger(paths.LIVE_LEDGER, budget_id, budget_min)
+            _, refused = plan_minutes(now_utc(), 45, 45, ledger)
+            if refused:
+                raise ValueError(refused)
+        started, t0, stopped = now_utc(), _time.time(), "did not finish"
+        try:
+            with single_instance(paths.PROBE_RAW / ".lock"):
+                saved, stopped = asyncio.run(
+                    capture_all(
+                        sources,
+                        settings,
+                        plan,
+                        paths.SNAPSHOTS,
+                        CameraStates.load(paths.CAMERA_STATE),
+                        lambda states: states.save(paths.CAMERA_STATE),
+                        paths.DROP_LOG,
+                        kill,
+                        frames=frames,
+                    )
                 )
-            )
+        finally:
+            if ledger:
+                ledger.add({"session": "snapshots", "minutes": round((_time.time() - t0) / 60, 2),
+                            "started_at": started.isoformat(timespec="seconds"),
+                            "stop_reason": stopped})  # fmt: skip
         for camera_id, path in sorted(saved.items()):
             typer.echo(
                 f".venv/bin/python -m corridor_edge roi-tool {camera_id} --image {str(path)!r} "
@@ -943,8 +1024,9 @@ def fleet_snapshots(
             )
         typer.echo(f"{len(saved)} of {len(sources)} cameras saved (local only)")
         if stopped:
-            raise RuntimeError(f"stopped: {stopped}")
-    except (OSError, ValueError, AlreadyRunning, RuntimeError) as exc:
+            typer.echo(f"stopped: {stopped}", err=True)
+            raise typer.Exit(GUARD_EXIT)
+    except (OSError, ValueError, AlreadyRunning) as exc:
         raise _fail(exc) from exc
 
 

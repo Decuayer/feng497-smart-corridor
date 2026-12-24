@@ -64,8 +64,21 @@ north-east towards the camera); the first recording checks them (`outbound` must
 | `python -m corridor_edge record-flows --session morning --minutes 45` | Checks the limits and the configuration; contacts nothing |
 | `... record-flows --live --session morning --minutes 45` | Records. Refuses outside weekdays 09:00–17:00 Istanbul time, above 45 min per session or above the 120-min budget in `data/raw/edge_telemetry/live_ledger.json`; one connection; stops at the first counted drop and on HTTP 403/429 |
 | `python -m corridor_edge flows ../data/raw/tekel_flows/<session>` | Offline tracking and counting of a session |
+| `... record-plan plan.yaml --detach` | Runs the planned sessions unattended (`flow/schedule.py`): waits for mains power inside the slot, repeats a run that ended without a guard, cancels everything after a guard, writes `data/raw/edge_telemetry/schedule/status.json`. Survives the end of the shell |
 | `scripts/record_flows.sh` | The three weekday sessions (09:00–09:45, 12:00–12:30, 16:10–16:55), each followed by `flows` |
 | `scripts/record_flows.sh --date 2026-12-21 --peaks` | Waits for that weekday, then records the two peak sessions only. Refuses on battery, checks the power again before each session and logs the `pmset` state |
+
+## Unattended sessions (`record-plan`)
+
+```yaml
+slots:
+- {name: tekel-morning, date: 2026-12-24, start: "09:00", end: "09:45",
+   command: [record-flows, --live, --session, morning, --minutes, "{minutes}", --hz, "12"]}
+```
+
+`--dry-run` prints the plan. After a server guard or HTTP 403/429 the file `STOPPED` in the schedule
+folder cancels every later slot until a person removes it. Run it from a frozen copy of `edge/`
+when the working tree changes branches meanwhile.
 
 ## Accuracy
 
