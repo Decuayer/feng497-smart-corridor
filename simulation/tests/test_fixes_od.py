@@ -250,3 +250,24 @@ def test_a_volume_delay_curve_spreads_the_flow_before_the_limit(merge_net):
     plain = O.solve(*args, max_route_share=1.0)
     curved = O.solve(*args, max_route_share=1.0, delay_steps=[[0.6, 30], [0.85, 300]])
     assert plain.counts["main"] == pytest.approx(2400) == curved.counts["main"]  # counts still win
+
+
+def test_without_counts_destinations_follow_the_exit_capacity():
+    """Pilot area B: without this limit every entry used its nearest exits and no pilot light."""
+    routes = [("a", "x"), ("a", "m", "y"), ("b", "y")]
+    lim = O.pair_limits(routes, {"a": 900, "b": 100}, {"x": 500, "y": 1000}, 1.5)
+    assert lim == {
+        ("a", "x"): pytest.approx(450),
+        ("a", "y"): pytest.approx(900),
+        ("b", "y"): pytest.approx(150),
+    }
+
+
+def test_the_exit_limit_moves_flow_to_the_other_exit(merge_net):
+    routes = [("in1", "main"), ("in1", "main", "out")]
+    load = {"in1": 900}
+    free = O.solve(merge_net, routes, load, {}, max_route_share=1.0)
+    even = O.solve(merge_net, routes, load, {}, max_route_share=1.0,
+                   exits={"main": 900, "out": 900}, exit_slack=1.0)  # fmt: skip
+    assert free.routes == [("in1", "main")]  # the shortest route takes everything
+    assert even.flows == pytest.approx([450, 450])

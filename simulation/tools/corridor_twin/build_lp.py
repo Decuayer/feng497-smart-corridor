@@ -68,7 +68,9 @@ def vtypes_xml(behaviour: dict[str, Any]) -> str:
 
 
 def bus_lines(cfg: TwinConfig, net, hour: str, end_s: int, stops: dict) -> list[str]:
-    freq, routes = D.bus_frequencies(cfg, hour), D.bus_routes(net, D.bus_ends(cfg))
+    if not cfg.raw["demand"].get("buses"):
+        return []
+    freq, routes = D.bus_frequencies(cfg, hour), D.network_bus_routes(cfg, net)
     dwell = float(cfg.raw["demand"]["buses"]["dwell_s"])
     out = []
     for line in D.bus_xml(freq, routes, end_s):
@@ -81,7 +83,9 @@ def bus_lines(cfg: TwinConfig, net, hour: str, end_s: int, stops: dict) -> list[
 
 
 def bus_stops(cfg: TwinConfig, net) -> dict[str, list[dict[str, Any]]]:
-    spec = cfg.raw["demand"]["buses"]
+    spec = cfg.raw["demand"].get("buses")
+    if not spec:
+        return {}
     pos, stops = ST.osm_nodes(cfg.osm_file)
     to_xy = ST.projector(net, pos)
     points = [{**s, "xy": to_xy(*pos[s["id"]])} for s in stops]
@@ -90,7 +94,7 @@ def bus_stops(cfg: TwinConfig, net) -> dict[str, list[dict[str, Any]]]:
         f"bus_{g}_{d}": ST.stops_on_route(
             net, r[d], points, float(spec["stop_max_dist_m"]), float(spec["stop_min_spacing_m"])
         )
-        for g, r in D.bus_routes(net, D.bus_ends(cfg)).items()
+        for g, r in D.network_bus_routes(cfg, net).items()
         for d in ("in", "out")
     }
     for s in (s for ss in out.values() for s in ss if s["id"] in bays):
@@ -101,7 +105,7 @@ def bus_stops(cfg: TwinConfig, net) -> dict[str, list[dict[str, Any]]]:
 def bus_edge_flow(cfg: TwinConfig, net, hour: str) -> dict[str, float]:
     out: dict[str, float] = {}
     freq = D.bus_frequencies(cfg, hour)
-    for g, r in D.bus_routes(net, D.bus_ends(cfg)).items():
+    for g, r in D.network_bus_routes(cfg, net).items():
         for d in ("in", "out"):
             for e in r[d]:
                 out[e] = out.get(e, 0.0) + freq[g][d]
@@ -130,13 +134,17 @@ def solve_hour(
     rates = D.entry_rates([net.getEdge(e) for e in entries], spec["entry_rate_veh_h_per_lane"])
     counts = {p["edge"]: p["vph"][hour] for p in targets["points"].values()}
     counts.update(extra_counts or {})
+    exits = None
+    if lp.get("exit_slack"):
+        ends = [net.getEdge(e) for e in sorted({r[-1] for r in routes})]
+        exits = D.entry_rates(ends, spec["entry_rate_veh_h_per_lane"])
     buses = bus_edge_flow(cfg, net, hour)  # the counts include the buses
     counts = {e: max(v - buses.get(e, 0.0), 0.0) for e, v in counts.items()}
     return O.solve(
         net, routes, {e: v * load for e, v in rates.items()}, counts,
         float(lp["saturation_veh_h_per_lane"]), float(lp["capacity_use"][hour]) * relax,
         float(lp["max_route_share"]), rates if lp.get("counts_over_entry_load") else None,
-        lp.get("delay_steps"), free_green,
+        lp.get("delay_steps"), free_green, exits, float(lp.get("exit_slack") or 0),
     )  # fmt: skip
 
 
@@ -235,7 +243,7 @@ def design_network(cfg: TwinConfig, start_net: Path, targets: dict, log=print):
         # the next plan is designed for demand with relaxed capacities
         want = solve_hour(cfg, net, routes, entries, targets, hour, entry_load=load, relax=relax)
         flows = O.flow_xml(want, [1.0], end_s)
-        buses = D.bus_xml(D.bus_frequencies(cfg, hour), D.bus_routes(net, D.bus_ends(cfg)), end_s)
+        buses = D.bus_xml(D.bus_frequencies(cfg, hour), D.network_bus_routes(cfg, net), end_s)
         design = work / "design.rou.xml"
         design.write_text(routes_xml("design hour", vtypes_xml({}), flows, buses), "utf-8")
         latest = P.webster_programs(net, work / "initial.tll.xml", design, cfg.raw["webster"], tll)

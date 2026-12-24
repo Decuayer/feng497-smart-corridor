@@ -2,7 +2,7 @@
 
 `evidence.yaml` dosyasından üretilir (`make evidence`); elle değiştirmeyin.
 
-Hazır: 24 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
+Hazır: 27 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 
 ## Videolar
 
@@ -13,7 +13,7 @@ Hazır: 24 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | V3 | Yeşil dalga ambulansın önünü açıyor | `presentation/video/3_ambulans_yesil_dalga.mp4` (`make evidence` üretir) | Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu | Slayt 11 |
 | V4 | Gerçek kamerada algılama, takip ve sayım | **yok:** Kayıt işlenmedi | Tekel kaydı | – |
 | V5 | Aynı yaklaşımda gerçek ve simülasyon | **yok:** V4'ten sonra | Tekel kaydı ve ikiz | – |
-| V6 | Pilot A ve B, önce ve sonra | **yok:** Pilot alanlar kurulmadı | Simülasyon | – |
+| V6 | Pilot B'de işe yarıyor, Pilot A'da yaramıyor | `presentation/video/6_pilot_alanlar.mp4` (`make evidence` üretir) | Simülasyon, izmir_pilot_a ve izmir_pilot_b, am_peak_100, tohum 2000, tek koşu | – |
 | V7 | Panelde ve telefonda baştan sona gösterim | **yok:** Çekilmedi | Çalışan demo | – |
 
 ## Grafikler
@@ -37,7 +37,7 @@ Hazır: 24 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | F15 | Algılayıcı arızasında ve farklı talepte kazanç | `presentation/figures/robustness.png` (depoda) | Sonuçlar v2.0 | Slayt 20 |
 | F16 | Sistem mimarisi | `presentation/figures/system_architecture.png` (depoda) | docker-compose tanımı | Slayt 4 |
 | F17 | CO₂ ve yakıt grafiği | **yok:** Sayılar tablolarda, grafik yok | Sonuçlar v2.0 | – |
-| F18 | Pilot alanların karşılaştırması | **yok:** Pilot alanlar kurulmadı | Simülasyon | – |
+| F18 | Pilot alanların karşılaştırması | `presentation/figures/areas_vs_b0.png` (depoda) | Simülasyon, tohum 1100–1111, varsayılan talep | – |
 
 ## Belgeler
 
@@ -48,4 +48,4 @@ Hazır: 24 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | D3 | Bütün tablolar, rapora yapıştırılabilir | `presentation/tables.docx` (depoda) | Sonuç ve doğrulama raporları | – |
 | D4 | Demo akışı | `presentation/demo_script_tr.md` (depoda) | Elle yazıldı | – |
 | D5 | Sıralama talebin kuruluşuna duyarlı | `docs/delivery/tuning_v3.md` (depoda) | Ayar tohumları 2000–2002, güven aralığı yok | – |
-| D6 | Soru-cevap kâğıdı | **yok:** Yazılmadı | Sonuçlar | – |
+| D6 | Soru-cevap kâğıdı | `presentation/qa_tr.md` (depoda) | Sonuçlar v2.0 | – |

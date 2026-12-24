@@ -81,6 +81,57 @@ Map<String, Object> logEvent(
   'data': data,
 };
 
+/// Invented numbers in the shape of `GET /registry` (`areas`).
+const areaJson = {
+  'id': 'area_b',
+  'name': 'Yeşilyurt – Köstence Köprüsü',
+  'twin': 'izmir_pilot_b',
+  'demand': 'assumed',
+  'intersections': [
+    {
+      'id': 'yesilyurt',
+      'display_name': 'Yeşilyurt Kavşağı',
+      'location': {'lat': 38.402, 'lon': 27.116},
+    },
+    {
+      'id': 'eski_izmir',
+      'display_name': 'Eski İzmir Cd.',
+      'location': {'lat': 38.402, 'lon': 27.129},
+    },
+  ],
+  'results': {
+    'scenarios': {
+      'am_peak_100': {
+        'seeds': [1, 2, 3],
+        'strategies': {
+          'b0': {
+            'total_delay_veh_h': {'mean': 200.0, 'ci95': 10.0},
+            'side_street_delay_p95_s': {'mean': 40.0},
+          },
+          's1_acyclic': {
+            'total_delay_veh_h': {
+              'mean': 150.0,
+              'ci95': 9.0,
+              'change_pct': -25.0,
+              'change_ci95_pct': 5.0,
+            },
+            'side_street_delay_p95_s': {'mean': 35.0},
+          },
+          'b1': {
+            'total_delay_veh_h': {
+              'mean': 204.0,
+              'ci95': 9.0,
+              'change_pct': 2.0,
+              'change_ci95_pct': 5.0,
+            },
+            'side_street_delay_p95_s': {'mean': 20.0},
+          },
+        },
+      },
+    },
+  },
+};
+
 /// A backend that records the commands it gets.
 class FakeBackend {
   final List<Map<String, dynamic>> commands = [];
@@ -109,6 +160,7 @@ class FakeBackend {
               'location': {'lat': 38.42, 'lon': 27.14},
             },
         ],
+        'areas': [areaJson],
       });
     }
     if (path == '/links') {

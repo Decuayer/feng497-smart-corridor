@@ -119,6 +119,13 @@ void main() {
     await tester.tap(find.text(_tr ? 'Ayarlar' : 'Settings'));
     await wait(1);
     await shot('12-settings');
+    await tester.pageBack();
+    await wait(1);
+    await tester.tap(find.byKey(const Key('menu')));
+    await wait(1);
+    await tester.tap(find.text(_tr ? 'Pilot alanlar' : 'Pilot areas'));
+    await wait(4);
+    await shot('13-areas');
     state.dispose();
   }, timeout: const Timeout(Duration(minutes: 8)));
 }

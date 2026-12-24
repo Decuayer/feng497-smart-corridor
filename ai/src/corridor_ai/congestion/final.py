@@ -3,9 +3,9 @@
     python -m corridor_ai.congestion.final --out DIR [--jobs N] [--list]
 
 The runs use the held-out seeds, so it starts only when the plan is REGISTERED and the recommended
-package is fixed in configs/strategies.yaml (`final.package`). Interrupted runs resume. With
-CORRIDOR_TWIN=izmir_twin_v3 the plan, the seeds and the scenarios come from
-strategies_izmir_twin_v3.yaml (docs/delivery/evaluation_plan_v3.md).
+package is fixed in configs/strategies.yaml (`final.package`). Interrupted runs resume. Results
+v3.0 are a second block with its own plan and seeds: `--block final_v3`
+(docs/delivery/evaluation_plan_v3.md).
 """
 
 from __future__ import annotations
@@ -49,10 +49,13 @@ def plan_path(cfg: dict[str, Any]) -> Path:
 
 def jobs(cfg: dict[str, Any], seeds: tuple[int, ...] | None = None) -> list[Job]:
     """`cfg` is the portfolio; `cfg["final"]` = {package, strategies, ablations, measures} and,
-    if they differ from results v2.0, {plan, scenarios, ev_scenarios, demand}."""
+    if they differ from results v2.0, {plan, seeds, primary, scenarios, ev_scenarios, ev_variants,
+    ev_ceilings, demand}.
+    Ablations, demand levels and faults run on the first primary scenario."""
     f = cfg["final"]
-    seeds = tuple(seeds or cfg.get("test_seeds") or TEST_SEEDS)
-    package, gw = f["package"], cfg["green_wave"]
+    seeds = tuple(seeds or f.get("seeds") or cfg.get("test_seeds") or TEST_SEEDS)
+    package, gw = f["package"], {**cfg["green_wave"], **f.get("green_wave", {})}
+    primary = f.get("primary", [PRIMARY])[0]
     if package not in f["strategies"]:
         raise ValueError(f"the package {package!r} must be one of the evaluated strategies")
     out: list[Job] = []
@@ -65,21 +68,21 @@ def jobs(cfg: dict[str, Any], seeds: tuple[int, ...] | None = None) -> list[Job]
         for st in f["strategies"]:
             add(sc, st)
     for st in f["ablations"]:
-        add(PRIMARY, st)
+        add(primary, st)
     for m in f["measures"]:  # street measures are built for the two peaks
         for sc in (PRIMARY, "am_peak_100"):
             for st in dict.fromkeys(("b0", "b1", package)):
                 add(sc, st, f"m_{m}", measure=m)
     for x in f.get("demand", DEMAND):
         for st in dict.fromkeys(("b0", "b1", package)):
-            add(PRIMARY, st, f"rob_demand{round(100 * x)}", scale=x)
+            add(primary, st, f"rob_demand{round(100 * x)}", scale=x)
     for name, params in SENSOR_CASES.items():  # fixed-time plans need no detectors and no link
-        add(PRIMARY, package, f"rob_{name}", **params)
+        add(primary, package, f"rob_{name}", **params)
     for sc in f.get("ev_scenarios", EV_SCENARIOS):
         for st in dict.fromkeys(("b0", package)):
             for v in f.get("ev_variants", ("none", "wave", "none_yield", "wave_yield")):
                 add(sc, st, f"ev_{v}", green_wave=gw[v])
-        for v in ("ceiling", "ceiling_yield"):
+        for v in f.get("ev_ceilings", ("ceiling", "ceiling_yield")):
             add(sc, "b0", f"ev_{v}", scale=0.02, green_wave=gw[v])
     return out
 
@@ -89,10 +92,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--jobs", type=int, default=max((os.cpu_count() or 2) - 1, 1))
     ap.add_argument("--list", action="store_true", help="show the runs, start nothing")
+    ap.add_argument("--block", default="final", help="`final` = v2.0, `final_v3` = v3.0")
     args = ap.parse_args(argv)
     cfg = portfolio()
-    if not cfg.get("final"):
-        ap.error("no `final` block in configs/strategies.yaml: the package is not fixed yet")
+    if not cfg.get(args.block):
+        ap.error(f"no `{args.block}` block in the portfolio: the package is not fixed yet")
+    cfg = {**cfg, "final": cfg[args.block]}
     todo = jobs(cfg)
     if args.list:
         for key in dict.fromkeys((j[0], j[1], (j[4] or {}).get("tag", ""), j[3]) for j in todo):

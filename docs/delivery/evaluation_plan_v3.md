@@ -18,6 +18,7 @@ Simulation only.
 2. Does the answer hold on `am_peak_100_planfree` and `pm_peak_100_planfree`?
 3. What do they do to side streets and pilot waiting, and does S1-fair avoid that price?
 4. Does the learned selection of lights (`s3_select`) beat both B1 and S1?
+5. How much faster is an ambulance with the green wave, on the same route, and how close is that to the best possible?
 
 ## Design
 
@@ -29,10 +30,17 @@ Simulation only.
 - **Seeds:** 1100-1111, once. Same demand, seed and B0 warm-up for every strategy.
 - **Learned selection:** three training seeds; the test seed modulo 3 picks one, the best is not selected.
 
+- **Ambulance:** B0 and S1 on am_peak_100, pm_normal and pm_peak_100. Every seed runs without and with the wave, on the
+  corridor route and on the fastest route. The wave is the variant chosen in `tuning_v3.md`, point 5. The best possible
+  time comes from the same trips on an almost empty network (2 % of the traffic).
+- **Faults:** S1 on am_peak_100 with 10 % and 30 % of the detectors out, 20 % noise, 30 % bias, and a lost link.
+
 ## Statistics
 
 As in results v2.0: paired differences with a 95 % t-interval; two-sided paired t-test; Holm correction over
-strategy x primary scenario (4 strategies x 2) against B0. The other scenarios form a second family. "Better" is
+strategy x primary scenario (4 strategies x 2) against B0. The other six scenarios form a second
+family (4 x 6). Question 4 compares `s3_select` with B1 and with S1 on the two primary scenarios
+(4 comparisons, a third family). The ambulance variants are a fourth family. "Better" is
 written only for an adjusted p < 0.05. Side streets (p95) and pilot waiting are reported for every
 strategy next to its gain. No run is dropped; one safety violation disqualifies a strategy.
 

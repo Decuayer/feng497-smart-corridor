@@ -12,7 +12,9 @@ seeds, and the last caption of each video says so.
 from __future__ import annotations
 
 import argparse
+import os
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -125,9 +127,18 @@ def source(rec: dict[str, Any], speed: int) -> str:
             "Harita: © OpenStreetMap katkıcıları")  # fmt: skip
 
 
+@lru_cache(maxsize=8)
+def _meta(twin: str, scenario: str) -> dict[str, Any]:
+    from corridor_ai.congestion.evaluate import scenario_meta
+
+    return scenario_meta(scenario)  # of the active twin, hence the first argument
+
+
 def wall_clock(rec: dict[str, Any], i: int) -> str:
-    """17:00 is the start of the peak hour, 30 min after the simulation starts."""
-    s = rec["clock"][min(i, len(rec["clock"]) - 1)] + 16 * 3600 + 1800
+    """The clock of the scenario: its hour starts when the warm-up ends."""
+    meta = _meta(active_twin(), rec["scenario"])
+    h, m = map(int, meta["clock"][0].split(":"))
+    s = rec["clock"][min(i, len(rec["clock"]) - 1)] + h * 3600 + m * 60 - int(meta["warmup_s"])
     return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}"
 
 
@@ -181,11 +192,35 @@ def jam(package: str, seed: int) -> Path:
     return film.close()
 
 
+def split_screen(film, net, recs, view: str, speed: int, first: int, secs: float, title: str, caps,
+                 osm: Path | None = OSM) -> None:  # fmt: skip
+    """The same view of two runs next to each other, from the recorded second `first` on."""
+    scenes = C.Scene(net, recs[0]["boxes"][view], ((W - 10) // 2, H - TOP - BOTTOM), osm)
+    page = Page(title, source(recs[0], speed), caps, secs)
+    for k in range(int(secs * FPS)):
+        s = first + k * speed / FPS
+        i, f = int(s), s - int(s)
+        if i + 1 >= len(recs[0]["clock"]):
+            break
+        panels = []
+        for r in recs:
+            v = r["views"][view]
+            if view == "net":
+                pic = scenes.dots(v["frames"][i], v["frames"][i + 1], f)
+                a = v["frames"][i]
+                lines = [f"Ağdaki araç: {r['vehicles'][i]:,}".replace(",", "."),
+                         f"Duran (bu haritada): {int((a[:, 6] < 5 / 3.6).sum())}"]  # fmt: skip
+            else:
+                pic = scenes.frame(v["frames"][i], v["frames"][i + 1], f, v["signals"][i])
+                lines = queue_lines(v, i, longest(*(q["views"][view] for q in recs)))
+            panels.append((pic, name(r["strategy"]), lines))
+        film.add(page.compose(k / FPS, wall_clock(recs[0], i), panels))
+
+
 def before_after(package: str, seed: int) -> Path:
     """The same traffic under today's plans and under the package: whole network, then three
     junctions close up."""
     net, topo, fx = load_net()
-    half = ((W - 10) // 2, H - TOP - BOTTOM)
     pts = np.array([p for r in fx.corridor_routes.values() for e in r
                     for p in net.getEdge(e).getShape()])  # fmt: skip
     (x0, y0), (x1, y1) = pts.min(0) - 250, pts.max(0) + 250
@@ -197,33 +232,11 @@ def before_after(package: str, seed: int) -> Path:
     recs = record_all([(f"ba_{s}", dict(strategy=s, **kw)) for s in ("b0", package)])
     film = C.Film(OUT / "2_once_sonra.mp4")
 
-    def side_by_side(view: str, speed: int, first: int, secs: float, title: str, caps) -> None:
-        scenes = C.Scene(net, recs[0]["boxes"][view], half, OSM)
-        page = Page(title, source(recs[0], speed), caps, secs)
-        for k in range(int(secs * FPS)):
-            s = first + k * speed / FPS
-            i, f = int(s), s - int(s)
-            if i + 1 >= window:
-                break
-            panels = []
-            for r in recs:
-                v = r["views"][view]
-                if view == "net":
-                    pic = scenes.dots(v["frames"][i], v["frames"][i + 1], f)
-                    a = v["frames"][i]
-                    lines = [f"Ağdaki araç: {r['vehicles'][i]:,}".replace(",", "."),
-                             f"Duran (bu haritada): {int((a[:, 6] < 5 / 3.6).sum())}"]  # fmt: skip
-                else:
-                    pic = scenes.frame(v["frames"][i], v["frames"][i + 1], f, v["signals"][i])
-                    lines = queue_lines(v, i, longest(*(q["views"][view] for q in recs)))
-                panels.append((pic, name(r["strategy"]), lines))
-            film.add(page.compose(k / FPS, wall_clock(recs[0], i), panels))
-
-    side_by_side("net", fast, 0, part, "Önce ve sonra: aynı trafik, iki yönetim", [
+    split_screen(film, net, recs, "net", fast, 0, part, "Önce ve sonra: aynı trafik, iki yönetim", [
         (0, "Aynı araçlar, aynı tohum. Kırmızı: duran, sarı: 20 km/sa altı, mavi: akan."),
         (12, "Tek koşu bir örnektir; kanıt, ayrılmış tohumlardaki karşılaştırmadır.")])  # fmt: skip
     for p, label in PILOTS.items():
-        side_by_side(p, slow, window - slow * 14 - 2, 14, f"Yakından: {label}", [
+        split_screen(film, net, recs, p, slow, window - slow * 14 - 2, 14, f"Yakından: {label}", [
             (0, f"{label}: aynı dakika, solda bugünkü planlar, sağda uyarlamalı kontrol."),
             (7, "Kazanan da kaybeden de var: yan sokaklar uyarlamalı kontrolde daha çok bekler.")])  # fmt: skip
     return film.close()
@@ -319,7 +332,114 @@ def _marker(img: np.ndarray, scene: C.Scene, x: float, y: float) -> None:
     cv2.rectangle(img, (0, 0), (img.shape[1] - 1, img.shape[0] - 1), (150, 154, 160), 2)
 
 
-VIDEOS = {"jam": jam, "before_after": before_after, "ambulance": ambulance}
+# area -> (title, junction of the close-up, its name)
+AREAS = {
+    "izmir_pilot_b": ("Pilot B: Yeşilyurt – Köstence Köprüsü", "eski_izmir", "Eski İzmir Cd."),
+    "izmir_pilot_a": ("Pilot A: Konak güneybatı", "mithatpasa_konak", "Mithatpaşa Cd."),
+}
+AREA_CAPTIONS = {
+    "izmir_pilot_b": "Uyarlamalı kontrol bu alanda kuyrukları kısaltıyor.",
+    "izmir_pilot_a": "Uyarlamalı kontrol bu alanda daha kötü: harita kenarında biriken araçları göremiyor.",
+}
+
+
+def areas(package: str, seed: int) -> Path:
+    """Both further pilot areas: the whole network, then one junction close up."""
+    film = C.Film(OUT / "6_pilot_alanlar.mp4")
+    before = os.environ.get("CORRIDOR_TWIN")
+    fast, slow, part, near = 40, 6, 18, 12
+    window = fast * part + 4
+    try:
+        for twin, (title, junction, label) in AREAS.items():
+            os.environ["CORRIDOR_TWIN"] = twin  # read by this process and the recorders
+            net, topo, _ = load_net()
+            x0, y0, x1, y1 = net.getBBoxXY()[0] + net.getBBoxXY()[1]
+            views = {"net": {"box": [x0, y0, x1, y1]},
+                     **pilot_views(net, topo, [junction], (75, 67))}  # fmt: skip
+            kw = dict(scenario="am_peak_100", seed=seed, window_s=window, views=views, begin_s=1200)
+            recs = record_all([(f"area_{s}", dict(strategy=s, **kw)) for s in ("b0", package)])
+            split_screen(film, net, recs, "net", fast, 0, part, title, [
+                (0, "Kayıtlı simülasyon, sabah zirvesi. Trafik büyük ölçüde varsayım."),
+                (8, AREA_CAPTIONS[twin])], None)  # fmt: skip
+            split_screen(film, net, recs, junction, slow, window - slow * near - 2, near,
+                         f"{title}, yakından: {label}", [
+                (0, "Aynı dakika: solda sabit planlar, sağda uyarlamalı kontrol."),
+                (6, "Tek koşu bir örnektir; karşılaştırma 12 ayrılmış tohumdadır.")], None)  # fmt: skip
+    finally:
+        if before is None:
+            os.environ.pop("CORRIDOR_TWIN", None)
+        else:
+            os.environ["CORRIDOR_TWIN"] = before
+    return film.close()
+
+
+def real_vs_simulated(clip: Path, scenario: str, seed: int) -> Path:
+    """The Tekel camera next to the same streets in the twin (LOCAL ONLY: it shows the camera).
+
+    `clip`: an output of edge/scripts/camera_video.py at real speed, already blurred. `scenario`: the
+    camera-calibrated scenario of the same recording."""
+    import json
+
+    import cv2
+
+    from corridor_ai.congestion.evaluate import sumo_net
+
+    cal = json.loads((REPO_ROOT / "simulation" / "scenarios" / active_twin() / scenario
+                      / "calibration.json").read_text("utf-8"))  # fmt: skip
+    _, _, fx = load_net()
+    net = sumo_net(str(fx.net))
+    ends = np.array([net.getEdge(e).getToNode().getCoord() for e in cal["edges"]])
+    (cx, cy), pw, ph = ends.mean(0), 955, 573
+    half = (75, 75 * ph / pw)
+    views = {"tekel": {"box": [cx - half[0], cy - half[1], cx + half[0], cy + half[1]]}}
+    video = cv2.VideoCapture(str(clip))
+    secs = min(video.get(cv2.CAP_PROP_FRAME_COUNT) / video.get(cv2.CAP_PROP_FPS), 60.0)
+    [r] = record_all([(f"real_{scenario}", dict(scenario=scenario, strategy="b0", seed=seed,
+                       begin_s=1800, window_s=int(secs) + 3, views=views))])  # fmt: skip
+    scene, v = C.Scene(net, r["boxes"]["tekel"], (pw, ph), OSM), r["views"]["tekel"]
+    font = C.fonts()
+    page = Page("Gerçek kamera ve simülasyon: aynı sokaklar", "Solda GERÇEK KAYIT (tekel-meydani, yüzler ve "
+                f"plakalar bulanık, yalnız yerel) · sağda SİMÜLASYON {r['twin']}, {scenario}, tohum {seed} · 1× hız · "
+                "Harita: © OpenStreetMap katkıcıları", [
+        (0, "Solda Tekel kamerası, sağda aynı kavşağın dijital ikizi."),
+        (15, "İkizdeki trafik miktarı bu kaydın sayımından geliyor; araçlar birebir aynı değil."),
+        (32, "Kamera yalnızca simülasyonun talebini ayarlar. Trafik ışıklarını yönetmez."),
+    ], secs)  # fmt: skip
+    rows = [(net.getEdge(e).getName() or e, q["counted_mean_vph"], q["model_mean_vph"])
+            for e, q in cal["edges"].items()]  # fmt: skip
+    film = C.Film(REPO_ROOT / "_local" / "evidence" / "5_gercek_ve_simulasyon.mp4")
+    for k in range(int(secs * FPS)):
+        ok, img = video.read()
+        i, f = k // FPS, (k % FPS) / FPS
+        if not ok or i + 1 >= len(v["frames"]):
+            break
+        real = cv2.resize(cv2.cvtColor(img[78:978, 0:1500], cv2.COLOR_BGR2RGB), (pw, ph),
+                          interpolation=cv2.INTER_AREA)  # fmt: skip
+        sim = scene.frame(v["frames"][i], v["frames"][i + 1], f, v["signals"][i])
+        frame = page.compose(k / FPS, "", [(real, "Gerçek kamera", []), (sim, "Simülasyon", [])])
+        film.add(_flows(frame, rows, font, TOP + ph))
+    video.release()
+    return film.close()
+
+
+def _flows(frame: np.ndarray, rows: list[tuple[str, float, float]], font, y: int) -> np.ndarray:
+    """Counted and simulated vehicles per hour under the two pictures."""
+    from PIL import Image, ImageDraw
+
+    img = Image.fromarray(frame)
+    d = ImageDraw.Draw(img)
+    d.text((36, y + 44), "Geçen araç, saatte (kaydın ortalaması)", font=font(27, True), fill=INK, anchor="lm")  # fmt: skip
+    for x, text in ((1000, "kamera saydı"), (1400, "simülasyonda")):
+        d.text((x, y + 44), text, font=font(25), fill=SOFT, anchor="lm")
+    for i, (street, counted, model) in enumerate(rows):
+        yy = y + 104 + 56 * i
+        d.text((36, yy), street, font=font(28), fill=INK, anchor="lm")
+        for x, value in ((1000, counted), (1400, model)):
+            d.text((x, yy), f"{value:.0f}", font=font(34, True), fill=INK, anchor="lm")
+    return np.asarray(img)
+
+
+VIDEOS = {"jam": jam, "before_after": before_after, "ambulance": ambulance, "areas": areas}
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -329,8 +449,15 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--only", nargs="+", choices=list(VIDEOS), default=list(VIDEOS))
     ap.add_argument("--package", default="s1_acyclic")
     ap.add_argument("--seed", type=int, default=2000)
+    ap.add_argument("--camera-clip", type=Path, help="real against simulated (local only)")
+    ap.add_argument("--camera-scenario", help="its camera_calibrated_* scenario")
     args = ap.parse_args(argv)
     refuse_held_out(ap, args.seed)
+    if args.camera_clip:
+        if not args.camera_scenario:
+            ap.error("--camera-clip needs --camera-scenario")
+        print("written", real_vs_simulated(args.camera_clip, args.camera_scenario, args.seed))
+        return
     for v in args.only:
         print("written", VIDEOS[v](args.package, args.seed), flush=True)
 

@@ -326,6 +326,8 @@ export const TR: Record<string, string> = {
   // map
   "{0}: green corridor via {1} intersections": "{0}: {1} kavşaktan geçen yeşil koridor",
   "No data yet": "Henüz veri yok",
+  "S1-fair": "S1-adil",
+  "S3-select (learned choice of lights)": "S3-seçim (öğrenen ışık seçimi)",
   "Signal only, no edge data": "Yalnızca sinyal, algılayıcı verisi yok",
   "{0}{1}Total queue {2} m ({3})": "{0}{1}Toplam kuyruk {2} m ({3})",
   "{0} cameras{1}": "{0} kamera{1}",
@@ -1152,4 +1154,31 @@ export const TR: Record<string, string> = {
   "; requested {0}": "; istenen {0}",
   "Fallback at {0}: lights ({1}) ran their local Webster plan instead of the active strategy.{2}":
     "Yedek kip {0}: ({1}) ışıkları etkin strateji yerine yerel Webster planıyla çalıştı.{2}",
+
+  // further pilot areas
+  "Pilot area": "Pilot alan",
+  "Alsancak – Konak (live)": "Alsancak – Konak (canlı)",
+  "Strategies in this area": "Bu alandaki stratejiler",
+  "Mean ± 95 % CI over {0} simulated days. Source: {1}.":
+    "{0} simüle günün ortalaması ± %95 güven aralığı. Kaynak: {1}.",
+  "SUMO network {0} (simulation)": "SUMO ağı {0} (simülasyon)",
+  "Recorded simulation, not live. No traffic count exists in this area: its traffic is assumed, so the numbers show how the strategies behave here, not how much time İzmir would save. The fixed plans were computed for exactly this traffic, which favours them.":
+    "Kayıtlı simülasyon, canlı değil. Bu alanda trafik sayımı yok, trafik varsayıma dayanıyor. Sayılar stratejilerin burada nasıl davrandığını gösterir, İzmir'in ne kadar zaman kazanacağını değil. Sabit planlar tam bu trafiğe göre hesaplandı, bu onlara avantaj sağlar.",
+  "Recorded simulation, not live. One street of this area is counted, all other traffic is assumed, so the numbers show how the strategies behave here, not how much time İzmir would save. The fixed plans were computed for exactly this traffic, which favours them.":
+    "Kayıtlı simülasyon, canlı değil. Bu alanda yalnız bir caddenin sayımı var, diğer trafik varsayıma dayanıyor. Sayılar stratejilerin burada nasıl davrandığını gösterir, İzmir'in ne kadar zaman kazanacağını değil. Sabit planlar tam bu trafiğe göre hesaplandı, bu onlara avantaj sağlar.",
+  "Total delay (veh-h)": "Toplam gecikme (araç-saat)",
+  "Change against the fixed plans": "Sabit planlara göre değişim",
+  "Slowest side streets (s)": "En yavaş yan sokaklar (s)",
+  "Wait at the pilot lights (s)": "Pilot ışıklarda bekleme (s)",
+  "Speed (km/h)": "Hız (km/sa)",
+  " (no clear difference)": " (belirgin fark yok)",
+  "No results for this area yet.": "Bu alan için henüz sonuç yok.",
+  "Pilot lights of this area": "Bu alanın pilot ışıkları",
+  "Simulation only: no message can address them.":
+    "Yalnız simülasyonda: hiçbir mesaj bu ışıklara komut gönderemez.",
+  "Morning peak": "Sabah zirvesi",
+  "Evening peak": "Akşam zirvesi",
+  baseline: "başlangıç",
+  "How to read this: one recorded run per side with the same vehicles and seed. The table above has the comparison over many seeds.":
+    "Nasıl okunur: her tarafta aynı araçlar ve aynı tohumla tek bir kayıtlı koşu var. Çok sayıda tohumdaki karşılaştırma yukarıdaki tabloda.",
 };

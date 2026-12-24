@@ -34,7 +34,7 @@ export interface ReplayMeta {
   window_s: number;
   chunk_s: number;
   sample_s: number;
-  critical_vehicles: number;
+  critical_vehicles: number | null; // null: never measured for this network
   source: string;
   size_m: [number, number];
   lights: [number, number][];
@@ -51,18 +51,20 @@ export async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array
 }
 
 const BASE = "/data/replay";
+/** Folder of an area's recordings; "" is the Alsancak–Konak network. */
+const dir = (area: string) => (area ? `${area}/` : "");
 async function get(path: string): Promise<Uint8Array<ArrayBuffer> | null> {
   const res = await fetch(`${BASE}/${path}`);
   return res.ok ? gunzip(new Uint8Array(await res.arrayBuffer())) : null;
 }
 
 /** Scenario -> recorded strategies; null when nothing was recorded. */
-export async function loadIndex(): Promise<Record<string, string[]> | null> {
-  const res = await fetch(`${BASE}/index.json`);
+export async function loadIndex(area = ""): Promise<Record<string, string[]> | null> {
+  const res = await fetch(`${BASE}/${dir(area)}index.json`);
   return res.ok ? ((await res.json()) as Record<string, string[]>) : null;
 }
-export async function loadMeta(scenario: string): Promise<ReplayMeta | null> {
-  const b = await get(`${scenario}/meta.json.gz`);
+export async function loadMeta(scenario: string, area = ""): Promise<ReplayMeta | null> {
+  const b = await get(`${dir(area)}${scenario}/meta.json.gz`);
   return b && (JSON.parse(new TextDecoder().decode(b)) as ReplayMeta);
 }
 
@@ -93,12 +95,15 @@ export class ChunkLoader {
     private meta: Pick<ReplayMeta, "scenario" | "chunk_s" | "window_s">,
     private strategy: string,
     private fetchChunk = (path: string) => get(path),
+    private area = "",
   ) {}
 
   private need(k: number) {
     if (k * this.meta.chunk_s >= this.meta.window_s || this.chunks.has(k)) return;
     this.chunks.set(k, "loading");
-    this.fetchChunk(`${this.meta.scenario}/${encodeURIComponent(this.strategy)}/${k}.bin.gz`)
+    this.fetchChunk(
+      `${dir(this.area)}${this.meta.scenario}/${encodeURIComponent(this.strategy)}/${k}.bin.gz`,
+    )
       .then((b) => (b ? this.chunks.set(k, decodeChunk(b)) : this.chunks.delete(k)))
       .catch(() => this.chunks.delete(k));
   }
@@ -141,12 +146,21 @@ export function valueAt(values: number[], t: number, sampleS: number): number | 
   return values[Math.max(0, Math.min(values.length - 1, Math.floor(t / sampleS) - 1))];
 }
 
+/** Scenario names in the further pilot areas, whose traffic is assumed. */
+export const AREA_SCENARIO: Record<string, string> = {
+  am_peak_100: "Morning peak",
+  pm_peak_100: "Evening peak",
+  offpeak: "Off-peak",
+};
+
 export const STRATEGY_LABEL: Record<string, string> = {
   b0: "B0 Fixed-time (today)",
   b1: "B1 Optimised fixed plans",
   b2: "B2 Actuated",
   s1_cyclic: "S1 Max-pressure, fixed order",
   s1_acyclic: "S1 Max-pressure",
+  s1_fair: "S1-fair",
+  s3_select: "S3-select (learned choice of lights)",
   s2_dqn: "S2 DQN (AI)",
   s2_ippo: "S2 IPPO (AI)",
   s3: "S3 MARL v2 (AI)",

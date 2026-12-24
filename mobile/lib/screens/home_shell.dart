@@ -6,6 +6,7 @@ import '../auth_service.dart';
 import '../i18n.dart';
 import '../widgets.dart';
 import 'alerts_screen.dart';
+import 'areas_screen.dart';
 import 'control_screen.dart';
 import 'live_screen.dart';
 import 'map_screen.dart';
@@ -49,6 +50,9 @@ class _HomeShellState extends State<HomeShell> {
             key: const Key('menu'),
             onSelected: (v) => switch (v) {
               'out' => _signOut(),
+              'areas' => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => const AreasScreen())),
               _ => Navigator.of(
                 context,
               ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
@@ -62,6 +66,7 @@ class _HomeShellState extends State<HomeShell> {
                   '${s.serverUrl}',
                 ),
               ),
+              PopupMenuItem(value: 'areas', child: Text(context.tr('Pilot areas'))),
               PopupMenuItem(value: 'settings', child: Text(context.tr('Settings'))),
               PopupMenuItem(value: 'out', child: Text(context.tr('Sign out'))),
             ],

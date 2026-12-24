@@ -46,7 +46,8 @@ def write_ev_routes(fixture: Fixture, cfg: ExperimentConfig, seed: int, end_s: i
         raise ValueError(f"fixture {fixture.name} has no corridor kpi_route")
     em = cfg.emergency
     sf = em.ev_speed_factor
-    tag = f"_bl{em.bluelight_reaction_dist_m:g}" if em.yielding else ""
+    route = "" if fixture.kpi_route != "ev_fastest" else "_fastest"
+    tag = route + (f"_bl{em.bluelight_reaction_dist_m:g}" if em.yielding else "")
     path = (
         CACHE_DIR
         / "ev_routes"

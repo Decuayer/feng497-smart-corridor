@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AreaPanel } from "@/components/AreaPanel";
 import { AnalyticsTab } from "@/components/tabs/AnalyticsTab";
 import { CameraTwinTab } from "@/components/tabs/CameraTwinTab";
 import { GreenWaveTab } from "@/components/tabs/GreenWaveTab";
@@ -12,6 +13,7 @@ import { SystemTab } from "@/components/tabs/SystemTab";
 import { logout, useSession } from "@/lib/auth";
 import { API_URL } from "@/lib/config";
 import { type Key, t, useLang } from "@/lib/i18n";
+import { allAreas } from "@/lib/registry";
 import { nextTheme, useTheme } from "@/lib/theme";
 import { useCameraStream } from "@/lib/useCameraStream";
 import { useTrafficStream } from "@/lib/useTrafficStream";
@@ -33,6 +35,8 @@ export function Dashboard() {
   const traffic = useTrafficStream();
   const cams = useCameraStream();
   const [tab, setTab] = useState<Key>("overview");
+  const [areaId, setAreaId] = useState("");
+  const area = allAreas().find((a) => a.id === areaId);
   const [lang, setLang] = useLang();
   const [theme, setTheme] = useTheme();
 
@@ -52,6 +56,20 @@ export function Dashboard() {
           <p className="sub">{t(lang, "subtitle")}</p>
         </div>
         <div className="top-right">
+          {allAreas().length > 0 && (
+            <select
+              aria-label="Pilot area"
+              value={area ? areaId : ""}
+              onChange={(e) => setAreaId(e.target.value)}
+            >
+              <option value="">Alsancak – Konak (live)</option>
+              {allAreas().map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          )}
           <button className="btn btn-ghost" onClick={() => setLang(lang === "en" ? "tr" : "en")}>
             {t(lang, "language")}
           </button>
@@ -84,42 +102,48 @@ export function Dashboard() {
         </div>
       )}
 
-      <nav className="tabs" role="tablist" aria-label="Sections">
-        {TABS.map((k, i) => (
-          <button
-            key={k}
-            id={`tab-${k}`}
-            role="tab"
-            aria-selected={tab === k}
-            aria-controls={`panel-${k}`}
-            tabIndex={tab === k ? 0 : -1}
-            className={tab === k ? "tab tab-on" : "tab"}
-            onClick={() => setTab(k)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            {t(lang, k)}
-          </button>
-        ))}
-      </nav>
+      {area ? (
+        <AreaPanel key={`${area.id}-${lang}`} area={area} />
+      ) : (
+        <>
+          <nav className="tabs" role="tablist" aria-label="Sections">
+            {TABS.map((k, i) => (
+              <button
+                key={k}
+                id={`tab-${k}`}
+                role="tab"
+                aria-selected={tab === k}
+                aria-controls={`panel-${k}`}
+                tabIndex={tab === k ? 0 : -1}
+                className={tab === k ? "tab tab-on" : "tab"}
+                onClick={() => setTab(k)}
+                onKeyDown={(e) => onKey(e, i)}
+              >
+                {t(lang, k)}
+              </button>
+            ))}
+          </nav>
 
-      <section
-        key={lang}
-        id={`panel-${tab}`}
-        role="tabpanel"
-        aria-labelledby={`tab-${tab}`}
-        className="panel"
-      >
-        {tab === "overview" && (
-          <OverviewTab runtime={traffic.runtime} onOpen={(k) => setTab(k as Key)} />
-        )}
-        {tab === "live" && <LiveTab traffic={traffic} cams={cams} />}
-        {tab === "analytics" && <AnalyticsTab traffic={traffic} cams={cams} />}
-        {tab === "system" && <SystemTab traffic={traffic} cams={cams} />}
-        {tab === "replay" && <ReplayTab />}
-        {tab === "greenwave" && <GreenWaveTab />}
-        {tab === "camera" && <CameraTwinTab cams={cams} runtime={traffic.runtime} />}
-        {tab === "results" && <ResultsTab />}
-      </section>
+          <section
+            key={lang}
+            id={`panel-${tab}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${tab}`}
+            className="panel"
+          >
+            {tab === "overview" && (
+              <OverviewTab runtime={traffic.runtime} onOpen={(k) => setTab(k as Key)} />
+            )}
+            {tab === "live" && <LiveTab traffic={traffic} cams={cams} />}
+            {tab === "analytics" && <AnalyticsTab traffic={traffic} cams={cams} />}
+            {tab === "system" && <SystemTab traffic={traffic} cams={cams} />}
+            {tab === "replay" && <ReplayTab />}
+            {tab === "greenwave" && <GreenWaveTab />}
+            {tab === "camera" && <CameraTwinTab cams={cams} runtime={traffic.runtime} />}
+            {tab === "results" && <ResultsTab />}
+          </section>
+        </>
+      )}
     </main>
   );
 }

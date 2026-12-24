@@ -16,6 +16,7 @@ import { Card, Empty } from "@/components/Card";
 import { SCENARIOS } from "@/lib/aiControl";
 import { axisProps, legendStyle, tooltipStyle } from "@/lib/chartStyle";
 import {
+  AREA_SCENARIO,
   ChunkLoader,
   loadIndex,
   loadMeta,
@@ -55,25 +56,25 @@ const isDark = () =>
   (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
 
 /** Two synchronised recordings of the same traffic under two strategies (simulation). */
-export function ReplayTab() {
+export function ReplayTab({ area = "" }: { area?: string }) {
   const [index, setIndex] = useState<Record<string, string[]> | null | undefined>(undefined);
   const [scenario, setScenario] = useState("");
   const [meta, setMeta] = useState<ReplayMeta | null>(null);
   const [pair, setPair] = useState<[string, string]>(["", ""]);
 
   useEffect(() => {
-    loadIndex()
+    loadIndex(area)
       .then((i) => {
         setIndex(i);
         const all = Object.keys(i ?? {});
         setScenario(all.includes(DEFAULT_SCENARIO) ? DEFAULT_SCENARIO : (all[0] ?? ""));
       })
       .catch(() => setIndex(null));
-  }, []);
+  }, [area]);
   useEffect(() => {
     if (!scenario) return;
     let live = true;
-    loadMeta(scenario)
+    loadMeta(scenario, area)
       .then((m) => {
         if (!live || !m) return;
         const s = Object.keys(m.runs); // the first is today's plans, the last the package
@@ -84,7 +85,7 @@ export function ReplayTab() {
     return () => {
       live = false;
     };
-  }, [scenario]);
+  }, [scenario, area]);
 
   if (index === undefined) return <Empty>Loading the recorded simulation…</Empty>;
   if (!index || !Object.keys(index).length)
@@ -110,7 +111,8 @@ export function ReplayTab() {
         >
           {Object.keys(index).map((s) => (
             <option key={s} value={s}>
-              {SCENARIOS.find((x) => x.id === s)?.label ?? s}
+              {/* "counted" holds for the core network only */}
+              {(area ? AREA_SCENARIO[s] : SCENARIOS.find((x) => x.id === s)?.label) ?? s}
             </option>
           ))}
         </select>
@@ -120,6 +122,7 @@ export function ReplayTab() {
         <Player
           key={`${meta.scenario}-${pair.join("-")}`}
           meta={meta}
+          area={area}
           pair={pair}
           onPair={setPair}
         />
@@ -130,10 +133,12 @@ export function ReplayTab() {
 
 function Player({
   meta,
+  area,
   pair,
   onPair,
 }: {
   meta: ReplayMeta;
+  area: string;
   pair: [string, string];
   onPair: (p: [string, string]) => void;
 }) {
@@ -146,7 +151,10 @@ function Player({
   const [focus, setFocus] = useState<[number, number] | null>(null); // metres
   const tRef = useRef(0);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
-  const loaders = useMemo(() => pair.map((s) => new ChunkLoader(meta, s)), [meta, pair]);
+  const loaders = useMemo(
+    () => pair.map((s) => new ChunkLoader(meta, s, undefined, area)),
+    [meta, pair, area],
+  );
   const [w, h] = meta.size_m;
 
   useEffect(() => {
@@ -375,18 +383,31 @@ function Player({
             </tbody>
           </table>
           <p className="sub">
-            How to read this: one recorded run per side with the same vehicles and seed. It shows
-            how the strategies behave; the proof over many seeds is in the Results tab.
+            {area
+              ? "How to read this: one recorded run per side with the same vehicles and seed. The table above has the comparison over many seeds."
+              : "How to read this: one recorded run per side with the same vehicles and seed. It shows how the strategies behave; the proof over many seeds is in the Results tab."}
           </p>
         </div>
-        <Mfd meta={meta} pair={pair} t={t} />
+        {meta.critical_vehicles && (
+          <Mfd meta={meta} critical={meta.critical_vehicles} pair={pair} t={t} />
+        )}
       </div>
     </>
   );
 }
 
 /** Both runs on the MFD up to the playhead. */
-function Mfd({ meta, pair, t }: { meta: ReplayMeta; pair: [string, string]; t: number }) {
+function Mfd({
+  meta,
+  critical,
+  pair,
+  t,
+}: {
+  meta: ReplayMeta;
+  critical: number;
+  pair: [string, string];
+  t: number;
+}) {
   const upto = Math.max(1, Math.floor(t / meta.sample_s));
   const rows = (s: string) =>
     meta.runs[s].series.vehicles
@@ -395,10 +416,7 @@ function Mfd({ meta, pair, t }: { meta: ReplayMeta; pair: [string, string]; t: n
         production: meta.runs[s].series.production_veh_km_h[i],
       }))
       .slice(Math.max(0, upto - 120), upto);
-  const max = Math.max(
-    meta.critical_vehicles,
-    ...pair.flatMap((s) => meta.runs[s].series.vehicles),
-  );
+  const max = Math.max(critical, ...pair.flatMap((s) => meta.runs[s].series.vehicles));
   return (
     <figure className="chart">
       <figcaption>
@@ -433,7 +451,7 @@ function Mfd({ meta, pair, t }: { meta: ReplayMeta; pair: [string, string]; t: n
           <Tooltip {...tooltipStyle} />
           <Legend {...legendStyle} verticalAlign="top" />
           <ReferenceLine
-            x={meta.critical_vehicles}
+            x={critical}
             stroke="var(--bad)"
             strokeDasharray="5 4"
             label={{ value: "critical", fill: "var(--text)", fontSize: 12, position: "insideTop" }}

@@ -16,6 +16,7 @@ import argparse
 import json
 import statistics
 from collections import defaultdict
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -165,16 +166,21 @@ def emergency(rows: list[Row]) -> list[dict[str, Any]]:
     def seed_mean(key: tuple) -> float:
         return statistics.fmean(t["time_s"] for t in runs[key].values())
 
-    variants = sorted(
-        {k[:3] for k in runs if k[2] not in ("ev_none", "ev_ceiling", "ev_ceiling_yield")}
-    )
+    # `*_fast`: the ambulance takes the fastest route. Its gain is measured on that same route, so
+    # that a shorter way is never credited to the green wave (`vs_today` holds both together).
+    references = {
+        f"ev_{a}{b}" for a, b in product(("none", "ceiling", "ceiling_yield"), ("", "_fast"))
+    }
+    variants = sorted({k[:3] for k in runs if k[2] not in references})
     out = []
     for scen, strat, tag in variants:
         seeds = sorted(k[3] for k in runs if k[:3] == (scen, strat, tag))
-        base = {s: seed_mean((scen, strat, "ev_none", s)) for s in seeds}
+        route = "_fast" if tag.endswith("_fast") else ""
+        base = {s: seed_mean((scen, strat, f"ev_none{route}", s)) for s in seeds}
         new = {s: seed_mean((scen, strat, tag, s)) for s in seeds}
         # vehicles that drivers make way for also drive faster: they need their own bound
-        bound = "ev_ceiling_yield" if tag.endswith("_yield") else "ev_ceiling"
+        yielding = "_yield" if tag.removesuffix("_fast").endswith("_yield") else ""
+        bound = f"ev_ceiling{yielding}{route}"
         free = [seed_mean(k) for k in runs if k[0] == scen and k[2] == bound]
         c = S.paired(base, new)
         today = (scen, "b0", "ev_none")  # what the proposal compares with

@@ -1,0 +1,16 @@
+# Sections of strategies.yaml that differ in pilot area A (CORRIDOR_TWIN=izmir_pilot_a).
+# Only one street is counted there, so results show how the strategies behave, not a benefit for İzmir.
+
+routes:
+  mithatpasa_to_tunnel: {label: "Mithatpaşa Cd. → Halil Rıfat Paşa Cd. (corridor)", corridor: mithatpasa_to_tunnel}
+  halil_rifat_to_konak: {label: "Halil Rıfat Paşa Cd. → Konak (corridor)", corridor: halil_rifat_to_konak}
+
+fair: {wait_s: 30.0, max_red_s: 90, plan_bias: 0.5}   # taken over from izmir_twin_v2, not tuned here
+
+gate: null
+
+b1:
+  cycle_s: {am: 120, pm: 120, off_peak: 90}   # am, pm: best of 60, 90, 120 on seeds 2000-2002; off_peak not tuned
+  design_scenario: {am: am_peak_100, pm: pm_peak_100, off_peak: offpeak}
+
+mfd: {critical_vehicles: null}   # never measured for this network

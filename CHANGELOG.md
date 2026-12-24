@@ -5,8 +5,16 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Added: final delivery
-- **Edge:** recall of the live and the offline model under synthetic night, rain and fog on 369 real test photos (`edge/reports/detection/REPORT.md`).
+- **Mobile:** the Flutter operator app (#41): live state, map, control with confirmation, alerts, routes; Turkish and English; pilot areas; CI builds the APK.
+- **Simulation:** `izmir_twin_v3`, a larger network for realistic queue lengths. It did not validate better than v2, so v2 stays the basis for ranking strategies ([ADR 0014](docs/decisions/0014-twin-v2-stays-official.md)). Scenario `pm_normal` with the corrected evening factor (0.851).
+- **Pilot areas:** Konak south-west and Yeşilyurt – Köstence, built from a configuration file; results on held-out seeds; selector in the dashboard and the app ([ADR 0013](docs/decisions/0013-pilot-areas-as-recordings.md), [guide](docs/adding_a_pilot_area.md)).
+- **AI:** S1-fair, a max-pressure variant meant to protect side streets (it misses that goal); a learned choice of lights; green-wave variants; registered plan and report code for results v3.0.
+- **Edge:** recall of the live and the offline model under synthetic night, rain and fog on 369 real test photos (`edge/reports/detection/REPORT.md`); annotated and blurred camera video; a page to recount a window by hand.
 - **Dashboard:** the whole interface in Turkish, not only the tab names (`dashboard/src/lib/tr/`); a test fails when a component text has no Turkish entry.
+- **Evidence:** `make evidence` builds figures, tables, videos, the deck and the report chapter; `scripts/check_numbers.py` traces the numbers in the documents to result files; `scripts/soak.py` runs the demo for an hour under load.
+
+### Fixed (final delivery)
+- "Evening peak" of results v2.0 is an overload about a third above the normal evening (factor 1.14 instead of 0.851). The runs are unchanged; the texts now call it an overload.
 
 ### Added: congestion study and recommendation (simulation only)
 - **Simulation:** digital twin `izmir_twin_v2` asks for 100 % of the peak demand (morning: counted; evening: morning counts scaled by the daily profile) without locking up (16 documented network fixes); peak, incident, event and off-peak scenarios; validation report with met and unmet targets ([ADR 0010](docs/decisions/0010-twin-v2-full-demand.md)). Street measures (bus bays, turn bans, new signals) as variants. A camera count can now also lower the simulated demand.

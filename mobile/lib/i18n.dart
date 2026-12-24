@@ -27,6 +27,24 @@ const Map<String, String> turkish = {
   'Save': 'Kaydet',
   'Try again': 'Yeniden dene',
   'Connected': 'Bağlı',
+  // pilot areas
+  'Pilot areas': 'Pilot alanlar',
+  'Pilot area': 'Pilot alan',
+  'RECORDED SIMULATION': 'KAYITLI SİMÜLASYON',
+  'Not live. The traffic of this area is assumed, no count exists: the numbers show how the strategies behave here, not a benefit for İzmir. The fixed plans were computed for exactly this traffic, which favours them.':
+      'Canlı değil. Bu alanda sayım yok, trafik varsayıma dayanıyor: sayılar stratejilerin burada nasıl davrandığını gösterir, İzmir için kazancı değil. Sabit planlar tam bu trafiğe göre hesaplandı, bu onlara avantaj sağlar.',
+  'Not live. One street of this area is counted, the other traffic is assumed: the numbers show how the strategies behave here, not a benefit for İzmir. The fixed plans were computed for exactly this traffic, which favours them.':
+      'Canlı değil. Bu alanda bir caddenin sayımı var, diğer trafik varsayıma dayanıyor: sayılar stratejilerin burada nasıl davrandığını gösterir, İzmir için kazancı değil. Sabit planlar tam bu trafiğe göre hesaplandı, bu onlara avantaj sağlar.',
+  'Total delay, mean of {} simulated days': 'Toplam gecikme, {} simüle günün ortalaması',
+  '{} veh-h (±{})': '{} araç-saat (±{})',
+  'against the fixed plans: {} % (±{})': 'sabit planlara göre: %{} (±{})',
+  'no clear difference from the fixed plans': 'sabit planlardan belirgin farkı yok',
+  'slowest side streets: {} s': 'en yavaş yan sokaklar: {} s',
+  'No further pilot area.': 'Başka pilot alan yok.',
+  'No results for this area yet.': 'Bu alan için henüz sonuç yok.',
+  'S1 max-pressure': 'S1 max-pressure',
+  'Fixed plans': 'Sabit planlar',
+  'S1-fair': 'S1-adil',
   // provenance
   'SIMULATION': 'SİMÜLASYON',
   'SYNTHETIC': 'SENTETİK',
