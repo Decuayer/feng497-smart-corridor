@@ -4,8 +4,8 @@ A pilot area is a folder with a configuration file. The network build, the signa
 no new code. Example: [`simulation/network/izmir_pilot_b/build_config.yaml`](../simulation/network/izmir_pilot_b/build_config.yaml)
 (Yeşilyurt – Köstence Köprüsü).
 
-State on 2026-12-24: steps 1 to 4 work for areas A and B up to the gridlock check. The comparison of strategies and
-steps 5 and 6 are **not done yet** for any new area.
+Both areas run in the simulation, the dashboard and the app. In the dashboard and the app they are **recorded**
+simulations: the live demo runs the core network only.
 
 1. **Streets.** Save an Overpass extract of the area and its query under `data/raw/osm/<area>/` (not in git).
    Take only the roads that touch the box. A first version of area B also had the main roads up to 1.5 km around it;
@@ -28,9 +28,23 @@ steps 5 and 6 are **not done yet** for any new area.
    lock-up is a divided road whose two halves became two junctions with a 0 m link between them. Join them in
    `patches/nodes.nod.xml`, and add a light in `fixes.signals` where two arterials cross (ASSUMPTION if OSM has none).
    Then compare the strategies on separate seeds. An area without counts can be checked for deadlocks, not for realism.
-5. **Contracts (DRAFT).** Add the lights to `shared/contracts/intersections.yaml` and run
-   `python scripts/validate_contracts.py`.
-6. **Dashboard and app:** the area selector.
+5. **Contracts (DRAFT).** Add the area to the section `areas` of `shared/contracts/intersections.yaml` (its lights,
+   its network, `demand: counted` or `assumed`), add the network to `ai/configs/fixtures.yaml` and copy
+   `ai/configs/strategies_izmir_pilot_b.yaml`. Then `python scripts/validate_contracts.py`.
+6. **Compare the strategies.** Choose the B1 cycle on seeds 2000 to 2002, write the plan down, then run once on seeds
+   that nobody used:
+
+   ```bash
+   CORRIDOR_TWIN=izmir_<area> python -m corridor_ai.congestion.evaluate --final \
+     --scenarios am_peak_100 pm_peak_100 --strategies b0 b1 s1_acyclic s1_fair \
+     --seeds 1100 1101 ... 1111 --out ai/runs/congestion/final_<area>
+   python -m corridor_ai.reporting.areas <area id>=ai/runs/congestion/final_<area>
+   python scripts/generate_contract_models.py
+   ```
+
+   The last two commands write `shared/contracts/registry/area_results.json` and the registry that the backend serves.
+7. **Dashboard and app.** Nothing to write: the area selector of the dashboard and the screen "Pilot areas" of the app
+   read the registry. `make demo-data` records the before/after view of every area it does not have yet.
 
 ## Known limits of area B
 
@@ -47,6 +61,9 @@ steps 5 and 6 are **not done yet** for any new area.
 
 ## Area A, Konak south-west (`izmir_pilot_a`)
 
+- **Max-pressure does worse than the fixed plans here.** The Mithatpaşa approach starts at the edge of the map, 236 m
+  before the light. Its queue grows outside the map, where the controller cannot see it. A real detector that is too
+  short has the same effect.
 - Built from its configuration file alone, without new code or node patches. Three lights, one of them from OSM signals
   at the junction (Halil Rıfat Paşa Cd.); Mithatpaşa Cd. × Konak is an ASSUMPTION.
 - One İZUM count lies inside it (Fevzi Paşa Blv.). The demand meets it in the evening and off-peak hour (both scaled
