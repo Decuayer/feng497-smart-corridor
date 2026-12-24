@@ -1,0 +1,65 @@
+# Lanes of tepecik-kavsagi. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: tepecik-kavsagi
+image_size:
+- 704
+- 576
+drawn_on: recording 2026-12-24, daylight
+drawn_by: Claude (AI assistant), not checked by a person
+drawn_at: '2026-12-24'
+lanes:
+- id: toward
+  approach: TBD
+  direction: TBD
+  description: carriageway toward the camera
+  polygon:
+  - - 60.0
+    - 240.0
+  - - 130.0
+    - 240.0
+  - - 600.0
+    - 460.0
+  - - 690.0
+    - 575.0
+  - - 480.0
+    - 575.0
+  - - 200.0
+    - 360.0
+- id: away
+  approach: TBD
+  direction: TBD
+  description: carriageway away from the camera
+  polygon:
+  - - 230.0
+    - 250.0
+  - - 330.0
+    - 275.0
+  - - 700.0
+    - 405.0
+  - - 700.0
+    - 470.0
+  - - 560.0
+    - 430.0
+  - - 300.0
+    - 310.0
+stop_line: null
+homography: null
+count_lines:
+- id: toward
+  lane: toward
+  points:
+  - - 305.0
+    - 440.0
+  - - 440.0
+    - 373.0
+  inbound: positive
+  description: carriageway toward the camera
+- id: away
+  lane: away
+  points:
+  - - 455.0
+    - 364.0
+  - - 497.0
+    - 318.0
+  inbound: negative
+  description: carriageway away from the camera

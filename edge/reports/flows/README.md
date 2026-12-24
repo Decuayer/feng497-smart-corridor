@@ -40,6 +40,25 @@ A second recording, 09:00–09:44 (44.0 min, 11 pictures/s, 94 % of the time obs
 - By hand: 948 vehicles per hour in this window of the peak against 793 at midday on 18 December (119 in 540 s),
   **+20 %**. Two short windows on two days: an indication, not a profile.
 
+## Five more cameras, 2026-12-24
+
+Ten minutes each between 10:00 and 11:05, offline model, same settings. One count line per carriageway
+(`configs/roi/`), drawn on daytime pictures. One line of each camera was checked by hand on about a minute, two lines
+at Mürselpaşa; Yeşildere has a gap in the picture there and was not checked.
+
+| Camera, line | Seconds | By hand | Automatic | Precision | Recall | Total |
+|---|---|---|---|---|---|---|
+| Altınyol, towards the camera | 51 | 62 | 66 | 0.94 | 1.00 | +6 % |
+| Mürselpaşa, slip road | 59 | 7 | 8 | 0.88 | 1.00 | +14 % |
+| Mürselpaşa, middle road | 59 | 47 | 47 | 0.98 | 0.98 | 0 % |
+| Köstence bridge, away from the camera | 60 | 32 | 33 | 0.85 | 0.88 | +3 % |
+| Cumhuriyet square, right arm | 60 | 19 | 23 | 0.70 | 0.84 | +21 % |
+| **All** | | **167** | **177** | **0.90** | **0.95** (0.91–0.98) | **+6 %** |
+
+- One minute per line is a plausibility check, not an accuracy measurement. The other seven lines are unchecked.
+- **Tepecik is not counted.** Its slow vehicles hide each other: 255 of 839 crossings towards the camera go against the lane.
+- These cameras have no stop line in view, so they give flows and no queue lengths.
+
 ## Method
 
 1. Slit-scan sheets (the pixels on each count line, picture by picture) show every object that passes.
@@ -54,8 +73,8 @@ A second recording, 09:00–09:44 (44.0 min, 11 pictures/s, 94 % of the time obs
 ## Limits
 
 - **The hand count was made by Claude (AI assistant), not by a person.** A team member should recount one
-  window: `hand_tekel_midday.csv`, `hand_tekel_midday_test.csv` and `hand_tekel_peak.csv` list every vehicle with its time.
-- One camera, a midday and a morning peak, 16 minutes, 230 vehicles. Dusk and rain are not covered.
+  window: `hand_tekel_midday.csv`, `hand_tekel_midday_test.csv`, `hand_tekel_peak.csv` and `hand_new_cameras.csv` list every vehicle with its time.
+- The main check is one camera, a midday and a morning peak, 16 minutes, 230 vehicles. Dusk and rain are not covered.
 - The test window has 240 s, not 300 s: the recording ends there. It includes two stream gaps.
 
-Files: `accuracy_test.json`, `accuracy_tuning.json`, `accuracy_peak.json` (offline model), `*_live_model.json` (live model).
+Files: `accuracy_test.json`, `accuracy_tuning.json`, `accuracy_peak.json`, `accuracy_new_cameras.json` (offline model), `*_live_model.json` (live model).

@@ -789,7 +789,8 @@ def test_camera_list_filters(client):
     at = client.get("/api/v1/cameras?intersection=alsancak_station", headers=h).json()
     assert CAM in [c["camera_id"] for c in at]
     roi = client.get("/api/v1/cameras?has_roi=true", headers=h).json()
-    assert [c["camera_id"] for c in roi] == [CAM]
+    with_roi = {cid for cid, c in CAMERAS.items() if c.get("roi")}
+    assert CAM in with_roi and {c["camera_id"] for c in roi} == with_roi
     unknown = client.get("/api/v1/cameras?state=UNKNOWN,stale", headers=h).json()
     assert all(c["state"] in (None, "STALE") for c in unknown)
     assert client.get("/api/v1/cameras?state=BROKEN", headers=h).status_code == 422
@@ -925,3 +926,12 @@ def test_replayed_recording_follows_the_contract_and_starts_again(rig):
         )
     assert seen == [(1, "49"), (1, "50"), (4, "51"), (1, "49")]
     assert hub.cameras.metrics()["messages_rejected"] == 0
+
+
+def test_several_recordings_from_one_folder(tmp_path):
+    for name in ("a", "b"):
+        (tmp_path / f"{name}.replay.json").write_text(json.dumps({"camera_id": name}))
+    fake = _fake_camera()
+    found = fake.load_recordings(f"{tmp_path}/a.replay.json,b.replay.json")
+    assert [r["camera_id"] for r in found] == ["a", "b"]
+    assert fake.load_recordings("") == []

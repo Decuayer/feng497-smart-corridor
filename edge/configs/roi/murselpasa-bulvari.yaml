@@ -1,0 +1,79 @@
+# Lanes of murselpasa-bulvari. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: murselpasa-bulvari
+image_size:
+- 800
+- 480
+drawn_on: recording 2026-12-24, daylight
+drawn_by: Claude (AI assistant), not checked by a person
+drawn_at: '2026-12-24'
+lanes:
+- id: slip
+  approach: TBD
+  direction: TBD
+  description: left carriageway
+  polygon:
+  - - 285.0
+    - 140.0
+  - - 318.0
+    - 140.0
+  - - 60.0
+    - 479.0
+  - - 0.0
+    - 400.0
+- id: middle
+  approach: TBD
+  direction: TBD
+  description: middle carriageway
+  polygon:
+  - - 345.0
+    - 110.0
+  - - 385.0
+    - 110.0
+  - - 690.0
+    - 479.0
+  - - 470.0
+    - 479.0
+- id: right
+  approach: TBD
+  direction: TBD
+  description: right carriageway
+  polygon:
+  - - 470.0
+    - 110.0
+  - - 540.0
+    - 110.0
+  - - 799.0
+    - 280.0
+  - - 799.0
+    - 400.0
+stop_line: null
+homography: null
+count_lines:
+- id: slip
+  lane: slip
+  points:
+  - - 95.0
+    - 275.0
+  - - 245.0
+    - 275.0
+  inbound: positive
+  description: left carriageway
+- id: middle
+  lane: middle
+  points:
+  - - 385.0
+    - 250.0
+  - - 552.0
+    - 250.0
+  inbound: positive
+  description: middle carriageway
+- id: right
+  lane: right
+  points:
+  - - 590.0
+    - 245.0
+  - - 765.0
+    - 245.0
+  inbound: negative
+  description: right carriageway

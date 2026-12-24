@@ -94,8 +94,9 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: both directions, 3 lanes each, free view. Feeder road; good for counting
-    vehicles, no signal in view.'
+  review_note: 'Claude 2026-12-24: both directions, 3 lanes each, 10 min on 2026-12-24. By hand on 51
+    s towards the camera - all vehicles found, total 6 % too high. The other direction is not checked
+    by hand.'
 - id: ata-sanayi-girisi
   name: ATA SANAYİ GİRİŞİ
   lat: 38.49345689
@@ -364,9 +365,9 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: two approaches of the junction at Cumhuriyet square, about 5 lanes.
-    A post office at the corner fixes the place - on the map one lies 110 m from this camera and 429 m
-    from gumruk-borsa. A pole hides a strip of the picture.'
+  review_note: 'Claude 2026-12-24: two arms of the junction at Cumhuriyet square and the road in front,
+    10 min on 2026-12-24. By hand on one minute of the right arm - 84 % of the vehicles found, total 21
+    % too high. A post office at the corner fixes the place (110 m on the map, 429 m from gumruk-borsa).'
 - id: demirkopru
   name: DEMİRKÖPRÜ
   lat: 38.470091
@@ -855,8 +856,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: a wide road in both directions with its stop line, seen from a bridge.
-    Hazy; the far queue is not separable.'
+  review_note: 'Claude 2026-12-24: both directions, 10 min on 2026-12-24. By hand on one minute of the
+    direction away from the camera - 88 % of the vehicles found, total 3 % too high. Hazy.'
 - id: kucukyali
   name: KÜÇÜKYALI
   lat: 38.402441
@@ -1039,8 +1040,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: three carriageways in free flow, no stop line close by. Good for counting
-    vehicles, not for queues.'
+  review_note: 'Claude 2026-12-24: three carriageways, 10 min on 2026-12-24. By hand on one minute of
+    two of them - 98 % of the vehicles found. No stop line close by, so no queues.'
 - id: narlidere-atik-su-artima-tesisi
   name: NARLIDERE ATIK SU ARTIMA TESİSİ
   lat: null
@@ -1299,8 +1300,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: elevated road in both directions. Vehicles hide each other in the far
-    direction; poles in the picture.'
+  review_note: 'Claude 2026-12-24: elevated road in both directions, 10 min on 2026-12-24. Vehicles in
+    the slow queue hide each other - 255 of 839 crossings go against the lane, so its count is not used.'
 - id: tinaztepe-cevreyolu
   name: TINAZTEPE ÇEVREYOLU
   lat: 38.36723831
@@ -1417,8 +1418,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: both directions with a signal in view, lanes well separated. Feeder
-    road.'
+  review_note: 'Claude 2026-12-24: both directions, 10 min on 2026-12-24. Not checked by hand; 7 of 1,292
+    crossings against the lane.'
 - id: yesillik-caddesi-buca-ayrimi
   name: YESILLIK CADDESI BUCA AYRIMI
   lat: 38.39426578

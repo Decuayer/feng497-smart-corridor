@@ -1,0 +1,84 @@
+{
+ "lines": {
+  "altinyol/toward": {
+   "hand": 62,
+   "automatic": 66,
+   "matched": 62,
+   "precision": 0.9393939393939394,
+   "recall": 1.0,
+   "count_error_pct": 6.451612903225806,
+   "missed_by_class": {},
+   "window_s": [
+    300.5,
+    351.5
+   ]
+  },
+  "murselpasa-bulvari/slip": {
+   "hand": 7,
+   "automatic": 8,
+   "matched": 7,
+   "precision": 0.875,
+   "recall": 1.0,
+   "count_error_pct": 14.285714285714286,
+   "missed_by_class": {},
+   "window_s": [
+    301,
+    360
+   ]
+  },
+  "murselpasa-bulvari/middle": {
+   "hand": 47,
+   "automatic": 47,
+   "matched": 46,
+   "precision": 0.9787234042553191,
+   "recall": 0.9787234042553191,
+   "count_error_pct": 0.0,
+   "missed_by_class": {
+    "motorcycle": 1
+   },
+   "window_s": [
+    301,
+    360
+   ]
+  },
+  "kostence-koprusu-kavsagi/away": {
+   "hand": 32,
+   "automatic": 33,
+   "matched": 28,
+   "precision": 0.8484848484848485,
+   "recall": 0.875,
+   "count_error_pct": 3.125,
+   "missed_by_class": {
+    "car": 4
+   },
+   "window_s": [
+    300,
+    360
+   ]
+  },
+  "cumhuriyet-meydani/right_arm": {
+   "hand": 19,
+   "automatic": 23,
+   "matched": 16,
+   "precision": 0.6956521739130435,
+   "recall": 0.8421052631578947,
+   "count_error_pct": 21.05263157894737,
+   "missed_by_class": {
+    "car": 3
+   },
+   "window_s": [
+    300,
+    360
+   ]
+  }
+ },
+ "all": {
+  "hand": 167,
+  "automatic": 177,
+  "matched": 159,
+  "precision": 0.8983050847457628,
+  "recall": 0.9520958083832335,
+  "count_error_pct": 5.988023952095811
+ },
+ "counted_by": "Claude (AI assistant)"
+}

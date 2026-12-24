@@ -1,0 +1,59 @@
+# Lanes of altinyol. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: altinyol
+image_size:
+- 800
+- 480
+drawn_on: recording 2026-12-24, daylight
+drawn_by: Claude (AI assistant), not checked by a person
+drawn_at: '2026-12-24'
+lanes:
+- id: toward
+  approach: TBD
+  direction: TBD
+  description: traffic toward the camera, 3 lanes
+  polygon:
+  - - 195.0
+    - 160.0
+  - - 292.0
+    - 160.0
+  - - 465.0
+    - 479.0
+  - - 90.0
+    - 479.0
+- id: away
+  approach: TBD
+  direction: TBD
+  description: traffic away from the camera, 3 lanes
+  polygon:
+  - - 318.0
+    - 150.0
+  - - 375.0
+    - 140.0
+  - - 799.0
+    - 390.0
+  - - 799.0
+    - 479.0
+  - - 580.0
+    - 479.0
+stop_line: null
+homography: null
+count_lines:
+- id: toward
+  lane: toward
+  points:
+  - - 135.0
+    - 300.0
+  - - 378.0
+    - 300.0
+  inbound: positive
+  description: traffic toward the camera, 3 lanes
+- id: away
+  lane: away
+  points:
+  - - 432.0
+    - 300.0
+  - - 655.0
+    - 300.0
+  inbound: negative
+  description: traffic away from the camera, 3 lanes

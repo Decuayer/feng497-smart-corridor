@@ -238,7 +238,10 @@ def fig_camera(p: Pack, plt) -> None:
     """Flow and queue per minute of every recorded Tekel session."""
     sessions = [json.loads(f.read_text("utf-8")) for f in sorted(SESSIONS.glob("*.json"))
                 if not f.name.endswith(".replay.json")]  # fmt: skip
-    sessions = [s for s in sessions if "bins" in s]
+    others = [s for s in sessions if s.get("camera_id") != "tekel-meydani"]
+    sessions = [s for s in sessions if "bins" in s and s not in others]
+    if others:
+        fig_other_cameras(p, plt, others)
     if not sessions:
         return
     fig, axes = plt.subplots(2, len(sessions), figsize=(max(6.5, 5.2 * len(sessions)), 6),
@@ -256,13 +259,52 @@ def fig_camera(p: Pack, plt) -> None:
             ax.plot(range(len(x)), y, color=BLUE, lw=2)
             step = max(1, len(x) // 6)
             ax.set_xticks(range(0, len(x), step), x[::step])
-            ax.set_ylim(0)
             style(ax, f"{full[0]['start_local'][:10]}, {s['camera_id']}: {title}")
         rows += [{"oturum": s["session"], "dakika": b["start_local"], "sayilan_arac": f,
                   "kuyruk_m": q} for b, f, q in zip(full, flow, queue, strict=True)]  # fmt: skip
+    for row in axes:  # after every session is drawn: the row shares its scale
+        row[0].set_ylim(0, 1.08 * max(line.get_ydata().max() for ax in row for line in ax.lines))
     p.save(fig, "real_camera", "Tekel Meydanı kamerasından otomatik sayım (gerçek görüntü, "
-           "yalnızca sayılar). Sayım araçların bir kısmını kaçırır: gerçek hacmin alt sınırı.",
+           "yalnızca sayılar). Elle sayıma göre öğlen araçların bir kısmı kaçıyor, zirvede bekleyen araçlar iki kez sayılabiliyor.",
            pd.DataFrame(rows), "kayıtlı kamera oturumları, edge/reports/flows")  # fmt: skip
+
+
+ROADS = {"toward": "kameraya doğru", "away": "kameradan uzağa", "left_arm": "sol kol", "right_arm": "sağ kol",
+         "front": "öndeki yol", "slip": "sol yol", "middle": "orta yol", "right": "sağ yol"}  # fmt: skip
+CHECKED = {("altinyol", "toward"), ("murselpasa-bulvari", "slip"), ("murselpasa-bulvari", "middle"),
+           ("kostence-koprusu-kavsagi", "away"), ("cumhuriyet-meydani", "right_arm")}  # fmt: skip
+CAMERAS = {"altinyol": "Altınyol", "murselpasa-bulvari": "Mürselpaşa Blv.",
+           "yesildere-caddesi": "Yeşildere Cd.", "kostence-koprusu-kavsagi": "Köstence Köprüsü",
+           "cumhuriyet-meydani": "Cumhuriyet Meydanı"}  # fmt: skip
+
+
+def fig_other_cameras(p: Pack, plt, sessions: list[dict]) -> None:
+    """Vehicles per hour of the ten-minute sessions; dark = one minute checked by hand."""
+    rows = []
+    for s in sessions:
+        if s["camera_id"] not in CAMERAS:  # Tepecik: its count is not usable (camera_review.yaml)
+            continue
+        seconds = sum(b["coverage"] * 60 for b in s["bins"])
+        for lane in s["bins"][0]["lanes"]:
+            n = sum(b["lanes"][lane]["inbound"] for b in s["bins"])
+            rows.append({"kamera": CAMERAS[s["camera_id"]], "yol": ROADS[lane], "arac": n,
+                         "gozlenen_s": round(seconds), "arac_saat": round(n * 3600 / seconds),
+                         "elle_kontrol": (s["camera_id"], lane) in CHECKED,
+                         "baslangic": s["bins"][0]["start_local"]})  # fmt: skip
+    t = pd.DataFrame(rows).sort_values("arac_saat")
+    fig, ax = plt.subplots(figsize=(8.6, 4.6))
+    ax.barh(
+        range(len(t)), t["arac_saat"], color=[BLUE if c else "#a9c1e8" for c in t["elle_kontrol"]]
+    )
+    ax.set_yticks(range(len(t)), [f"{a}, {b}" for a, b in zip(t["kamera"], t["yol"], strict=True)])
+    for i, v in enumerate(t["arac_saat"]):
+        ax.text(v + 40, i, f"{v:,}".replace(",", "."), va="center", fontsize=9, color=INK)
+    style(ax, "Araç/saat, 10 dk kayıt (koyu: elle kontrol edildi)")
+    ax.grid(axis="x", color=GRID)
+    ax.grid(axis="y", visible=False)
+    p.save(fig, "real_cameras_new", "Beş kameranın 24.12.2026 sabah kayıtlarından otomatik sayım. Koyu çubukların "
+           "yaklaşık bir dakikası elle sayılarak kontrol edildi (yapay zekâ asistanı, kişi değil).",
+           t, "kayıtlı kamera oturumları, edge/reports/flows")  # fmt: skip
 
 
 def main(argv: list[str] | None = None) -> None:

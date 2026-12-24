@@ -1,0 +1,59 @@
+# Lanes of kostence-koprusu-kavsagi. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: kostence-koprusu-kavsagi
+image_size:
+- 800
+- 480
+drawn_on: recording 2026-12-24, daylight
+drawn_by: Claude (AI assistant), not checked by a person
+drawn_at: '2026-12-24'
+lanes:
+- id: toward
+  approach: TBD
+  direction: TBD
+  description: left carriageway, stop line below
+  polygon:
+  - - 300.0
+    - 180.0
+  - - 345.0
+    - 180.0
+  - - 335.0
+    - 365.0
+  - - 95.0
+    - 365.0
+- id: away
+  approach: TBD
+  direction: TBD
+  description: right carriageway
+  polygon:
+  - - 405.0
+    - 170.0
+  - - 445.0
+    - 170.0
+  - - 560.0
+    - 270.0
+  - - 560.0
+    - 365.0
+  - - 420.0
+    - 365.0
+stop_line: null
+homography: null
+count_lines:
+- id: toward
+  lane: toward
+  points:
+  - - 150.0
+    - 300.0
+  - - 340.0
+    - 300.0
+  inbound: positive
+  description: left carriageway, stop line below
+- id: away
+  lane: away
+  points:
+  - - 408.0
+    - 250.0
+  - - 545.0
+    - 250.0
+  inbound: negative
+  description: right carriageway

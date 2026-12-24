@@ -4,7 +4,7 @@
     python fake_camera.py --host localhost --rate 2
     python fake_camera.py --outage-every 120 --outage-s 15   # a simulated outage now and then
     python fake_camera.py --fleet 60 --snapshot-every 20     # a synthetic camera fleet
-    python fake_camera.py --recorded SESSION.replay.json     # that camera replays a recording
+    python fake_camera.py --recorded DIR/A.replay.json,B.replay.json   # these cameras replay
 
 A recording (edge: corridor_edge.flow.publish) holds only numbers: vehicles present and stopped
 per lane and second, counted in real pictures. It is sent as `recorded_izum` with the original
@@ -166,7 +166,7 @@ def recorded_observation(cam: dict, t: float, sampling: dict | None = None) -> d
         "frame_age_ms": 0,
         "health": {"state": "ONLINE", "fps": 1.0, "availability": 1.0},
         "counts_by_class": counts,
-        "stopped": sum(x["stopped"] for x in lanes),
+        "stopped": sum(stopped for _, stopped in present.values()),
         "detections": [],
         "lanes": lanes,
         "model": {
@@ -182,6 +182,15 @@ def recorded_observation(cam: dict, t: float, sampling: dict | None = None) -> d
     if sampling:
         body["sampling"] = sampling
     return envelope("camera_observation", body)
+
+
+def load_recordings(names: str) -> list[dict]:
+    """ "dir/a.replay.json,b.replay.json": later names without a folder lie next to the first."""
+    paths = [Path(n.strip()) for n in names.split(",") if n.strip()]
+    return [
+        json.loads((p if p.exists() else paths[0].parent / p.name).read_text("utf-8"))
+        for p in paths
+    ]
 
 
 def health(
@@ -304,10 +313,9 @@ def main() -> None:
     )
     ap.add_argument("--outage-every", type=float, default=120.0, help="0 = never")
     ap.add_argument("--outage-s", type=float, default=15.0)
-    ap.add_argument("--recorded", default="", help="replay file of one camera; empty = none")
+    ap.add_argument("--recorded", default="", help="replay files, comma-separated; empty = none")
     args = ap.parse_args()
-    if args.recorded:
-        rec = json.loads(Path(args.recorded).read_text("utf-8"))
+    for rec in load_recordings(args.recorded):
         CAMERAS[rec["camera_id"]]["recording"] = rec
         print(f"{rec['camera_id']}: RECORDED, session {rec['session']}", flush=True)
     args.cameras = args.cameras if args.cameras is not None else fleet(args.fleet)

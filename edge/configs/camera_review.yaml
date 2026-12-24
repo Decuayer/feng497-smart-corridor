@@ -35,8 +35,8 @@ cameras:
     verdict: offline_at_source
   # Snapshots of 2026-12-24, 09:50-09:53 (3 pictures per camera), looked at by Claude, not by a person.
   cumhuriyet-meydani:
-    note: two approaches of the junction at Cumhuriyet square, about 5 lanes. A post office at the corner fixes the place - on the map one lies 110 m from this camera and 429 m from gumruk-borsa. A pole hides a strip of the picture.
-    verdict: usable
+    note: two arms of the junction at Cumhuriyet square and the road in front, 10 min on 2026-12-24. By hand on one minute of the right arm - 84 % of the vehicles found, total 21 % too high. A post office at the corner fixes the place (110 m on the map, 429 m from gumruk-borsa).
+    verdict: counted
     checked_at: 2026-12-24
     reviewed_by: Claude
   gumruk-borsa:
@@ -46,27 +46,27 @@ cameras:
     reviewed_by: Claude
     needs_manual_verification: true
   kostence-koprusu-kavsagi:
-    note: a wide road in both directions with its stop line, seen from a bridge. Hazy; the far queue is not separable.
-    verdict: usable
+    note: both directions, 10 min on 2026-12-24. By hand on one minute of the direction away from the camera - 88 % of the vehicles found, total 3 % too high. Hazy.
+    verdict: counted
     checked_at: 2026-12-24
     reviewed_by: Claude
   murselpasa-bulvari:
-    note: three carriageways in free flow, no stop line close by. Good for counting vehicles, not for queues.
-    verdict: usable
+    note: three carriageways, 10 min on 2026-12-24. By hand on one minute of two of them - 98 % of the vehicles found. No stop line close by, so no queues.
+    verdict: counted
     checked_at: 2026-12-24
     reviewed_by: Claude
   altinyol:
-    note: both directions, 3 lanes each, free view. Feeder road; good for counting vehicles, no signal in view.
-    verdict: usable
+    note: both directions, 3 lanes each, 10 min on 2026-12-24. By hand on 51 s towards the camera - all vehicles found, total 6 % too high. The other direction is not checked by hand.
+    verdict: counted
     checked_at: 2026-12-24
     reviewed_by: Claude
   yesildere-caddesi:
-    note: both directions with a signal in view, lanes well separated. Feeder road.
-    verdict: usable
+    note: both directions, 10 min on 2026-12-24. Not checked by hand; 7 of 1,292 crossings against the lane.
+    verdict: counted
     checked_at: 2026-12-24
     reviewed_by: Claude
   tepecik-kavsagi:
-    note: elevated road in both directions. Vehicles hide each other in the far direction; poles in the picture.
+    note: elevated road in both directions, 10 min on 2026-12-24. Vehicles in the slow queue hide each other - 255 of 839 crossings go against the lane, so its count is not used.
     verdict: usable
     checked_at: 2026-12-24
     reviewed_by: Claude
