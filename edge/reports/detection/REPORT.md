@@ -51,6 +51,32 @@ vehicle, for all three models alike (`evaluate.py --one-label`,
 - The *training* labels have the same fault (223 of 405 ambulances). A retraining should clean them
   first; that was not done here.
 
+## Synthetic night, rain and fog (2026-12-24)
+
+Objective 3.4 names weather images. The 369 real test photos were darkened, rained on or fogged by
+image processing ([`weather.py`](../../src/corridor_edge/detect/weather.py)) and evaluated with the
+same labels ([`weather.json`](weather.json)). Recall over 592 cars, buses, light commercial vehicles
+and motorcycles at the deployment confidence 0.25:
+
+| Condition | YOLOv8n (live) | YOLOv8m (offline) |
+|---|---|---|
+| clear | 0.73 | 0.79 |
+| night / dark night | 0.66 / 0.38 | 0.77 / 0.66 |
+| rain / heavy rain | 0.61 / 0.27 | 0.67 / 0.45 |
+| fog / heavy fog | 0.69 / 0.60 | 0.79 / 0.78 |
+
+![Recall under synthetic weather](figures/weather_recall.png)
+
+- The small live model loses half of its recall on a dark night and more in heavy rain. Counts from
+  such hours must not be used as demand without a correction.
+- The larger model hardly notices fog and moderate darkness; heavy rain hurts both.
+- **ASSUMPTION:** simple image models without headlight glare, wet reflections or drops on the lens.
+  This shows how sensitive the models are, not how good the Tekel camera is on a rainy night: these
+  are photos from other places, and the live contact rules allow daylight recordings only.
+
+Reproduce: `python edge/scripts/detection/weather.py --model live=edge/models/yolov8n.pt:coco
+--model offline=edge/models/yolov8m.pt:coco`.
+
 ## Setup
 
 - **Model:** YOLOv8n from the COCO weights, 60 epochs, 640 px, batch 16, seed 0, deterministic,
