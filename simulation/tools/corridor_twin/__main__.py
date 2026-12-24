@@ -36,6 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("session", help="session folder with flows_5min.jsonl (corridor_edge flows)")
     c.add_argument("--seeds", nargs="*", type=int, default=[3000, 3001, 3002])
     c.add_argument("--scale", type=float, default=1.0, help="factor on the measured flows")
+    c.add_argument(
+        "--net-counts", action="store_true", help="inbound minus outbound (queue on the count line)"
+    )
     sub.add_parser("measures", help="S6 street measures as variants of the twin")
     args = ap.parse_args(argv)
 
@@ -48,7 +51,8 @@ def main(argv: list[str] | None = None) -> int:
         if cfg.name != "izmir_twin_v1":
             from corridor_twin.camera_lp import build_camera_lp
 
-            return 0 if build_camera_lp(cfg, Path(args.session), args.seeds)["geh_bins"] else 1
+            res = build_camera_lp(cfg, Path(args.session), args.seeds, args.net_counts)
+            return 0 if res["geh_bins"] else 1
         from corridor_twin.camera import build_camera
 
         res = build_camera(cfg, Path(args.session), args.seeds, scale=args.scale)

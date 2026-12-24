@@ -1,0 +1,53 @@
+# Hand count of tekel-meydani, 2026-12-18 midday session, seconds 360-600: the TEST window.
+# Counted by Claude (AI assistant) from the saved pictures on 2026-12-20, not yet checked by a person,
+# and before any automatic count of this window was looked at. One car that crossed tp_median inside
+# the stream gap at 399-401 s is left out (not observed).
+line_id,t_in_s,t_out_s,cls
+tp_kerb,364.3,365.2,car
+tp_kerb,403.9,444.5,car
+tp_kerb,425.4,426.6,motorcycle
+tp_kerb,445.1,445.8,motorcycle
+tp_kerb,447.0,449.0,light_commercial
+tp_kerb,460.0,460.8,car
+tp_kerb,471.0,471.8,car
+tp_kerb,483.2,484.0,light_commercial
+tp_kerb,486.0,486.7,car
+tp_kerb,507.5,508.2,car
+tp_kerb,509.8,510.3,motorcycle
+tp_kerb,516.0,516.8,car
+tp_kerb,520.3,520.9,car
+tp_kerb,567.2,567.7,motorcycle
+tp_kerb,569.4,570.2,car
+tp_kerb,574.8,575.3,car
+tp_kerb,582.9,583.4,motorcycle
+tp_kerb,591.3,594.3,car
+tp_median,393.8,394.5,motorcycle
+tp_median,446.7,448.1,car
+tp_median,451.6,452.3,car
+tp_median,454.1,455.0,car
+tp_median,456.8,457.4,car
+tp_median,473.0,473.5,car
+tp_median,491.0,491.6,car
+tp_median,521.8,522.3,car
+tp_median,525.3,526.0,car
+tp_median,530.8,531.3,car
+tp_median,563.0,563.6,car
+tp_median,577.6,578.1,car
+zg_link,366.3,367.2,motorcycle
+zg_link,370.0,502.4,car
+zg_link,503.0,504.8,light_commercial
+zg_link,504.3,505.7,car
+zg_link,505.5,506.7,car
+zg_link,507.6,508.8,car
+zg_link,508.5,509.8,car
+zg_link,509.1,509.9,motorcycle
+zg_link,510.5,511.8,car
+zg_link,511.1,512.7,light_commercial
+zg_link,512.3,515.3,car
+zg_link,515.0,516.0,car
+zg_link,515.0,516.0,car
+zg_link,516.6,517.6,motorcycle
+zg_link,539.3,540.9,car
+zg_link,550.6,551.6,car
+zg_link,575.1,575.8,car
+zg_link,580.4,605.0,car

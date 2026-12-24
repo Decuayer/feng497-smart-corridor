@@ -2,7 +2,7 @@
 
 `evidence.yaml` dosyasından üretilir (`make evidence`); elle değiştirmeyin.
 
-Hazır: 27 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
+Hazır: 29 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 
 ## Videolar
 
@@ -11,8 +11,8 @@ Hazır: 27 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | V1 | Akşam aşırı yükünde Alsancak Garı'nda dur-kalk ve kuyruk | `presentation/video/1_alsancak_aksam_sikisikligi.mp4` (`make evidence` üretir) | Simülasyon, izmir_twin_v2, pm_peak_100 (aşırı yük), tohum 2000 | Slayt 2 |
 | V2 | Aynı trafikte S1 ile daha az duran araç | `presentation/video/2_once_sonra.mp4` (`make evidence` üretir) | Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu | Slayt 8 |
 | V3 | Yeşil dalga ambulansın önünü açıyor | `presentation/video/3_ambulans_yesil_dalga.mp4` (`make evidence` üretir) | Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu | Slayt 11 |
-| V4 | Gerçek kamerada algılama, takip ve sayım | **yok:** Kayıt işlenmedi | Tekel kaydı | – |
-| V5 | Aynı yaklaşımda gerçek ve simülasyon | **yok:** V4'ten sonra | Tekel kaydı ve ikiz | – |
+| V4 | Gerçek kamerada algılama, takip ve sayım | `_local/evidence/4_gercek_kamera_sayim.mp4` (yalnız bu bilgisayarda, `_local/evidence/`) | Tekel kaydı, 24.12.2026 09:20, 2 dakika | – |
+| V5 | Aynı yaklaşımda gerçek ve simülasyon | `_local/evidence/5_gercek_ve_simulasyon.mp4` (yalnız bu bilgisayarda, `_local/evidence/`) | Tekel kaydı 24.12.2026 ve izmir_twin_v2, tek koşu | – |
 | V6 | Pilot B'de işe yarıyor, Pilot A'da yaramıyor | `presentation/video/6_pilot_alanlar.mp4` (`make evidence` üretir) | Simülasyon, izmir_pilot_a ve izmir_pilot_b, am_peak_100, tohum 2000, tek koşu | – |
 | V7 | Panelde ve telefonda baştan sona gösterim | **yok:** Çekilmedi | Çalışan demo | – |
 

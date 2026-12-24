@@ -29,7 +29,9 @@ from corridor_twin import validate_v2 as W
 from corridor_twin.config import TwinConfig
 
 
-def build_camera_lp(cfg: TwinConfig, session: Path, seeds: list[int], log=print) -> dict[str, Any]:
+def build_camera_lp(
+    cfg: TwinConfig, session: Path, seeds: list[int], net_counts: bool = False, log=print
+) -> dict[str, Any]:
     if any(1000 <= x <= 1011 for x in seeds):
         raise ValueError("seeds 1000-1011 are held out for the final evaluation")
     bins = C.read_bins(session)
@@ -37,7 +39,7 @@ def build_camera_lp(cfg: TwinConfig, session: Path, seeds: list[int], log=print)
         raise ValueError(f"{session}: no 5-min bins")
     start = datetime.fromisoformat(bins[0]["bin_start"].replace("Z", "+00:00")).astimezone(C.IST)
     name, hour = C.scenario_name(session, start), C.hour_for(start)
-    series, classes, filled = C.edge_series(bins, C.lane_edges())
+    series, classes, filled = C.edge_series(bins, C.lane_edges(), net_counts)
     mean = {e: sum(v) / len(v) for e, v in series.items()}
     tw = B.load_twin(cfg)
     covered = {e for r in tw.routes for e in r}
@@ -81,6 +83,7 @@ def build_camera_lp(cfg: TwinConfig, session: Path, seeds: list[int], log=print)
     share = V.geh_share([r["geh"] for r in rows])
     result = {
         "scenario": name, "session": session.name, "hour_profile": hour,
+        "counts": "inbound - outbound" if net_counts else "inbound",
         "start_local": start.isoformat(timespec="minutes"),
         "edges": {e: {"counted_mean_vph": round(v, 1), "counted_min_vph": min(series[e]),
                       "counted_max_vph": max(series[e]),
