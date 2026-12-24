@@ -12,6 +12,7 @@ rebuilt by the scripts.
 | Open Images V7 boxes (Google) | train, val, test | annotations CC BY 4.0; images listed by Open Images as CC BY 2.0 (Flickr), attribution in the image metadata | used |
 | Tekel camera (IZUM public stream), daylight frames, pseudo-labelled by a larger YOLO teacher, sample checked by hand | train, val (never test) | municipal public stream; frames stay local, never published | **pending** (needs today's recording) |
 | Synthetic composites for rare classes (ambulance, fire truck), marked `synthetic` in the manifest | train, val only | own | **not made** |
+| Synthetic night, rain and fog on the real test photos (`corridor_edge.detect.weather`) | evaluation only, never training | own | used, see `reports/detection/REPORT.md` |
 | Fire-truck photos | – | – | **no source yet** (Open Images has no fire-engine class) |
 
 ## Classes

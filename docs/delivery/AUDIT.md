@@ -9,7 +9,7 @@ Checked against the running demo stack (`make demo`). Severity: **high** = wrong
 | A03 | briefing | Every start reported one `fallback_webster_engaged` warning per light | medium | Briefing looked like a failure | Briefing of 03:41 | First contact is info; one alert per outage, in words | fixed |
 | A04 | dashboard, Camera → twin | Raw SUMO edge ids, empty lane panel, no time series | medium | Not understandable | Screenshot | Street names, counted minutes, real against simulated | fixed |
 | A05 | dashboard, Results | No entry point for a non-expert | medium | Audience lost | Screenshot | "The results in one minute", built from the results file, with the missed targets | fixed |
-| A06 | dashboard | Page texts are English only; the language button changes the tab names and the title | medium | Mixed languages in a Turkish demo | `dashboard/src/lib/i18n.ts` | | open |
+| A06 | dashboard | Page texts are English only; the language button changes the tab names and the title | medium | Mixed languages in a Turkish demo | `dashboard/src/lib/i18n.ts` | whole interface translated (`dashboard/src/lib/tr/`), checked by `tests/turkish.test.ts` | fixed |
 | A07 | demo cameras | Only SYNTHETIC cameras could be shown; recorded counts could not be selected | medium | No real data on screen | Camera fleet table | Source `recorded_izum` (DRAFT contract): the Tekel camera replays its real session, labelled RECORDED with date and time | fixed |
 | A08 | forecast (TASK-303) | Tested on the toy network only | medium | Claim without evidence for Izmir | [Backtest on real IZUM counts](../../ai/reports/forecast_izum/REPORT.md) | Day-ahead peak counts: clearly better than the last count, no clear difference to the same weekday. The 15-min forecast cannot be tested on this data | fixed, with that limit |
 | A09 | API | Rights per role | – | – | Every GET answers 401 without a login; every write answers 401 without a login and 403 for a viewer | none needed | checked |
@@ -18,7 +18,7 @@ Checked against the running demo stack (`make demo`). Severity: **high** = wrong
 | A12 | fresh clone | `make demo` from a new clone of `develop` (`769df93`) on other ports | – | – | Ready after 98 s, `make demo-check` passes, no error in the logs. Learned policies need `make checkpoints` and say so | none needed | checked |
 | A13 | dashboard, other tabs | Congestion, Before / after, Green wave, System performance opened and read | low | – | Screenshots; sources named on every card | "What is real" now names RECORDED | checked |
 | A14 | MQTT broker | The proposal's limit (at least 500 messages per second) had never been measured | medium | Question without an answer | [mqtt_throughput.json](../../integration/bench/mqtt_throughput.json) | Benchmark script; 2,000 messages/s of 2.2 kB arrive without loss (QoS 1, development computer, no logins) | fixed |
-| A15 | edge | No synthetic night, rain or fog images, although objective 3.4 names them | medium | Objective without a result | `edge/docs/dataset.md` | Planned with the camera work (M4): recall under simulated weather | open |
+| A15 | edge | No synthetic night, rain or fog images, although objective 3.4 names them | medium | Objective without a result | `edge/docs/dataset.md` | Recall measured on 369 test photos with synthetic night, rain and fog (`edge/reports/detection/REPORT.md`) | fixed |
 
 ## Proposal objectives
 
@@ -35,7 +35,7 @@ Status words: **met**, **partial** (works, but a limit or part is missing), **no
 | 3.3 Backend (FastAPI, MQTT, WebSocket, REST) | met | `backend/`, end-to-end tests in CI | Jetson input is replaced by the edge code on a Mac |
 | 3.3 BPR routing service | partial | `POST /route/recommend` | Recommends a split; it does not reroute simulated traffic |
 | 3.3 Operator dashboard and KPIs | met | `dashboard/`, this audit | – |
-| 3.4 Camera collection and synthetic weather images | partial | `edge/reports/flows/` | A15 |
+| 3.4 Camera collection and synthetic weather images | done (weather is simulated by image processing) | `edge/reports/flows/`, `edge/reports/detection/weather.json` | A15 |
 | 3.4 YOLOv8-nano, under 85 ms per frame | partial | [benchmark.json](../../edge/reports/detection/benchmark.json) | Met on the development Mac (p95 15.7–19.8 ms); no Jetson or TensorRT measurement |
 | 3.4 Detection and queue estimation | partial | `edge/reports/flows/`, `edge/reports/detection/REPORT.md` | Finds 71 % of the vehicles; no fire-truck class; queue in metres is an estimate |
 | 3.5 V2I radio with HMAC/AES | pending | Message format and checks run in `integration/testbench` | Radio hardware: Tolga |

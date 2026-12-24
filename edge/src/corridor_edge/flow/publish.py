@@ -37,7 +37,7 @@ def published(session: Path) -> dict[str, Any]:
         "bin_s": bins[0]["bin_s"],
         "bins": [
             {
-                "start_local": datetime.fromisoformat(b["bin_start"])
+                "start_local": datetime.fromisoformat(b["bin_start"].replace("Z", "+00:00"))  # 3.10
                 .astimezone(LOCAL)
                 .isoformat(timespec="minutes"),
                 "coverage": round(b["coverage"], 2),

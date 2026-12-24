@@ -4,6 +4,10 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added: final delivery
+- **Edge:** recall of the live and the offline model under synthetic night, rain and fog on 369 real test photos (`edge/reports/detection/REPORT.md`).
+- **Dashboard:** the whole interface in Turkish, not only the tab names (`dashboard/src/lib/tr/`); a test fails when a component text has no Turkish entry.
+
 ### Added: congestion study and recommendation (simulation only)
 - **Simulation:** digital twin `izmir_twin_v2` asks for 100 % of the peak demand (morning: counted; evening: morning counts scaled by the daily profile) without locking up (16 documented network fixes); peak, incident, event and off-peak scenarios; validation report with met and unmet targets ([ADR 0010](docs/decisions/0010-twin-v2-full-demand.md)). Street measures (bus bays, turn bans, new signals) as variants. A camera count can now also lower the simulated demand.
 - **AI:** one strategy portfolio ([ADR 0012](docs/decisions/0012-strategy-portfolio.md)): re-timed and actuated plans, max-pressure, DQN and IPPO retrained, congestion-aware MARL, spillback guard, perimeter gating; congestion KPIs (total delay with vehicles that cannot enter, MFD, level of service, spillback); registered evaluation plan, paired statistics with Holm correction, results v2.0 and an options appraisal.

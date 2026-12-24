@@ -70,3 +70,11 @@ Section "Live cameras (observability only)", fed by `useCameraStream` (`GET /cam
 - **Pilot candidates (proposal):** a checkbox on the map card shows the extension boxes and the best candidates of both lists from [`public/pilot_candidates.geojson`](public/pilot_candidates.geojson), a copy of `edge/reports/pilot_candidates/candidates.geojson` written by `edge/scripts/pilot_candidates.py` (do not edit; © OpenStreetMap contributors, ODbL).
 - **States:** loading, error, "no cameras", disconnected. No images, video or stream links anywhere.
 - **Contrast:** `tests/contrast.test.ts` reads the colours from `globals.css` and checks the camera texts and badges (fleet table and cluster badges included) against WCAG AA (4.5:1) in light and dark mode, and the map marker colours against 3:1 on the map.
+
+## Turkish interface
+
+The components are written in English. With the language set to Turkish, the JSX runtime in
+`src/lib/tr/` (`jsxImportSource` in `tsconfig.json`) looks every rendered text up in
+`src/lib/tr/dictionary.ts`. `{0}`, `{1}` stand for the dynamic parts of a sentence; a text without
+an entry stays English. After adding a text, add its Turkish entry: `node scripts/ui-texts.mjs`
+lists the keys and `tests/turkish.test.ts` fails when a component text has none.
