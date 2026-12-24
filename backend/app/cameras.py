@@ -402,6 +402,7 @@ class CameraStore:
             "has_roi": bool(lanes),
             "sampling": self.sampling(camera_id),
             "priority_tier": reg.get("priority_tier") if reg else None,
+            "review": reg.get("review") if reg else None,
             "stale_after_s": round(self.stale_after(camera_id), 1),
             "registered": reg is not None,
             "location": reg["location"] if reg else None,

@@ -10,9 +10,15 @@ from pydantic import Field
 
 from .models import Registry, Strict
 
+Verdict = Literal["counted", "usable", "unsuitable", "offline_at_source"]
+
 
 class Review(Strict):
     note: str
+    # What a person or a probe concluded about the picture, and when. Shown in the dashboard.
+    verdict: Verdict | None = None
+    checked_at: date | None = None
+    reviewed_by: str | None = None  # if not the reviewer of the whole file
     view_verified: bool | None = None
     needs_manual_verification: bool | None = None
     approach: str | None = None
@@ -30,6 +36,15 @@ class Reviews(Strict):
     @classmethod
     def load(cls, path: Path) -> "Reviews":
         return cls.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def public_review(reviews: Reviews, camera_id: str) -> dict[str, str] | None:
+    """The part of a review that the dashboard shows."""
+    r = reviews.cameras.get(camera_id)
+    if r is None or r.verdict is None:
+        return None
+    when = r.checked_at or reviews.reviewed_at
+    return {"verdict": r.verdict, "checked_at": when.isoformat(), "note": r.note}
 
 
 LINK_FIELDS = ("view_verified", "needs_manual_verification", "approach")
@@ -53,7 +68,9 @@ def apply_reviews(registry: Registry, reviews: Reviews) -> Registry:
             raise ValueError(f"camera_review.yaml: {camera.id} has no intersection mapping")
         changes = {
             "tags": sorted({*camera.tags, *review.add_tags}),
-            "review_note": f"{reviews.reviewed_by} {reviews.reviewed_at}: {review.note}",
+            "review_note": f"{review.reviewed_by or reviews.reviewed_by} "
+            f"{review.checked_at or reviews.reviewed_at}: "
+            f"{review.note}",
         }
         if review.enabled is not None:
             changes["enabled"] = review.enabled and camera.has_stream

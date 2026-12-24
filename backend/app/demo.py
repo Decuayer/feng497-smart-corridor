@@ -84,7 +84,10 @@ def demo_fleet(limit: int | None = None) -> list[dict]:
     """The registry cameras the demo animates, most important first (DEMO_CAMERA_FLEET; 0 =
     all). All SYNTHETIC: names and positions are real, every number is made up."""
     limit = config.DEMO_CAMERA_FLEET if limit is None else limit
-    cams = sorted(CAMERAS.values(), key=lambda c: (c.get("priority_tier", 3), c["camera_id"]))
+    # a camera without a picture stays without data, also in the demo
+    cams = [c for c in CAMERAS.values()
+            if (c.get("review") or {}).get("verdict") != "offline_at_source"]  # fmt: skip
+    cams = sorted(cams, key=lambda c: (c.get("priority_tier", 3), c["camera_id"]))
     return cams[:limit] if limit > 0 else cams
 
 

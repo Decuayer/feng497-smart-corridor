@@ -398,14 +398,13 @@ def real_vs_simulated(clip: Path, scenario: str, seed: int) -> Path:
                        begin_s=1800, window_s=int(secs) + 3, views=views))])  # fmt: skip
     scene, v = C.Scene(net, r["boxes"]["tekel"], (pw, ph), OSM), r["views"]["tekel"]
     font = C.fonts()
-    page = Page("Gerçek kamera ve simülasyon: aynı sokaklar", "Solda GERÇEK KAYIT (tekel-meydani, yüzler ve "
-                f"plakalar bulanık, yalnız yerel) · sağda SİMÜLASYON {r['twin']}, {scenario}, tohum {seed} · 1× hız · "
-                "Harita: © OpenStreetMap katkıcıları", [
+    page = Page("Gerçek kamera ve simülasyon: aynı sokaklar", "Sol: GERÇEK KAYIT, yüzler ve plakalar bulanık, "
+                f"yalnız yerel · Sağ: SİMÜLASYON, {scenario}, tohum {seed} · Harita: © OpenStreetMap", [
         (0, "Solda Tekel kamerası, sağda aynı kavşağın dijital ikizi."),
-        (15, "İkizdeki trafik miktarı bu kaydın sayımından geliyor; araçlar birebir aynı değil."),
+        (15, "İkizin trafiği bu sayıma göre ayarlandı. Tam tutmuyor: simülasyondan daha az araç geçiyor."),
         (32, "Kamera yalnızca simülasyonun talebini ayarlar. Trafik ışıklarını yönetmez."),
     ], secs)  # fmt: skip
-    rows = [(net.getEdge(e).getName() or e, q["counted_mean_vph"], q["model_mean_vph"])
+    rows = [((net.getEdge(e).getName() or e).replace(" link", " bağlantısı"), q["counted_mean_vph"], q["model_mean_vph"])
             for e, q in cal["edges"].items()]  # fmt: skip
     film = C.Film(REPO_ROOT / "_local" / "evidence" / "5_gercek_ve_simulasyon.mp4")
     for k in range(int(secs * FPS)):

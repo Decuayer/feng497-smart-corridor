@@ -29,6 +29,11 @@ SCENARIOS = {"am_peak_100": "Morning peak (counted)", "pm_normal": "Evening peak
              "pm_peak_100_planfree": "Evening overload, demand not fitted to today's plans",
              "pm_peak_100": "Evening overload (factor 1.14)", "pm_peak_110": "Evening overload +10 %",
              "pm_incident": "Evening overload with an incident", "offpeak": "Off-peak"}  # fmt: skip
+VARIANTS = {
+    "wave": "wave of v2.0",
+    "tuned": "tuned wave",
+    "tuned_fast": "tuned wave, fastest route",
+}
 METRICS = ("delay", "delay_per_vehicle", "side_street", "pilot_delay", "throughput", "speed", "co2", "fuel", "bus",
            "max_queue", "teleports")  # fmt: skip
 
@@ -58,6 +63,26 @@ def learned(
     return out
 
 
+def ambulance_price(
+    rows: list[S.Row], metric: S.Metric
+) -> dict[tuple[str, str, str], dict[str, Any]]:
+    """(scenario, strategy, variant) -> total delay of all traffic against the same route without a wave."""
+    runs = {
+        (r["scenario"], r["strategy"], r["tag"].removeprefix("ev_"), r["seed"]): metric.get(r)
+        for r in rows
+    }
+    out = {}
+    for sc, st, v in sorted({k[:3] for k in runs}):
+        if v.startswith(("none", "ceiling")):
+            continue
+        base = "none_fast" if v.endswith("_fast") else "none"
+        seeds = [k[3] for k in runs if k[:3] == (sc, st, v)]
+        out[sc, st, v] = S.paired(
+            {s: runs[sc, st, base, s] for s in seeds}, {s: runs[sc, st, v, s] for s in seeds}
+        )
+    return out
+
+
 def build(runs: Path, cfg: dict[str, Any]) -> dict[str, Any]:
     f = cfg["final_v3"]
     groups = V2.load(runs, tuple(f["seeds"]))
@@ -67,6 +92,10 @@ def build(runs: Path, cfg: dict[str, Any]) -> dict[str, Any]:
     for k in METRICS:
         for (sc, st), v in S.by_seed(rows, metrics[k].get).items():
             means[k][sc][st] = S.mean_ci(v.values())
+    emergency = V2.emergency(groups["emergency"]) if "emergency" in groups else []
+    price = ambulance_price(groups["emergency"], metrics["delay"]) if emergency else {}
+    for e in emergency:
+        e["delay_all_traffic"] = price[e["scenario"], e["strategy"], e["variant"]]
     unsafe = sorted({r["strategy"] for r in every if r["safety_violations"]})
     return {
         "meta": {
@@ -79,7 +108,7 @@ def build(runs: Path, cfg: dict[str, Any]) -> dict[str, Any]:
         "learned": learned(rows, metrics["delay"], f["primary"], f["package"]),
         "robustness": V2.robustness(groups, f["package"], metrics["delay"], f["primary"][0])
         if "robustness" in groups else [],
-        "emergency": V2.emergency(groups["emergency"]) if "emergency" in groups else [],
+        "emergency": emergency,
         "safety_violations": sum(r["safety_violations"] for r in every), "disqualified": unsafe,
     }  # fmt: skip
 
@@ -116,12 +145,14 @@ def report(res: dict[str, Any], notes: str = "") -> str:
                  [[SCENARIOS[e["scenario"]], NAMES[e["against"]], change(e["change"])] for e in res["learned"]]), ""]  # fmt: skip
     if res["emergency"]:
         L += ["## Ambulance", "",
-              "The change is against no green wave **on the same route**. The last column also contains the choice of a "
-              "faster route, where there is one; it is not credited to the green wave.", "", *fig("v3_0_ambulance"),
-              md(["Scenario", "Signals", "Variant", "Without (s)", "With (s)", "Change", "Possible", "Share", "≥ 50 %?", "Against today, all together"],
-                 [[SCENARIOS.get(e["scenario"], e["scenario"]), NAMES[e["strategy"]], e["variant"], num(e["base_s"], 0), num(e["time_s"], 0),
+              "The change is against no green wave **on the same route**. The column _against today_ also contains the choice of a "
+              "faster route, where there is one; it is not credited to the green wave. The last column is the price for "
+              "the other traffic, against the same route without a wave (interval without Holm's correction).", "", *fig("v3_0_ambulance"),
+              md(["Scenario", "Signals", "Variant", "Without (s)", "With (s)", "Change", "Possible", "Share", "≥ 50 %?", "Against today, all together", "Delay of all traffic"],
+                 [[SCENARIOS.get(e["scenario"], e["scenario"]), NAMES[e["strategy"]], VARIANTS.get(e["variant"], e["variant"]), num(e["base_s"], 0), num(e["time_s"], 0),
                    change(e["change"]), f"{num(e['ceiling_pct'], 0)} %", f"{num(e['share_of_ceiling_pct'], 0)} %",
-                   "yes" if e["target_met"] else "no", change(e["vs_today"])] for e in res["emergency"]]), ""]  # fmt: skip
+                   "yes" if e["target_met"] else "no", change(e["vs_today"]),
+                   f"{e['delay_all_traffic']['pct']:+.1f} % ± {e['delay_all_traffic']['pct_ci95']:.1f}"] for e in res["emergency"]]), ""]  # fmt: skip
     if res["robustness"]:
         L += ["## Robustness", "",
               md(["Case", "vs B0", "vs B1", "vs itself undisturbed"],

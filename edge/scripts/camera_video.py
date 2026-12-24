@@ -185,7 +185,7 @@ def main() -> None:
         d.text((W / 2, H - 62), "Kamera yalnızca sayar. Trafik ışıklarını yönetmez.",
                font=font(29, True), fill=INK, anchor="mm")  # fmt: skip
         d.text((W / 2, H - 24),
-               f"GERÇEK KAYIT · {args.camera} · {args.speed:g}× hız · otomatik sayım, eksik sayar "
+               f"GERÇEK KAYIT · {args.camera} · {args.speed:g}× hız · otomatik sayım, hatası "
                "(edge/reports/flows) · yüzler ve plakalar bulanık · yalnız yerel kullanım",
                font=font(19), fill=SOFT, anchor="mm")  # fmt: skip
         page = np.asarray(canvas).tobytes()

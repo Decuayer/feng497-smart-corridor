@@ -5,8 +5,8 @@ videos:
   - {id: V1, status: ready, where: built, file: presentation/video/1_alsancak_aksam_sikisikligi.mp4, claim: "Akşam aşırı yükünde Alsancak Garı'nda dur-kalk ve kuyruk", source: "Simülasyon, izmir_twin_v2, pm_peak_100 (aşırı yük), tohum 2000", used: "Slayt 2"}
   - {id: V2, status: ready, where: built, file: presentation/video/2_once_sonra.mp4, claim: "Aynı trafikte S1 ile daha az duran araç", source: "Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu", used: "Slayt 8"}
   - {id: V3, status: ready, where: built, file: presentation/video/3_ambulans_yesil_dalga.mp4, claim: "Yeşil dalga ambulansın önünü açıyor", source: "Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu", used: "Slayt 11"}
-  - {id: V4, status: open, where: local, claim: "Gerçek kamerada algılama, takip ve sayım", source: "Tekel kaydı", missing: "Kayıt işlenmedi"}
-  - {id: V5, status: open, where: local, claim: "Aynı yaklaşımda gerçek ve simülasyon", source: "Tekel kaydı ve ikiz", missing: "V4'ten sonra"}
+  - {id: V4, status: ready, where: local, file: _local/evidence/4_gercek_kamera_sayim.mp4, claim: "Gerçek kamerada algılama, takip ve sayım", source: "Tekel kaydı, 24.12.2026 09:20, 2 dakika"}
+  - {id: V5, status: ready, where: local, file: _local/evidence/5_gercek_ve_simulasyon.mp4, claim: "Aynı yaklaşımda gerçek ve simülasyon", source: "Tekel kaydı 24.12.2026 ve izmir_twin_v2, tek koşu"}
   - {id: V6, status: ready, where: built, file: presentation/video/6_pilot_alanlar.mp4, claim: "Pilot B'de işe yarıyor, Pilot A'da yaramıyor", source: "Simülasyon, izmir_pilot_a ve izmir_pilot_b, am_peak_100, tohum 2000, tek koşu"}
   - {id: V7, status: open, where: built, claim: "Panelde ve telefonda baştan sona gösterim", source: "Çalışan demo", missing: "Çekilmedi"}
 figures:

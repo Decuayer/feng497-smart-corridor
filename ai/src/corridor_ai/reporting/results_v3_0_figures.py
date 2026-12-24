@@ -10,6 +10,8 @@ from typing import Any
 
 GREY, BLUE, ORANGE, RED = "#8a94a6", "#257de0", "#f47230", "#c0392b"
 INK, MUTED = "#191919", "#666666"
+VARIANT = {"en": {"wave": "v2.0", "tuned": "tuned", "tuned_fast": "tuned, fastest route"},
+           "tr": {"wave": "v2.0", "tuned": "ayarlı", "tuned_fast": "ayarlı, en hızlı yol"}}  # fmt: skip
 COLOUR = {"b1": ORANGE, "s1_acyclic": BLUE, "s1_fair": "#00a884", "s3_select": "#7a5cc7"}
 TEXT: dict[str, dict[str, Any]] = {
     "en": {
@@ -136,7 +138,7 @@ def figures(res: dict[str, Any], out: Path, lang: str = "en") -> dict[str, str]:
             ax.annotate(percent(e["change"]["pct"], lang), ((e["time_s"] + e["base_s"]) / 2, y),
                         (0, 7), textcoords="offset points", ha="center", fontsize=9)  # fmt: skip
         ax.set_yticks(range(len(waves)), [f"{t['scenarios'].get(e['scenario'], e['scenario'])}"
-                                          f" · {e['variant']}" for e in waves[::-1]])  # fmt: skip
+                                          f" · {VARIANT[lang].get(e['variant'], e['variant'])}" for e in waves[::-1]])  # fmt: skip
         ax.set_xlim(0, None)
         ax.set_ylim(-0.5, len(waves) - 0.3)
         clean(ax)

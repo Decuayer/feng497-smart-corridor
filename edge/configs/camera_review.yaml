@@ -7,6 +7,7 @@ source: contact sheet of probe round 2026-12-11_round1 (after sunset)
 cameras:
   tekel-meydani:
     note: road-facing, multi-lane approach with queues; good for counting. Alsancak Station's own camera.
+    verdict: counted
     view_verified: true
     # Mapping to alsancak_station and the ROI lanes (configs/roi/) verified by Demir against
     # the SUMO network, 2026-12-14.
@@ -16,12 +17,86 @@ cameras:
   alsancak-gar:
     note: at the station (TCDD sign visible) but mostly plaza and haze. Proxy, low priority.
     add_tags: [poor_view, low_priority]
-  gumruk-borsa:
-    note: same picture as cumhuriyet-meydani; which place it shows is still unresolved.
-    needs_manual_verification: true
-  cumhuriyet-meydani:
-    note: same picture as gumruk-borsa; which place it shows is still unresolved.
   gundogdu-meydani:
     note: does not face the road; no inference.
     add_tags: [not_road_facing]
     enabled: false
+  9-eylul-meydani:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  cankaya:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  konak-pier:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  lozan-meydani:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  # Snapshots of 2026-12-24, 09:50-09:53 (3 pictures per camera), looked at by Claude, not by a person.
+  cumhuriyet-meydani:
+    note: two arms of the junction at Cumhuriyet square and the road in front, 10 min on 2026-12-24. By hand on one minute of the right arm - 84 % of the vehicles found, total 21 % too high. A post office at the corner fixes the place (110 m on the map, 429 m from gumruk-borsa).
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  gumruk-borsa:
+    note: the municipality serves the picture of cumhuriyet-meydani under this name, so nothing here shows Konak Pier.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+    needs_manual_verification: true
+  kostence-koprusu-kavsagi:
+    note: both directions, 10 min on 2026-12-24. By hand on one minute of the direction away from the camera - 88 % of the vehicles found, total 3 % too high. Hazy.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  murselpasa-bulvari:
+    note: three carriageways, 10 min on 2026-12-24. By hand on one minute of two of them - 98 % of the vehicles found. No stop line close by, so no queues.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  altinyol:
+    note: both directions, 3 lanes each, 10 min on 2026-12-24. By hand on 51 s towards the camera - all vehicles found, total 6 % too high. The other direction is not checked by hand.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  yesildere-caddesi:
+    note: both directions, 10 min on 2026-12-24. Not checked by hand; 7 of 1,292 crossings against the lane.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  tepecik-kavsagi:
+    note: elevated road in both directions, 10 min on 2026-12-24. Vehicles in the slow queue hide each other - 255 of 839 crossings go against the lane, so its count is not used.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  marina-kavsagi:
+    note: a whole junction with a queue of a dual carriageway on the far side. Outside both simulated networks.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  meslek-fabrikasi:
+    note: an elevated road and the street below it. Close vehicles are cut by the edge of the picture.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  konak-dis-hastanesi:
+    note: one approach with stop line and signal, about 2 lanes, and the avenue behind a fence. A pole hides part of the stop line.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  esrefpasa:
+    note: a junction with street works; the lanes are not marked and most of the traffic is far away.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  kahramanlar-kapisi:
+    note: shows the exits of a roundabout behind a tree; no approach with a queue is in view.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  2-kordon:
+    note: shows a pedestrian square and a building site, not a lane that can be counted.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude

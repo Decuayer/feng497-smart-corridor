@@ -167,12 +167,14 @@ up() {
     say "presentation mode: start controller $AI_CONTROLLER, no simulated camera outages"
   fi
   local recording="${DEMO_CAMERA_RECORDING:-$(env_value DEMO_CAMERA_RECORDING)}"
-  if [ -z "$recording" ]; then # session names start with the date, so the last one is the newest
-    recording="$(ls edge/reports/flows/sessions 2>/dev/null | grep '\.replay\.json$' | sort | tail -1 || true)"
+  if [ -z "$recording" ]; then # the newest session of every camera; names start with the date
+    recording="$(cd edge/reports/flows/sessions 2>/dev/null && for f in *.replay.json; do
+      [ -f "$f" ] && echo "$f $(sed -n 's/.*"camera_id":"\([^"]*\)".*/\1/p' "$f")"
+    done | sort -r | awk '!seen[$2]++ {print $1}' | paste -sd, - || true)"
   fi
   [ "$recording" = none ] && recording=""
   export DEMO_CAMERA_RECORDING="$recording"
-  [ -n "$recording" ] && say "camera recording: $recording (labelled RECORDED)"
+  [ -n "$recording" ] && say "camera recordings (labelled RECORDED): ${recording//,/ }"
   # read-only login for the live twin (camera bins -> simulated demand only, ADR 0008)
   local viewer
   viewer=$(env_value AUTH_USERS | tr ';' '\n' | awk -F: '$3 == "viewer" {print $1":"$2; exit}')

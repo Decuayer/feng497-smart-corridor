@@ -1,0 +1,116 @@
+{
+ "session": "20261224T0600Z_morning",
+ "window_s": [
+  1188.3,
+  1610.0
+ ],
+ "tolerance_s": 1.0,
+ "all": {
+  "hand": 111,
+  "automatic": 128,
+  "matched": 102,
+  "precision": 0.796875,
+  "precision_ci95": [
+   0.7190057513712909,
+   0.8574435635642075
+  ],
+  "recall": 0.918918918918919,
+  "recall_ci95": [
+   0.85305259106529,
+   0.9567584878468813
+  ],
+  "count_error_pct": 15.315315315315315,
+  "same_class": 91,
+  "missed_by_class": {
+   "car": 8,
+   "light_commercial": 1
+  },
+  "wrong_direction_crossings": 21
+ },
+ "without_motorcycles": {
+  "hand": 107,
+  "automatic": 128,
+  "matched": 98,
+  "precision": 0.765625,
+  "precision_ci95": [
+   0.6851629806940097,
+   0.8306074589851203
+  ],
+  "recall": 0.9158878504672897,
+  "recall_ci95": [
+   0.8478290663839783,
+   0.9551185633867938
+  ],
+  "count_error_pct": 19.626168224299064,
+  "same_class": 87,
+  "missed_by_class": {
+   "car": 8,
+   "light_commercial": 1
+  },
+  "wrong_direction_crossings": 21
+ },
+ "lines": {
+  "tp_kerb": {
+   "hand": 28,
+   "automatic": 35,
+   "matched": 27,
+   "precision": 0.7714285714285715,
+   "precision_ci95": [
+    0.6098236221989801,
+    0.879342632538209
+   ],
+   "recall": 0.9642857142857143,
+   "recall_ci95": [
+    0.8228742388150135,
+    0.9936676435024582
+   ],
+   "count_error_pct": 25.0,
+   "same_class": 24,
+   "missed_by_class": {
+    "car": 1
+   },
+   "wrong_direction_crossings": 1
+  },
+  "tp_median": {
+   "hand": 33,
+   "automatic": 25,
+   "matched": 25,
+   "precision": 1.0,
+   "precision_ci95": [
+    0.8668035060468213,
+    1.0
+   ],
+   "recall": 0.7575757575757576,
+   "recall_ci95": [
+    0.5897505131450971,
+    0.8716843865335271
+   ],
+   "count_error_pct": -24.242424242424242,
+   "same_class": 25,
+   "missed_by_class": {
+    "car": 7,
+    "light_commercial": 1
+   },
+   "wrong_direction_crossings": 0
+  },
+  "zg_link": {
+   "hand": 50,
+   "automatic": 68,
+   "matched": 50,
+   "precision": 0.7352941176470589,
+   "precision_ci95": [
+    0.6199204078287541,
+    0.825503970247458
+   ],
+   "recall": 1.0,
+   "recall_ci95": [
+    0.9286499658256813,
+    1.0
+   ],
+   "count_error_pct": 36.0,
+   "same_class": 42,
+   "missed_by_class": {},
+   "wrong_direction_crossings": 20
+  }
+ }
+}

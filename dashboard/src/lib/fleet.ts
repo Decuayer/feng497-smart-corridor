@@ -1,6 +1,13 @@
 // Camera fleet (docs/decisions/0007-camera-fleet.md): pure helpers for the map, the cameras
 // table and the pilot-candidates layer (tested in tests/fleet.test.ts). OBSERVABILITY ONLY.
-import { ageSeconds, cameraStatus, formatDuration, type CameraEntry, type Tone } from "./cameras";
+import {
+  ageSeconds,
+  cameraStatus,
+  formatDuration,
+  offlineAtSource,
+  type CameraEntry,
+  type Tone,
+} from "./cameras";
 import type { CameraView } from "./types";
 
 // ---- sampling ------------------------------------------------------------------------------
@@ -53,6 +60,7 @@ export const HEALTH_GROUPS: { value: HealthGroup; label: string }[] = [
 
 export function healthGroup(entry: CameraEntry, now: number): HealthGroup {
   const st = cameraStatus(entry, now);
+  if (st.state === "NO DATA" && offlineAtSource(entry.view)) return "down";
   if (st.state === "NO DATA" || st.state === "STARTING") return "nodata";
   if (st.state === "STALE") return "stale";
   if (st.tone === "bad") return "down";
@@ -91,6 +99,18 @@ export function filterFleet(entries: CameraEntry[], f: FleetFilter, now: number)
     }
     return true;
   });
+}
+
+const VERDICTS = {
+  counted: "Counted with lanes",
+  usable: "Shows a road, not counted yet",
+  unsuitable: "Not suitable for counting",
+  offline_at_source: "No picture from the municipality",
+} as const;
+
+/** "Counted with lanes, checked 2026-12-24", or null when nobody has looked at the picture. */
+export function reviewText(v: CameraView): { verdict: string; date: string } | null {
+  return v.review ? { verdict: VERDICTS[v.review.verdict], date: v.review.checked_at } : null;
 }
 
 export type SortKey = "name" | "vehicles" | "availability" | "last_seen" | "tier";

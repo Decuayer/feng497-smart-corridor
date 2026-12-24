@@ -167,3 +167,26 @@ Rule, written after 11 of the 42 runs (seen by then: the two ceilings, and `none
 2. Variants within 2 % of the lowest count as equal. Of these, the one with the lowest total delay of all traffic wins.
 3. The fastest route is a second, separate result. Its gain is measured against the same route without a wave, never
    against the corridor route.
+
+Result (30 trips per row, all arrived, no safety violation):
+
+| Variant | Route | Mean time | Total delay of all traffic |
+|---|---|---|---|
+| no wave | corridor | 564 s | 3,609 veh-h |
+| `wave` (v2.0) | corridor | 315 s | 3,635 veh-h |
+| 4 lights, 20 s | corridor | 313 s | 3,767 veh-h |
+| 6 lights, 20 s | corridor | 311 s | 3,773 veh-h |
+| 6 lights, 40 s | corridor | 321 s | 3,858 veh-h |
+| **8 lights, 60 s** | corridor | **294 s** | 3,959 veh-h |
+| best possible (2 % of the traffic) | corridor | 282 s | - |
+| no wave | fastest | 237 s | 3,578 veh-h |
+| `wave` (v2.0) | fastest | 198 s | 3,632 veh-h |
+| 6 lights, 40 s | fastest | 194 s | 3,667 veh-h |
+| 8 lights, 60 s | fastest | 197 s | 3,756 veh-h |
+| best possible (2 % of the traffic) | fastest | 158 s | - |
+
+- By the rule, **8 lights with 60 s** wins. A lookahead of 12 lights and a hold of 180 s give exactly the same runs, so
+  the smaller setting is kept (the rule did not cover a tie).
+- It has a price that the rule only uses between equals: 21 s less for the ambulance than `wave`, for 9 % more delay of
+  all other traffic (10 % more than without a wave). So the final run contains both, and both are reported.
+- On the fastest route the same setting is used (`tuned_fast`), although 6 lights and 40 s was 3 s faster here.

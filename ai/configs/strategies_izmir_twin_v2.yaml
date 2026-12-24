@@ -42,3 +42,25 @@ select:
      'cluster_5483481824_5483481829_5483481830_5483481834', 'cluster_6673755277_6682188756_71240433_71240470_#6more',
      'cluster_7034631221_7040981760', 'joinedS_1080431090_cluster_8600220701_8600220702_8600229220_8600229223',
      'lozan']
+
+# Results v3.0: held-out seeds 1100-1111, plan docs/delivery/evaluation_plan_v3.md. `tuned` is the green wave
+# chosen by the rule in docs/delivery/tuning_v3.md, point 5; `wave` is the one of results v2.0.
+final_v3:
+  plan: docs/delivery/evaluation_plan_v3.md
+  seeds: [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111]
+  package: s1_acyclic
+  strategies: [b0, b1, s1_acyclic, s1_fair, s3_select]
+  primary: [am_peak_100, pm_normal]
+  scenarios: [am_peak_100, pm_normal, am_peak_100_planfree, pm_peak_100_planfree, pm_peak_100, pm_peak_110,
+              pm_incident, offpeak]
+  ablations: []
+  measures: []
+  demand: []
+  ev_scenarios: [am_peak_100, pm_normal, pm_peak_100]
+  ev_variants: [none, wave, tuned, none_fast, tuned_fast]
+  ev_ceilings: [ceiling, ceiling_fast]
+  green_wave:
+    tuned: {preempt: true, lookahead: 8, margin_s: 60.0}
+    none_fast: {preempt: false, route: fastest}
+    tuned_fast: {preempt: true, lookahead: 8, margin_s: 60.0, route: fastest}
+    ceiling_fast: {preempt: true, lookahead: 12, margin_s: 60.0, route: fastest}

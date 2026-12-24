@@ -17,7 +17,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: shows a pedestrian square and a building site, not a lane that can
+    be counted.'
 - id: 9-eylul-meydani
   name: 9 EYLÜL MEYDANI
   lat: 38.42404
@@ -40,7 +41,7 @@ cameras:
     approach: null
     also_near: []
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: adnan-kahveci-koprusu
   name: ADNAN KAHVECİ KÖPRÜSÜ
   lat: 38.4597202
@@ -93,7 +94,9 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: both directions, 3 lanes each, 10 min on 2026-12-24. By hand on 51
+    s towards the camera - all vehicles found, total 6 % too high. The other direction is not checked
+    by hand.'
 - id: ata-sanayi-girisi
   name: ATA SANAYİ GİRİŞİ
   lat: 38.49345689
@@ -321,7 +324,7 @@ cameras:
     approach: null
     also_near: []
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: cevikbir-meydani
   name: ÇEVİKBİR MEYDANI
   lat: 38.38353123
@@ -362,7 +365,9 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: 'Demir 2026-12-11: same picture as gumruk-borsa; which place it shows is still unresolved.'
+  review_note: 'Claude 2026-12-24: two arms of the junction at Cumhuriyet square and the road in front,
+    10 min on 2026-12-24. By hand on one minute of the right arm - 84 % of the vehicles found, total 21
+    % too high. A post office at the corner fixes the place (110 m on the map, 429 m from gumruk-borsa).'
 - id: demirkopru
   name: DEMİRKÖPRÜ
   lat: 38.470091
@@ -467,7 +472,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: a junction with street works; the lanes are not marked and most of
+    the traffic is far away.'
 - id: esrefpasa-hast-kavsagi
   name: ESREFPASA HAST. KAVSAGI
   lat: 38.42319238
@@ -598,7 +604,8 @@ cameras:
     - id: cankaya
       distance_m: 307
   enabled: true
-  review_note: 'Demir 2026-12-11: same picture as cumhuriyet-meydani; which place it shows is still unresolved.'
+  review_note: 'Claude 2026-12-24: the municipality serves the picture of cumhuriyet-meydani under this
+    name, so nothing here shows Konak Pier.'
 - id: gundogdu-meydani
   name: GÜNDOĞDU MEYDANI
   lat: 38.43543651
@@ -745,7 +752,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: shows the exits of a roundabout behind a tree; no approach with a queue
+    is in view.'
 - id: karatas
   name: KARATAŞ
   lat: 38.410541
@@ -811,7 +819,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: one approach with stop line and signal, about 2 lanes, and the avenue
+    behind a fence. A pole hides part of the stop line.'
 - id: konak-pier
   name: KONAK PİER
   lat: 38.422309
@@ -834,7 +843,7 @@ cameras:
     approach: null
     also_near: []
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: kostence-koprusu-kavsagi
   name: KOSTENCE KOPRUSU KAVSAGI
   lat: 38.39939014
@@ -847,7 +856,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: both directions, 10 min on 2026-12-24. By hand on one minute of the
+    direction away from the camera - 88 % of the vehicles found, total 3 % too high. Hazy.'
 - id: kucukyali
   name: KÜÇÜKYALI
   lat: 38.402441
@@ -885,7 +895,7 @@ cameras:
     - id: montro
       distance_m: 210
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: maltepe-askeri-lisesi
   name: MALTEPE ASKERİ LİSESİ
   lat: 38.38411869
@@ -911,7 +921,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: a whole junction with a queue of a dual carriageway on the far side.
+    Outside both simulated networks.'
 - id: mavisehir-girisi
   name: MAVİŞEHİR GİRİŞİ
   lat: 38.46586211
@@ -950,7 +961,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: an elevated road and the street below it. Close vehicles are cut by
+    the edge of the picture.'
 - id: migros-kavsagi
   name: MIGROS KAVSAGI
   lat: 38.46059691
@@ -1028,7 +1040,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: three carriageways, 10 min on 2026-12-24. By hand on one minute of
+    two of them - 98 % of the vehicles found. No stop line close by, so no queues.'
 - id: narlidere-atik-su-artima-tesisi
   name: NARLIDERE ATIK SU ARTIMA TESİSİ
   lat: null
@@ -1287,7 +1300,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: elevated road in both directions, 10 min on 2026-12-24. Vehicles in
+    the slow queue hide each other - 255 of 839 crossings go against the lane, so its count is not used.'
 - id: tinaztepe-cevreyolu
   name: TINAZTEPE ÇEVREYOLU
   lat: 38.36723831
@@ -1404,7 +1418,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: both directions, 10 min on 2026-12-24. Not checked by hand; 7 of 1,292
+    crossings against the lane.'
 - id: yesillik-caddesi-buca-ayrimi
   name: YESILLIK CADDESI BUCA AYRIMI
   lat: 38.39426578

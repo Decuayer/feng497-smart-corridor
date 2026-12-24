@@ -1,0 +1,162 @@
+{
+ "session": "20261224T0755Z_new-tepecik-kavsagi",
+ "camera_id": "tepecik-kavsagi",
+ "source": "automatic counts of a recorded session (numbers only)",
+ "bin_s": 60,
+ "bins": [
+  {
+   "start_local": "2026-12-24T10:55+03:00",
+   "coverage": 0.26,
+   "lanes": {
+    "toward": {
+     "inbound": 11,
+     "mean_queue_m": 2.0
+    },
+    "away": {
+     "inbound": 6,
+     "mean_queue_m": 0.2
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:56+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 53,
+     "mean_queue_m": 1.4
+    },
+    "away": {
+     "inbound": 34,
+     "mean_queue_m": 0.4
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:57+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 70,
+     "mean_queue_m": 1.8
+    },
+    "away": {
+     "inbound": 33,
+     "mean_queue_m": 0.2
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:58+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 56,
+     "mean_queue_m": 1.6
+    },
+    "away": {
+     "inbound": 27,
+     "mean_queue_m": 0.2
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:59+03:00",
+   "coverage": 0.96,
+   "lanes": {
+    "toward": {
+     "inbound": 54,
+     "mean_queue_m": 1.9
+    },
+    "away": {
+     "inbound": 26,
+     "mean_queue_m": 0.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T11:00+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 56,
+     "mean_queue_m": 1.9
+    },
+    "away": {
+     "inbound": 27,
+     "mean_queue_m": 0.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T11:01+03:00",
+   "coverage": 0.89,
+   "lanes": {
+    "toward": {
+     "inbound": 57,
+     "mean_queue_m": 2.1
+    },
+    "away": {
+     "inbound": 26,
+     "mean_queue_m": 0.0
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T11:02+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 54,
+     "mean_queue_m": 1.9
+    },
+    "away": {
+     "inbound": 31,
+     "mean_queue_m": 0.2
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T11:03+03:00",
+   "coverage": 0.96,
+   "lanes": {
+    "toward": {
+     "inbound": 64,
+     "mean_queue_m": 1.5
+    },
+    "away": {
+     "inbound": 28,
+     "mean_queue_m": 0.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T11:04+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 63,
+     "mean_queue_m": 2.2
+    },
+    "away": {
+     "inbound": 24,
+     "mean_queue_m": 0.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T11:05+03:00",
+   "coverage": 0.7,
+   "lanes": {
+    "toward": {
+     "inbound": 46,
+     "mean_queue_m": 2.6
+    },
+    "away": {
+     "inbound": 23,
+     "mean_queue_m": 0.1
+    }
+   }
+  }
+ ]
+}

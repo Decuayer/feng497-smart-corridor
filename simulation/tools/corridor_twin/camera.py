@@ -57,10 +57,11 @@ def lane_edges(lane_map: Path = LANE_MAP) -> dict[str, str]:
 
 
 def edge_series(
-    bins: list[dict[str, Any]], lanes: dict[str, str]
+    bins: list[dict[str, Any]], lanes: dict[str, str], net_counts: bool = False
 ) -> tuple[dict[str, list[float]], dict[str, dict[str, int]], list[int]]:
     """Per SUMO edge: veh/h per bin (unusable bins filled with the mean of the usable ones),
-    vehicles per class over the session, and the indices of the filled bins."""
+    vehicles per class over the session, and the indices of the filled bins. `net_counts` takes the
+    crossings against the one-way lane off: they come from vehicles that wait on the count line."""
     series: dict[str, list[float | None]] = {}
     classes: dict[str, dict[str, int]] = {}
     filled: list[int] = []
@@ -71,6 +72,8 @@ def edge_series(
             if edge is None:
                 continue
             f = lane.get("flow_veh_h")
+            if net_counts and f:
+                f *= max(0, lane["inbound"] - lane["outbound"]) / lane["inbound"]
             if f is None:  # too little observed time in this bin: the edge's bin is unknown
                 per_edge[edge] = None
             elif per_edge.get(edge, 0.0) is not None:

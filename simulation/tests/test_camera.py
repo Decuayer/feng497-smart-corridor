@@ -38,6 +38,13 @@ def test_a_bin_with_too_little_observed_time_takes_the_mean_of_the_usable_ones()
     assert series["T"] == [900.0, 800.0, 700.0] and filled == [1]
 
 
+def test_net_counts_take_the_crossings_against_the_lane_off():
+    lane = {"id": "north_east_2_1", "flow_veh_h": 500.0, "inbound": 50, "outbound": 10}
+    bins = [{"bin_start": "2026-12-24T06:00:00Z", "lanes": [lane]}]
+    assert C.edge_series(bins, LANES)[0] == {"Z": [500.0]}
+    assert C.edge_series(bins, LANES, net_counts=True)[0] == {"Z": [400.0]}
+
+
 def test_an_edge_without_any_usable_bin_is_refused():
     with pytest.raises(ValueError, match="no usable"):
         C.edge_series([bin_({"north_east_2_1": None})], LANES)
