@@ -566,8 +566,9 @@ class Hub:
             cs.mode == "local_webster",
             old.get("mode") == "local_webster",
             "fallback_webster_engaged",
-            "warning",
-            "Controller runs its local Webster plan",
+            # At first contact this is the normal start: no command has reached the light yet.
+            "warning" if old else "info",
+            "Controller runs its local Webster plan" + ("" if old else " until the first command"),
         )
         last, seen = cs.last_command, (old.get("last_command") or {}).get("command_id")
         if last and last.result == "rejected" and str(last.command_id) != seen:

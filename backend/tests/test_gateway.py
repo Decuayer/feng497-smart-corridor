@@ -280,8 +280,17 @@ def test_controller_state_and_its_events(rig):
         rig.feed("control/lozan/state", controller_state("lockout", interlock_tripped=True))
     rig.feed("control/lozan/state", controller_state("local_webster"))
     assert len(rig.events("interlock_triggered")) == 1
-    assert len(rig.events("fallback_webster_engaged")) == 1
+    fallback = rig.events("fallback_webster_engaged")
+    assert len(fallback) == 1 and fallback[0]["severity"] == "warning"
     assert rig.hub.state.signals["lozan"]["controller"]["mode"] == "local_webster"
+
+
+def test_the_local_plan_before_the_first_command_is_no_warning(rig):
+    rig.feed("control/lozan/state", controller_state("local_webster"))
+    assert [e["severity"] for e in rig.events("fallback_webster_engaged")] == ["info"]
+    rig.feed("control/lozan/state", controller_state("remote"))
+    rig.feed("control/lozan/state", controller_state("local_webster"))
+    assert [e["severity"] for e in rig.events("fallback_webster_engaged")].count("warning") == 1
 
 
 def test_log_events_are_stored_and_filtered(rig):

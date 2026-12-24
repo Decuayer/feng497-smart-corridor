@@ -128,3 +128,19 @@ def test_invented_text_or_no_model_gives_the_template(answer):
 def test_no_events_no_briefing():
     assert service(log=[]).make(NOW) is None
     assert service(log=[LOG[-1]]).make(NOW) is None
+
+
+def test_one_outage_is_one_alert_not_one_per_light():
+    def fallback(minutes_ago, light, severity="warning"):
+        text = "Controller runs its local Webster plan"
+        return event(minutes_ago, "fallback_webster_engaged", text, "backend", severity,
+                     intersection_id=light)  # fmt: skip
+
+    log = [fallback(25, "konak_pier", "info")]  # the normal start of a controller
+    log += [fallback(10, light) for light in ("lozan", "montro", "basmane")]
+    body = service(log=log).make(NOW)
+    assert len(body["alerts"]) == 1
+    alert = body["alerts"][0]
+    assert alert["severity"] == "warning" and "Lozan, Montrö, Basmane" in alert["text"]
+    assert "fallback_webster" not in json.dumps(body["alerts"])
+    assert len(service(log=log + [fallback(3, "lozan")]).make(NOW)["alerts"]) == 2
