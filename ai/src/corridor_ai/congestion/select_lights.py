@@ -22,7 +22,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-SCENARIO = "pm_peak_100"
+SCENARIO = "am_peak_100"  # the peak that rests on observed counts
 FIRST_SEED = 2100
 P_MIN = 0.05
 

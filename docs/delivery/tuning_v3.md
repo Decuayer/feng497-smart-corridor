@@ -110,3 +110,37 @@ confidence interval: the final run has to confirm it on held-out seeds.
 **Consequence for the final run.** Strategies are ranked on v2, under both demand builds. v3 reports queues and
 its two contradicting rankings, not a winner. The learned selection is trained on v2 for the same reason
 (the task asked for v3; ASSUMPTION).
+**3, S1-fair on v2.** Same 18 settings, same seeds and same rule as in 2, B1 as tuned for v2.0. Written before the
+runs.
+
+| Setting | Delay am | Delay pm (overload) | Side p95 am | Side p95 pm |
+|---|---|---|---|---|
+| **B0** | 2,342 | 3,620 | 204 | 390 |
+| S1 | 2,088 | 2,644 | 367 | 519 |
+| wait 120, red 120, bias 0 | 2,110 | 2,901 | 316 | 497 |
+| wait 120, red 120, bias 0.25 | 2,208 | 2,810 | 362 | 579 |
+| wait 120, red 120, bias 0.5 | 2,206 | 2,817 | 375 | 440 |
+| wait 60, red 120, bias 0.25 | 2,205 | 2,912 | 347 | 528 |
+| wait 30, red 120, bias 0.25 | 2,283 | 2,921 | 374 | 508 |
+| wait 30, red 120, bias 0.5 | 2,285 | 2,942 | 425 | 596 |
+| wait 60, red 90, bias 0.25 | 2,290 | 2,947 | 254 | 538 |
+| wait 60, red 120, bias 0.5 | 2,315 | 2,940 | 331 | 779 |
+| wait 120, red 90, bias 0.5 | 2,324 | 2,941 | 427 | 448 |
+| wait 120, red 90, bias 0.25 | 2,379 | 2,897 | 320 | 506 |
+| wait 120, red 90, bias 0 | 2,285 | 3,002 | 270 | 558 |
+| wait 60, red 120, bias 0 | 2,265 | 3,117 | 328 | 734 |
+| wait 60, red 90, bias 0.5 | 2,530 | 2,956 | 346 | 496 |
+| wait 60, red 90, bias 0 | 2,410 | 3,079 | 262 | 512 |
+| wait 30, red 90, bias 0.5 | 2,537 | 3,001 | 252 | 421 |
+| wait 30, red 120, bias 0 | 2,466 | 3,085 | 557 | 513 |
+| wait 30, red 90, bias 0.25 | 2,527 | 3,111 | 336 | 666 |
+| wait 30, red 90, bias 0 | 2,600 | 3,084 | 381 | 445 |
+
+Again no setting keeps the side streets at the B0 level in both peaks. The fallback picks wait 30, red 90,
+bias 0.5 (side p95 336 s, mean of both peaks; B0 297 s, S1 443 s). It costs delay: +8 % against B0 in the morning,
+-17 % in the evening overload. **S1-fair misses its goal on v2 too.** The option that protects side streets
+is still B1.
+
+**4, learned selection (`s3_select`), the one bounded attempt.** One bit per light: S1-fair or the B1 plan. Trained on
+v2, am_peak_100 (the peak that rests on observed counts), 15 generations of 12, demand 80 to 110 %, training seeds
+0, 1, 2 with their own SUMO seeds (2100+). No repeat with other settings. Written before the runs.

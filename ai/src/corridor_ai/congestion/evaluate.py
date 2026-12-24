@@ -90,16 +90,23 @@ def scenario_meta(scenario: str) -> dict[str, Any]:
     return yaml.safe_load(p.read_text("utf-8"))
 
 
+def design_source(spec: dict[str, Any], scenario: str, hour: str) -> str:
+    """Scenario whose traffic B1 is designed for: the 100 % scenario of the period, or the scenario
+    itself if it has another traffic pattern (`design_own`) and is not a stress test."""
+    return scenario if scenario in spec.get("design_own", ()) else spec["design_scenario"][hour]
+
+
 def b1_plans(scenario: str, models, limits, cycle_s: int | None = None, measure: str | None = None):
     """Plans for the period of a scenario, designed on the period's 100 % demand. With a street
     measure they are designed for the rebuilt streets and the traffic that follows from them."""
     spec = portfolio()["b1"]
     hour = scenario_meta(scenario)["hour"]
-    design = scenario_meta(spec["design_scenario"][hour])
+    source = design_source(spec, scenario, hour)
+    design = scenario_meta(source)
     begin, end = design["warmup_s"], design["warmup_s"] + design["measure_s"]
-    fx = load_fixture(f"{active_twin()}_{spec['design_scenario'][hour]}")
+    fx = load_fixture(f"{active_twin()}_{source}")
     if measure:
-        fx = with_measure(fx, spec["design_scenario"][hour], measure)
+        fx = with_measure(fx, source, measure)
     flows = route_flows(Path(fx.demand["path"]), begin, end)
     cycle = cycle_s or int(spec["cycle_s"][hour])
     return optimised_plans(

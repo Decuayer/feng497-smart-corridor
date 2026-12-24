@@ -1,0 +1,5 @@
+# Sections added to strategies.yaml for izmir_twin_v2 after results v2.0 (docs/delivery/tuning_v3.md).
+# Nothing that v2.0 used is changed here.
+
+# s1_fair = max_pressure + these
+fair: {wait_s: 30.0, max_red_s: 90, plan_bias: 0.5}   # misses its side-street goal, see the log
