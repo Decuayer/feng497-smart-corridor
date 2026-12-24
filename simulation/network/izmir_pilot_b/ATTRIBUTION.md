@@ -5,13 +5,11 @@
 [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
 (<https://www.openstreetmap.org/copyright>).
 
-- Extract: Overpass API, bounding box 27.1216–27.1584 E, 38.4123–38.4437 N (the pilot area
-  38.4150–38.4410 N, 27.1250–27.1550 E plus about 300 m), data timestamp
-  2026-12-10T10:29:21Z, sha256 recorded in `build_config.yaml`. The raw extract is not
-  committed (`data/raw/osm/alsancak_v1/`, see `data/README.md`).
+- Extract: Overpass API, data timestamp 2026-12-24T05:12:52Z. All roads in 27.1125–27.1350 E,
+  38.3955–38.4062 N and the main roads in 27.1000–27.1480 E, 38.3880–38.4140 N. The sha256 is in
+  `build_config.yaml`. The raw extract is not committed (`data/raw/osm/izmir_pilot_b/`).
 - Derived database: the SUMO network is a derivative database under the ODbL; if it is
   shared outside the project it must stay under the ODbL and keep this attribution.
 
-Demand calibration data (not redistributed here, aggregates only in `generated/`):
-İzmir Büyükşehir Belediyesi open data (IZUM main-artery counts, segment travel times)
-and ESHOT bus lines and timetables, under the terms of the İzmir open data portal.
+Demand: no count exists inside the area. Entry volumes are an ASSUMPTION from road classes. Only the
+time-of-day profile comes from data (İzmir Büyükşehir Belediyesi open data, IZUM main-artery counts).
