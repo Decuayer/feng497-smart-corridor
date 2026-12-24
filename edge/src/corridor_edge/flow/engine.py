@@ -45,6 +45,7 @@ class FlowEngine:
         self._polygons: dict[str, np.ndarray] = {}
         self.frames = 0
         self.gaps = 0
+        self.samples: dict[str, LaneSample] = {}  # of the latest picture
 
     def _fit(self, width: int, height: int) -> None:
         if self._size == (width, height):
@@ -93,6 +94,7 @@ class FlowEngine:
             speed = tr.speed_px_s()
             if speed is not None and speed < self.settings.stopped_speed_px_s:
                 samples[lane].stopped += 1
+        self.samples = samples
         for b in self.bins.values():
             b.frame(t, samples)
             for c in new:

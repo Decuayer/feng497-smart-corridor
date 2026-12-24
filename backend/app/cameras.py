@@ -37,7 +37,11 @@ UP = frozenset({"ONLINE", "DEGRADED"})
 DOWN = frozenset({"OFFLINE", "FROZEN", "BACKOFF", "STALE"})  # STALE: derived here
 MAX_LANES = 32  # as the schema's lanes.maxItems
 REASONS = ("bad_topic", "invalid", "topic_mismatch", "provenance_mismatch", "over_cap", "error")
-LABELS = {"live_izum": "LIVE · IZUM camera", "synthetic": "SYNTHETIC"}
+LABELS = {
+    "live_izum": "LIVE · IZUM camera",
+    "recorded_izum": "RECORDED · IZUM camera",
+    "synthetic": "SYNTHETIC",
+}
 
 
 class CameraRejected(ValueError):
@@ -133,6 +137,10 @@ class CameraStore:
             raise self.reject("topic_mismatch", "camera_id in topic and payload differ")
         if (body.source == "synthetic") != bool(msg.env.synthetic):
             raise self.reject("provenance_mismatch", "payload source and envelope synthetic differ")
+        if isinstance(body, CameraObservation) and (body.source == "recorded_izum") != bool(
+            body.recorded_at
+        ):
+            raise self.reject("provenance_mismatch", "recorded_at belongs to a recording only")
 
     def _is_duplicate(self, message_id: uuid.UUID) -> bool:
         if message_id in self._seen:
@@ -169,6 +177,7 @@ class CameraStore:
         cam.observation = {
             "ts": msg.env.timestamp,
             "frame_captured_at": body.frame_captured_at,
+            "recorded_at": body.recorded_at,
             "frame_age_ms": body.frame_age_ms,
             "counts_by_class": body.counts_by_class,
             "stopped": body.stopped,

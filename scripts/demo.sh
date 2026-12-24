@@ -147,6 +147,13 @@ up() {
     export AI_CHECKPOINT_MARL_V2="${AI_CHECKPOINT_MARL_V2:-/app/$MARL_CKPT}"
     say "presentation mode: start controller $AI_CONTROLLER, no simulated camera outages"
   fi
+  local recording="${DEMO_CAMERA_RECORDING:-$(env_value DEMO_CAMERA_RECORDING)}"
+  if [ -z "$recording" ]; then # session names start with the date, so the last one is the newest
+    recording="$(ls edge/reports/flows/sessions 2>/dev/null | grep '\.replay\.json$' | sort | tail -1 || true)"
+  fi
+  [ "$recording" = none ] && recording=""
+  export DEMO_CAMERA_RECORDING="$recording"
+  [ -n "$recording" ] && say "camera recording: $recording (labelled RECORDED)"
   # read-only login for the live twin (camera bins -> simulated demand only, ADR 0008)
   local viewer
   viewer=$(env_value AUTH_USERS | tr ';' '\n' | awk -F: '$3 == "viewer" {print $1":"$2; exit}')

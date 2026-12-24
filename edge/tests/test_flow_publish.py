@@ -30,3 +30,16 @@ def test_only_minute_sums_are_published(tmp_path):
         }
     ]
     assert "http" not in json.dumps(out)
+
+
+def test_committed_replays_hold_numbers_only():
+    from corridor_edge.flow.publish import OUT
+
+    files = list(OUT.glob("*.replay.json"))
+    assert files
+    for f in files:
+        data = json.loads(f.read_text())
+        assert set(data) == {"session", "camera_id", "source", "start", "seconds"}
+        for second, classes, lanes in data["seconds"]:
+            assert isinstance(second, int) and all(isinstance(n, int) for n in classes.values())
+            assert all(0 <= stopped <= present for present, stopped in lanes.values())

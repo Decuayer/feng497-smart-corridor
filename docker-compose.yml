@@ -152,3 +152,7 @@ services:
       - /sim/fake_camera.py
       - --host=mosquitto
       - --outage-every=${FAKE_CAMERA_OUTAGE_EVERY_S:-120}
+      # A recorded real session for its camera, labelled RECORDED; empty = all SYNTHETIC
+      - --recorded=${DEMO_CAMERA_RECORDING:+/recordings/${DEMO_CAMERA_RECORDING:-}}
+    volumes:
+      - ./edge/reports/flows/sessions:/recordings:ro

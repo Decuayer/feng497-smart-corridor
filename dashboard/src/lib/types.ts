@@ -98,9 +98,9 @@ export interface HistoryPoint {
 export type CameraViewState = CameraState | "STALE";
 
 export interface CameraProvenance {
-  source: "live_izum" | "synthetic";
+  source: "live_izum" | "recorded_izum" | "synthetic";
   synthetic: boolean;
-  label: "LIVE · IZUM camera" | "SYNTHETIC";
+  label: "LIVE · IZUM camera" | "RECORDED · IZUM camera" | "SYNTHETIC";
 }
 
 /** A lane of the camera's ROI, from shared/contracts/registry/cameras.json. */
@@ -119,6 +119,8 @@ export type CameraLaneReading = CameraLaneInfo &
 export interface CameraObservationView {
   ts: string;
   frame_captured_at: string;
+  /** Only for a replayed recording: when the picture was really taken. */
+  recorded_at?: string | null;
   frame_age_ms: number;
   /** null = the model cannot detect the class: "not detectable", never 0. */
   counts_by_class: CameraClassCounts;

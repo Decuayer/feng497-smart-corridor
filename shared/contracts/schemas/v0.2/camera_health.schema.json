@@ -20,9 +20,10 @@
     "source": {
       "enum": [
         "live_izum",
+        "recorded_izum",
         "synthetic"
       ],
-      "description": "live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true."
+      "description": "live_izum = analysed pictures of a public IZUM camera. recorded_izum = numbers of an earlier recording of such a camera, replayed (DRAFT); never live. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true."
     },
     "camera_id": {
       "type": "string",

@@ -631,6 +631,10 @@ h3 {
   color: color-mix(in srgb, var(--accent) 75%, var(--text));
   background: color-mix(in srgb, var(--accent) 12%, var(--card));
 }
+.prov-rec {
+  color: color-mix(in srgb, var(--ok) 75%, var(--text));
+  background: color-mix(in srgb, var(--ok) 12%, var(--card));
+}
 .prov-synth {
   color: color-mix(in srgb, var(--warn) 75%, var(--text));
   background: color-mix(in srgb, var(--warn) 12%, var(--card));

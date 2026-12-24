@@ -143,7 +143,11 @@ describe("snapshot cameras", () => {
   it("show their mode and refresh interval", () => {
     expect(cameraMode(cam(0))).toBe("stream");
     expect(cameraMode(cam(1, { sampling: null }))).toBe("stream");
-    expect(refreshText(cam(0))).toBe("Live stream");
+    const from = (source: string, synthetic: boolean) =>
+      refreshText(cam(0, { provenance: { source, synthetic } as CameraView["provenance"] }));
+    expect(from("live_izum", false)).toBe("Live stream");
+    expect(from("recorded_izum", false)).toBe("Replay of a recording");
+    expect(from("synthetic", true)).toBe("Test stream");
     expect(refreshText(cam(1))).toBe("Snapshot · every ~10 min");
   });
 

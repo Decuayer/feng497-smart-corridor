@@ -66,9 +66,9 @@ class RouteRequest(BaseModel):
 class CameraProvenance(BaseModel):
     """Where the numbers come from. The dashboard always shows `label`."""
 
-    source: Literal["live_izum", "synthetic"]
+    source: Literal["live_izum", "recorded_izum", "synthetic"]
     synthetic: bool
-    label: Literal["LIVE · IZUM camera", "SYNTHETIC"]
+    label: Literal["LIVE · IZUM camera", "RECORDED · IZUM camera", "SYNTHETIC"]
 
 
 class CameraLaneInfo(BaseModel):
@@ -96,6 +96,7 @@ class CameraObservationView(BaseModel):
 
     ts: datetime = Field(description="envelope timestamp of the observation")
     frame_captured_at: datetime
+    recorded_at: datetime | None = Field(None, description="only for a replayed recording")
     frame_age_ms: int
     counts_by_class: CameraClassCounts  # null = the model cannot detect the class, never 0
     stopped: int | None = Field(None, description="whole picture; null = not estimable")
