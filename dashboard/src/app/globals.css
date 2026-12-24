@@ -1403,3 +1403,11 @@ select:focus-visible {
   border-radius: 6px;
   padding: 5px 8px;
 }
+
+.plain-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0 32px;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}

@@ -217,3 +217,50 @@ export function headlines(r: ResultsV2 | null): { problem: Headline[]; effect: H
     }));
   return { problem, effect };
 }
+
+/** The answer in one minute: good news and bad news, every number from the results file. */
+export function plainSummary(r: ResultsV2): { good: string[]; bad: string[] } {
+  const p = r.meta.package;
+  const cell = (metric: string) => r.strategies[r.meta.primary]?.[p]?.[metric];
+  const vs = (metric: string) => cell(metric)?.vs.b0;
+  const good: string[] = [];
+  const bad: string[] = [];
+  const add = (c: Comparison | undefined, text: (x: string) => string) => {
+    if (!c || c.pct === null) return;
+    const x = `${Math.abs(Math.round(c.pct))} %`;
+    if (c.verdict === "better") good.push(text(x));
+    else if (c.verdict === "worse") bad.push(text(x));
+  };
+  const word = (c: Comparison | undefined) => ((c?.pct ?? 0) < 0 ? "less" : "more");
+  add(vs("delay"), (x) => `Drivers lose ${x} ${word(vs("delay"))} time in the evening peak.`);
+  add(
+    vs("throughput"),
+    (x) => `${x} ${word(vs("throughput"))} vehicles finish their trip in the same time.`,
+  );
+  add(vs("co2"), (x) => `The network emits ${x} ${word(vs("co2"))} CO₂.`);
+  const trip = r.emergency.find(
+    (e) => e.scenario === r.meta.primary && e.strategy === "b0" && e.variant === "wave",
+  );
+  if (trip)
+    good.push(
+      `With a green wave an ambulance needs ${Math.round(trip.time_s)} s instead of ${Math.round(trip.base_s)} s${trip.target_met ? "" : " (the target, half the time, is missed)"}.`,
+    );
+  const side = vs("side_street");
+  if (side && side.pct !== null && side.pct > 0)
+    bad.push(
+      side.verdict === "worse"
+        ? "Side streets wait longer."
+        : "Side streets may wait longer: the runs differ too much to be sure.",
+    );
+  for (const k of r.scorecard)
+    if (k.status === "not_met" && k.measured_pct !== undefined)
+      bad.unshift(
+        `${k.kpi}: ${signed(k.measured_pct, 0)} %, the target was ${k.target.replace(/^.*\((.*)\)$/, "$1")}.`,
+      );
+  const n = (status: ScoreRowV2["status"]) => r.scorecard.filter((s) => s.status === status).length;
+  bad.push(
+    `Of ${r.scorecard.length} proposal targets ${n("met")} fully met, ${n("partial")} partly, ${n("not_met")} missed, ${n("pending")} still open.`,
+  );
+  bad.push("All of this is a simulation, not a measurement in the street.");
+  return { good, bad };
+}

@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   changeText,
   headlines,
   meaning,
+  plainSummary,
   rangeText,
   type ResultsV2,
   tableRows,
@@ -112,5 +114,18 @@ describe("recommendation", () => {
     expect(versusToday(m as ResultsV2, "s1|bays", "pm", "delay")?.pct).toBe(-40);
     expect(versusToday(m as ResultsV2, "s1", "pm", "delay")?.pct).toBe(-27);
     expect(versusToday(m as ResultsV2, "s1+gate", "pm", "delay")).toBeUndefined();
+  });
+});
+
+describe("results in one minute", () => {
+  const real = JSON.parse(readFileSync("public/data/results_v2_0.json", "utf-8")) as ResultsV2;
+  it("says the good and the bad with the numbers of the file", () => {
+    const { good, bad } = plainSummary(real);
+    const delay = real.strategies[real.meta.primary][real.meta.package].delay.vs.b0!;
+    expect(good[0]).toContain(`${Math.abs(Math.round(delay.pct!))} % less time`);
+    expect(good.some((x) => x.includes("ambulance"))).toBe(true);
+    expect(bad.some((x) => x.includes("Side streets"))).toBe(true);
+    expect(bad[0]).toBe("Waiting time at the intersections: +19 %, the target was −35.3 %.");
+    expect(bad.at(-1)).toContain("simulation");
   });
 });

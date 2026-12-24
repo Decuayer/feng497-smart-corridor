@@ -9,6 +9,7 @@ import {
   type Baseline,
   changeText,
   meaning,
+  plainSummary,
   type ResultsV2,
   signed,
   type SortKey,
@@ -119,8 +120,33 @@ export function ResultsTab() {
   const source = `Source: ${r.meta.source}; ${r.meta.runs} runs, seeds ${r.meta.seeds[0]}–${r.meta.seeds.at(-1)}.`;
   const show = { r, scenario, metric, base };
 
+  const plain = plainSummary(r);
+
   return (
     <>
+      <Card
+        title="The results in one minute"
+        sub={`Better traffic light control (${name(r.meta.package)}) against today's fixed plans, on the same simulated traffic.`}
+      >
+        <div className="plain-summary">
+          <div>
+            <h4>What gets better</h4>
+            <ul>
+              {plain.good.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4>What does not</h4>
+            <ul>
+              {plain.bad.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Card>
       <Card
         title="Scorecard: proposal targets"
         sub={`Recommended strategy: ${name(r.meta.package)}. Simulation only, not measured in the street.`}
