@@ -2,7 +2,7 @@
 
 `evidence.yaml` dosyasından üretilir (`make evidence`); elle değiştirmeyin.
 
-Hazır: 33 / 34. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
+Hazır: 34 / 34. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 
 ## Videolar
 
@@ -14,7 +14,7 @@ Hazır: 33 / 34. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | V4 | Gerçek kamerada algılama, takip ve sayım | `_local/evidence/4_gercek_kamera_sayim.mp4` (yalnız bu bilgisayarda, `_local/evidence/`) | Tekel kaydı, 24.12.2026 09:20, 2 dakika | – |
 | V5 | Aynı yaklaşımda gerçek ve simülasyon | `_local/evidence/5_gercek_ve_simulasyon.mp4` (yalnız bu bilgisayarda, `_local/evidence/`) | Tekel kaydı 24.12.2026 ve izmir_twin_v2, tek koşu | – |
 | V6 | Pilot B'de işe yarıyor, Pilot A'da yaramıyor | `presentation/video/6_pilot_alanlar.mp4` (`make evidence` üretir) | Simülasyon, izmir_pilot_a ve izmir_pilot_b, am_peak_100, tohum 2000, tek koşu | – |
-| V7 | Panelde ve telefonda baştan sona gösterim | **yok:** Çekilmedi | Çalışan demo | – |
+| V7 | Telefondan gönderilen ambulansın yeşil dalgası panelde ve telefonda | `presentation/video/7_panel_ve_telefon.mp4` (`make evidence` üretir) | Çalışan demo, ekran kaydı, 24.12.2026 | Slayt 15 |
 
 ## Grafikler
 
@@ -40,7 +40,7 @@ Hazır: 33 / 34. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | F18 | Pilot alanların karşılaştırması | `presentation/figures/areas_vs_b0.png` (depoda) | Simülasyon, tohum 1100–1111, varsayılan talep | Slayt 10 |
 | F19 | Bütün senaryolarda gecikme | `ai/reports/results_v3.0/figures/v3_0_scenarios_tr.png` (depoda) | Sonuçlar v3.0, tohum 1100–1111 | – |
 | F20 | Ambulans süresi ve mümkün olan en iyi | `ai/reports/results_v3.0/figures/v3_0_ambulance_tr.png` (depoda) | Sonuçlar v3.0, tohum 1100–1111 | – |
-| F21 | Beş kameradan otomatik sayım | `presentation/figures/real_cameras_new.png` (depoda) | Kamera kayıtları, 2026-12-24, onar dakika | Slayt 12 |
+| F21 | Yedi kameradan otomatik sayım | `presentation/figures/real_cameras_new.png` (depoda) | Kamera kayıtları, 2026-12-24, onar dakika | Slayt 12 |
 
 ## Belgeler
 

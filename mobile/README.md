@@ -67,7 +67,7 @@ flutter test
 
 `flutter test` needs no server: parsing, WebSocket messages, provenance, green wave, every tab at 320 and 412 px with text scale 1.0, 1.3 and 2.0, roles, confirmations, and that every text has a Turkish translation.
 
-`integration_test/demo_tour_test.dart` drives every screen on a device or simulator against `make demo` and saves screenshots; its header has the command and the settings it needs.
+`integration_test/demo_tour_test.dart` drives every screen on a device or simulator against `make demo` and saves screenshots; its header has the command and the settings it needs. `scripts/record_walkthrough.py` records the app next to the dashboard.
 
 ## Known limits
 

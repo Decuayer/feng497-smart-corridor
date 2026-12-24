@@ -147,9 +147,21 @@ def test_forged_emergency_requests_are_rejected(api, env, mqtt, kind):
     for msg in attack(kind, t, keys):
         radio.send("v2i/emergency/raw", msg)
     wait_for(lambda: api.get("/metrics")["messages_rejected"] > before, 10, "the rejection")
-    passed = [m for _, m in decoded(ai, "emergency_request")]
-    ours = [m["payload"]["request_type"] for m in passed if m["correlation_id"] == t.request_id]
-    assert ours == (["request", "cancel"] if kind == "replay" else [])
+    ours: list[str] = []
+
+    def arrived(count):  # the rejection counter can move before the good messages are delivered
+        ours.extend(
+            m["payload"]["request_type"]
+            for _, m in decoded(ai, "emergency_request")
+            if m["correlation_id"] == t.request_id
+        )
+        return len(ours) >= count
+
+    expected = ["request", "cancel"] if kind == "replay" else []
+    wait_for(lambda: arrived(len(expected)), 10, "the genuine messages")
+    time.sleep(1)  # a forged message that got through would show up by now
+    arrived(0)
+    assert ours == expected
 
 
 def test_briefing_is_grounded(api):

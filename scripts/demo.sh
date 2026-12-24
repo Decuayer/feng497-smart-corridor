@@ -187,7 +187,12 @@ up() {
   export LIVE_TWIN_API_LOGIN="${LIVE_TWIN_API_LOGIN:-$viewer}"
   data
   say "build and start (first time: several minutes)"
-  "${DC[@]}" --profile demo up --build -d --wait
+  if ! "${DC[@]}" --profile demo build; then # for example without internet, or a full disk
+    "${DC[@]}" --profile demo config --images | sort -u | xargs docker image inspect >/dev/null 2>&1 \
+      || fail "the build failed (see above) and no earlier images exist; the first start needs internet"
+    warn "the build failed (see above): starting the images of the last build"
+  fi
+  "${DC[@]}" --profile demo up --no-build -d --wait
   say ""
   say "ready after $((SECONDS - t0)) s"
   say "  dashboard  http://localhost:$(port_of DEMO_DASHBOARD_PORT 3000)"

@@ -17,7 +17,7 @@ only, or the next `make evidence` writes over them. v3.0 and v2.0 name the evalu
 | 9 | Max-pressure makes side streets wait, the learned choice does not | chart | v3.0 |
 | 10 | The method works in one pilot area and fails in the other | `areas_vs_b0` | area runs |
 | 11 | The green wave almost halves the ambulance trip | video 3 | v3.0 |
-| 12 | Six real cameras count traffic and control no light | `real_cameras_new` | recordings |
+| 12 | Eight real cameras count traffic and control no light | `real_cameras_new` | recordings |
 | 13 | Scorecard: safety met, gains below target | table | v2.0, overload |
 | 14 | Data first, then plans, adaptive control last | four steps | – |
 | 15 | Live demo | `demo_script_tr.md` | – |

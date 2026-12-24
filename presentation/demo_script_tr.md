@@ -25,8 +25,8 @@ arasında açılır. "Kamera → ikiz" sekmesi kayıtlı oturumu gösterir ve bu
 | Süre | Ne yapılır (tıkla) | Ne söylenir | Seyirci ne görür | B planı |
 |---|---|---|---|---|
 | 0:00–1:30 | **Genel bakış** | "Soru şu: Alsancak neden kilitleniyor ve ne yapılabilir? Her şey simülasyonda." | Sorun, teşhis, denenen seçenekler, öneri | Slayt 2 |
-| 1:30–3:00 | **Önce / sonra**, **Oynat** | "Aynı trafik, aynı tohum. Solda bugünkü planlar (varsayım), sağda uyarlamalı kontrol. Kırmızı noktalar duran araçlar." | İki harita yan yana, toplam gecikme sayacı | `2_once_sonra.mp4` |
-| 3:00–5:00 | **Canlı kontrol**, **Gölge simülasyon**'u işaretle, hız ×4 | "Şimdi iki simülasyon aynı anda çalışıyor: bizim strateji ve bugünkü planlar, aynı trafikle. İkisi de önce ısınıyor." | Karşılaştırma tablosu dolmaya başlar | Gölge açılmazsa **Önce / sonra** ile devam |
+| 1:30–3:00 | **Önce / sonra** (kendiliğinden oynar; durursa **Oynat**) | "Aynı trafik, aynı tohum. Solda bugünkü planlar (varsayım), sağda uyarlamalı kontrol. Kırmızı noktalar duran araçlar." | İki harita yan yana, toplam gecikme sayacı | `2_once_sonra.mp4` |
+| 3:00–5:00 | **Canlı kontrol**, **Gölge simülasyon**'u işaretle (kutu birkaç saniye sonra dolar), hız ×4 | "Şimdi iki simülasyon aynı anda çalışıyor: bizim strateji ve bugünkü planlar, aynı trafikle. İkisi de önce ısınıyor." | Karşılaştırma tablosu dolmaya başlar | Gölge açılmazsa **Önce / sonra** ile devam |
 | 5:00–6:30 | Stratejiyi **B1** yap, sonra yeniden **S1** | "Her ışık kendi fazının sonunda değişir; sarı ve tüm-kırmızı hiç kesilmez. Tablo her değişimde sıfırdan başlar." | Durum satırında yeni strateji, günlükte değişiklik | **Sonuçlar** sekmesindeki seçenekler tablosu |
 | 6:30–7:30 | Kaza için sokak ve şerit seç, **Şeridi kapat** | "Bir şerit kapandı; iki simülasyonda da aynı anda." | Haritada kaza, uyarı; telefonda bildirim | `1_alsancak_aksam_sikisikligi.mp4` |
 | 7:30–9:30 | **Telefonda**: Kontrol, ambulans gönder, onayla | "Operatör sahada da olsa ambulansı telefondan gönderebilir. İstek imzalıdır, izinler sunucuda denetlenir. Işıklar sırayla yeşile döner." | Aynı ambulans panelde ve telefonda, geri sayımla | Paneldeki **Ambulans gönder**; o da olmazsa `3_ambulans_yesil_dalga.mp4` |
@@ -68,6 +68,7 @@ Güvenlik ihlali: 2.844 koşuda 0 (v2.0 ve v3.0).
 | Strateji yerine Webster çalışıyor | Öğrenilmiş modelin dosyası yok (`make checkpoints`). "Güvenli geri dönüş" diye anlat |
 | Ambulans görünmüyor | Panelden **Ambulans gönder**; olmazsa **Yeşil dalga** sekmesi |
 | Telefon bağlanmıyor | Paneldeki düğmelerle devam et; aynı izinler ve aynı komutlar |
+| İnternet yok | `make demo` yine açılır (son kurulan imajlarla); yalnızca haritanın zemini gri kalır |
 | Bilgisayar yavaş | Gölge simülasyonu kapat, hız ×1 |
 | Hiçbir şey çalışmıyor | `presentation/video/*.mp4` ve `presentation/figures/` |
 

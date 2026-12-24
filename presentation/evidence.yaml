@@ -8,7 +8,7 @@ videos:
   - {id: V4, status: ready, where: local, file: _local/evidence/4_gercek_kamera_sayim.mp4, claim: "Gerçek kamerada algılama, takip ve sayım", source: "Tekel kaydı, 24.12.2026 09:20, 2 dakika"}
   - {id: V5, status: ready, where: local, file: _local/evidence/5_gercek_ve_simulasyon.mp4, claim: "Aynı yaklaşımda gerçek ve simülasyon", source: "Tekel kaydı 24.12.2026 ve izmir_twin_v2, tek koşu"}
   - {id: V6, status: ready, where: built, file: presentation/video/6_pilot_alanlar.mp4, claim: "Pilot B'de işe yarıyor, Pilot A'da yaramıyor", source: "Simülasyon, izmir_pilot_a ve izmir_pilot_b, am_peak_100, tohum 2000, tek koşu"}
-  - {id: V7, status: open, where: built, claim: "Panelde ve telefonda baştan sona gösterim", source: "Çalışan demo", missing: "Çekilmedi"}
+  - {id: V7, status: ready, where: built, file: presentation/video/7_panel_ve_telefon.mp4, claim: "Telefondan gönderilen ambulansın yeşil dalgası panelde ve telefonda", source: "Çalışan demo, ekran kaydı, 24.12.2026", used: "Slayt 15"}
 figures:
   - {id: F1, status: ready, where: git, file: presentation/figures/real_counts.png, claim: "Gerçek araç sayımları: sabah ve akşam", source: "İzBB Açık Veri, İZUM sayımları", used: "Slayt 3"}
   - {id: F2, status: ready, where: git, file: presentation/figures/real_counts_trend.png, claim: "Sayımların yıllara göre seyri", source: "İzBB Açık Veri, İZUM sayımları"}
@@ -30,7 +30,7 @@ figures:
   - {id: F18, status: ready, where: git, file: presentation/figures/areas_vs_b0.png, claim: "Pilot alanların karşılaştırması", source: "Simülasyon, tohum 1100–1111, varsayılan talep", used: "Slayt 10"}
   - {id: F19, status: ready, where: git, file: ai/reports/results_v3.0/figures/v3_0_scenarios_tr.png, claim: "Bütün senaryolarda gecikme", source: "Sonuçlar v3.0, tohum 1100–1111"}
   - {id: F20, status: ready, where: git, file: ai/reports/results_v3.0/figures/v3_0_ambulance_tr.png, claim: "Ambulans süresi ve mümkün olan en iyi", source: "Sonuçlar v3.0, tohum 1100–1111"}
-  - {id: F21, status: ready, where: git, file: presentation/figures/real_cameras_new.png, claim: "Beş kameradan otomatik sayım", source: "Kamera kayıtları, 2026-12-24, onar dakika", used: "Slayt 12"}
+  - {id: F21, status: ready, where: git, file: presentation/figures/real_cameras_new.png, claim: "Yedi kameradan otomatik sayım", source: "Kamera kayıtları, 2026-12-24, onar dakika", used: "Slayt 12"}
 documents:
   - {id: D1, status: ready, where: git, file: presentation/Izmir-Smart-Corridor.pptx, claim: "Türkçe sunum", source: "Sonuçlar v3.0 ve v2.0"}
   - {id: D2, status: ready, where: git, file: docs/delivery/report_results.docx, claim: "Rapor bölümü (İngilizce)", source: "Sonuçlar v3.0 ve v2.0"}

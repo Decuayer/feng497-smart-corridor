@@ -1,4 +1,5 @@
-# Hand counts of one fixed minute (seconds 300-360) of the 10-minute recordings of 2026-12-24.
+# Hand counts of one fixed minute (seconds 300-360) of the 10-minute recordings of 2026-12-24;
+# marina-kavsagi: seconds 354-424, chosen because the road is empty before.
 # Counted by Claude (AI assistant) on slit-scan pictures, before the automatic crossings of the minute were read;
 # not checked by a person. Times are the middle of the passage, +/- 0.5 s.
 camera_id,line_id,t_in_s,t_out_s,cls
@@ -169,3 +170,56 @@ cumhuriyet-meydani,right_arm,332.8,333.8,car
 cumhuriyet-meydani,right_arm,342.1,343.1,car
 cumhuriyet-meydani,right_arm,345.7,346.7,car
 cumhuriyet-meydani,right_arm,349.2,350.2,car
+konak-dis-hastanesi,near,302.9,303.9,car
+konak-dis-hastanesi,near,306.0,307.0,bus
+konak-dis-hastanesi,near,309.5,310.5,bus
+konak-dis-hastanesi,near,313.5,314.5,car
+konak-dis-hastanesi,near,314.9,315.9,car
+konak-dis-hastanesi,near,317.1,318.1,car
+konak-dis-hastanesi,near,318.9,319.9,motorcycle
+konak-dis-hastanesi,near,325.7,326.7,car
+konak-dis-hastanesi,near,328.0,329.0,bus
+konak-dis-hastanesi,near,331.3,332.3,car
+konak-dis-hastanesi,near,333.0,334.0,bus
+konak-dis-hastanesi,near,335.1,336.1,car
+konak-dis-hastanesi,near,336.8,337.8,light_commercial
+konak-dis-hastanesi,near,339.9,340.9,car
+konak-dis-hastanesi,near,341.9,342.9,car
+konak-dis-hastanesi,near,343.7,344.7,car
+konak-dis-hastanesi,near,344.9,345.9,car
+konak-dis-hastanesi,near,346.5,347.5,bus
+konak-dis-hastanesi,near,349.0,350.0,car
+konak-dis-hastanesi,near,353.1,354.1,car
+konak-dis-hastanesi,near,355.0,356.0,car
+konak-dis-hastanesi,near,358.0,359.0,car
+marina-kavsagi,front,355.2,356.2,car
+marina-kavsagi,front,356.6,357.6,car
+marina-kavsagi,front,357.6,358.6,car
+marina-kavsagi,front,357.9,358.9,car
+marina-kavsagi,front,359.5,360.5,car
+marina-kavsagi,front,362.0,363.0,car
+marina-kavsagi,front,363.2,364.2,car
+marina-kavsagi,front,363.9,364.9,car
+marina-kavsagi,front,364.9,365.9,car
+marina-kavsagi,front,366.6,367.6,car
+marina-kavsagi,front,368.1,369.1,car
+marina-kavsagi,front,370.5,371.5,car
+marina-kavsagi,front,372.8,373.8,car
+marina-kavsagi,front,382.3,383.3,car
+marina-kavsagi,front,383.2,384.2,car
+marina-kavsagi,front,388.0,389.0,car
+marina-kavsagi,front,391.5,392.5,car
+marina-kavsagi,front,396.1,397.1,car
+marina-kavsagi,front,398.6,399.6,car
+marina-kavsagi,front,401.6,402.6,car
+marina-kavsagi,front,402.4,403.4,car
+marina-kavsagi,front,403.4,404.4,car
+marina-kavsagi,front,403.6,404.6,car
+marina-kavsagi,front,406.2,407.2,car
+marina-kavsagi,front,410.1,411.1,car
+marina-kavsagi,front,414.9,415.9,car
+marina-kavsagi,front,416.7,417.7,car
+marina-kavsagi,front,417.8,418.8,car
+marina-kavsagi,front,419.1,420.1,car
+marina-kavsagi,front,420.1,421.1,car
+marina-kavsagi,front,421.3,422.3,car

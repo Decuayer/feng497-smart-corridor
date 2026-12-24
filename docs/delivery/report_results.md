@@ -132,7 +132,8 @@ side streets are acceptable.
 - Two errors in the twin were found after the first evaluation. The evening factor was read from mixed rows and should be
   0.85 instead of 1.14, so the "100 %" evening scenario is an overload on the counted streets. In addition, 13 % of
   the evening demand starts and 25 % ends inside three junctions. All strategies faced the same traffic, so their
-  comparison is fair, but absolute values must not be read as Izmir's evening peak.
+  comparison is fair, but absolute values must not be read as Izmir's evening peak. Results v3.0 correct the evening
+  factor. The demand inside the three junctions is corrected only in `izmir_twin_v3`, so it is still in all results here.
 - Drivers do not change their departure time or mode. Pedestrians and the tram are not modelled.
 - The camera count is not exact. Offline it finds 71 % of a hand count at midday and 92 % in the morning peak, where the total
   is 15 % too high because waiting cars are counted twice; the live model finds 46 %. The hand counts were made by an AI

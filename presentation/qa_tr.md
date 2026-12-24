@@ -6,7 +6,7 @@ Bütün sayılar simülasyondan, aksi yazmıyorsa. Kaynak: `ai/reports/results_v
 ## Bu gerçek mi?
 
 Hayır. Sonuçların hepsi bilgisayar simülasyonundan. Gerçek olan üç şey var: sokak haritası, belediyenin araç
-sayımları ve altı kameranın kayıtları.
+sayımları ve sekiz kameranın kayıtları.
 
 ## Peki ağ gerçeğe ne kadar yakın?
 

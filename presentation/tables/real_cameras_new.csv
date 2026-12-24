@@ -1,11 +1,17 @@
 kamera,yol,arac,gozlenen_s,arac_saat,elle_kontrol,baslangic
+Marina Kavşağı,sol çıkış,20,399,180,False,2026-12-24T13:13+03:00
 Mürselpaşa Blv.,sol yol,60,527,410,True,2026-12-24T10:22+03:00
 Cumhuriyet Meydanı,öndeki yol,77,592,468,False,2026-12-24T10:00+03:00
 Cumhuriyet Meydanı,sağ kol,142,592,863,True,2026-12-24T10:00+03:00
+Marina Kavşağı,öndeki yol,98,399,884,True,2026-12-24T13:13+03:00
 Köstence Köprüsü,kameraya doğru,169,598,1018,False,2026-12-24T10:11+03:00
 Cumhuriyet Meydanı,sol kol,184,592,1119,False,2026-12-24T10:00+03:00
+Marina Kavşağı,kuyruklu yaklaşım,131,399,1182,False,2026-12-24T13:13+03:00
+Konak Diş Hast.,öndeki yol,227,598,1367,True,2026-12-24T13:02+03:00
+Konak Diş Hast.,"cadde, kameraya doğru",254,598,1530,False,2026-12-24T13:02+03:00
 Mürselpaşa Blv.,sağ yol,226,527,1544,False,2026-12-24T10:22+03:00
 Köstence Köprüsü,kameradan uzağa,258,598,1554,True,2026-12-24T10:11+03:00
+Konak Diş Hast.,"cadde, uzağa",298,598,1795,False,2026-12-24T13:02+03:00
 Mürselpaşa Blv.,orta yol,295,527,2016,True,2026-12-24T10:22+03:00
 Altınyol,kameraya doğru,471,524,3237,True,2026-12-24T10:33+03:00
 Yeşildere Cd.,kameraya doğru,597,526,4084,False,2026-12-24T10:44+03:00

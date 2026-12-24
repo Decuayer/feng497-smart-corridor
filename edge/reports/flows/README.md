@@ -40,9 +40,9 @@ A second recording, 09:00–09:44 (44.0 min, 11 pictures/s, 94 % of the time obs
 - By hand: 948 vehicles per hour in this window of the peak against 793 at midday on 18 December (119 in 540 s),
   **+20 %**. Two short windows on two days: an indication, not a profile.
 
-## Five more cameras, 2026-12-24
+## Seven more cameras, 2026-12-24
 
-Ten minutes each between 10:00 and 11:05, offline model, same settings. One count line per carriageway
+Ten minutes each, five between 10:00 and 11:05, Konak Diş and Marina between 13:02 and 13:24, offline model, same settings. One count line per carriageway
 (`configs/roi/`), drawn on daytime pictures. One line of each camera was checked by hand on about a minute, two lines
 at Mürselpaşa; Yeşildere has a gap in the picture there and was not checked.
 
@@ -53,9 +53,15 @@ at Mürselpaşa; Yeşildere has a gap in the picture there and was not checked.
 | Mürselpaşa, middle road | 59 | 47 | 47 | 0.98 | 0.98 | 0 % |
 | Köstence bridge, away from the camera | 60 | 32 | 33 | 0.85 | 0.88 | +3 % |
 | Cumhuriyet square, right arm | 60 | 19 | 23 | 0.70 | 0.84 | +21 % |
-| **All** | | **167** | **177** | **0.90** | **0.95** (0.91–0.98) | **+6 %** |
+| Konak Diş, road in front | 58 | 22 | 28 | 0.64 | 0.82 | +27 % |
+| Marina, road in front | 70 | 31 | 35 | 0.83 | 0.94 | +13 % |
+| **All** | | **220** | **240** | **0.86** | **0.94** (0.90–0.96) | **+9 %** |
 
-- One minute per line is a plausibility check, not an accuracy measurement. The other seven lines are unchecked.
+- One minute per line is a plausibility check, not an accuracy measurement. The other eleven lines are unchecked.
+- **Konak Diş counts too many.** Four of the ten unmatched crossings are the four long buses that count as missed: they were
+  counted, about 1.5 s after the hand time. The other six are extra, mostly a car that got two boxes (car and light commercial).
+- **Marina sends only 3 pictures per second.** Its stream session ended three times; the recorder then waits a minute
+  (ADR 0007), so 400 of 600 s are observed. Rates per hour use the observed time.
 - **Tepecik is not counted.** Its slow vehicles hide each other: 255 of 839 crossings towards the camera go against the lane.
 - These cameras have no stop line in view, so they give flows and no queue lengths.
 

@@ -348,13 +348,13 @@ def slides(d, R) -> None:
     peak, five = (json.loads((flows / f).read_text("utf-8"))["all"]
                   for f in ("accuracy_peak.json", "accuracy_new_cameras.json"))  # fmt: skip
     s = d.slide(
-        "Altı gerçek kamera trafiği sayıyor, ışıkları yönetmiyor",
-        f"24 Aralık sabahı Talatpaşa'da 44 dakika, beş kamerada onar dakika kayıt aldık. Elle sayımla karşılaştırdık: zirvede araçların %{tr(100 * peak['recall'])} kadarı yakalanıyor, ama çizgide bekleyenler iki kez sayılabildiği için toplam %{tr(peak['count_error_pct'])} fazla çıkıyor. 18 Aralık öğle kaydında yakalama %71 idi; canlı çalışan küçük model yalnızca %46'sını buluyor. Elle sayımı yapay zekâ asistanı yaptı, bir kişinin tekrarlaması gerekiyor. Görüntü depoya girmiyor.",
+        "Sekiz gerçek kamera trafiği sayıyor, ışıkları yönetmiyor",
+        f"24 Aralık sabahı Talatpaşa'da 44 dakika, yedi kamerada onar dakika kayıt aldık. Elle sayımla karşılaştırdık: zirvede araçların %{tr(100 * peak['recall'])} kadarı yakalanıyor, ama çizgide bekleyenler iki kez sayılabildiği için toplam %{tr(peak['count_error_pct'])} fazla çıkıyor. 18 Aralık öğle kaydında yakalama %71 idi; canlı çalışan küçük model yalnızca %46'sını buluyor. Elle sayımı yapay zekâ asistanı yaptı, bir kişinin tekrarlaması gerekiyor. Görüntü depoya girmiyor.",
         "Kaynak: edge/reports/flows, kayıtlar 24.12.2026; elle sayım yapay zekâ asistanından, kişi kontrolü bekliyor",
     )
-    d.picture(s, FIG / "real_cameras_new.png", 0.6, 1.5, 7.4, 5.3, "Beş kameradan otomatik sayım")
+    d.picture(s, FIG / "real_cameras_new.png", 0.6, 1.5, 7.4, 5.3, "Yedi kameradan otomatik sayım")
     d.stat(s, 8.4, 1.6, 4.3, f"%{tr(100 * peak['recall'])}", "Tekel, sabah zirvesi: yakalanan araç (toplam %" + f"{tr(peak['count_error_pct'])} fazla)")  # fmt: skip
-    d.stat(s, 8.4, 3.3, 4.3, f"%{tr(100 * five['recall'])}", "diğer beş kameranın dördünde, birer dakikada yakalanan araç")  # fmt: skip
+    d.stat(s, 8.4, 3.3, 4.3, f"%{tr(100 * five['recall'])}", "diğer yedi kameranın altısında, birer dakikada yakalanan araç")  # fmt: skip
     d.text(
         s,
         8.4,

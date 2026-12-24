@@ -40,7 +40,7 @@ function Figures({ title, items }: { title: string; items: Headline[] }) {
   return (
     <div>
       <h4>{title}</h4>
-      <div className="grid g-3">
+      <div className={items.length === 4 ? "grid g-4" : "grid g-3"}>
         {items.map((h) => (
           <Tile key={h.label} {...h} />
         ))}

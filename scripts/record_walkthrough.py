@@ -15,6 +15,7 @@ Writes presentation/video/7_panel_ve_telefon.mp4. The login comes from .env and 
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
 import os
 import subprocess
@@ -39,6 +40,30 @@ def token(api: str, env_file: Path) -> str:
         f"{api}/api/v1/auth/login", headers={"content-type": "application/json"},
         data=json.dumps({"username": user, "password": password}).encode())  # fmt: skip
     return json.load(urllib.request.urlopen(req, timeout=20))["access_token"]
+
+
+def fresh_start(api: str, bearer: str) -> None:
+    """Normal speed (double speed is the sign for the app) and a new simulation, warmed up: an
+    ambulance left over from earlier would show a green wave that the phone did not cause."""
+    head = {"content-type": "application/json", "authorization": f"Bearer {bearer}"}
+
+    def call(path: str, body: dict | None = None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(f"{api}/api/v1/ai/{path}", data=data, headers=head)
+        return json.load(urllib.request.urlopen(req, timeout=20))
+
+    def elapsed() -> float | None:
+        return (((call("metrics") or {}).get("latest") or {}).get("network") or {}).get("elapsed_s")
+
+    old = elapsed()
+    call("control", {"command": "set_speed", "speed": 1})
+    call("control", {"command": "reset"})
+    for _ in range(300):
+        now = elapsed()
+        if now is not None and now >= 30 and (old is None or now < old):
+            return
+        time.sleep(1)
+    raise SystemExit("the simulation did not start again within 5 minutes")
 
 
 class Phone:
@@ -125,6 +150,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path,
                     default=ROOT / "presentation" / "video" / "7_panel_ve_telefon.mp4")  # fmt: skip
     args = ap.parse_args()
+    import PIL  # noqa: F401  (fail before the recording, not after it)
     from playwright.sync_api import sync_playwright
     from screenshots import login_of
 
@@ -133,14 +159,17 @@ def main() -> None:
         tmp = Path(d)
         os.chmod(tmp, 0o700)
         defines = tmp / "defines.json"
+        bearer = token(args.api, args.env_file)
+        fresh_start(args.api, bearer)
         defines.write_text(json.dumps({"SIGN_IN": "backend", "API_URL": args.api,
-                                       "DEMO_TOKEN": token(args.api, args.env_file)}))  # fmt: skip
+                                       "DEMO_TOKEN": bearer}))  # fmt: skip
         phone = Phone(args.phone, defines, args.mobile, tmp / "phone.log")
         phone.wait_for("PHONE READY", 900)
         cam = subprocess.Popen(["xcrun", "simctl", "io", args.phone, "recordVideo", "--codec=h264",
                                 "--force", str(tmp / "phone.mov")], stderr=subprocess.PIPE, text=True)  # fmt: skip
         while "started" not in cam.stderr.readline():
             pass
+        atexit.register(lambda: cam.poll() is None and cam.send_signal(2))  # also after an error
         t_phone = time.time()
         captions: list[tuple[float, str]] = []
         with sync_playwright() as pw:
