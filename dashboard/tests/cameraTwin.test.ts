@@ -46,7 +46,7 @@ describe("camera twin data", () => {
     );
   });
   it("shows streets, not SUMO ids, for the published recording", () => {
-    const d = JSON.parse(readFileSync("public/data/camera_twin.json", "utf-8")) as CameraTwin;
+    const d = JSON.parse(readFileSync("tests/fixtures/camera_twin.json", "utf-8")) as CameraTwin;
     const rec = cameraSession(d, undefined)!;
     for (const r of comparisonRows(rec)) expect(r.street).not.toMatch(/\d{6}/);
     const rows = minuteRows(rec, "vehicles");

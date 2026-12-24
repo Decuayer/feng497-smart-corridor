@@ -127,7 +127,9 @@ describe("recommendation", () => {
 });
 
 describe("results in one minute", () => {
-  const real = JSON.parse(readFileSync("public/data/results_v2_0.json", "utf-8")) as ResultsV2;
+  const real = JSON.parse(
+    readFileSync("../ai/reports/results_v2.0/results.json", "utf-8"),
+  ) as ResultsV2;
   it("says the good and the bad with the numbers of the file", () => {
     const { good, bad } = plainSummary(real);
     const delay = real.strategies[real.meta.primary][real.meta.package].delay.vs.b0!;

@@ -1,0 +1,121 @@
+{
+  "source": "counts: Tekel camera (numbers only); twin: SUMO izmir_twin_v2 (simulation)",
+  "sessions": [
+    {
+      "scenario": "camera_calibrated_20261218_midday",
+      "start_local": "2026-12-18T12:00+03:00",
+      "seeds": [3000, 3001, 3002],
+      "geh_share_below_5": 0.361,
+      "geh_target_met": false,
+      "edges": {
+        "1304275014": {
+          "street": "Talatpaşa Bulvarı",
+          "counted_range_vph": [319.6, 487.9],
+          "twin_range_vph": [120.0, 552.0],
+          "counted_vph": 403.8,
+          "twin_vph": 373.0,
+          "without_camera_vph": 1436.4
+        },
+        "634192220": {
+          "street": "Ziya Gökalp Blv. link",
+          "counted_range_vph": [282.7, 531.0],
+          "twin_range_vph": [48.0, 312.0],
+          "counted_vph": 406.8,
+          "twin_vph": 184.7,
+          "without_camera_vph": 219.2
+        }
+      },
+      "minutes": [
+        {
+          "time": "12:01",
+          "edges": {
+            "1304275014": { "vehicles": 9, "queue_m": 0.3 },
+            "634192220": { "vehicles": 12, "queue_m": 12.6 }
+          }
+        },
+        {
+          "time": "12:02",
+          "edges": {
+            "1304275014": { "vehicles": 13, "queue_m": 13.2 },
+            "634192220": { "vehicles": 10, "queue_m": 19.7 }
+          }
+        },
+        {
+          "time": "12:03",
+          "edges": {
+            "1304275014": { "vehicles": 4, "queue_m": 0.0 },
+            "634192220": { "vehicles": 5, "queue_m": 0.0 }
+          }
+        },
+        {
+          "time": "12:04",
+          "edges": {
+            "1304275014": { "vehicles": 8, "queue_m": 0.0 },
+            "634192220": { "vehicles": 10, "queue_m": 13.1 }
+          }
+        },
+        {
+          "time": "12:05",
+          "edges": {
+            "1304275014": { "vehicles": 2, "queue_m": 0.3 },
+            "634192220": { "vehicles": 4, "queue_m": 2.9 }
+          }
+        },
+        {
+          "time": "12:06",
+          "edges": {
+            "1304275014": { "vehicles": 9, "queue_m": 0.0 },
+            "634192220": { "vehicles": 5, "queue_m": 6.8 }
+          }
+        },
+        {
+          "time": "12:07",
+          "edges": {
+            "1304275014": { "vehicles": 2, "queue_m": 1.2 },
+            "634192220": { "vehicles": 1, "queue_m": 7.1 }
+          }
+        },
+        {
+          "time": "12:08",
+          "edges": {
+            "1304275014": { "vehicles": 7, "queue_m": 1.8 },
+            "634192220": { "vehicles": 0, "queue_m": 27.3 }
+          }
+        },
+        {
+          "time": "12:09",
+          "edges": {
+            "1304275014": { "vehicles": 6, "queue_m": 0.0 },
+            "634192220": { "vehicles": 13, "queue_m": 9.5 }
+          }
+        },
+        {
+          "time": "12:10",
+          "edges": {
+            "1304275014": { "vehicles": 7, "queue_m": 0.5 },
+            "634192220": { "vehicles": 4, "queue_m": 5.1 }
+          }
+        }
+      ]
+    }
+  ],
+  "accuracy": {
+    "window_s": [360.0, 600.0],
+    "all": {
+      "hand": 48,
+      "automatic": 39,
+      "precision": 0.8717948717948718,
+      "recall": 0.7083333333333334,
+      "recall_ci95": [0.5682047226383246, 0.8175858393813663],
+      "count_error_pct": -18.75
+    },
+    "without_motorcycles": {
+      "hand": 39,
+      "automatic": 39,
+      "precision": 0.7435897435897436,
+      "recall": 0.7435897435897436,
+      "recall_ci95": [0.589180432321585, 0.854313741565478],
+      "count_error_pct": 0.0
+    }
+  }
+}
