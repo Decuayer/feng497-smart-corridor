@@ -1,0 +1,14 @@
+# Sections of strategies.yaml that differ in pilot area B (CORRIDOR_TWIN=izmir_pilot_b).
+# Demand is an ASSUMPTION there, so results show how the strategies behave, not a benefit for İzmir.
+
+routes:
+  yesilyurt_to_eski_izmir: {label: "Yeşilyurt → Eski İzmir Cd. (corridor)", corridor: yesilyurt_to_eski_izmir}
+  eski_izmir_to_yesilyurt: {label: "Eski İzmir Cd. → Yeşilyurt (corridor)", corridor: eski_izmir_to_yesilyurt}
+
+fair: {wait_s: 30.0, max_red_s: 90, plan_bias: 0.5}   # taken over from izmir_twin_v2, not tuned here
+
+gate: null
+
+b1:
+  cycle_s: {am: 90, pm: 90, off_peak: 90}
+  design_scenario: {am: am_peak_100, pm: pm_peak_100, off_peak: offpeak}

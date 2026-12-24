@@ -110,6 +110,8 @@ def _check_v02(registry: dict) -> list[str]:
         if light["actuation"] not in ("hil", "sim_only"):
             errors.append(f"intersections.yaml: {light['id']}: actuation {light['actuation']}")
 
+    errors.extend(check_areas(registry, ids, pattern))
+
     read = lambda n: json.loads((CONTRACTS / "registry" / n).read_text("utf-8"))  # noqa: E731
     plans, lanes = read("phase_plans.json")["plans"], read("lane_map.json")["intersections"]
     if list(plans) != ids or list(lanes) != ids:
@@ -134,6 +136,28 @@ def _check_v02(registry: dict) -> list[str]:
                 errors.append(f"lane_map.json: {cid}/{lane}: approach {item['approach']}")
     print(f"ok  registry: {len(ids)} lights")
     errors.extend(_check_cameras(ids, lanes))
+    return errors
+
+
+def check_areas(registry: dict, ids: list[str], pattern: str) -> list[str]:
+    """`areas`: unique ids that no other light uses, inside the box, simulation only."""
+    errors, seen = [], set(ids)
+    for area in registry.get("areas") or []:
+        box, where = area["bbox"], f"intersections.yaml: area {area['id']}"
+        if area["demand"] not in ("counted", "assumed"):
+            errors.append(f"{where}: demand must be counted or assumed")
+        for light in area["intersections"]:
+            lid, loc = light["id"], light["location"]
+            if lid in seen or not re.fullmatch(pattern, lid):
+                errors.append(f"{where}: {lid} is a duplicate or not a valid id")
+            seen.add(lid)
+            if light["actuation"] != "sim_only":
+                errors.append(f"{where}: {lid} must be sim_only")
+            if not (
+                box["lat_min"] <= loc["lat"] <= box["lat_max"]
+                and box["lon_min"] <= loc["lon"] <= box["lon_max"]
+            ):
+                errors.append(f"{where}: {lid} lies outside the box")
     return errors
 
 

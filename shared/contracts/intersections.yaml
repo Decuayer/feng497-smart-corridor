@@ -307,3 +307,17 @@ secondary_regions:
     display_name: Balçova
   - id: buca
     display_name: Buca
+
+# Further pilot areas (v0.2.0, additive, DRAFT until every affected owner approves). Each area is its own
+# simulation network; its lights are not in the message enums and get no command.
+areas:
+  - id: yesilyurt_kostence
+    name: Yeşilyurt – Köstence Köprüsü
+    twin: izmir_pilot_b
+    demand: assumed            # no traffic count exists inside the area
+    bbox: {lat_min: 38.3955, lat_max: 38.4062, lon_min: 27.1125, lon_max: 27.1350}
+    intersections:
+      - {id: yesilyurt, display_name: "Yeşilyurt Kavşağı", actuation: sim_only, location: {lat: 38.40231, lon: 27.11627}, sumo_tls_id: yesilyurt}
+      - {id: sokak_510, display_name: "Ali Rıza Avni Blv. × 510. Sokak", actuation: sim_only, location: {lat: 38.40028, lon: 27.12142}, sumo_tls_id: sokak_510}
+      - {id: kostence_koprusu, display_name: "Köstence Köprüsü", actuation: sim_only, location: {lat: 38.39978, lon: 27.12815}, sumo_tls_id: kostence_koprusu}
+      - {id: eski_izmir, display_name: "Eski İzmir Cd. × Yeşillik Cd.", actuation: sim_only, location: {lat: 38.40212, lon: 27.12945}, sumo_tls_id: eski_izmir}

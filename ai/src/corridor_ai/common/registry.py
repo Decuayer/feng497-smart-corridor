@@ -74,6 +74,12 @@ def intersection_ids() -> list[str]:
     return [i.id for i in load_intersections()]
 
 
+def area_intersection_ids() -> list[str]:
+    """Lights of the further pilot areas (`areas`): known to the simulation, not to the messages."""
+    data = yaml.safe_load((CONTRACTS_DIR / "intersections.yaml").read_text(encoding="utf-8"))
+    return [i["id"] for a in data.get("areas") or [] for i in a["intersections"]]
+
+
 # A camera-calibrated scenario built by `python -m corridor_twin camera` (ADR 0008) is a fixture
 # of its own: the twin's network with that scenario's demand.
 CAMERA_FIXTURE = re.compile(r"izmir_twin_v1_(camera_calibrated_[a-z0-9_]{1,48})")
@@ -126,7 +132,7 @@ def load_fixture(name: str, fixtures_file: Path | None = None) -> Fixture:
         raise KeyError(f"unknown fixture '{name}'; available: {sorted(data)}")
     raw = data[name]
     agents = {str(k): str(v) for k, v in raw["agents"].items()}
-    known = set(intersection_ids())
+    known = {*intersection_ids(), *area_intersection_ids()}
     bad = set(agents) - known
     if bad:
         raise ValueError(f"fixture '{name}' uses unknown intersection ids {sorted(bad)}")
