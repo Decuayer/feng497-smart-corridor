@@ -1,6 +1,7 @@
 import asyncio
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -142,6 +143,9 @@ async def test_flow_bins_ride_on_observations_of_persistent_streams(server, tmp_
     from corridor_edge.roi.models import Roi
 
     rois = {"tekel-meydani": Roi.load(paths.ROI / "tekel-meydani.yaml")}
+    # Bins follow the clock: a run over a full minute would complete one.
+    if (left := 60 - time.time() % 60) < 15:
+        await asyncio.sleep(left)
     pipeline, lines = await run_pipeline(server, "normal", tmp_path, 1, rois=rois)
     engine = pipeline.flows["tekel-meydani"]
     assert all("flow" not in m["payload"] for m in lines)  # no bin completed in 1 s
