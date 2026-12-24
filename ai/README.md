@@ -142,7 +142,9 @@ Any config value can be overridden with `--set key=value`, e.g. `--set env.rewar
 
 ## Results
 
-> **Current: [`reports/results_v2.0/REPORT.md`](reports/results_v2.0/REPORT.md)** on the congested twin `izmir_twin_v2` (1,872 registered runs on 12 held-out seeds, scorecard, robustness, what gets worse). Rebuild: `python -m corridor_ai.congestion.final`, then `python -m corridor_ai.reporting.results_v2_0` and `python -m corridor_ai.reporting.recommendation`.
+> **Current: [`reports/results_v3.0/REPORT.md`](reports/results_v3.0/REPORT.md)**: morning and corrected evening peak, 972 runs on fresh seeds. Plan: [`evaluation_plan_v3.md`](../docs/delivery/evaluation_plan_v3.md). Rebuild: `python -m corridor_ai.reporting.results_v3_0 --runs RUNS_DIR --out ai/reports/results_v3.0`.
+>
+> **Overload, street works and scorecard: [`reports/results_v2.0/REPORT.md`](reports/results_v2.0/REPORT.md)** on the congested twin `izmir_twin_v2` (1,872 registered runs on 12 held-out seeds, scorecard, robustness, what gets worse). Rebuild: `python -m corridor_ai.congestion.final`, then `python -m corridor_ai.reporting.results_v2_0` and `python -m corridor_ai.reporting.recommendation`.
 >
 > Before that: [`reports/results_v1.0/REPORT.md`](reports/results_v1.0/REPORT.md) on the digital twin `izmir_twin_v1` (plain-language summary, scorecard against the proposal, 400 held-out runs, green-wave variants and the empty-corridor ceiling). Rebuild: `python -m corridor_ai.reporting.eval_v1_0 all`, `greenwave_v1_0 select|heldout|ceiling`, then `results_v1_0`. The sections below are the history on older networks.
 >

@@ -2,8 +2,9 @@
 
 - **Owner:** Öykü Doğa Dabak (CE). Built on 2026-12-18 by Demir for the presentation (authorised
   work in this module); see [HANDOFF.md](HANDOFF.md) for the handover.
-- **Status:** two twins. **`izmir_twin_v2` is the current one** (congestion study, demo, results v2.0);
-  `izmir_twin_v1` stays for results v1.0. Validation only in simulation; nothing here talks to a real
+- **Status:** **`izmir_twin_v2` is the official twin** (demo, results v2.0 and v3.0). `izmir_twin_v3` is larger and
+  did not validate better ([ADR 0014](../docs/decisions/0014-twin-v2-stays-official.md)); `izmir_twin_v1` stays for results v1.0.
+  Pilot areas `izmir_pilot_a` and `izmir_pilot_b` come from configuration files ([guide](../docs/adding_a_pilot_area.md)). Validation only in simulation; nothing here talks to a real
   controller.
 
 ## `izmir_twin_v2`: the peaks at 100 % of the counts

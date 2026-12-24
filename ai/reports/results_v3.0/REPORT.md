@@ -135,6 +135,9 @@ Signal safety violations: **0** in 972 runs.
   13.5 % worse than today. S3-select uses the same detectors and was not tested.
 - B1 is worse than today's plans off-peak (+9.0 %): its peak plans must not run all day.
 
+- **Still in the twin:** 13 % of the evening demand starts and 25 % ends inside three junctions. This is corrected only in
+  `izmir_twin_v3`. All strategies met the same traffic.
+
 ## How this evaluation was made, including mistakes
 
 - The runs were made on `izmir_twin_v2`. The task asked for v3, but v3 did not validate better (ADR 0014).

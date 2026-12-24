@@ -21,10 +21,10 @@ make demo-stop                # stop the stack (data volumes kept)
 - reads the ports from `DEMO_API_PORT`, `DEMO_DASHBOARD_PORT`, `DEMO_MQTT_PORT` and
   `DEMO_MQTT_WS_PORT` (env, then `.env`, then the defaults 8000/3000/1883/9001);
 - in presentation mode (`DEMO_PRESENTATION=1`, the default) starts with max-pressure (S1) on the
-  evening peak at 100 % of the observed demand and turns off the simulated camera outages;
+  evening overload scenario (`pm_peak_100`) and turns off the simulated camera outages;
 - generates the dashboard's replay and green-wave data if they are missing
   (`make demo-data` regenerates them);
-- copies `ai/reports/results_v2.0/results.json` for the Results and Overview tabs, and writes the
+- copies the results v3.0 and v2.0 (`ai/reports/`) for the Results and Overview tabs, and writes the
   recorded camera session with its counting accuracy for the Camera tab.
 
 Max-pressure needs no checkpoint. If you switch to a learned policy whose checkpoint is missing, the
@@ -44,6 +44,9 @@ bridge falls back to Webster and says so in the control bar.
 | Green wave | Green wave | Time–space diagram with and without the green wave |
 | Camera → twin | Camera → twin | Recorded session, counting accuracy, demand source badge |
 | Health | System performance | Measured latencies and status of every service |
+
+**Before the talk:** `python scripts/soak.py --minutes 60` runs the demo under load for an hour (strategy
+switches, incidents, ambulances) and fails on a crash, a broken signal rule or growing memory.
 
 **If something fails during the talk:** the Before / after, Results and Green wave tabs run
 from files and do not need the simulation. Switch to them and continue.
