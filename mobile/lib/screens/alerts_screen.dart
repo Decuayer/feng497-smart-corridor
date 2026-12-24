@@ -2,10 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../i18n.dart';
 import '../models.dart';
+import '../settings.dart';
+import '../twin.dart';
 import '../widgets.dart';
 
-/// Emergency vehicles, the AI operator briefing and the recent system events.
+const _kindNames = {
+  EventKind.traffic: 'Traffic',
+  EventKind.emergency: 'Emergency',
+  EventKind.sensors: 'Sensors',
+  EventKind.commands: 'Commands',
+  EventKind.system: 'System',
+};
+
+/// Emergency vehicles, the AI operator briefing and the recent events, repeats in one row.
 class AlertsScreen extends StatefulWidget {
   const AlertsScreen({super.key});
 
@@ -14,52 +25,92 @@ class AlertsScreen extends StatefulWidget {
 }
 
 class _AlertsScreenState extends State<AlertsScreen> {
-  bool _onlyProblems = true;
+  bool _onlyProblems = false;
+  EventKind? _kind;
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
+    final presentation = context.watch<Settings>().presentation;
     final theme = Theme.of(context);
-    final logs = s.logs
-        .where((l) => !_onlyProblems || const {'warning', 'error', 'critical'}.contains(l.severity))
-        .take(40)
-        .toList();
+    final hidden = presentation ? s.logs.where(isSyntheticCameraEvent).length : 0;
+    final groups = groupEvents(
+      s.logs.where(
+        (l) =>
+            !(presentation && isSyntheticCameraEvent(l)) &&
+            (!_onlyProblems || l.isProblem) &&
+            (_kind == null || kindOf(l) == _kind),
+      ),
+    ).take(40).toList();
     return RefreshIndicator(
       onRefresh: s.loadAll,
       child: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Text('Emergency vehicles', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 6),
-          if (s.emergencies.isEmpty)
-            const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('No active emergency vehicle.'))),
+          SectionTitle(context.t('Emergency vehicles')),
+          if (s.emergencies.isEmpty) InfoCard(context.t('No active emergency vehicle.')),
           for (final e in s.emergencies) _EmergencyCard(e: e),
-          const SizedBox(height: 16),
-          Text('Operator briefing', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 6),
+          SectionTitle(context.t('Operator briefing')),
           if (s.briefing == null)
-            const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('No briefing yet. The AI module publishes one from the system logs.')))
+            InfoCard(
+              context.t('No briefing yet. The AI writes one from the system log every minute.'),
+            )
           else
             _BriefingCard(b: s.briefing!, name: s.lightName),
-          const SizedBox(height: 16),
-          Row(
+          SectionTitle(context.t('Recent events')),
+          Wrap(
+            spacing: 6,
             children: [
-              Expanded(child: Text('Recent events', style: theme.textTheme.titleMedium)),
               FilterChip(
-                label: const Text('Warnings only'),
+                label: Text(context.t('Warnings only')),
                 selected: _onlyProblems,
                 onSelected: (v) => setState(() => _onlyProblems = v),
               ),
+              ChoiceChip(
+                label: Text(context.t('All')),
+                selected: _kind == null,
+                onSelected: (_) => setState(() => _kind = null),
+              ),
+              for (final k in EventKind.values)
+                ChoiceChip(
+                  label: Text(context.t(_kindNames[k]!)),
+                  selected: _kind == k,
+                  onSelected: (_) => setState(() => _kind = k),
+                ),
             ],
           ),
-          if (logs.isEmpty) const Padding(padding: EdgeInsets.all(14), child: Text('Nothing to show.')),
-          for (final l in logs)
+          if (groups.isEmpty)
+            Padding(padding: const EdgeInsets.all(14), child: Text(context.t('Nothing to show.'))),
+          for (final g in groups)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.circle, size: 10, color: severityColor(l.severity)),
-              title: Text(l.message),
-              subtitle: Text('${clock(l.ts)} · ${l.component} · ${l.eventType}'),
+              leading: Icon(
+                g.newest.isProblem ? Icons.warning_amber : Icons.info_outline,
+                size: 20,
+                color: severityColor(context, g.newest.severity),
+              ),
+              title: Text(g.newest.message),
+              subtitle: Text(
+                [
+                  if (g.newest.intersectionId != null) s.lightName(g.newest.intersectionId!),
+                  g.count == 1
+                      ? clock(g.newest.ts)
+                      : context.t('{} times, {} to {}', [
+                          g.count,
+                          clock(g.first),
+                          clock(g.newest.ts),
+                        ]),
+                ].join(' · '),
+              ),
+              trailing: g.count > 1
+                  ? Tag('×${g.count}', color: severityColor(context, g.newest.severity))
+                  : null,
+            ),
+          if (hidden > 0)
+            Text(
+              context.t('{} synthetic camera messages hidden', [hidden]),
+              style: theme.textTheme.bodySmall,
             ),
         ],
       ),
@@ -73,9 +124,10 @@ class _EmergencyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.read<AppState>();
+    final s = context.watch<AppState>();
     final theme = Theme.of(context);
     return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -83,19 +135,22 @@ class _EmergencyCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(e.kind == 'fire' ? Icons.fire_truck : Icons.local_hospital, color: statusColor('offline')),
+                Icon(
+                  e.kind == 'fire' ? Icons.fire_truck : Icons.local_hospital,
+                  color: badColor(context),
+                ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(e.vehicleId, style: theme.textTheme.titleSmall)),
-                Chip(label: Text(e.kind), visualDensity: VisualDensity.compact),
+                Tag(context.t(e.kind), color: badColor(context)),
               ],
             ),
             const SizedBox(height: 6),
             Text(
               e.next.isEmpty
-                  ? 'No route announced.'
-                  : 'Next: ${e.next.map(s.lightName).join(' → ')}',
+                  ? context.t('No route announced.')
+                  : context.t('Next: {}', [e.next.map(s.lightName).join(' → ')]),
             ),
-            Text('Updated ${clock(e.ts)}', style: theme.textTheme.bodySmall),
+            Text(context.t('Updated {}', [clock(e.ts)]), style: theme.textTheme.bodySmall),
           ],
         ),
       ),
@@ -112,21 +167,18 @@ class _BriefingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Text(clock(b.ts), style: theme.textTheme.labelMedium),
-                const Spacer(),
-                Chip(
-                  label: Text(b.fallback ? 'template (fallback)' : b.provider),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
+            Text(
+              '${clock(b.ts)} · '
+              '${b.provider == 'template' || b.fallback ? context.t('written from a template') : context.t('written by {}', [b.provider])}',
+              style: theme.textTheme.labelMedium,
             ),
+            const SizedBox(height: 4),
             Text(b.summary),
             for (final a in b.alerts)
               Padding(
@@ -134,11 +186,12 @@ class _BriefingCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.warning_amber, size: 18, color: severityColor(a.severity)),
+                    Icon(Icons.warning_amber, size: 18, color: severityColor(context, a.severity)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${a.intersectionId == null ? '' : '${name(a.intersectionId!)}: '}${a.text} (${a.timeRange})',
+                        '${a.intersectionId == null ? '' : '${name(a.intersectionId!)}: '}'
+                        '${a.text} (${a.timeRange})',
                       ),
                     ),
                   ],

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'config.dart';
 import 'models.dart';
+import 'twin.dart';
 
 class ApiException implements Exception {
   ApiException(this.status, this.message);
@@ -55,6 +56,8 @@ class ApiClient {
     bool auth = true,
     bool retried = false,
   }) async {
+    final problem = serverUrlProblem(baseUrl);
+    if (problem != null) throw ApiException(0, problem);
     final req = http.Request(method, _uri(path, query));
     req.headers['Content-Type'] = 'application/json';
     final s = session;
@@ -68,8 +71,8 @@ class ApiClient {
       );
     } on TimeoutException {
       throw ApiException(0, 'The server did not answer. Is the backend running?');
-    } catch (e) {
-      throw ApiException(0, 'Cannot reach the server at $baseUrl ($e)');
+    } catch (_) {
+      throw ApiException(0, 'Cannot reach the server at $baseUrl.');
     }
 
     if (res.statusCode == 401 && auth && !retried && onUnauthorized != null) {
@@ -107,6 +110,17 @@ class ApiClient {
     return Session.fromJson(Map<String, dynamic>.from(j as Map));
   }
 
+  /// Signs in with a backend user (POST /auth/login), for demos without Firebase.
+  Future<Session> passwordLogin(String username, String password) async {
+    final j = await _send(
+      'POST',
+      '/auth/login',
+      body: {'username': username, 'password': password},
+      auth: false,
+    );
+    return Session.fromJson(Map<String, dynamic>.from(j as Map));
+  }
+
   Future<void> logout() => _send('POST', '/auth/logout');
 
   Future<String> wsTicket() async {
@@ -128,11 +142,13 @@ class ApiClient {
   }
 
   Future<List<HistoryPoint>> history(String iid, String approach, {int limit = 120}) async {
-    final j = await _send(
-      'GET',
-      '/intersections/$iid/history',
-      query: {'approach': approach, 'limit': '$limit'},
-    ) as List;
+    final j =
+        await _send(
+              'GET',
+              '/intersections/$iid/history',
+              query: {'approach': approach, 'limit': '$limit'},
+            )
+            as List;
     return j.map((e) => HistoryPoint.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
 
@@ -154,6 +170,39 @@ class ApiClient {
     return j.map((e) => LogEvent.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
 
+  Future<AiRuntime?> aiRuntime() async => AiRuntime.parse(await _send('GET', '/ai/runtime'));
+
+  Future<SimMetrics?> simMetrics() async {
+    final j = await _send('GET', '/ai/metrics');
+    final latest = j is Map ? j['latest'] : null;
+    if (latest is! Map) return null;
+    // `received` is the backend's clock: an old report must not look live.
+    final received = (latest['received'] as num?)?.toDouble();
+    return SimMetrics.parse(
+      latest,
+      at: received == null
+          ? DateTime.now()
+          : DateTime.fromMillisecondsSinceEpoch((received * 1000).round()),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> signals() async {
+    final j = await _send('GET', '/signals') as List;
+    return j.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<CameraInfo>> cameras() async {
+    final j = await _send('GET', '/cameras') as List;
+    return j.map((e) => CameraInfo.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+  }
+
+  /// POST /ai/control (operator or admin): a command to the SIMULATION, audited by the backend
+  /// (ADR 0009). Returns the command id; the answer comes later in `ai_runtime.last_command`.
+  Future<String> control(Map<String, Object> command) async {
+    final j = await _send('POST', '/ai/control', body: command) as Map;
+    return '${j['command_id']}';
+  }
+
   Future<List<Link>> links() async {
     final j = await _send('GET', '/links') as List;
     return j.map((e) => Link.fromJson(Map<String, dynamic>.from(e as Map))).toList();
@@ -161,12 +210,16 @@ class ApiClient {
 
   /// POST /route/recommend (operator or admin). `routes` maps a route id to its link ids.
   Future<RouteResult> recommend(Map<String, List<String>> routes, {double? demandVph}) async {
-    final j = await _send('POST', '/route/recommend', body: {
-      'routes': [
-        for (final e in routes.entries) {'id': e.key, 'link_ids': e.value},
-      ],
-      if (demandVph != null) 'demand_vph': demandVph,
-    });
+    final j = await _send(
+      'POST',
+      '/route/recommend',
+      body: {
+        'routes': [
+          for (final e in routes.entries) {'id': e.key, 'link_ids': e.value},
+        ],
+        if (demandVph != null) 'demand_vph': demandVph,
+      },
+    );
     return RouteResult.fromJson(Map<String, dynamic>.from(j as Map));
   }
 }

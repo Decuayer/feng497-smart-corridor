@@ -13,8 +13,7 @@ class AuthService {
 
   /// Creates the account and sends the verification email (the backend refuses unverified ones).
   Future<void> register(String email, String password) async {
-    final cred =
-        await _fb.createUserWithEmailAndPassword(email: email.trim(), password: password);
+    final cred = await _fb.createUserWithEmailAndPassword(email: email.trim(), password: password);
     await cred.user?.sendEmailVerification();
   }
 

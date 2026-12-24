@@ -3,11 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../auth_service.dart';
+import '../i18n.dart';
 import '../widgets.dart';
 import 'alerts_screen.dart';
+import 'control_screen.dart';
 import 'live_screen.dart';
 import 'map_screen.dart';
 import 'routes_screen.dart';
+import 'settings_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -19,55 +22,85 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
 
-  static const _titles = ['Live', 'Map', 'Alerts', 'Routes'];
+  static const _titles = ['Live', 'Map', 'Control', 'Alerts', 'Routes'];
+
+  void _signOut() {
+    final state = context.read<AppState>();
+    // Firebase: the Gate drops the backend session as soon as the Firebase user is gone.
+    state.usesFirebase ? context.read<AuthService>().signOut() : state.signOut();
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final role = s.session?.role ?? '';
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_tab]),
+        title: Text(context.t(_titles[_tab])),
         actions: [
           Tooltip(
-            message: s.connected ? 'Live' : 'Reconnecting...',
-            child: Icon(Icons.circle, size: 12, color: s.connected ? statusColor('online') : statusColor('stale')),
+            message: context.t(s.connected ? 'Connected' : 'Offline. Reconnecting…'),
+            child: Icon(
+              s.connected ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+              size: 20,
+              color: statusColor(context, s.connected ? 'online' : 'offline'),
+            ),
           ),
           PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'out') {
-                context.read<AuthService>().signOut();
-              }
+            key: const Key('menu'),
+            onSelected: (v) => switch (v) {
+              'out' => _signOut(),
+              _ => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
             },
             itemBuilder: (_) => [
               PopupMenuItem(
                 enabled: false,
-                child: Text('${s.session?.username ?? ''}\nrole: $role\n${s.serverUrl}'),
+                child: Text(
+                  '${s.session?.username ?? ''}\n'
+                  '${context.tr('Role: {}', [context.tr(s.session?.role ?? '')])}\n'
+                  '${s.serverUrl}',
+                ),
               ),
-              const PopupMenuItem(value: 'out', child: Text('Sign out')),
+              PopupMenuItem(value: 'settings', child: Text(context.tr('Settings'))),
+              PopupMenuItem(value: 'out', child: Text(context.tr('Sign out'))),
             ],
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _tab,
-        children: const [LiveScreen(), MapScreen(), AlertsScreen(), RoutesScreen()],
+      body: Column(
+        children: [
+          const ProvenanceBar(),
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
+              children: const [
+                LiveScreen(),
+                MapScreen(),
+                ControlScreen(),
+                AlertsScreen(),
+                RoutesScreen(),
+              ],
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.speed), label: 'Live'),
-          const NavigationDestination(icon: Icon(Icons.map_outlined), label: 'Map'),
+          NavigationDestination(icon: const Icon(Icons.speed), label: context.t('Live')),
+          NavigationDestination(icon: const Icon(Icons.map_outlined), label: context.t('Map')),
+          NavigationDestination(icon: const Icon(Icons.tune), label: context.t('Control')),
           NavigationDestination(
             icon: Badge(
               isLabelVisible: s.emergencies.isNotEmpty,
               label: Text('${s.emergencies.length}'),
               child: const Icon(Icons.notifications_outlined),
             ),
-            label: 'Alerts',
+            label: context.t('Alerts'),
           ),
-          const NavigationDestination(icon: Icon(Icons.alt_route), label: 'Routes'),
+          NavigationDestination(icon: const Icon(Icons.alt_route), label: context.t('Routes')),
         ],
       ),
     );
