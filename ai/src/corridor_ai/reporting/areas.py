@@ -4,7 +4,7 @@
 
 RUNS_DIR holds the `runs.jsonl` of `corridor_ai.congestion.evaluate`. Writes
 shared/contracts/registry/area_results.json: means and paired differences against B0 with a 95 %
-confidence interval (t distribution over the seeds).
+confidence interval (t distribution over the seeds). It also draws presentation/figures/areas_vs_b0.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from typing import Any
 import yaml
 from scipy.stats import t as student
 
-from corridor_ai.common.paths import CONTRACTS_DIR
+from corridor_ai.common.paths import CONTRACTS_DIR, REPO_ROOT
 
 OUT = CONTRACTS_DIR / "registry" / "area_results.json"
 KPIS = {
@@ -66,6 +66,53 @@ def summarise(rows: list[dict[str, Any]], baseline: str = "b0") -> dict[str, Any
     return out
 
 
+LABELS = {"b1": "B1 yeniden ayarlı planlar", "s1_acyclic": "S1 max-pressure", "s1_fair": "S1-adil"}
+HOURS = {"am_peak_100": "Sabah zirvesi", "pm_peak_100": "Akşam zirvesi"}
+
+
+def figure(data: dict[str, Any], names: dict[str, str], out: Path) -> None:
+    """Change of the total delay per area, both hours (Turkish, for the slides)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from corridor_ai.reporting.results_v1_0 import _save
+    from corridor_ai.reporting.results_v3_0_figures import COLOUR, percent
+
+    areas = [a for a in names if a in data["areas"]]
+    fig, axes = plt.subplots(1, len(areas), figsize=(11, 3.6), sharey=True, squeeze=False)
+    rows = [(h, s) for h in HOURS for s in LABELS]
+    for ax, area in zip(axes[0], areas, strict=True):
+        for y, (hour, strategy) in enumerate(reversed(rows)):
+            c = data["areas"][area]["scenarios"][hour]["strategies"][strategy]["total_delay_veh_h"]
+            pct, ci = c["change_pct"], c["change_ci95_pct"]
+            clear = abs(pct) > ci
+            ax.errorbar(pct, y, xerr=ci, fmt="o", ms=7, lw=2, color=COLOUR[strategy], mew=1.8,
+                        mfc=COLOUR[strategy] if clear else "white")  # fmt: skip
+            ax.annotate(percent(pct, "tr"), (pct, y), (0, 8), textcoords="offset points",
+                        ha="center", fontsize=8.5)  # fmt: skip
+        ax.axvline(0, color="#666666", lw=1)
+        ax.axhline(len(LABELS) - 0.5, color="#e6e6e6", lw=0.8)
+        ax.set_ylim(-0.5, len(rows) - 0.3)
+        ax.margins(x=0.15)
+        ax.set_title(names[area], fontsize=10.5, loc="left")
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.grid(axis="x", color="#e6e6e6", lw=0.8)
+        ax.set_axisbelow(True)
+        ax.tick_params(length=0)
+        ax.set_xlabel("toplam gecikme, bugünkü planlara göre değişim (%)", color="#666666")
+    axes[0][0].set_yticks(
+        range(len(rows)), [f"{HOURS[h]} · {LABELS[s]}" for h, s in reversed(rows)]
+    )
+    seeds = data["areas"][areas[0]]["scenarios"]["am_peak_100"]["seeds"]
+    caption = (
+        f"Kaynak: SUMO simülasyonu, varsayılan talep, tohum {seeds[0]}–{seeds[-1]}. "
+        "Çizgiler: %95 güven aralığı; içi boş: aralık sıfırı içeriyor."
+    )
+    _save(fig, out, "areas_vs_b0", caption, {})
+
+
 def main(argv: list[str] | None = None) -> None:
     reg = yaml.safe_load((CONTRACTS_DIR / "intersections.yaml").read_text("utf-8"))
     twins = {a["id"]: a["twin"] for a in reg["areas"]}
@@ -79,6 +126,8 @@ def main(argv: list[str] | None = None) -> None:
             "scenarios": summarise([json.loads(x) for x in lines]),
         }
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False, allow_nan=False) + "\n", "utf-8")
+    names = {a["id"]: a["name"].split(" (")[0] for a in reg["areas"]}
+    figure(data, names, REPO_ROOT / "presentation" / "figures")
     print("written", OUT)
 
 
