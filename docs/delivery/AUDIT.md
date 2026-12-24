@@ -11,7 +11,7 @@ Checked against the running demo stack (`make demo`). Severity: **high** = wrong
 | A05 | dashboard, Results | No entry point for a non-expert | medium | Audience lost | Screenshot | "The results in one minute", built from the results file, with the missed targets | fixed |
 | A06 | dashboard | Page texts are English only; the language button changes the tab names and the title | medium | Mixed languages in a Turkish demo | `dashboard/src/lib/i18n.ts` | | open |
 | A07 | demo cameras | Only SYNTHETIC cameras can be shown; recorded counts cannot be selected | medium | No real data live on screen | Camera fleet table | Selectable RECORDED source with date and time | open |
-| A08 | forecast (TASK-303) | Tested on the toy network only | medium | Claim without evidence for Izmir | Gap register | Backtest on the IZUM count history against a naive baseline | open |
+| A08 | forecast (TASK-303) | Tested on the toy network only | medium | Claim without evidence for Izmir | [Backtest on real IZUM counts](../../ai/reports/forecast_izum/REPORT.md) | Day-ahead peak counts: clearly better than the last count, no clear difference to the same weekday. The 15-min forecast cannot be tested on this data | fixed, with that limit |
 | A09 | API | Rights per role | – | – | Every GET answers 401 without a login; every write answers 401 without a login and 403 for a viewer | none needed | checked |
 | A10 | containers | Errors or tracebacks in the logs | – | – | None in backend, bridge, controllers, briefing, dashboard, fake camera; the broker warns that its password file is not owned by root | none needed | checked |
 
