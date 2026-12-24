@@ -1,28 +1,26 @@
 # Final delivery: progress
 
-Updated 2026-12-24 14:35 (Istanbul). Work can resume from this file.
+Updated 2026-12-24 16:35 (Istanbul). Work can resume from this file.
 
 | Milestone | State |
 |---|---|
 | M1 mobile app (#41) | Done, tag `demo-ready-M1` |
-| M2 open PRs | #42, #43 merged. **#40 open**: a count-based test is ready in a local worktree, not pushed |
+| M2 open PRs | Done: #40, #42, #43 merged. A stricter, count-based version of the test of #40 exists only locally |
 | M3 audit | Done (#44, tag `demo-ready-M3`); Turkish dashboard #45, weather recall #46 merged |
-| M4 recordings, cameras | Tekel morning peak and seven more cameras counted; nine cameras give no picture (asked again 13:01). Afternoon recording 16:10 still to count. 128.3 of 180 live minutes used, 45 reserved |
+| M4 recordings, cameras | Tekel morning peak and seven more cameras counted; nine cameras give no picture (asked again 13:01). Afternoon recording started 16:10; the server closed it and the guard stopped it after 6.7 min (4.3 observed, counted). 135.0 of 180 live minutes used; no further contact |
 | M5 results v3.0 | Done (#50, tag `demo-ready-M5`): `ai/reports/results_v3.0`, 972 runs, 0 violations |
 | M6 pilot areas | Done (#48, tag `demo-ready-M6`) |
-| M7 evidence | Done: all seven videos, deck, report chapter, number check. Rebuild after the afternoon count |
-| M8 final QA | Soak, fresh clone, offline run, click-through, all suites: ok, see [FINAL_QA.md](FINAL_QA.md). Open: merge, tag `demo-ready-final` |
+| M7 evidence | Done: all seven videos, deck, report chapter, number check. Rebuilt after the afternoon count |
+| M8 final QA | Soak, fresh clone, offline run, click-through, all suites: ok, see [FINAL_QA.md](FINAL_QA.md). Merged (#51). Open: tag `demo-ready-final` |
 
 ## Running jobs
 
-- Recorder, detached: 16:10-16:55 Tekel. Status: `data/raw/edge_telemetry/schedule/status.json`. A server guard cancels every later slot; do not restart it then.
+None. The recorder stopped at 16:16 on the server guard (`data/raw/edge_telemetry/schedule/STOPPED`). Do not restart it.
 
 ## Next steps
 
-1. Merge the PR of `feat/integration-final-qa`.
-2. Afternoon recording: count, compare with the morning, rebuild the evidence.
-3. #40.
-4. Tag `demo-ready-final`, final report.
+1. Merge #52.
+2. Tag `demo-ready-final`, final report.
 
 ## Branches
 

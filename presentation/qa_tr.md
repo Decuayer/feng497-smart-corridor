@@ -59,11 +59,12 @@ başka tohumlarda yapıldı. Anlamsız ve olumsuz sonuçlar da raporda.
 Hayır, hiçbir zaman. Kamera sayımı yalnızca simülasyona kaç araç gireceğini ayarlar. Tekel'de elle sayımla karşılaştırdık:
 çevrimdışı sayım araçların öğlen %71'ini, sabah zirvesinde %92'sini yakalıyor; zirvede çizgide bekleyen araçlar iki kez sayılabildiği için
 toplam %15 fazla. Canlı model %46'da kalıyor. Bu yüzden kamera sayılarını gerçek hacim diye sunmuyoruz. Elle sayımı yapay zekâ
-asistanı yaptı; bir kişinin tekrarlaması gerekiyor.
+asistanı yaptı; bir kişinin tekrarlaması gerekiyor. 24 Aralık öğleden sonraki kayıt sunucu
+tarafından birkaç dakikada kesildi; akşam talebini kamerayla doğrulayamadık, tahmindir.
 
 ## Hangi kameralar canlı?
 
-Sunum sırasında hiçbiri. Panelde yedi kameranın gerçek kaydından sayılar, saat ve tarihiyle oynatılıyor. Altısının
+Sunum sırasında hiçbiri. Panelde dokuz kameranın gerçek kaydından sayılar, saat ve tarihiyle oynatılıyor. Sekizinin
 sayımını kullanıyoruz; Tepecik'inki güvenilir değil. "SYNTHETIC" yazan kameralar deneme verisidir. Kapalı ya da sayıma uygun olmayan kameralar listede öyle
 işaretli.
 
