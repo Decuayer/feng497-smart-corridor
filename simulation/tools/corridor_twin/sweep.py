@@ -55,8 +55,8 @@ RANGES_2 = {
 # v3: without the false exits inside junctions the same roads carry less through traffic
 RANGES_3 = {
     "entry_load.am": (0.2, 0.52),
-    "entry_load.pm": (0.25, 0.57),
-    "entry_load.off_peak": (0.15, 0.4),
+    "entry_load.pm": (0.25, 0.65),
+    "entry_load.off_peak": (0.15, 0.45),
     "tau": (1.0, 1.3),
     "minGap": (1.6, 2.4),
     "sigma": (0.2, 0.4),

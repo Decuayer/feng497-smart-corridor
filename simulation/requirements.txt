@@ -4,5 +4,6 @@
 pyyaml>=6
 numpy>=1.24
 scipy>=1.10     # O/D programme of izmir_twin_v2
+pandas>=2.0      # municipal count tables
 sumolib>=1.20   # network reading for the contract-consistency tests (pure Python)
 pytest>=8

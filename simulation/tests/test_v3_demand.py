@@ -3,7 +3,8 @@
 import re
 from types import SimpleNamespace
 
-from corridor_twin.demand import _boundary, cordon
+import pandas as pd
+from corridor_twin.demand import _boundary, cordon, hour_profile_daily
 from corridor_twin.scenarios import kerb_stops_xml
 
 
@@ -59,3 +60,17 @@ def test_kerb_stops_are_fixed_by_their_seed_and_avoid_the_bus_lane():
     assert 30 < xml.count("<stop") < 66  # about 48 expected
     assert all(40 <= int(d) <= 150 for d in re.findall(r'duration="(\d+)"', xml))
     assert all(70 <= float(p) <= 150 for p in re.findall(r'endPos="([\d.]+)"', xml))
+
+
+def test_daily_profile_adds_the_reversible_lane_and_ignores_its_share_of_the_rows():
+    rows = []
+    for day in range(1, 4):
+        for b, e, main, extra in ((7, 8, 5000, 1000), (8, 9, 6000, 1200), (17, 18, 4600, 1160)):
+            rows += [(day, b, e, 0, main), (day, b, e, 1, extra)]
+        rows += [(day, 19, 19.5, 0, 4400), (day, 19, 20, 1, 1000)]
+    rows.append((9, 17, 18, 0, 90000))  # a day without the extra lane does not count
+    df = pd.DataFrame(rows, columns=["TARIH", "b", "e", "EK_SERIT", "ARAC_SAYISI"])
+    df["ANA_ARTER_ADI"], df["ISTIKAMET"] = "A", "x"
+    p = hour_profile_daily(df, "A", ("07:00", "09:00"))
+    assert p["am_vph"] == 6600 and p["pm_vph"] == 5760 and p["off_peak_vph"] == 5400
+    assert p["ratio"] == {"am": 1.0, "pm": 0.873, "off_peak": 0.818}
