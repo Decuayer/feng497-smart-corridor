@@ -12,3 +12,5 @@ gate: null
 b1:
   cycle_s: {am: 90, pm: 60, off_peak: 90}   # am, pm: best of 60, 90, 120 on seeds 2000-2002; off_peak not tuned
   design_scenario: {am: am_peak_100, pm: pm_peak_100, off_peak: offpeak}
+
+mfd: {critical_vehicles: null}   # never measured for this network

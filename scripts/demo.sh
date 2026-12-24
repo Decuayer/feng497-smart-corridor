@@ -109,15 +109,34 @@ data() {
   PYTHONPATH=ai/src python3 -m corridor_ai.reporting.camera_twin --out "$DATA/camera_twin.json" \
     || warn "no camera_twin.json: the Camera tab shows no recorded session"
   scenario_list
+  local core=1 areas="" a known
+  # a new area needs no change here: the list comes from the contracts
+  known=$(python3 -c 'import json; print(*(a["twin"] for a in json.load(open("backend/app/contracts/registry.json"))["areas"]))')
   if [ -f "$DATA/replay/index.json" ] && [ -f "$DATA/greenwave.json" ] && [ "${1:-}" != "--force" ]; then
     ok "replay and green-wave data present ($DATA)"
-    return
+    core=0
   fi
+  for a in $known; do
+    if [ -f "$DATA/replay/$a/index.json" ] && [ "${1:-}" != "--force" ]; then
+      ok "recording of pilot area $a present"
+    else
+      areas="$areas $a"
+    fi
+  done
+  [ "$core" = 1 ] || [ -n "$areas" ] || return 0
   "${DC[@]}" --profile demo build ai-bridge >/dev/null
   local run=("${DC[@]}" --profile demo run --rm --no-deps -T -v "$ROOT/$DATA:/out" ai-bridge)
-  "${run[@]}" python -m corridor_ai.reporting.replay_v2 --strategies b0 s1_acyclic --out /out/replay
-  "${run[@]}" python -m corridor_ai.reporting.demo_data greenwave --out /out
-  ok "replay (b0, s1_acyclic) and green wave written to $DATA"
+  if [ "$core" = 1 ]; then
+    "${run[@]}" python -m corridor_ai.reporting.replay_v2 --strategies b0 s1_acyclic --out /out/replay
+    "${run[@]}" python -m corridor_ai.reporting.demo_data greenwave --out /out
+    ok "replay (b0, s1_acyclic) and green wave written to $DATA"
+  fi
+  for a in $areas; do
+    "${DC[@]}" --profile demo run --rm --no-deps -T -e "CORRIDOR_TWIN=$a" -v "$ROOT/$DATA:/out" ai-bridge \
+      python -m corridor_ai.reporting.replay_v2 --scenario am_peak_100 --strategies b0 b1 s1_acyclic \
+      --out "/out/replay/$a"
+    ok "recording of pilot area $a written"
+  done
 }
 
 # The dashboard calls the API from the browser (URL fixed at build time) and the backend allows

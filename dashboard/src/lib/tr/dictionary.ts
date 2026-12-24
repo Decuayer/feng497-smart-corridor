@@ -1177,4 +1177,6 @@ export const TR: Record<string, string> = {
   "Morning peak": "Sabah zirvesi",
   "Evening peak": "Akşam zirvesi",
   baseline: "başlangıç",
+  "How to read this: one recorded run per side with the same vehicles and seed. The table above has the comparison over many seeds.":
+    "Nasıl okunur: her tarafta aynı araçlar ve aynı tohumla tek bir kayıtlı koşu var. Çok sayıda tohumdaki karşılaştırma yukarıdaki tabloda.",
 };

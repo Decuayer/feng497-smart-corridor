@@ -381,18 +381,31 @@ function Player({
             </tbody>
           </table>
           <p className="sub">
-            How to read this: one recorded run per side with the same vehicles and seed. It shows
-            how the strategies behave; the proof over many seeds is in the Results tab.
+            {area
+              ? "How to read this: one recorded run per side with the same vehicles and seed. The table above has the comparison over many seeds."
+              : "How to read this: one recorded run per side with the same vehicles and seed. It shows how the strategies behave; the proof over many seeds is in the Results tab."}
           </p>
         </div>
-        <Mfd meta={meta} pair={pair} t={t} />
+        {meta.critical_vehicles && (
+          <Mfd meta={meta} critical={meta.critical_vehicles} pair={pair} t={t} />
+        )}
       </div>
     </>
   );
 }
 
 /** Both runs on the MFD up to the playhead. */
-function Mfd({ meta, pair, t }: { meta: ReplayMeta; pair: [string, string]; t: number }) {
+function Mfd({
+  meta,
+  critical,
+  pair,
+  t,
+}: {
+  meta: ReplayMeta;
+  critical: number;
+  pair: [string, string];
+  t: number;
+}) {
   const upto = Math.max(1, Math.floor(t / meta.sample_s));
   const rows = (s: string) =>
     meta.runs[s].series.vehicles
@@ -401,10 +414,7 @@ function Mfd({ meta, pair, t }: { meta: ReplayMeta; pair: [string, string]; t: n
         production: meta.runs[s].series.production_veh_km_h[i],
       }))
       .slice(Math.max(0, upto - 120), upto);
-  const max = Math.max(
-    meta.critical_vehicles,
-    ...pair.flatMap((s) => meta.runs[s].series.vehicles),
-  );
+  const max = Math.max(critical, ...pair.flatMap((s) => meta.runs[s].series.vehicles));
   return (
     <figure className="chart">
       <figcaption>
@@ -439,7 +449,7 @@ function Mfd({ meta, pair, t }: { meta: ReplayMeta; pair: [string, string]; t: n
           <Tooltip {...tooltipStyle} />
           <Legend {...legendStyle} verticalAlign="top" />
           <ReferenceLine
-            x={meta.critical_vehicles}
+            x={critical}
             stroke="var(--bad)"
             strokeDasharray="5 4"
             label={{ value: "critical", fill: "var(--text)", fontSize: 12, position: "insideTop" }}

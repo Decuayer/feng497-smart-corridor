@@ -34,7 +34,7 @@ export interface ReplayMeta {
   window_s: number;
   chunk_s: number;
   sample_s: number;
-  critical_vehicles: number;
+  critical_vehicles: number | null; // null: never measured for this network
   source: string;
   size_m: [number, number];
   lights: [number, number][];
