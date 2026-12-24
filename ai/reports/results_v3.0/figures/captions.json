@@ -1,0 +1,8 @@
+{
+ "v3_0_gain_and_price": "What each strategy changes in the two peaks. Source: SUMO digital twin izmir_twin_v2 (simulation), seeds 1100–1111. Whiskers: 95 % CI. Hollow: no clear difference after Holm's correction.",
+ "v3_0_scenarios": "Total delay in every scenario of the plan. Source: SUMO digital twin izmir_twin_v2 (simulation), seeds 1100–1111. Whiskers: 95 % CI. Hollow: no clear difference after Holm's correction.",
+ "v3_0_ambulance": "The same ambulance trips with and without the green wave, on the same route. Source: SUMO digital twin izmir_twin_v2 (simulation), seeds 1100–1111. Whiskers: 95 % CI. Hollow: no clear difference after Holm's correction.",
+ "v3_0_gain_and_price_tr": "Her strateji iki zirvede neyi değiştiriyor. Kaynak: SUMO dijital ikizi izmir_twin_v2 (simülasyon), tohum 1100–1111. Çizgiler: %95 güven aralığı. İçi boş: Holm düzeltmesinden sonra belirgin fark yok.",
+ "v3_0_scenarios_tr": "Plandaki her senaryoda toplam gecikme. Kaynak: SUMO dijital ikizi izmir_twin_v2 (simülasyon), tohum 1100–1111. Çizgiler: %95 güven aralığı. İçi boş: Holm düzeltmesinden sonra belirgin fark yok.",
+ "v3_0_ambulance_tr": "Aynı ambulans yolculukları, aynı yolda, yeşil dalgayla ve onsuz. Kaynak: SUMO dijital ikizi izmir_twin_v2 (simülasyon), tohum 1100–1111. Çizgiler: %95 güven aralığı. İçi boş: Holm düzeltmesinden sonra belirgin fark yok."
+}

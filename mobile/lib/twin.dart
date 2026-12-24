@@ -26,12 +26,12 @@ const Map<String, String> issuerNames = {
 };
 
 const Map<String, String> scenarioNames = {
-  'pm_peak_100': 'Evening peak',
+  'pm_peak_100': 'Evening overload',
   'am_peak_100': 'Morning peak',
-  'pm_peak_110': 'Evening peak +10 %',
-  'pm_peak_120': 'Evening peak +20 %',
-  'pm_incident': 'Evening peak with an incident',
-  'pm_emergency': 'Evening peak with emergency vehicles',
+  'pm_peak_110': 'Evening overload +10 %',
+  'pm_peak_120': 'Evening overload +20 %',
+  'pm_incident': 'Evening overload with an incident',
+  'pm_emergency': 'Evening overload with emergency vehicles',
   'event_kordon': 'Event on the Kordon',
   'offpeak': 'Off-peak',
   'live_camera': 'Demand from the Tekel camera',

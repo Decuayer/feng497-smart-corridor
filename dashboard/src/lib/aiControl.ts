@@ -42,12 +42,12 @@ export const CONTROLLERS: { id: Controller; code: string; label: string; note: s
 ];
 /** Scenarios of izmir_twin_v2 (ADR 0010). */
 export const SCENARIOS: { id: string; label: string }[] = [
-  { id: "pm_peak_100", label: "Evening peak, 100 % demand (estimated)" },
+  { id: "pm_peak_100", label: "Evening overload, 100 % demand (estimated)" },
   { id: "am_peak_100", label: "Morning peak, 100 % demand (counted)" },
-  { id: "pm_peak_110", label: "Evening peak +10 %" },
-  { id: "pm_peak_120", label: "Evening peak +20 %" },
-  { id: "pm_incident", label: "Evening peak with an incident" },
-  { id: "pm_emergency", label: "Evening peak with emergency vehicles" },
+  { id: "pm_peak_110", label: "Evening overload +10 %" },
+  { id: "pm_peak_120", label: "Evening overload +20 %" },
+  { id: "pm_incident", label: "Evening overload with an incident" },
+  { id: "pm_emergency", label: "Evening overload with emergency vehicles" },
   { id: "event_kordon", label: "Event on the Kordon" },
   { id: "offpeak", label: "Off-peak" },
   { id: "live_camera", label: "Live camera (Tekel)" },

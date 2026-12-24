@@ -655,8 +655,8 @@ export const TR: Record<string, string> = {
   "Better fixed plans, actuated and max-pressure control, learned controllers, a spillback guard, gating and street measures, all on the same traffic.":
     "Daha iyi sabit planlar, araç uyarmalı ve max-pressure kontrol, öğrenen kontrolcüler, geri taşma koruması, giriş kontrolü ve sokak düzenlemeleri; hepsi aynı trafikte.",
   "Recommended package": "Önerilen paket",
-  "Re-time the fixed plans, decide on two street works, then test max-pressure control in a supervised pilot. Max-pressure had the least delay, but side streets wait longer.":
-    "Sabit planları yeniden ayarlayın, iki sokak düzenlemesine karar verin, sonra max-pressure kontrolü gözetimli bir pilotta deneyin. En az gecikme max-pressure'da, ama yan sokaklar daha uzun bekliyor.",
+  "Re-time the fixed plans, decide on two street works, then test adaptive control in a supervised pilot. The learned choice of lights had the least delay; with max-pressure alone, side streets wait longer.":
+    "Sabit planları yeniden ayarlayın, iki sokak düzenlemesine karar verin, sonra uyarlamalı kontrolü gözetimli bir pilotta deneyin. En az gecikme öğrenen ışık seçiminde; tek başına max-pressure ile yan sokaklar daha uzun bekliyor.",
   "Field plan": "Saha planı",
   "First only watching and recommending, then one or two junctions with A/B days and a hardware interlock. Nothing here commands a real traffic light.":
     "Önce yalnızca izleme ve öneri, sonra bir iki kavşakta A/B günleri ve donanım kilidi. Buradaki hiçbir şey gerçek bir ışığı yönetmez.",
@@ -664,8 +664,11 @@ export const TR: Record<string, string> = {
   "FENG 497 capstone, Izmir University of Economics":
     "FENG 497 bitirme projesi, İzmir Ekonomi Üniversitesi",
   "Story of the study": "Çalışmanın öyküsü",
-  "Evening peak with today's plans": "Bugünkü planlarla akşam aşırı yükü",
-  "With the strategy for the pilot: {0}": "Pilot için önerilen stratejiyle: {0}",
+  "Evening overload with today's plans": "Bugünkü planlarla akşam aşırı yükü",
+  "Evening overload with {0}": "Akşam aşırı yükü, {0} ile",
+  "Lowest delay in the final results: {0}": "Son sonuçlarda en düşük gecikme: {0}",
+  "Source: {0}; {1} seeds, results v3.0. The figures below are from the earlier evaluation v2.0.":
+    "Kaynak: {0}; {1} tohum, sonuçlar v3.0. Aşağıdaki sayılar önceki v2.0 değerlendirmesinden.",
   "Source: {0}; {1} seeds. Simulation, not a measurement in the street.":
     "Kaynak: {0}; {1} tohum. Simülasyon, sokakta ölçüm değil.",
   "The headline numbers appear here when the results v2.0 have been built.":
@@ -745,6 +748,26 @@ export const TR: Record<string, string> = {
   "learned policy, one agent per light": "öğrenilmiş politika, ışık başına bir ajan",
   "learned policy that also sees congestion downstream":
     "öndeki tıkanıklığı da gören öğrenilmiş politika",
+  "Evening overload": "Akşam aşırı yükü",
+  "Evening overload, 100 % demand (estimated)": "Akşam aşırı yükü, %100 talep (tahmin)",
+  "Evening overload +10 %": "Akşam aşırı yükü +%10",
+  "Evening overload +20 %": "Akşam aşırı yükü +%20",
+  "Evening overload with an incident": "Olaylı akşam aşırı yükü",
+  "Evening overload with emergency vehicles": "Acil durum araçlı akşam aşırı yükü",
+  "Morning, demand not fitted to today's plans": "Sabah, bugünkü planlara göre ayarlanmamış talep",
+  "Evening overload, demand not fitted to today's plans":
+    "Akşam aşırı yükü, bugünkü planlara göre ayarlanmamış talep",
+  "Final results v3.0": "Son sonuçlar v3.0",
+  "Every strategy against today's plans, on the corrected demand. Simulation, not measured in the street.":
+    "Her strateji bugünkü planlara karşı, düzeltilmiş taleple. Simülasyon, sokakta ölçülmedi.",
+  "The learned choice of lights has the lowest delay in both peaks. It was not tested with failed detectors, and it is not part of the live simulation. Max-pressure makes the slowest side streets slower.":
+    "İki zirvede de en düşük gecikme öğrenen ışık seçiminde. Algılayıcı arızasıyla denenmedi ve canlı simülasyonda yer almıyor. Max-pressure en yavaş yan sokakları daha da yavaşlatıyor.",
+  "Ambulance on the corridor": "Koridorda ambulans",
+  Variant: "Seçenek",
+  "Delay of all other traffic": "Diğer bütün trafiğin gecikmesi",
+  "green wave of the demo": "gösterimdeki yeşil dalga",
+  "tuned green wave": "ayarlanmış yeşil dalga",
+  "tuned green wave on the fastest route": "en hızlı yolda ayarlanmış yeşil dalga",
   "Evening peak, 100 % demand (estimated)": "Akşam aşırı yükü, %100 talep (tahmin)",
   "Morning peak, 100 % demand (counted)": "Sabah zirvesi, %100 talep (sayım)",
   "Evening peak, 110 %": "Akşam aşırı yükü, %110",
@@ -811,9 +834,9 @@ export const TR: Record<string, string> = {
   "No results v2.0 here yet. They are built from the registered evaluation runs with {0}.":
     "Burada henüz sonuç v2.0 yok. Kayıtlı değerlendirme koşularından {0} ile üretilir.",
   "Source: {0}; {1} runs, seeds {2}–{3}.": "Kaynak: {0}; {1} koşu, tohum {2}–{3}.",
-  "The results in one minute": "Bir dakikada sonuçlar",
-  "Better traffic light control ({0}) against today's fixed plans, on the same simulated traffic.":
-    "Daha iyi ışık kontrolü ({0}) ve bugünkü sabit planlar, aynı simülasyon trafiğinde.",
+  "Earlier evaluation v2.0 in one minute": "Bir dakikada önceki değerlendirme v2.0",
+  "Better traffic light control ({0}) against today's fixed plans. Its evening is an overload: the demand factor was too high.":
+    "Daha iyi ışık kontrolü ({0}) ve bugünkü sabit planlar. Buradaki akşam bir aşırı yük: talep katsayısı fazla yüksekti.",
   "What gets better": "Ne iyileşiyor",
   "What does not": "Ne iyileşmiyor",
   "Scorecard: proposal targets": "Karne: proje hedefleri",
@@ -992,7 +1015,7 @@ export const TR: Record<string, string> = {
   "{0} min {1} s": "{0} dk {1} s",
 
   // composed sentences
-  "Drivers lose {0} % {1} time in the evening peak.":
+  "Drivers lose {0} % {1} time in the evening overload.":
     "Sürücüler akşam aşırı yükünde %{0} {1} zaman kaybediyor.",
   "{0} % {1} vehicles finish their trip in the same time.":
     "Aynı sürede %{0} {1} araç yolculuğunu bitiriyor.",
@@ -1138,6 +1161,7 @@ export const TR: Record<string, string> = {
   "S3: congestion-aware MARL": "S3: tıkanıklığa duyarlı MARL",
   "green wave, drivers make way": "yeşil dalga, sürücüler yol veriyor",
   "Talatpasa Blv inbound, median lane": "Talatpaşa Blv. gidiş, orta şerit",
+  "SUMO digital twin {0} (simulation)": "SUMO dijital ikizi {0} (simülasyon)",
   "SUMO digital twin {0} (simulation), corridor_ai.congestion":
     "SUMO dijital ikizi {0} (simülasyon), corridor_ai.congestion",
   "Road geometry © OpenStreetMap contributors, ODbL":

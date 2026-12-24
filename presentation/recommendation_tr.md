@@ -1,6 +1,6 @@
 # Alsancak–Konak'ta trafiği rahatlatmak: belediyeye öneri
 
-Durum: son hali, 20.12.2026. İzmir Akıllı Koridor projesinin (FENG 497)
+Durum: son hali, 24.12.2026, sonuçlar v3.0 ile güncellendi. İzmir Akıllı Koridor projesinin (FENG 497)
 benzetim çalışmasıdır. Buradaki hiçbir sonuç saha ölçümü değildir ve proje hiçbir gerçek trafik ışığını
 yönetmez. İngilizce sürüm: [`docs/congestion/RECOMMENDATION.md`](../docs/congestion/RECOMMENDATION.md).
 
@@ -28,9 +28,24 @@ bugünkünden kötü sonuç bile görülüyor. **Bunu kabul etmeyen bir şehir B
 **Ambulanslar.** Yeşil dalga, bugünkü planlarla yolculuğu %45 kısaltıyor. Bu, bu sokaklarda mümkün olanın
 %87'si ve %50'lik hedefin biraz altında.
 
-**Düzeltme, 24.12.2026.** Akşam talebi, sabah sayımlarının 1,14 katı alınarak kurulmuştu. Aynı belediye verisinin
-günlük toplamları 0,85 veriyor. Buradaki bütün "akşam" sonuçları ve onlara dayanan yıllık tasarruflar, normal
-bir akşamın yaklaşık üçte bir üzerindeki bir aşırı yükü anlatıyor. Sabah sonuçları bundan etkilenmiyor.
+**Güncelleme, 24.12.2026 (sonuçlar v3.0).** Yukarıdaki akşam talebi, sabah sayımlarının 1,14 katı alınarak kurulmuştu.
+Aynı belediye verisinin günlük toplamları 0,85 veriyor. Buradaki bütün "akşam" sonuçları ve onlara dayanan yıllık
+tasarruflar, normal bir akşamın yaklaşık üçte bir üzerindeki bir aşırı yükü anlatıyor. Doğru katsayıyla yeni bir
+değerlendirme yaptık (önceden kaydedilmiş plan, 972 koşu, yeni tohumlar):
+
+| Bugünkü planlara göre toplam gecikme | Sabah zirvesi | Akşam zirvesi |
+|---|---|---|
+| B1, yeniden ayarlanan sabit planlar | −%9,6 ± 4,0 | −%4,4 ± 3,5, belirgin değil |
+| S1, max-pressure | −%12,7 ± 5,0 | −%6,2 ± 2,6 |
+| S3-seçim, öğrenen ışık seçimi | −%17,6 ± 4,0 | −%8,0 ± 2,9 |
+
+Önerimizde değişen:
+
+- **1. adım duruyor**, öncelikle sabah zirvesi için. Normal bir akşamda B1'in kazancı belirgin değil.
+- **3. adımda artık iki aday var.** S3-seçim, hangi ışığın kuyruğu izleyeceğini, hangisinin sabit planda kalacağını
+  öğreniyor. En az gecikme onda, yan sokaklar da daha uzun beklemiyor. Ama algılayıcı arızasıyla denenmedi ve üç eğitimin
+  ortak seçtiği ışık 38'de yalnızca 8. Bu yüzden önce ikisi de gölge modunda ve arıza testinde, sonra iyi olan pilotta.
+- Sokak düzenlemeleri yeniden denenmedi. Akşam sayıları yalnızca aşırı yük için geçerli.
 
 **Bütün yüzdeler, bugünkü sinyal planlarının varsayıldığı bir benzetimden geliyor.** Bu yüzden sıradaki adım
 doğrudan geçiş değil, veri ve gölge çalışmadır (5. bölüm).

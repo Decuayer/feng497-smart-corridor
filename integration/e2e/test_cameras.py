@@ -1,7 +1,7 @@
 """Live camera path, end to end: fake IZUM camera -> broker -> backend -> REST and WebSocket.
 
-The stack's `fake-camera` service (profiles demo and bench) publishes SYNTHETIC observations for
-tekel-meydani. The camera is observability only: stopping it must not move any intersection,
+The stack's `fake-camera` service (profiles demo and bench) publishes SYNTHETIC or RECORDED
+observations for tekel-meydani. It is observability only: stopping it must not move any light,
 signal or emergency state, and its outage is one sensor_offline log event without an
 intersection_id.
 """
@@ -62,7 +62,11 @@ def _intersection_state(api):
 
 def test_camera_observations_reach_rest_and_the_websocket(api):
     cam = wait_for(lambda: _online(api), 30, f"{CAM} ONLINE over REST")
-    assert cam["provenance"] == {"source": "synthetic", "synthetic": True, "label": "SYNTHETIC"}
+    # `make demo` replays a recording, the plain stack is synthetic; neither may ever say LIVE
+    assert cam["provenance"] in (
+        {"source": "synthetic", "synthetic": True, "label": "SYNTHETIC"},
+        {"source": "recorded_izum", "synthetic": False, "label": "RECORDED · IZUM camera"},
+    )
     assert cam["intersection"]["id"] == LIGHT and cam["registered"]
     obs = cam["observation"]
     assert obs["lanes"] and obs["counts_by_class"]["ambulance"] is None  # null, never 0
@@ -117,7 +121,10 @@ def test_camera_outage_is_logged_once_and_isolated(api):
         assert offline[0]["correlation_id"]
 
         # Isolation: the camera outage moves no intersection, signal or emergency state.
-        assert _intersection_state(api) == before
+        # A light joins the list at its first phase change, so the list may grow, but never shrink.
+        after = _intersection_state(api)
+        assert set(before.pop("signals")) <= set(after.pop("signals"))
+        assert after == before
         light = api.get(f"/intersections/{LIGHT}")
         assert light["status"] == "online" and light_before["status"] == "online"
         assert not [e for e in api.get("/emergencies") if CAM in json.dumps(e)]

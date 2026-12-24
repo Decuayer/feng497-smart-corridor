@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Card, Empty } from "@/components/Card";
 import { measureLabel, strategyLabel } from "@/lib/replay";
 import { STATUS_LABEL } from "@/lib/results";
+import { FinalResultsCard } from "@/components/FinalResultsCard";
+import type { ResultsV3 } from "@/lib/resultsV3";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import {
   type Baseline,
@@ -100,7 +102,12 @@ export function ResultsTab() {
   const [scenario, setScenario] = useState("");
   const [metric, setMetric] = useState("delay");
   const [base, setBase] = useState<Baseline>("b0");
+  const [final, setFinal] = useState<ResultsV3 | null>(null);
   useEffect(() => {
+    fetch("/data/results_v3_0.json")
+      .then((x) => (x.ok ? x.json() : null))
+      .then(setFinal)
+      .catch(() => setFinal(null));
     fetch("/data/results_v2_0.json")
       .then((x) => (x.ok ? x.json() : null))
       .then((d: ResultsV2 | null) => {
@@ -124,9 +131,10 @@ export function ResultsTab() {
 
   return (
     <>
+      {final && <FinalResultsCard r={final} />}
       <Card
-        title="The results in one minute"
-        sub={`Better traffic light control (${name(r.meta.package)}) against today's fixed plans, on the same simulated traffic.`}
+        title="Earlier evaluation v2.0 in one minute"
+        sub={`Better traffic light control (${name(r.meta.package)}) against today's fixed plans. Its evening is an overload: the demand factor was too high.`}
       >
         <div className="plain-summary">
           <div>

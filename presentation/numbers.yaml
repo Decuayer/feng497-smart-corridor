@@ -1,0 +1,126 @@
+# Values that the texts of the talk may quote; scripts/check_numbers.py fails on any other number with a unit.
+# values: path into a result file. shares: the same, stored as a fraction. constants: n, unit ("*" = any), why.
+sources:
+  v2: ai/reports/results_v2.0/results.json
+  v3: ai/reports/results_v3.0/results.json
+  areas: shared/contracts/registry/area_results.json
+  peak: edge/reports/flows/accuracy_peak.json
+  midday: edge/reports/flows/accuracy_test.json
+  live: edge/reports/flows/accuracy_test_live_model.json
+  new: edge/reports/flows/accuracy_new_cameras.json
+documents:
+  - presentation/demo_script_tr.md
+  - presentation/summary_one_page.md
+  - presentation/qa_tr.md
+  - presentation/Izmir-Smart-Corridor.pptx
+  - README.md
+values:
+  # final evaluation: total delay against today's plans
+  - v3:vs_b0/delay/am_peak_100/b1/pct
+  - v3:vs_b0/delay/am_peak_100/s1_acyclic/pct
+  - v3:vs_b0/delay/am_peak_100/s1_fair/pct
+  - v3:vs_b0/delay/am_peak_100/s3_select/pct
+  - v3:vs_b0/delay/pm_normal/b1/pct
+  - v3:vs_b0/delay/pm_normal/s1_acyclic/pct
+  - v3:vs_b0/delay/pm_normal/s1_fair/pct
+  - v3:vs_b0/delay/pm_normal/s3_select/pct
+  - v3:vs_b0/delay/pm_peak_100/b1/pct
+  - v3:vs_b0/delay/pm_peak_100/s1_acyclic/pct
+  - v3:vs_b0/delay/pm_peak_100/s1_fair/pct
+  - v3:vs_b0/delay/pm_peak_100/s3_select/pct
+  - v3:vs_b0/delay/offpeak/b1/pct
+  - v3:vs_b0/delay/am_peak_100_planfree/s1_acyclic/pct
+  - v3:vs_b0/delay/pm_peak_100_planfree/s1_acyclic/pct
+  # side streets, seconds
+  - v3:means/side_street/am_peak_100/b0/mean
+  - v3:means/side_street/am_peak_100/b1/mean
+  - v3:means/side_street/am_peak_100/s1_acyclic/mean
+  - v3:means/side_street/am_peak_100/s3_select/mean
+  - v3:means/side_street/pm_normal/b0/mean
+  - v3:means/side_street/pm_normal/b1/mean
+  - v3:means/side_street/pm_normal/s1_acyclic/mean
+  - v3:means/side_street/pm_normal/s3_select/mean
+  # ambulance: 2, 8, 14 = wave of the demo in the morning, evening, overload; 6 = tuned wave, evening
+  - v3:emergency/2/base_s
+  - v3:emergency/2/time_s
+  - v3:emergency/2/change/pct
+  - v3:emergency/2/ceiling_pct
+  - v3:emergency/8/change/pct
+  - v3:emergency/14/change/pct
+  - v3:emergency/6/delay_all_traffic/pct
+  - v3:robustness/1/vs_b0/pct
+  # v2.0, evening overload
+  - v2:strategies/pm_peak_100/b0/max_queue/mean
+  - v2:strategies/pm_peak_100/b0/unserved/mean
+  - v2:strategies/pm_peak_100/b0/above_critical/mean
+  - v2:strategies/pm_peak_100/b0/spillback/mean
+  - v2:strategies/pm_peak_100/b1/spillback/vs/b0/pct
+  - v2:strategies/pm_peak_100/s1_acyclic/spillback/vs/b0/pct
+  - v2:strategies/pm_peak_100/s1_acyclic/delay/vs/b0/pct
+  - v2:strategies/pm_peak_100/s1_acyclic/throughput/vs/b0/pct
+  - v2:strategies/pm_peak_100/s1_acyclic/co2/vs/b0/pct
+  - v2:strategies/pm_peak_100/s3/delay/vs/b0/pct
+  - v2:strategies/am_peak_100/s3/delay/vs/b0/pct
+  - v2:measures/pm_peak_100/b1|street_package/delay/vs/b0/pct
+  - v2:measures/am_peak_100/b1|street_package/delay/vs/b0/pct
+  - v2:measures/pm_peak_100/s1_acyclic|street_package/delay/vs/b0/pct
+  - v2:measures/am_peak_100/s1_acyclic|street_package/delay/vs/b0/pct
+  - v2:scorecard/0/measured_pct
+  - v2:scorecard/1/measured_pct
+  - v2:scorecard/2/measured_pct
+  - v2:scorecard/3/measured_pct
+  - v2:meta/runs
+  - v3:meta/runs
+  # pilot areas, total delay against today's plans, morning
+  - areas:areas/yesilyurt_kostence/scenarios/am_peak_100/strategies/b1/total_delay_veh_h/change_pct
+  - areas:areas/yesilyurt_kostence/scenarios/am_peak_100/strategies/s1_acyclic/total_delay_veh_h/change_pct
+  - areas:areas/konak_south_west/scenarios/am_peak_100/strategies/s1_acyclic/total_delay_veh_h/change_pct
+  # cameras
+  - peak:all/count_error_pct
+shares:
+  - peak:all/recall
+  - midday:all/recall
+  - live:all/recall
+  - new:all/recall
+constants:
+  - {n: 2844, unit: "*", why: "1,872 runs of v2.0 and 972 of v3.0"}
+  - {n: 2150, unit: araç, why: "critical accumulation of the twin, results_v2.0 meta/critical_vehicles"}
+  - {n: 8, unit: s, why: "time_s of emergency/8 minus emergency/6 in v3.0: 310 - 302"}
+  - {n: 8, unit: saniye, why: "the same"}
+  - {n: 283, unit: s, why: "one recorded run, demo data greenwave.json"}
+  - {n: 584, unit: s, why: "the same run without the wave"}
+  - {n: 38, unit: "%", why: "GEH < 5, morning, simulation/validation/REPORT_v2.md"}
+  - {n: 0, unit: "%", why: "GEH < 5, evening overload, the same report"}
+  - {n: 88, unit: "%", why: "GEH < 5, off-peak, the same report"}
+  - {n: 85, unit: "%", why: "target of the GEH test"}
+  - {n: 134, unit: "%", why: "1.14 / 0.85, load of the evening overload"}
+  - {n: 25, unit: "%", why: "evening trips that end inside three junctions, gap register G30"}
+  - {n: 100, unit: "%", why: "scenario name: all counted vehicles"}
+  - {n: 95, unit: "%", why: "confidence level"}
+  - {n: 10, unit: "%", why: "fault test: detectors out"}
+  - {n: 30, unit: "%", why: "fault test: detectors out"}
+  - {n: 50, unit: "%", why: "proposal target, ambulance"}
+  - {n: 31, unit: "%", why: "proposal target, travel time"}
+  - {n: 35, unit: "%", why: "proposal target, waiting time"}
+  - {n: 20, unit: "%", why: "proposal target, CO2"}
+  - {n: 85, unit: ms, why: "proposal target, camera model"}
+  - {n: 35, unit: ms, why: "proposal target, hardware"}
+  - {n: 19.8, unit: ms, why: "edge benchmark, scorecard text of results v2.0"}
+  - {n: 60, unit: "*", why: "longest green"}
+  - {n: 3, unit: "*", why: "yellow (s); warm-up in the demo script (min)"}
+  - {n: 1, unit: s, why: "all-red"}
+  - {n: 44, unit: dakika, why: "length of the Tekel recording of 2026-12-24"}
+  - {n: 90, unit: dk, why: "evaluated part of a run"}
+  - {n: 15, unit: dakika, why: "length of the talk"}
+  - {n: 30, unit: "*", why: "start of the preparation before the talk (min); fault test"}
+  - {n: 45, unit: dakika, why: "longest camera session, ADR 0007"}
+  - {n: 180, unit: dakika, why: "budget of live camera minutes"}
+  - {n: 24.5, unit: min, why: "proposal, travel time today"}
+  - {n: 17, unit: min, why: "proposal target, travel time"}
+  - {n: 85, unit: s, why: "proposal, waiting time today"}
+  - {n: 55, unit: s, why: "proposal target, waiting time"}
+  - {n: 12, unit: min, why: "proposal, ambulance trip today"}
+  - {n: 4.5, unit: min, why: "proposal target, ambulance trip"}
+  - {n: 185, unit: g/km, why: "proposal, CO2 today"}
+  - {n: 148, unit: g/km, why: "proposal target, CO2"}
+  - {n: 75, unit: min, why: "README, time of a training run on a laptop"}
