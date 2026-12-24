@@ -1338,6 +1338,7 @@ select:focus-visible {
   display: block;
   width: 100%;
 }
+.top-right select,
 .control-row select,
 .card-head select,
 .map-tools select {

@@ -145,6 +145,18 @@ is still B1.
 v2, am_peak_100 (the peak that rests on observed counts), 15 generations of 12, demand 80 to 110 %, training seeds
 0, 1, 2 with their own SUMO seeds (2100+). No repeat with other settings. Written before the runs.
 
+Result (score: delay against B1 plus 0.25 x side streets against B1, so B1 itself scores 1.25; lower is better):
+
+| Training seed | Lights that keep the B1 plan | Score of the choice, first → last generation | Lights still undecided |
+|---|---|---|---|
+| 0 | 17 of 38 | 1.32 → 1.16 | 15 |
+| 1 | 19 of 38 | 1.46 → 1.11 | 13 |
+| 2 | 23 of 38 | 1.64 → 1.19 | 6 |
+
+All three end below B1 on their own training seeds, so there is something to learn. They do not agree on it: only 8 lights
+keep the plan in all three, and 31 of 38 do so in at least one. Expect a small and uncertain gain on new seeds. The
+choices are in `ai/configs/strategies_izmir_twin_v2.yaml` (`select`), unchanged and without picking the best one.
+
 **5, green wave for the ambulance.** v2.0 used one setting. Its wave reached 87 % of what is possible in the evening
 overload, so there is little left to win. Tried here on B0, `pm_peak_100`, seeds 2000-2002: lookahead 4, 6, 8 and 12
 lights with a margin of 20, 40 or 60 s, and a longer hold (180 s). Four of them also on the fastest route.

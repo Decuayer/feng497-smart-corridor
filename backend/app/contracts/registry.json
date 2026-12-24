@@ -2230,7 +2230,255 @@
           "sumo_tls_id": "eski_izmir"
         }
       ],
-      "results": null
+      "results": {
+        "source": "SUMO network izmir_pilot_b (simulation)",
+        "scenarios": {
+          "am_peak_100": {
+            "seeds": [
+              1100,
+              1101,
+              1102,
+              1103,
+              1104,
+              1105,
+              1106,
+              1107,
+              1108,
+              1109,
+              1110,
+              1111
+            ],
+            "strategies": {
+              "b0": {
+                "teleports": 1,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 352.2,
+                  "ci95": 24.9
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 28.1,
+                  "ci95": 3.9
+                },
+                "pilot_delay_s": {
+                  "mean": 20.7,
+                  "ci95": 0.4
+                },
+                "network_speed_kmh": {
+                  "mean": 29.9,
+                  "ci95": 0.4
+                }
+              },
+              "b1": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 227.5,
+                  "ci95": 18.4,
+                  "change_pct": -35.4,
+                  "change_ci95_pct": 2.7
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 21.7,
+                  "ci95": 1.2,
+                  "change_pct": -22.9,
+                  "change_ci95_pct": 13.3
+                },
+                "pilot_delay_s": {
+                  "mean": 15.1,
+                  "ci95": 0.3,
+                  "change_pct": -26.7,
+                  "change_ci95_pct": 2.2
+                },
+                "network_speed_kmh": {
+                  "mean": 32.7,
+                  "ci95": 0.4,
+                  "change_pct": 9.3,
+                  "change_ci95_pct": 0.8
+                }
+              },
+              "s1_acyclic": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 172.3,
+                  "ci95": 12.7,
+                  "change_pct": -51.1,
+                  "change_ci95_pct": 4.2
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 41.0,
+                  "ci95": 9.4,
+                  "change_pct": 45.8,
+                  "change_ci95_pct": 36.8
+                },
+                "pilot_delay_s": {
+                  "mean": 15.1,
+                  "ci95": 0.3,
+                  "change_pct": -27.1,
+                  "change_ci95_pct": 2.8
+                },
+                "network_speed_kmh": {
+                  "mean": 33.4,
+                  "ci95": 0.6,
+                  "change_pct": 11.7,
+                  "change_ci95_pct": 1.6
+                }
+              },
+              "s1_fair": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 183.2,
+                  "ci95": 12.1,
+                  "change_pct": -48.0,
+                  "change_ci95_pct": 4.5
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 30.2,
+                  "ci95": 5.0,
+                  "change_pct": 7.6,
+                  "change_ci95_pct": 21.4
+                },
+                "pilot_delay_s": {
+                  "mean": 15.0,
+                  "ci95": 0.3,
+                  "change_pct": -27.2,
+                  "change_ci95_pct": 2.5
+                },
+                "network_speed_kmh": {
+                  "mean": 33.4,
+                  "ci95": 0.6,
+                  "change_pct": 11.7,
+                  "change_ci95_pct": 1.5
+                }
+              }
+            }
+          },
+          "pm_peak_100": {
+            "seeds": [
+              1100,
+              1101,
+              1102,
+              1103,
+              1104,
+              1105,
+              1106,
+              1107,
+              1108,
+              1109,
+              1110,
+              1111
+            ],
+            "strategies": {
+              "b0": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 160.9,
+                  "ci95": 13.4
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 26.7,
+                  "ci95": 6.0
+                },
+                "pilot_delay_s": {
+                  "mean": 17.6,
+                  "ci95": 0.3
+                },
+                "network_speed_kmh": {
+                  "mean": 33.1,
+                  "ci95": 0.6
+                }
+              },
+              "b1": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 114.2,
+                  "ci95": 8.4,
+                  "change_pct": -29.1,
+                  "change_ci95_pct": 4.8
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 19.4,
+                  "ci95": 2.6,
+                  "change_pct": -27.2,
+                  "change_ci95_pct": 17.6
+                },
+                "pilot_delay_s": {
+                  "mean": 11.1,
+                  "ci95": 0.1,
+                  "change_pct": -37.0,
+                  "change_ci95_pct": 1.4
+                },
+                "network_speed_kmh": {
+                  "mean": 35.9,
+                  "ci95": 0.6,
+                  "change_pct": 8.5,
+                  "change_ci95_pct": 1.1
+                }
+              },
+              "s1_acyclic": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 101.7,
+                  "ci95": 6.2,
+                  "change_pct": -36.8,
+                  "change_ci95_pct": 6.6
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 25.3,
+                  "ci95": 7.3,
+                  "change_pct": -5.4,
+                  "change_ci95_pct": 14.9
+                },
+                "pilot_delay_s": {
+                  "mean": 13.2,
+                  "ci95": 0.2,
+                  "change_pct": -25.0,
+                  "change_ci95_pct": 1.7
+                },
+                "network_speed_kmh": {
+                  "mean": 36.8,
+                  "ci95": 0.5,
+                  "change_pct": 11.0,
+                  "change_ci95_pct": 1.7
+                }
+              },
+              "s1_fair": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 105.6,
+                  "ci95": 6.8,
+                  "change_pct": -34.4,
+                  "change_ci95_pct": 7.0
+                },
+                "side_street_delay_p95_s": {
+                  "mean": 25.4,
+                  "ci95": 4.7,
+                  "change_pct": -4.7,
+                  "change_ci95_pct": 23.8
+                },
+                "pilot_delay_s": {
+                  "mean": 13.4,
+                  "ci95": 0.3,
+                  "change_pct": -23.9,
+                  "change_ci95_pct": 2.6
+                },
+                "network_speed_kmh": {
+                  "mean": 36.4,
+                  "ci95": 0.6,
+                  "change_pct": 10.0,
+                  "change_ci95_pct": 1.7
+                }
+              }
+            }
+          }
+        }
+      }
     },
     {
       "id": "konak_south_west",
@@ -2265,7 +2513,219 @@
           "sumo_tls_id": "mithatpasa_konak"
         }
       ],
-      "results": null
+      "results": {
+        "source": "SUMO network izmir_pilot_a (simulation)",
+        "scenarios": {
+          "am_peak_100": {
+            "seeds": [
+              1100,
+              1101,
+              1102,
+              1103,
+              1104,
+              1105,
+              1106,
+              1107,
+              1108,
+              1109,
+              1110,
+              1111
+            ],
+            "strategies": {
+              "b0": {
+                "teleports": 2,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 151.2,
+                  "ci95": 24.7
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 70.0,
+                  "ci95": 9.4
+                },
+                "network_speed_kmh": {
+                  "mean": 36.0,
+                  "ci95": 1.7
+                }
+              },
+              "b1": {
+                "teleports": 3,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 156.7,
+                  "ci95": 24.9,
+                  "change_pct": 3.7,
+                  "change_ci95_pct": 3.9
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 71.4,
+                  "ci95": 9.6,
+                  "change_pct": 2.0,
+                  "change_ci95_pct": 4.7
+                },
+                "network_speed_kmh": {
+                  "mean": 35.8,
+                  "ci95": 1.8,
+                  "change_pct": -0.6,
+                  "change_ci95_pct": 1.2
+                }
+              },
+              "s1_acyclic": {
+                "teleports": 6,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 272.3,
+                  "ci95": 32.3,
+                  "change_pct": 80.1,
+                  "change_ci95_pct": 8.4
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 95.8,
+                  "ci95": 7.7,
+                  "change_pct": 36.8,
+                  "change_ci95_pct": 5.4
+                },
+                "network_speed_kmh": {
+                  "mean": 33.9,
+                  "ci95": 1.8,
+                  "change_pct": -5.8,
+                  "change_ci95_pct": 0.8
+                }
+              },
+              "s1_fair": {
+                "teleports": 4,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 269.1,
+                  "ci95": 29.4,
+                  "change_pct": 78.0,
+                  "change_ci95_pct": 9.3
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 96.3,
+                  "ci95": 8.1,
+                  "change_pct": 37.6,
+                  "change_ci95_pct": 5.5
+                },
+                "network_speed_kmh": {
+                  "mean": 34.0,
+                  "ci95": 1.8,
+                  "change_pct": -5.6,
+                  "change_ci95_pct": 0.9
+                }
+              }
+            }
+          },
+          "pm_peak_100": {
+            "seeds": [
+              1100,
+              1101,
+              1102,
+              1103,
+              1104,
+              1105,
+              1106,
+              1107,
+              1108,
+              1109,
+              1110,
+              1111
+            ],
+            "strategies": {
+              "b0": {
+                "teleports": 1,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 79.3,
+                  "ci95": 9.9
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 35.8,
+                  "ci95": 6.1
+                },
+                "network_speed_kmh": {
+                  "mean": 40.9,
+                  "ci95": 1.0
+                }
+              },
+              "b1": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 88.4,
+                  "ci95": 10.3,
+                  "change_pct": 11.4,
+                  "change_ci95_pct": 5.6
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 45.3,
+                  "ci95": 7.3,
+                  "change_pct": 26.6,
+                  "change_ci95_pct": 10.6
+                },
+                "network_speed_kmh": {
+                  "mean": 40.1,
+                  "ci95": 1.0,
+                  "change_pct": -1.9,
+                  "change_ci95_pct": 0.8
+                }
+              },
+              "s1_acyclic": {
+                "teleports": 0,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 168.0,
+                  "ci95": 23.9,
+                  "change_pct": 111.8,
+                  "change_ci95_pct": 24.8
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 71.0,
+                  "ci95": 5.8,
+                  "change_pct": 98.5,
+                  "change_ci95_pct": 6.1
+                },
+                "network_speed_kmh": {
+                  "mean": 38.0,
+                  "ci95": 0.9,
+                  "change_pct": -7.0,
+                  "change_ci95_pct": 0.7
+                }
+              },
+              "s1_fair": {
+                "teleports": 1,
+                "safety_violations": 0,
+                "total_delay_veh_h": {
+                  "mean": 167.0,
+                  "ci95": 21.5,
+                  "change_pct": 110.5,
+                  "change_ci95_pct": 20.6
+                },
+                "side_street_delay_p95_s": null,
+                "pilot_delay_s": {
+                  "mean": 71.2,
+                  "ci95": 6.2,
+                  "change_pct": 98.8,
+                  "change_ci95_pct": 7.5
+                },
+                "network_speed_kmh": {
+                  "mean": 38.0,
+                  "ci95": 1.0,
+                  "change_pct": -7.2,
+                  "change_ci95_pct": 0.5
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

@@ -46,6 +46,22 @@ simulations: the live demo runs the core network only.
 7. **Dashboard and app.** Nothing to write: the area selector of the dashboard and the screen "Pilot areas" of the app
    read the registry. `make demo-data` records the before/after view of every area it does not have yet.
 
+## Results on held-out seeds
+
+Total delay against today's assumed plans, seeds 1100 to 1111, 96 runs per area, no safety violation
+([plan](delivery/evaluation_plan_areas.md), figure `presentation/figures/areas_vs_b0.png`):
+
+| | Area B, morning | Area B, evening | Area A, morning | Area A, evening |
+|---|---|---|---|---|
+| B1 re-timed plans | −35.4 % ± 2.7 | −29.1 % ± 4.8 | +3.7 % ± 3.9 | +11.4 % ± 5.6 |
+| S1 max-pressure | **−51.1 % ± 4.2** | **−36.8 % ± 6.6** | +80.1 % ± 8.4 | +111.8 % ± 24.8 |
+| S1-fair | −48.0 % ± 4.5 | −34.4 % ± 7.0 | +78.0 % ± 9.3 | +110.5 % ± 20.6 |
+
+- **The method transfers to area B and fails in area A.** So a new area needs its own simulation before anything else.
+- In area B, S1 lengthens the slowest side streets in the morning (28 s to 41 s, +46 % ± 37). S1-fair shows no clear rise
+  (+8 % ± 21) and keeps almost the whole gain.
+- The traffic is assumed. These are not savings for İzmir.
+
 ## Known limits of area B
 
 - No traffic count exists inside it. Its demand is assumed, so its results show how the system behaves there, not how

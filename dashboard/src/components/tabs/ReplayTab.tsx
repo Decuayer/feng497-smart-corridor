@@ -16,6 +16,7 @@ import { Card, Empty } from "@/components/Card";
 import { SCENARIOS } from "@/lib/aiControl";
 import { axisProps, legendStyle, tooltipStyle } from "@/lib/chartStyle";
 import {
+  AREA_SCENARIO,
   ChunkLoader,
   loadIndex,
   loadMeta,
@@ -110,7 +111,8 @@ export function ReplayTab({ area = "" }: { area?: string }) {
         >
           {Object.keys(index).map((s) => (
             <option key={s} value={s}>
-              {SCENARIOS.find((x) => x.id === s)?.label ?? s}
+              {/* "counted" holds for the core network only */}
+              {(area ? AREA_SCENARIO[s] : SCENARIOS.find((x) => x.id === s)?.label) ?? s}
             </option>
           ))}
         </select>
