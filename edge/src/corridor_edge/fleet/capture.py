@@ -41,21 +41,23 @@ async def capture_all(
     drop_log: Path | None = None,
     kill: KillSwitch | None = None,
     stop: asyncio.Event | None = None,
+    frames: int = 1,
 ) -> tuple[dict[str, Path], str | None]:
-    """{camera id: saved picture} and why it stopped early (None = every camera was asked)."""
+    """{camera id: last saved picture} and why it stopped early (None = every camera was asked)."""
     saved: dict[str, Path] = {}
     once = [s.model_copy(update={"mode": "snapshot"}) for s in sources]
     fleet = settings.fleet.model_copy(
-        update={"burst": settings.fleet.burst.model_copy(update={"frames": 1})}
+        update={"burst": settings.fleet.burst.model_copy(update={"frames": frames})}
     )
     one_round = settings.model_copy(update={"fleet": fleet})
 
     def keep(source: Source, burst: list[BurstFrame]) -> None:
-        stamp = burst[-1].captured_at.strftime("%Y%m%dT%H%M%SZ")
-        path = out_dir / source.id / f"{stamp}.jpg"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(path), burst[-1].image)
-        saved[source.id] = path
+        for picture in burst:
+            stamp = picture.captured_at.strftime("%Y%m%dT%H%M%SZ")
+            path = out_dir / source.id / f"{stamp}.jpg"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(str(path), picture.image)
+            saved[source.id] = path
 
     supervisor = FleetSupervisor(
         once, one_round, plan, states, on_state, on_burst=keep, drop_log=drop_log, kill=kill
