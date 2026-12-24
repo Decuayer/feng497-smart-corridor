@@ -136,7 +136,8 @@ side streets are acceptable.
   factor. The demand inside the three junctions is corrected only in `izmir_twin_v3`, so it is still in all results here.
 - Drivers do not change their departure time or mode. Pedestrians and the tram are not modelled.
 - The camera count is not exact. Offline it finds 71 % of a hand count at midday and 92 % in the morning peak, where the total
-  is 15 % too high because waiting cars are counted twice; the live model finds 46 %. The hand counts were made by an AI
+  is 15 % too high because waiting cars are counted twice; an afternoon recording broke off after 6.7 minutes, too
+  short for a flow, so the evening demand has no camera check; the live model finds 46 %. The hand counts were made by an AI
   assistant and still need a check by a person. Camera data sets
   simulated demand only and never controls a signal.
 - The response time of the hardware interlock and the cost analysis are pending.

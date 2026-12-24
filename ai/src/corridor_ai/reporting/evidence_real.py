@@ -240,6 +240,10 @@ def fig_camera(p: Pack, plt) -> None:
                 if not f.name.endswith(".replay.json")]  # fmt: skip
     others = [s for s in sessions if s.get("camera_id") != "tekel-meydani"]
     sessions = [s for s in sessions if "bins" in s and s not in others]
+    full = {s["session"]: sum(b["coverage"] >= 0.9 for b in s["bins"]) for s in sessions}
+    sessions = [
+        s for s in sessions if full[s["session"]] >= 5
+    ]  # the cut-off one of 24 December, 16:10
     if others:
         fig_other_cameras(p, plt, others)
     if not sessions:
