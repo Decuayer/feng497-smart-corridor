@@ -1258,4 +1258,78 @@ export const TR: Record<string, string> = {
     "{0} üzerinde kaza (simülasyon): {1}. şerit {2} s kapalı.{3}",
   "Emergency vehicle {0}: priority request at {1}; signal preemption at {2} intersections ({3}); last release at {4}. {5}":
     "Acil durum aracı {0}: öncelik isteği {1}; {2} kavşakta sinyal önceliği ({3}); son bırakma {4}. {5}",
+  // event log and alerts
+  fixed_time: "sabit planlar",
+  optimised_fixed: "yeniden ayarlanmış planlar",
+  max_pressure: "max-pressure",
+  actuated: "araç uyarmalı",
+  webster: "Webster",
+  emergency_preemption: "yeşil dalga",
+  dqn: "DQN",
+  ippo: "IPPO",
+  marl: "MARL v2",
+  sim_only: "yalnız simülasyon",
+  forwarded: "test düzeneğine iletildi",
+  set_controller: "strateji değiştirme",
+  set_scenario: "senaryo değiştirme",
+  set_speed: "hız değiştirme",
+  set_demand: "talep değiştirme",
+  set_shadow: "gölge simülasyon",
+  inject_incident: "şerit kapatma",
+  clear_incident: "şerit açma",
+  dispatch_emergency: "acil durum aracı gönderme",
+  reset: "sıfırlama",
+  fire_truck: "itfaiye",
+  ambulance: "ambulans",
+  north: "kuzey",
+  "north-east": "kuzeydoğu",
+  east: "doğu",
+  "south-east": "güneydoğu",
+  south: "güney",
+  "south-west": "güneybatı",
+  west: "batı",
+  "north-west": "kuzeybatı",
+  "NO DATA": "VERİ YOK",
+  "{0} requested by {1} ({2})": "{0} istendi: {1} ({2})",
+  "Preemption ended (passed) after {0} s; control returned to the base controller.":
+    "Yeşil dalga {0} s sonra bitti (araç geçti); kontrol ana stratejiye döndü.",
+  "Queue back to pre-preemption level ({0} vs {1} vehicles) {2} s after release.":
+    "Kuyruk, bırakmadan {2} s sonra yeşil dalgadan önceki düzeye indi ({0} / {1} araç).",
+  "Pre-clearing for {0} {1}: ETA {2} s, {3} vehicles to clear on its approach (lookahead rank {4}).":
+    "{0} {1} için ışık önceden açılıyor: varış {2} s, önünde boşalacak {3} araç (sıradaki {4}. ışık).",
+  "Emergency trip of {0} ended": "{0} yolculuğu bitti",
+  "{0} applied dispatch_emergency: operator-dispatched (simulation); preemption via its V2I frames":
+    "{0} uyguladı: acil durum aracı gönderme",
+  "{0} applied inject_incident: {1}, lane {2}; clears by itself":
+    "{0} uyguladı: {1}, {2}. şerit kapalı; kendiliğinden açılır",
+  "{0} applied {1}": "{0} uyguladı: {1}",
+  "{0} sent {1} to the AI": "{0} yapay zekâya gönderdi: {1}",
+  "Incident injected on {0} (simulation): lane {1} blocked for {2} s.":
+    "{0} üzerinde kaza (simülasyon): {1}. şerit {2} s kapalı.",
+  "Verified {0} request from {1}": "{1} aracından gelen {0} isteği doğrulandı",
+  "Controller switched from {0} to {1}.": "Strateji değişti: {0} → {1}.",
+  "{0} vehicles in the network, above the critical {1}: more vehicles now mean less traffic gets through.":
+    "Ağda {0} araç var, kritik değerin ({1}) üstünde: araç arttıkça geçen trafik azalıyor.",
+  "Lane {0} of {1} is blocked.": "{1}: {0}. şerit kapalı.",
+  "{0} stuck vehicle(s) were moved by the simulator in the last minute (a sign of a jam that would not clear).":
+    "Son dakikada simülatör sıkışıp kalan {0} aracı taşıdı (çözülmeyen bir tıkanmanın işareti).",
+  "Queue above threshold on the {0} approach of {1} from {2} still above threshold at the end of the log; peak {3} halting vehicles.{4}":
+    "{1}, {0} yaklaşımı: kuyruk {2} saatinden beri eşiğin üstünde ve kayıt sonunda hâlâ sürüyor; en çok {3} duran araç.{4}",
+  "Queue above threshold on the {0} approach of {1} from {2} until {3}; peak {4} halting vehicles.{5}":
+    "{1}, {0} yaklaşımı: kuyruk {2} – {3} arasında eşiğin üstünde; en çok {4} duran araç.{5}",
+  "p95 15.7 to 19.8 ms, by runtime": "p95 15,7–19,8 ms, çalıştırma ortamına göre",
+  applied: "uygulandı",
+  rejected: "reddedildi",
+  "last command {0}: {1} ({2})": "son komut {0}: {1} ({2})",
+  "{0}, lane {1}; clears by itself": "{0}, {1}. şerit; kendiliğinden açılır",
+  "operator-dispatched (simulation); preemption via its V2I frames":
+    "operatör gönderdi (simülasyon); yeşil dalga V2I iletileriyle",
+  "for vehicles that enter from now on": "bundan sonra giren araçlar için",
+  "no incident was injected": "kapatılmış şerit yok",
+  "the simulation starts again, so that both runs see the same traffic":
+    "simülasyon yeniden başlıyor, iki koşu da aynı trafiği görsün diye",
+  "Queue / {0} halting vehicles on the {1} approach (threshold {2}).":
+    "Kuyruk: {1} yaklaşımında {0} duran araç (eşik {2}).",
+  "Queue of {0} halting vehicles on the {1} approach (threshold {2}).":
+    "Kuyruk: {1} yaklaşımında {0} duran araç (eşik {2}).",
 };

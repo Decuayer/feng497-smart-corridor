@@ -56,6 +56,109 @@ final _sentences = <(RegExp, String)>[
   ),
 ];
 
+/// Lines of the event log. Their parts are names from [_names] or numbers.
+final _events = <(RegExp, String)>[
+  (
+    RegExp(r'^Queue (?:of|/) (\d+) halting vehicles on the (\S+) approach \(threshold (\d+)\)\.$'),
+    'Kuyruk: {2} yaklaşımında {1} duran araç (eşik {3}).',
+  ),
+  (RegExp(r'^(.*?) requested by (.*?) \((.*?)\)$'), '{1} istendi: {2} ({3})'),
+  (
+    RegExp(
+      r'^Preemption ended \(passed\) after (.*?) s; control returned to the base controller\.$',
+    ),
+    'Yeşil dalga {1} s sonra bitti (araç geçti); kontrol ana stratejiye döndü.',
+  ),
+  (
+    RegExp(
+      r'^Queue back to pre\-preemption level \((.*?) vs (.*?) vehicles\) (.*?) s after release\.$',
+    ),
+    'Kuyruk, bırakmadan {3} s sonra yeşil dalgadan önceki düzeye indi ({1} / {2} araç).',
+  ),
+  (
+    RegExp(
+      r'^Pre\-clearing for (.*?) (.*?): ETA (.*?) s, (.*?) vehicles to clear on its approach \(lookahead rank (.*?)\)\.$',
+    ),
+    '{1} {2} için ışık önceden açılıyor: varış {3} s, önünde boşalacak {4} araç (sıradaki {5}. ışık).',
+  ),
+  (RegExp(r'^Emergency trip of (.*?) ended$'), '{1} yolculuğu bitti'),
+  (RegExp(r'^(.*?) applied dispatch_emergency: (.*)$'), '{1} uyguladı: acil durum aracı gönderme'),
+  (
+    RegExp(r'^(.*?) applied inject_incident: (.*?), lane (.*?); clears by itself$'),
+    '{1} uyguladı: {2}, {3}. şerit kapalı; kendiliğinden açılır',
+  ),
+  (RegExp(r'^(.*?) applied (.*)$'), '{1} uyguladı: {2}'),
+  (RegExp(r'^(.*?) sent (.*?) to the AI$'), '{1} yapay zekâya gönderdi: {2}'),
+  (RegExp(r'^Verified (.*?) request from (.*)$'), '{2} aracından gelen {1} isteği doğrulandı'),
+  (RegExp(r'^Controller switched from (.*?) to (.*?)\.$'), 'Strateji değişti: {1} → {2}.'),
+  (
+    RegExp(
+      r'^(.*?) vehicles in the network, above the critical (.*?): more vehicles now mean less traffic gets through\.$',
+    ),
+    'Ağda {1} araç var, kritik değerin ({2}) üstünde: araç arttıkça geçen trafik azalıyor.',
+  ),
+  (RegExp(r'^Lane (.*?) of (.*?) is blocked\.$'), '{2}: {1}. şerit kapalı.'),
+  (
+    RegExp(
+      r'^(.*?) stuck vehicle\(s\) were moved by the simulator in the last minute \(a sign of a jam that would not clear\)\.$',
+    ),
+    'Son dakikada simülatör sıkışıp kalan {1} aracı taşıdı (çözülmeyen bir tıkanmanın işareti).',
+  ),
+  (
+    RegExp(
+      r'^Queue above threshold on the (.*?) approach of (.*?) from (.*?) still above threshold at the end of the log; peak (.*?) halting vehicles\.(.*)$',
+    ),
+    '{2}, {1} yaklaşımı: kuyruk {3} saatinden beri eşiğin üstünde ve kayıt sonunda hâlâ sürüyor; en çok {4} duran araç.{5}',
+  ),
+];
+
+const _names = {
+  'fixed_time': 'sabit planlar',
+  'optimised_fixed': 'yeniden ayarlanmış planlar',
+  'max_pressure': 'max-pressure',
+  'actuated': 'araç uyarmalı',
+  'webster': 'Webster',
+  'emergency_preemption': 'yeşil dalga',
+  'dqn': 'DQN',
+  'ippo': 'IPPO',
+  'marl': 'MARL v2',
+  'sim_only': 'yalnız simülasyon',
+  'forwarded': 'test düzeneğine iletildi',
+  'set_controller': 'strateji değiştirme',
+  'set_scenario': 'senaryo değiştirme',
+  'set_speed': 'hız değiştirme',
+  'set_demand': 'talep değiştirme',
+  'set_shadow': 'gölge simülasyon',
+  'inject_incident': 'şerit kapatma',
+  'clear_incident': 'şerit açma',
+  'dispatch_emergency': 'acil durum aracı gönderme',
+  'reset': 'sıfırlama',
+  'fire_truck': 'itfaiye',
+  'ambulance': 'ambulans',
+  'north': 'kuzey',
+  'north-east': 'kuzeydoğu',
+  'east': 'doğu',
+  'south-east': 'güneydoğu',
+  'south': 'güney',
+  'south-west': 'güneybatı',
+  'west': 'batı',
+  'north-west': 'kuzeybatı',
+};
+
+/// A line of the event log in Turkish; an unknown line stays as it is.
+String eventText(String text, {required bool turkish}) {
+  if (!turkish) return text;
+  for (final (pattern, sentence) in _events) {
+    final m = pattern.firstMatch(text);
+    if (m == null) continue;
+    return sentence.replaceAllMapped(RegExp(r'\{(\d)\}'), (g) {
+      final part = m.group(int.parse(g.group(1)!)) ?? '';
+      return _names[part] ?? part;
+    });
+  }
+  return briefingText(text, turkish: true);
+}
+
 /// [text] with every known sentence in Turkish, or unchanged when [turkish] is false.
 String briefingText(String text, {required bool turkish}) {
   if (!turkish) return text;

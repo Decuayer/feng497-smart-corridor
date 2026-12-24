@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { approachName, sortApproaches } from "@/lib/approaches";
 import { axisProps, gridProps, tooltipStyle } from "@/lib/chartStyle";
+import { translate } from "@/lib/tr/translate";
 import type { IntersectionView } from "@/lib/types";
 import { Empty } from "./Card";
 
@@ -22,7 +23,7 @@ export function ApproachCharts({ view }: { view: IntersectionView | undefined })
   if (!view) return <Empty>Select an intersection on the map or in the list.</Empty>;
   const data = sortApproaches(Object.keys(view.approaches)).map((a) => {
     const r = view.approaches[a];
-    return { arm: approachName(a), queue: r.queue_length_m, occupancy: r.occupancy_pct };
+    return { arm: translate(approachName(a)), queue: r.queue_length_m, occupancy: r.occupancy_pct };
   });
   return (
     <div className="two">

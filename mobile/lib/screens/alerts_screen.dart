@@ -91,7 +91,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 size: 20,
                 color: severityColor(context, g.newest.severity),
               ),
-              title: Text(g.newest.message),
+              title: Text(eventText(g.newest.message, turkish: context.watch<Settings>().turkish)),
               subtitle: Text(
                 [
                   if (g.newest.intersectionId != null) s.lightName(g.newest.intersectionId!),

@@ -22,6 +22,22 @@ void main() {
     }
   });
 
+  test('the event log of the running demo is given in Turkish', () {
+    const lines = {
+      'P3 requested by fixed_time (sim_only)': 'P3 istendi: sabit planlar (yalnız simülasyon)',
+      'admin sent dispatch_emergency to the AI':
+          'admin yapay zekâya gönderdi: acil durum aracı gönderme',
+      'Controller switched from optimised_fixed to fixed_time.':
+          'Strateji değişti: yeniden ayarlanmış planlar → sabit planlar.',
+      'Lane 1 of Şair Eşref Bulvarı is blocked.': 'Şair Eşref Bulvarı: 1. şerit kapalı.',
+      'Emergency trip of ambulance-sim-1 ended': 'ambulance-sim-1 yolculuğu bitti',
+    };
+    lines.forEach((en, tr) {
+      expect(eventText(en, turkish: true), tr);
+      expect(eventText(en, turkish: false), en);
+    });
+  });
+
   test('an unknown sentence stays as it is', () {
     expect(briefingText('Something new happened.', turkish: true), 'Something new happened.');
   });
