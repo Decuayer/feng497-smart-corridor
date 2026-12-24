@@ -55,25 +55,25 @@ const isDark = () =>
   (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
 
 /** Two synchronised recordings of the same traffic under two strategies (simulation). */
-export function ReplayTab() {
+export function ReplayTab({ area = "" }: { area?: string }) {
   const [index, setIndex] = useState<Record<string, string[]> | null | undefined>(undefined);
   const [scenario, setScenario] = useState("");
   const [meta, setMeta] = useState<ReplayMeta | null>(null);
   const [pair, setPair] = useState<[string, string]>(["", ""]);
 
   useEffect(() => {
-    loadIndex()
+    loadIndex(area)
       .then((i) => {
         setIndex(i);
         const all = Object.keys(i ?? {});
         setScenario(all.includes(DEFAULT_SCENARIO) ? DEFAULT_SCENARIO : (all[0] ?? ""));
       })
       .catch(() => setIndex(null));
-  }, []);
+  }, [area]);
   useEffect(() => {
     if (!scenario) return;
     let live = true;
-    loadMeta(scenario)
+    loadMeta(scenario, area)
       .then((m) => {
         if (!live || !m) return;
         const s = Object.keys(m.runs); // the first is today's plans, the last the package
@@ -84,7 +84,7 @@ export function ReplayTab() {
     return () => {
       live = false;
     };
-  }, [scenario]);
+  }, [scenario, area]);
 
   if (index === undefined) return <Empty>Loading the recorded simulation…</Empty>;
   if (!index || !Object.keys(index).length)
@@ -120,6 +120,7 @@ export function ReplayTab() {
         <Player
           key={`${meta.scenario}-${pair.join("-")}`}
           meta={meta}
+          area={area}
           pair={pair}
           onPair={setPair}
         />
@@ -130,10 +131,12 @@ export function ReplayTab() {
 
 function Player({
   meta,
+  area,
   pair,
   onPair,
 }: {
   meta: ReplayMeta;
+  area: string;
   pair: [string, string];
   onPair: (p: [string, string]) => void;
 }) {
@@ -146,7 +149,10 @@ function Player({
   const [focus, setFocus] = useState<[number, number] | null>(null); // metres
   const tRef = useRef(0);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
-  const loaders = useMemo(() => pair.map((s) => new ChunkLoader(meta, s)), [meta, pair]);
+  const loaders = useMemo(
+    () => pair.map((s) => new ChunkLoader(meta, s, undefined, area)),
+    [meta, pair, area],
+  );
   const [w, h] = meta.size_m;
 
   useEffect(() => {

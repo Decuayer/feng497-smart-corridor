@@ -1152,4 +1152,29 @@ export const TR: Record<string, string> = {
   "; requested {0}": "; istenen {0}",
   "Fallback at {0}: lights ({1}) ran their local Webster plan instead of the active strategy.{2}":
     "Yedek kip {0}: ({1}) ışıkları etkin strateji yerine yerel Webster planıyla çalıştı.{2}",
+
+  // further pilot areas
+  "Pilot area": "Pilot alan",
+  "Alsancak – Konak (live)": "Alsancak – Konak (canlı)",
+  "Strategies in this area": "Bu alandaki stratejiler",
+  "Mean ± 95 % CI over {0} simulated days. Source: {1}.":
+    "{0} simüle günün ortalaması ± %95 güven aralığı. Kaynak: {1}.",
+  "SUMO network {0} (simulation)": "SUMO ağı {0} (simülasyon)",
+  "Recorded simulation, not live. No traffic count exists in this area: its traffic is assumed, so the numbers show how the strategies behave here, not how much time İzmir would save. The fixed plans were computed for exactly this traffic, which favours them.":
+    "Kayıtlı simülasyon, canlı değil. Bu alanda trafik sayımı yok, trafik varsayıma dayanıyor. Sayılar stratejilerin burada nasıl davrandığını gösterir, İzmir'in ne kadar zaman kazanacağını değil. Sabit planlar tam bu trafiğe göre hesaplandı, bu onlara avantaj sağlar.",
+  "Recorded simulation, not live. One street of this area is counted, all other traffic is assumed, so the numbers show how the strategies behave here, not how much time İzmir would save. The fixed plans were computed for exactly this traffic, which favours them.":
+    "Kayıtlı simülasyon, canlı değil. Bu alanda yalnız bir caddenin sayımı var, diğer trafik varsayıma dayanıyor. Sayılar stratejilerin burada nasıl davrandığını gösterir, İzmir'in ne kadar zaman kazanacağını değil. Sabit planlar tam bu trafiğe göre hesaplandı, bu onlara avantaj sağlar.",
+  "Total delay (veh-h)": "Toplam gecikme (araç-saat)",
+  "Change against the fixed plans": "Sabit planlara göre değişim",
+  "Slowest side streets (s)": "En yavaş yan sokaklar (s)",
+  "Wait at the pilot lights (s)": "Pilot ışıklarda bekleme (s)",
+  "Speed (km/h)": "Hız (km/sa)",
+  " (no clear difference)": " (belirgin fark yok)",
+  "No results for this area yet.": "Bu alan için henüz sonuç yok.",
+  "Pilot lights of this area": "Bu alanın pilot ışıkları",
+  "Simulation only: no message can address them.":
+    "Yalnız simülasyonda: hiçbir mesaj bu ışıklara komut gönderemez.",
+  "Morning peak": "Sabah zirvesi",
+  "Evening peak": "Akşam zirvesi",
+  baseline: "başlangıç",
 };
