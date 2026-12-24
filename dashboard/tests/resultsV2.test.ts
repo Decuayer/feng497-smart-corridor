@@ -60,15 +60,24 @@ describe("results v2.0", () => {
 
   it("says better or worse only when the statistics do", () => {
     expect(meaning(r, "pm", "delay", "b0")).toContain("clearly better in the simulation");
-    expect(meaning(r, "pm", "delay", "b1")).toContain("no clear difference");
+    expect(meaning(r, "pm", "delay", "b1")).toContain("not proven"); // −3 ± 2, not significant
     expect(meaning(r, "pm", "delay", "b1")).not.toContain("clearly");
   });
 
   it("gives every verdict a symbol, so colour is never the only sign", () => {
-    const all = (["better", "worse", "no clear difference", "too few runs"] as const).map(
-      verdictText,
+    const all = (["better", "worse", "no clear difference", "too few runs"] as const).map((v) =>
+      verdictText({ ...c(1, v), diff: 1, ci95: 2 }),
     );
     expect(new Set(all.map((t) => t[0])).size).toBe(4);
+  });
+});
+
+describe("a change whose interval excludes zero but fails the corrected test", () => {
+  const x = { ...c(70, "no clear difference"), diff: 233, ci95: 117 };
+  it("is named with its direction instead of 'no clear difference'", () => {
+    expect(verdictText(x)).toBe("▽ likely worse, not proven");
+    expect(verdictText(x, "more")).toBe("△ likely better, not proven");
+    expect(verdictText({ ...x, ci95: 300 })).toBe("= no clear difference");
   });
 });
 
@@ -124,7 +133,9 @@ describe("results in one minute", () => {
     const delay = real.strategies[real.meta.primary][real.meta.package].delay.vs.b0!;
     expect(good[0]).toContain(`${Math.abs(Math.round(delay.pct!))} % less time`);
     expect(good.some((x) => x.includes("ambulance"))).toBe(true);
-    expect(bad.some((x) => x.includes("Side streets"))).toBe(true);
+    expect(bad.find((x) => x.includes("Side streets"))).toBe(
+      "Side streets probably wait longer: +70 % for the slowest vehicles against today's plans, and clearly longer than with re-timed plans (+133 %).",
+    );
     expect(bad[0]).toBe("Waiting time at the intersections: +19 %, the target was −35.3 %.");
     expect(bad.at(-1)).toContain("simulation");
   });

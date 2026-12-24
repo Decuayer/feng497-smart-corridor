@@ -1,11 +1,11 @@
 # Final delivery: progress
 
-Updated 2026-12-24 04:15 (Istanbul). Work can resume from this file.
+Updated 2026-12-24 04:35 (Istanbul). Work can resume from this file.
 
 | Milestone | State |
 |---|---|
-| M1 mobile app (#41) | All 15 defects fixed, driven on the iOS simulator in two sizes; mobile CI job green. Waits for #42 (unrelated edge tests), then merge |
-| M2 open PRs | #40: upper limit good, lower limit fails on a stalled machine. #42: two more timing tests fixed |
+| M1 mobile app (#41) | Done: merged (`769df93`), fresh clone of `develop` checked, local tag `demo-ready-M1` |
+| M2 open PRs | #42 merged. #40: upper limit good, lower limit fails on a stalled machine; the count-based fix is ready, not pushed. #43 (recorder) open |
 | M3 audit | [AUDIT.md](AUDIT.md), in progress |
 | M4 recordings | Recorder runs unattended (below); new cameras not started |
 | M5–M8 | Not started |
@@ -17,8 +17,8 @@ Updated 2026-12-24 04:15 (Istanbul). Work can resume from this file.
 
 ## Next steps
 
-1. Merge #42, bring `develop` into #41, merge #41, then #40 with the count-based test.
-2. Audit items A06, A07, A08.
+1. Merge #43 and the audit PR when green; #40 with the count-based test.
+2. Audit item A06 (Turkish page texts), proposal objectives table.
 3. After 10:05: look at the snapshots and choose the cameras for Friday.
 
 ## Branches

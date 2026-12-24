@@ -26,7 +26,7 @@ export function RecommendationCard({ r, source }: { r: ResultsV2; source: string
     const c = versusToday(r, strategy, scenario, metric);
     return c ? (
       <>
-        {changeText(c)} <div className="sub">{verdictText(c.verdict)}</div>
+        {changeText(c)} <div className="sub">{verdictText(c, r.metrics[metric].better)}</div>
       </>
     ) : (
       "–"
