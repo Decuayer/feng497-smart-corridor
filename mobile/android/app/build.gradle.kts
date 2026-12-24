@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.smart_corridor"
+    namespace = "tr.edu.izmir.corridor.smartcorridor"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +15,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "tr.edu.izmir.corridor.izmir_corridor_mobile"
+        applicationId = "tr.edu.izmir.corridor.smartcorridor"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -31,8 +30,8 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // ASSUMPTION: the app is not published in a store. Release builds are signed with the
+            // debug keys so that `flutter run --release` works; a store release needs its own key.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
