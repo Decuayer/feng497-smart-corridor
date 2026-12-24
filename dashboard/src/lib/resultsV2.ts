@@ -243,7 +243,7 @@ export function plainSummary(r: ResultsV2): { good: string[]; bad: string[] } {
     else if (c.verdict === "worse") bad.push(text(x));
   };
   const word = (c: Comparison | undefined) => ((c?.pct ?? 0) < 0 ? "less" : "more");
-  add(vs("delay"), (x) => `Drivers lose ${x} ${word(vs("delay"))} time in the evening peak.`);
+  add(vs("delay"), (x) => `Drivers lose ${x} ${word(vs("delay"))} time in the evening overload.`);
   add(
     vs("throughput"),
     (x) => `${x} ${word(vs("throughput"))} vehicles finish their trip in the same time.`,

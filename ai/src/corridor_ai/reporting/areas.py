@@ -67,7 +67,7 @@ def summarise(rows: list[dict[str, Any]], baseline: str = "b0") -> dict[str, Any
 
 
 LABELS = {"b1": "B1 yeniden ayarlı planlar", "s1_acyclic": "S1 max-pressure", "s1_fair": "S1-adil"}
-HOURS = {"am_peak_100": "Sabah zirvesi", "pm_peak_100": "Akşam zirvesi"}
+HOURS = {"am_peak_100": "Sabah zirvesi", "pm_peak_100": "Akşam aşırı yükü"}
 
 
 def figure(data: dict[str, Any], names: dict[str, str], out: Path) -> None:

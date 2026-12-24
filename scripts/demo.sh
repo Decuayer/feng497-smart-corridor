@@ -106,6 +106,12 @@ data() {
   else
     warn "no ai/reports/results_v2.0/results.json: the Results tab says so"
   fi
+  if [ -f ai/reports/results_v3.0/results.json ]; then
+    cp ai/reports/results_v3.0/results.json "$DATA/results_v3_0.json"
+    ok "results: ai/reports/results_v3.0/results.json"
+  else
+    warn "no ai/reports/results_v3.0/results.json: the Results tab shows v2.0 only"
+  fi
   PYTHONPATH=ai/src python3 -m corridor_ai.reporting.camera_twin --out "$DATA/camera_twin.json" \
     || warn "no camera_twin.json: the Camera tab shows no recorded session"
   scenario_list
@@ -218,7 +224,7 @@ if not rt:
 print("  ok    AI: controller %s, scenario %s, demand %s, speed x%s%s" % (
     rt.get("controller"), rt.get("scenario"), rt.get("demand_source"), rt.get("speed"),
     ("; NOTICE: " + rt["notice"]) if rt.get("notice") else ""))'
-  for f in replay/index.json greenwave.json results_v2_0.json; do
+  for f in replay/index.json greenwave.json results_v2_0.json results_v3_0.json; do
     [ -f "$DATA/$f" ] && ok "recorded data $f" || warn "missing $DATA/$f (make demo-data)"
   done
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { BEST, headlinesV3, type ResultsV3 } from "@/lib/resultsV3";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/Card";
 import { Tile } from "@/components/Tile";
@@ -63,7 +64,15 @@ export function OverviewTab({
       .then(setR)
       .catch(() => setR(null));
   }, []);
+  const [final, setFinal] = useState<ResultsV3 | null>(null);
+  useEffect(() => {
+    fetch("/data/results_v3_0.json")
+      .then((x) => (x.ok ? x.json() : null))
+      .then(setFinal)
+      .catch(() => setFinal(null));
+  }, []);
   const h = headlines(r);
+  const best = headlinesV3(final);
   return (
     <>
       <Card title="What this demo shows" sub="FENG 497 capstone, Izmir University of Economics">
@@ -81,9 +90,21 @@ export function OverviewTab({
         </ol>
         {r && h.effect.length > 0 ? (
           <>
-            <Figures title="Evening peak with today's plans" items={h.problem} />
+            {final && best.length > 0 && (
+              <>
+                <Figures
+                  title={`Lowest delay in the final results: ${strategyLabel(BEST)}`}
+                  items={best}
+                />
+                <p className="sub">
+                  Source: {final.meta.source}; {final.meta.seeds.length} seeds, results v3.0. The
+                  figures below are from the earlier evaluation v2.0.
+                </p>
+              </>
+            )}
+            <Figures title="Evening overload with today's plans" items={h.problem} />
             <Figures
-              title={`With the strategy for the pilot: ${strategyLabel(r.meta.package)}`}
+              title={`Evening overload with ${strategyLabel(r.meta.package)}`}
               items={h.effect}
             />
             <p className="sub">
