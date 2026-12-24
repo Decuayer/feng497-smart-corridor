@@ -3,7 +3,9 @@
     python -m corridor_ai.congestion.final --out DIR [--jobs N] [--list]
 
 The runs use the held-out seeds, so it starts only when the plan is REGISTERED and the recommended
-package is fixed in configs/strategies.yaml (`final.package`). Interrupted runs resume.
+package is fixed in configs/strategies.yaml (`final.package`). Interrupted runs resume. With
+CORRIDOR_TWIN=izmir_twin_v3 the plan, the seeds and the scenarios come from
+strategies_izmir_twin_v3.yaml (docs/delivery/evaluation_plan_v3.md).
 """
 
 from __future__ import annotations
@@ -40,9 +42,16 @@ def registered(plan: str) -> bool:
     return bool(m) and m.group(1) == "REGISTERED"
 
 
-def jobs(cfg: dict[str, Any], seeds: tuple[int, ...] = TEST_SEEDS) -> list[Job]:
-    """`cfg` is the portfolio; `cfg["final"]` = {package, strategies, ablations, measures}."""
+def plan_path(cfg: dict[str, Any]) -> Path:
+    plan = cfg["final"].get("plan")
+    return REPO_ROOT / plan if plan else PLAN
+
+
+def jobs(cfg: dict[str, Any], seeds: tuple[int, ...] | None = None) -> list[Job]:
+    """`cfg` is the portfolio; `cfg["final"]` = {package, strategies, ablations, measures} and,
+    if they differ from results v2.0, {plan, scenarios, ev_scenarios, demand}."""
     f = cfg["final"]
+    seeds = tuple(seeds or cfg.get("test_seeds") or TEST_SEEDS)
     package, gw = f["package"], cfg["green_wave"]
     if package not in f["strategies"]:
         raise ValueError(f"the package {package!r} must be one of the evaluated strategies")
@@ -52,7 +61,7 @@ def jobs(cfg: dict[str, Any], seeds: tuple[int, ...] = TEST_SEEDS) -> list[Job]:
         p = {**params, "tag": tag} if tag else None
         out.extend((scenario, strategy, s, scale, p) for s in seeds)
 
-    for sc in SCENARIOS:
+    for sc in f.get("scenarios", SCENARIOS):
         for st in f["strategies"]:
             add(sc, st)
     for st in f["ablations"]:
@@ -61,14 +70,14 @@ def jobs(cfg: dict[str, Any], seeds: tuple[int, ...] = TEST_SEEDS) -> list[Job]:
         for sc in (PRIMARY, "am_peak_100"):
             for st in dict.fromkeys(("b0", "b1", package)):
                 add(sc, st, f"m_{m}", measure=m)
-    for x in DEMAND:
+    for x in f.get("demand", DEMAND):
         for st in dict.fromkeys(("b0", "b1", package)):
             add(PRIMARY, st, f"rob_demand{round(100 * x)}", scale=x)
     for name, params in SENSOR_CASES.items():  # fixed-time plans need no detectors and no link
         add(PRIMARY, package, f"rob_{name}", **params)
-    for sc in EV_SCENARIOS:
+    for sc in f.get("ev_scenarios", EV_SCENARIOS):
         for st in dict.fromkeys(("b0", package)):
-            for v in ("none", "wave", "none_yield", "wave_yield"):
+            for v in f.get("ev_variants", ("none", "wave", "none_yield", "wave_yield")):
                 add(sc, st, f"ev_{v}", green_wave=gw[v])
         for v in ("ceiling", "ceiling_yield"):
             add(sc, "b0", f"ev_{v}", scale=0.02, green_wave=gw[v])
@@ -90,8 +99,9 @@ def main(argv: list[str] | None = None) -> int:
             print(*key)
         print(f"{len(todo)} runs")
         return 0
-    if not registered(PLAN.read_text("utf-8")):
-        ap.error(f"{PLAN.name} is not REGISTERED: the held-out seeds stay closed")
+    plan = plan_path(cfg)
+    if not plan.exists() or not registered(plan.read_text("utf-8")):
+        ap.error(f"{plan.name} is not REGISTERED: the held-out seeds stay closed")
     rows = run_batch(todo, args.out.resolve(), args.jobs)
     return 1 if any("error" in r for r in rows) else 0
 

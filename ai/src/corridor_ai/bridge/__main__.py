@@ -38,7 +38,7 @@ from corridor_ai.bridge.runner import CONTROLLERS, LEARNED, Bridge, live_overrid
 from corridor_ai.bridge.runtime import Runtime
 from corridor_ai.bridge.world import Transponders
 from corridor_ai.common.config import load_experiment_config
-from corridor_ai.common.registry import load_fixture
+from corridor_ai.common.registry import active_twin, load_fixture
 
 log = logging.getLogger("bridge")
 
@@ -47,7 +47,7 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--fixture", default="izmir_twin_v2_pm_peak_100")
+    ap.add_argument("--fixture", default=f"{active_twin()}_pm_peak_100")
     ap.add_argument("--policy", default=None, help="a checkpoint (.pt); sets --controller")
     ap.add_argument(
         "--controller",

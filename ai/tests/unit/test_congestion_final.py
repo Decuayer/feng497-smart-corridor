@@ -58,3 +58,17 @@ def test_the_registered_block_is_complete():
     assert {"b0", "b1", cfg["final"]["package"]} <= bases
     assert all(len(policies[b]["checkpoints"]) == 3 for b in bases if b in policies)
     assert not [b for b in bases if b.startswith("s2") or b.startswith("s3") if b not in policies]
+
+
+def test_another_twin_brings_its_own_plan_seeds_and_scenarios():
+    cfg = {
+        "green_wave": {k: {} for k in ("wave", "ceiling", "ceiling_yield")},
+        "test_seeds": [1100, 1101],
+        "final": {"package": "s1_fair", "strategies": ["b0", "s1_fair"], "ablations": [],
+                  "measures": [], "scenarios": ["pm_peak_100"], "ev_scenarios": ["pm_peak_100"],
+                  "ev_variants": ["wave"], "demand": [1.1], "plan": "docs/x.md"},
+    }  # fmt: skip
+    todo = F.jobs(cfg)
+    assert {j[2] for j in todo} == {1100, 1101}
+    assert {j[0] for j in todo} == {"pm_peak_100"}
+    assert F.plan_path(cfg).name == "x.md"

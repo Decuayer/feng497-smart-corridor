@@ -117,7 +117,7 @@ class Bridge:
         if missing:
             raise ValueError(
                 f"fixture {fixture.name} has pilots that are not in the registry: {missing[:3]}; "
-                "use an izmir_twin_v2 fixture"
+                "use a fixture of izmir_twin_v2 or v3"
             )
         self.pilots = [x for x in self.lights.values() if x.pilot]
         self.transponders = Transponders(v2i_keys or {}, self.lights)

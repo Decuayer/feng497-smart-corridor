@@ -154,7 +154,7 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
         fixture, cfg, seed, output_dir=work, scale=scale, extra_route_files=extra,
         additional_files=[K.edgedata_additional(work / "add.xml", ed)],
     )  # fmt: skip
-    merged = {**portfolio(), **(params or {})}
+    merged = {**portfolio(), "seed": seed, **(params or {})}
     plans = None
     if spec.base in NEEDS_PLANS:
         plans = b1_plans(

@@ -4,6 +4,7 @@
 
 base:  b0 (today's plans) | b1 (optimised fixed-time) | b2 (actuated) | s1_cyclic | s1_acyclic |
        s1_fair (s1_acyclic + waiting time, red cap and the b1 plan as a bias) |
+       s3_select (s1_fair on the lights that a learned selection picked, b1 on the others) |
        any label of a trained policy (configs/strategies.yaml)
 scope: network (default: every light) | corridor | six (the pilots; the rest keeps b0)
 guard: spillback guard on the lights in scope; gate: perimeter gating of the core
@@ -37,8 +38,8 @@ from corridor_ai.control.spillback_guard import GuardParams, SpillbackGuard
 from corridor_ai.control.topology import Topology
 
 SPEC = re.compile(r"([a-z0-9_]+?)(?:@(six|corridor|network))?((?:\+(?:guard|gate))*)")
-RULE_BASED = ("b0", "b1", "b2", "s1_cyclic", "s1_acyclic", "s1_fair")
-NEEDS_PLANS = ("b1", "s1_fair")
+RULE_BASED = ("b0", "b1", "b2", "s1_cyclic", "s1_acyclic", "s1_fair", "s3_select")
+NEEDS_PLANS = ("b1", "s1_fair", "s3_select")
 
 
 @dataclass(frozen=True)
@@ -147,10 +148,13 @@ def build_controllers(
     elif spec.base in ("s1_cyclic", "s1_acyclic"):
         p = MaxPressureParams(cyclic=spec.base == "s1_cyclic", **params.get("max_pressure", {}))
         main = MaxPressure(models, topology, lights, p)
-    elif spec.base == "s1_fair":
+    elif spec.base in ("s1_fair", "s3_select"):
         if plans is None:
-            raise ValueError("s1_fair needs the optimised plans of b1")
+            raise ValueError(f"{spec.base} needs the optimised plans of b1")
         raw = {**params.get("max_pressure", {}), **params.get("fair", {})}
+        if spec.base == "s3_select":  # as for the policies: the test seed picks the training seed
+            trained = params["select"]
+            raw["plan_lights"] = trained[params.get("seed", 0) % len(trained)]
         raw["plan_lights"] = tuple(raw.get("plan_lights", ()))
         main = MaxPressure(
             models, topology, lights, MaxPressureParams(**raw), TimedPlanController(plans)
