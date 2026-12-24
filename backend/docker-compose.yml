@@ -39,6 +39,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?missing - run scripts/init_env.py and use --env-file ../.env}
       JWT_EXPIRE_MIN: ${JWT_EXPIRE_MIN:-480}
       AUTH_USERS: ${AUTH_USERS:?missing - run scripts/init_env.py and use --env-file ../.env}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_USERS: ${FIREBASE_USERS:-}
       V2I_KEYS: ${V2I_KEYS:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       # Live IZUM cameras, observability only (app/cameras.py)

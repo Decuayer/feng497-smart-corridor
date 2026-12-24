@@ -20,7 +20,7 @@ from mqtt.consumer import MqttPublisher, run_consumer
 from pydantic import BaseModel, Field
 from routing import bpr
 
-from . import ai_control, auth, config, registry
+from . import ai_control, auth, config, firebase_auth, registry
 from .contracts.models import CameraFlow
 from .demo import run_demo
 from .hub import Hub
@@ -124,6 +124,36 @@ def login(body: LoginRequest, request: Request):
     auth.clear_failures(ip, body.username)
     token, ttl = auth.create_token(user)
     log.info("login ok user=%s role=%s ip=%s", user.username, user.role, ip)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": ttl,
+        "username": user.username,
+        "role": user.role,
+    }
+
+
+class FirebaseLoginRequest(BaseModel):
+    id_token: str = Field(min_length=20, max_length=4096)
+
+
+@public.post("/auth/firebase")
+def login_firebase(body: FirebaseLoginRequest, request: Request):
+    """Mobile app: exchange a Firebase ID token for the normal backend token."""
+    if not firebase_auth.enabled():
+        raise HTTPException(404, "Firebase sign-in is not enabled")
+    ip = _client_ip(request)
+    auth.check_rate_limit(ip, "firebase")
+    try:
+        user = firebase_auth.user_from_claims(firebase_auth.verify_id_token(body.id_token))
+    except HTTPException as exc:
+        if exc.status_code in (401, 403):
+            auth.record_failure(ip, "firebase")
+        log.warning("firebase login refused status=%s ip=%s", exc.status_code, ip)
+        raise
+    auth.clear_failures(ip, "firebase")
+    token, ttl = auth.create_token(user)
+    log.info("firebase login ok user=%s role=%s ip=%s", user.username, user.role, ip)
     return {
         "access_token": token,
         "token_type": "bearer",

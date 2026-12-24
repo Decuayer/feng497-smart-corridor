@@ -16,6 +16,7 @@ See [README.md](README.md) for the architecture and KPIs, and [shared/contracts/
 | `ai/` | Demir Cücü | MARL signal control, emergency green corridor, forecasting, LLM decision support |
 | `backend/` | Ario Bashiri | FastAPI, MQTT/Mosquitto, WebSocket, REST, BPR routing service |
 | `dashboard/` | Ario Bashiri | React/Next.js operator dashboard |
+| `mobile/` | Ario Bashiri | Flutter operator app |
 | `edge/` | Nihat Efe Kargı | Camera pipeline, YOLOv8-nano/TensorRT, ROI queue estimation |
 | `hardware/` | Tolga Uçar | V2I (RF/LoRa/BLE, HMAC/AES), ESP32 relay board, interlock, watchdog |
 | `analysis/` | Ayça Avcı | Queueing, Webster baseline, BPR/DTA, CO₂, CAPEX/OPEX |

@@ -110,6 +110,7 @@ All results, including the negative ones: [results report v2.0](ai/reports/resul
 ├── analysis/      Queueing models, Webster baseline, BPR/DTA formulation, CO₂ and CAPEX/OPEX (Ayça)
 ├── backend/       FastAPI + MQTT/Mosquitto + WebSocket/REST, BPR routing service (Ario)
 ├── dashboard/     React/Next.js operator dashboard (Ario)
+├── mobile/        Flutter operator app for Android and iOS (Ario)
 ├── edge/          Camera data pipeline, YOLOv8-nano/TensorRT, ROI queue estimation (Nihat)
 ├── hardware/      V2I radio + auth, ESP32 relay board, fail-safe interlock, watchdog (Tolga)
 ├── integration/   Hardware simulators, end-to-end tests, demo stack (Demir)
@@ -177,6 +178,7 @@ Presentation pack (figures, Turkish demo script, slide outline): [`presentation/
 | `simulation/` | see [simulation/README.md](simulation/README.md) | planned |
 | `backend/` | see [backend/README.md](backend/README.md) | in progress |
 | `dashboard/` | see [dashboard/README.md](dashboard/README.md) | in progress |
+| `mobile/` | see [mobile/README.md](mobile/README.md) | in progress |
 | `integration/` | see [integration/README.md](integration/README.md) | in progress |
 | `edge/` | `python edge/prototypes/izum_live_detection.py` (optional AGPL dependency; see [edge/README.md](edge/README.md)) | in progress |
 | `hardware/` | see [hardware/README.md](hardware/README.md) | planned |
@@ -196,7 +198,7 @@ Configuration is read from environment variables. `python3 scripts/init_env.py` 
 | Edge vision: IZUM camera data pipeline, synthetic images, YOLOv8-nano/TensorRT, ROI queue estimation | Nihat Efe Kargı (EEE) | `edge/` |
 | V2I (RF/LoRa/BLE, HMAC/AES), ESP32 relay board, fail-safe interlock, watchdog | Tolga Uçar (EEE) | `hardware/` |
 | Queueing models, Webster baseline, BPR/DTA formulation, fuel/CO₂ and CAPEX/OPEX analysis | Ayça Avcı (IE) | `analysis/` |
-| Mobile app (map and dynamic routing, crowd-sourced GPS telemetry) | **TBD owner** | — (no folder yet) |
+| Mobile operator app (Flutter) | Ario Bashiri (CE) | `mobile/` |
 
 **Supervisor:** Assoc. Prof. Dr. Mehmet Türkan.
 

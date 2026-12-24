@@ -31,7 +31,7 @@ def test_versioned_paths_are_documented_and_old_ones_still_work(client):
 
 def test_every_versioned_endpoint_except_login_needs_a_token(client):
     for path, methods in client.get("/openapi.json").json()["paths"].items():
-        if not path.startswith(V1) or path == f"{V1}/auth/login":
+        if not path.startswith(V1) or path in (f"{V1}/auth/login", f"{V1}/auth/firebase"):
             continue
         for method in methods:
             url = path.replace("{iid}", "lozan").replace("{link_id}", "x")
