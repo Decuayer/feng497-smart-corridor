@@ -191,9 +191,9 @@ class CameraHealth(BaseModel):
         extra='forbid',
     )
     source: Annotated[
-        Literal['live_izum', 'synthetic'],
+        Literal['live_izum', 'recorded_izum', 'synthetic'],
         Field(
-            description='live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.'
+            description='live_izum = analysed pictures of a public IZUM camera. recorded_izum = numbers of an earlier recording of such a camera, replayed (DRAFT); never live. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.'
         ),
     ]
     camera_id: Annotated[
@@ -482,9 +482,9 @@ class CameraObservation(BaseModel):
         extra='forbid',
     )
     source: Annotated[
-        Literal['live_izum', 'synthetic'],
+        Literal['live_izum', 'recorded_izum', 'synthetic'],
         Field(
-            description='live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.'
+            description='live_izum = analysed pictures of a public IZUM camera. recorded_izum = numbers of an earlier recording of such a camera, replayed (DRAFT); never live. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.'
         ),
     ]
     camera_id: Annotated[
@@ -515,6 +515,12 @@ class CameraObservation(BaseModel):
             description='Arrival of the picture at the edge (the camera clock is about 50 s behind).'
         ),
     ]
+    recorded_at: Annotated[
+        AwareDatetime | None,
+        Field(
+            description='DRAFT, only with source recorded_izum and required there: when the replayed picture was taken (UTC).'
+        ),
+    ] = None
     frame_age_ms: Annotated[
         int, Field(description='From arrival to the end of inference.', ge=0)
     ]

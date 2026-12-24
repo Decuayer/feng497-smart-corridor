@@ -631,6 +631,10 @@ h3 {
   color: color-mix(in srgb, var(--accent) 75%, var(--text));
   background: color-mix(in srgb, var(--accent) 12%, var(--card));
 }
+.prov-rec {
+  color: color-mix(in srgb, var(--ok) 75%, var(--text));
+  background: color-mix(in srgb, var(--ok) 12%, var(--card));
+}
 .prov-synth {
   color: color-mix(in srgb, var(--warn) 75%, var(--text));
   background: color-mix(in srgb, var(--warn) 12%, var(--card));
@@ -1402,4 +1406,12 @@ select:focus-visible {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 5px 8px;
+}
+
+.plain-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0 32px;
+  font-size: 1.05rem;
+  line-height: 1.6;
 }

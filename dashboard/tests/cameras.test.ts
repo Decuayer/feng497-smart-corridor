@@ -21,11 +21,15 @@ import {
   NOT_DETECTABLE,
   pairLiveVsSim,
   provenanceLabel,
+  recordedText,
+  defaultCamera,
   queueText,
+  type CameraEntry,
   type CameraStore,
   roundTicks,
 } from "../src/lib/cameras";
 import type {
+  CameraProvenance,
   CameraHealthEvent,
   CameraLaneReading,
   CameraView,
@@ -395,5 +399,26 @@ describe("flow counts", () => {
     expect(out.rows[0].classes).toContain("28");
     expect(out.rows[1].classes).toBe("—");
     expect(flowBinText(bin)).toMatch(/^5-min bin from .*96 % observed, 1 gap$/);
+  });
+});
+
+describe("recorded cameras", () => {
+  it("are neither live nor synthetic and carry the original time", () => {
+    const p = { source: "recorded_izum", synthetic: false } as CameraProvenance;
+    expect(provenanceLabel(p)).toBe("RECORDED · IZUM camera");
+    expect(provenanceLabel({ ...p, synthetic: true })).toBe("SYNTHETIC");
+    expect(recordedText("2026-12-18T09:03:20Z")).toBe("2026-12-18 12:03:20");
+    expect(recordedText(null)).toBeNull();
+  });
+  it("come before synthetic ones and after live ones", () => {
+    const e = (id: string, source: string) =>
+      ({
+        view: { camera_id: id, provenance: { source, synthetic: source === "synthetic" } },
+      }) as unknown as CameraEntry;
+    const [s, r, l] = [e("s", "synthetic"), e("r", "recorded_izum"), e("l", "live_izum")];
+    expect(defaultCamera([s, r, l])).toBe(l);
+    expect(defaultCamera([s, r])).toBe(r);
+    expect(defaultCamera([s])).toBe(s);
+    expect(defaultCamera([])).toBeUndefined();
   });
 });

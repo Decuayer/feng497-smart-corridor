@@ -31,9 +31,9 @@ export interface ContractTypes {
  */
 export interface CameraHealth {
   /**
-   * live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.
+   * live_izum = analysed pictures of a public IZUM camera. recorded_izum = numbers of an earlier recording of such a camera, replayed (DRAFT); never live. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.
    */
-  source: "live_izum" | "synthetic";
+  source: "live_izum" | "recorded_izum" | "synthetic";
   /**
    * IZUM camera id from edge/configs/cameras.yaml. Must equal the {camera_id} of the topic.
    */
@@ -90,9 +90,9 @@ export interface CameraSampling {
  */
 export interface CameraObservation {
   /**
-   * live_izum = analysed pictures of a public IZUM camera. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.
+   * live_izum = analysed pictures of a public IZUM camera. recorded_izum = numbers of an earlier recording of such a camera, replayed (DRAFT); never live. synthetic = generated (demo, bench simulator, edge soak with a fake server or stub detector). Receivers require synthetic here exactly when the envelope has synthetic: true.
    */
-  source: "live_izum" | "synthetic";
+  source: "live_izum" | "recorded_izum" | "synthetic";
   /**
    * IZUM camera id from edge/configs/cameras.yaml. Must equal the {camera_id} of the topic.
    */
@@ -112,6 +112,10 @@ export interface CameraObservation {
    * Arrival of the picture at the edge (the camera clock is about 50 s behind).
    */
   frame_captured_at: string;
+  /**
+   * DRAFT, only with source recorded_izum and required there: when the replayed picture was taken (UTC).
+   */
+  recorded_at?: string;
   /**
    * From arrival to the end of inference.
    */

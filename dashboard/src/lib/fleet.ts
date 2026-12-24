@@ -11,10 +11,13 @@ export function cameraMode(view: CameraView): CameraMode {
   return view.sampling?.mode ?? "stream";
 }
 
-/** "Live stream" or "Snapshot · every ~13 min". */
+/** "Live stream", "Replay of a recording", "Test stream" or "Snapshot · every ~13 min". */
 export function refreshText(view: CameraView): string {
   const s = view.sampling;
-  if (!s || s.mode === "stream") return "Live stream";
+  if (!s || s.mode === "stream") {
+    if (view.provenance?.source === "recorded_izum") return "Replay of a recording";
+    return view.provenance?.synthetic ? "Test stream" : "Live stream";
+  }
   return `Snapshot · every ~${formatDuration(s.expected_interval_s)}`;
 }
 

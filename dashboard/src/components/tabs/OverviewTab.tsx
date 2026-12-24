@@ -143,8 +143,9 @@ export function OverviewTab({
             <tr>
               <td>Cameras</td>
               <td>
-                real public IZUM streams or a synthetic test feed, labelled LIVE or SYNTHETIC on
-                every camera; numbers only, never used for signal control
+                real public IZUM streams, a replayed recording or a synthetic test feed, labelled
+                LIVE, RECORDED or SYNTHETIC on every camera; numbers only, never used for signal
+                control
               </td>
             </tr>
             <tr>

@@ -17,6 +17,7 @@ import {
   NOT_DETECTABLE_HINT,
   NOT_ESTIMATED_HINT,
   provenanceLabel,
+  recordedText,
   queueText,
   ESTIMATE,
   type CameraEntry,
@@ -31,8 +32,19 @@ import { Empty } from "./Card";
 
 export function ProvenanceBadge({ entry }: { entry: CameraEntry | undefined }) {
   const label = provenanceLabel(entry?.view.provenance);
-  const kind = label === "LIVE · IZUM camera" ? "live" : label === "SYNTHETIC" ? "synth" : "none";
-  return <span className={`prov prov-${kind}`}>{label}</span>;
+  const kind = {
+    "LIVE · IZUM camera": "live",
+    "RECORDED · IZUM camera": "rec",
+    SYNTHETIC: "synth",
+    "NO DATA YET": "none",
+  }[label];
+  const at = recordedText(entry?.view.observation?.recorded_at);
+  return (
+    <span className={`prov prov-${kind}`}>
+      {label}
+      {at ? ` · ${at}` : ""}
+    </span>
+  );
 }
 
 /** Up to this many cameras the card has its own picker; a fleet is picked in the table. */

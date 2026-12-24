@@ -26,8 +26,8 @@ from corridor_ai.decision_support.llm_client import LLMClient, LLMError
 from corridor_ai.decision_support.prompts import messages, retry_message
 
 SEV_RANK = {"critical": 0, "warning": 1, "info": 2}
-KIND_RANK = {"accident": 0, "lane_closure": 1, "other": 2, "emergency": 3, "sensor_fault": 4,
-             "forecast": 5, "congestion": 6}  # fmt: skip
+KIND_RANK = {"accident": 0, "lane_closure": 1, "other": 2, "fallback": 2, "emergency": 3,
+             "sensor_fault": 4, "forecast": 5, "congestion": 6}  # fmt: skip
 
 
 def _m(hhmm: str) -> int:
@@ -94,7 +94,7 @@ def template_briefing(sheet: FactSheet, max_alerts: int = 12) -> dict[str, Any]:
             alerts.append({"_kind": f.kind, "intersection_id": iid, "severity": "info",
                            "time_range": _span(f),
                            "fact_ids": [f.fact_id], "text": text})  # fmt: skip
-        elif f.kind in ("sensor_fault", "other", "forecast"):
+        elif f.kind in ("sensor_fault", "fallback", "other", "forecast"):
             iid = f.intersection_ids[0] if f.intersection_ids else None
             sev = "info" if f.kind == "sensor_fault" else "warning"
             alerts.append({"_kind": f.kind, "intersection_id": iid, "severity": sev,

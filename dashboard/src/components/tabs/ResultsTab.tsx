@@ -9,6 +9,7 @@ import {
   type Baseline,
   changeText,
   meaning,
+  plainSummary,
   type ResultsV2,
   signed,
   type SortKey,
@@ -85,7 +86,7 @@ function CompareTable({
               {x.cell.mean.toFixed(1)} ± {x.cell.ci95.toFixed(1)}
             </td>
             <td>{x.vs ? changeText(x.vs, m.unit) : "baseline"}</td>
-            <td>{x.vs ? verdictText(x.vs.verdict) : ""}</td>
+            <td>{x.vs ? verdictText(x.vs, m.better) : ""}</td>
           </tr>
         ))}
       </tbody>
@@ -119,8 +120,33 @@ export function ResultsTab() {
   const source = `Source: ${r.meta.source}; ${r.meta.runs} runs, seeds ${r.meta.seeds[0]}–${r.meta.seeds.at(-1)}.`;
   const show = { r, scenario, metric, base };
 
+  const plain = plainSummary(r);
+
   return (
     <>
+      <Card
+        title="The results in one minute"
+        sub={`Better traffic light control (${name(r.meta.package)}) against today's fixed plans, on the same simulated traffic.`}
+      >
+        <div className="plain-summary">
+          <div>
+            <h4>What gets better</h4>
+            <ul>
+              {plain.good.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4>What does not</h4>
+            <ul>
+              {plain.bad.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Card>
       <Card
         title="Scorecard: proposal targets"
         sub={`Recommended strategy: ${name(r.meta.package)}. Simulation only, not measured in the street.`}
@@ -211,7 +237,8 @@ export function ResultsTab() {
         <p className="sub">
           How to read this: {r.metrics[metric].better} is better. ± is the 95 % confidence interval
           over the seeds. &quot;Clearly&quot; means p &lt; 0.05 after the Holm correction for all
-          strategies and scenarios. Click a column to sort.
+          strategies and scenarios; &quot;likely&quot; means the interval excludes zero but this
+          stricter test is not passed. Click a column to sort.
         </p>
         <CompareTable table={r.strategies} {...show} />
         <p>
@@ -246,7 +273,7 @@ export function ResultsTab() {
                   <th scope="row">{CASE_TEXT[x.case] ?? x.case.replace(/_/g, " ")}</th>
                   {[x.vs_b0, x.vs_b1, x.vs_normal].map((c, i) => (
                     <td key={i}>
-                      {changeText(c)} <div className="sub">{verdictText(c.verdict)}</div>
+                      {changeText(c)} <div className="sub">{verdictText(c)}</div>
                     </td>
                   ))}
                 </tr>
@@ -284,8 +311,7 @@ export function ResultsTab() {
                     {Math.round(e.base_s)} → {Math.round(e.time_s)} s
                   </td>
                   <td>
-                    {changeText(e.change)}{" "}
-                    <div className="sub">{verdictText(e.change.verdict)}</div>
+                    {changeText(e.change)} <div className="sub">{verdictText(e.change)}</div>
                   </td>
                   <td>{signed(e.ceiling_pct)} %</td>
                   <td>{Math.round(e.share_of_ceiling_pct)} %</td>

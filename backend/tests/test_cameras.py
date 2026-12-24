@@ -106,6 +106,32 @@ def logs(ws):
     return [d for d in ws.of("log") if d["event_type"].startswith("sensor_")]
 
 
+def test_a_recording_is_labelled_with_its_own_time_and_never_live(rig):
+    hub, _, _, _, feed, _ = rig
+    msg = obs()
+    msg["payload"].update(source="recorded_izum", recorded_at="2026-12-18T09:03:20Z")
+    feed(topic("observation"), msg)
+    view = hub.cameras.detail(CAM).model_dump(mode="json")
+    assert view["provenance"] == {
+        "source": "recorded_izum",
+        "synthetic": False,
+        "label": "RECORDED · IZUM camera",
+    }
+    assert view["observation"]["recorded_at"].startswith("2026-12-18T09:03:20")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"source": "recorded_izum"}, {"source": "live_izum", "recorded_at": "2026-12-18T09:03:20Z"}],
+)
+def test_a_recording_without_its_time_or_a_live_picture_with_one_is_rejected(rig, change):
+    hub, _, _, _, feed, _ = rig
+    msg = obs()
+    msg["payload"].update(change)
+    feed(topic("observation"), msg)
+    assert hub.cameras.metrics()["messages_rejected"] == 1
+
+
 # ---- parsing and rejection ----------------------------------------------------------------
 def test_examples_are_accepted_and_keep_null(rig):
     hub, ws, _, _, feed, _ = rig
@@ -867,3 +893,26 @@ def test_unknown_or_zero_emergency_counts_say_nothing(rig):
     feed(topic("observation"), obs(counts_by_class=counts | {"ambulance": 0, "fire_truck": 0}))
     tick(1.0)
     assert _seen(ws) == []
+
+
+def test_replayed_recording_follows_the_contract_and_starts_again(rig):
+    hub, _, _, _, feed, _ = rig
+    fake = _fake_camera()
+    cam = dict(fake.CAMERAS["tekel-meydani"])
+    lane = cam["lanes"][0]["lane_id"]
+    cam["recording"] = {
+        "session": "s",
+        "start": "2026-12-18T09:00:49Z",
+        "seconds": [[0, {"car": 3}, {lane: [2, 1]}], [2, {"car": 5}, {lane: [4, 4]}]],
+    }
+    seen = []
+    for t in (0.0, 1.0, 2.5, 3.0):  # second 1 has no picture; 3 is the start again
+        msg = fake.recorded_observation(cam, t)
+        assert msg["synthetic"] is False and "flow" not in msg["payload"]
+        feed(topic("observation"), msg)
+        view = hub.cameras.detail("tekel-meydani").model_dump(mode="json")
+        seen.append(
+            (view["observation"]["lanes"][0]["stopped"], view["observation"]["recorded_at"][17:19])
+        )
+    assert seen == [(1, "49"), (1, "50"), (4, "51"), (1, "49")]
+    assert hub.cameras.metrics()["messages_rejected"] == 0

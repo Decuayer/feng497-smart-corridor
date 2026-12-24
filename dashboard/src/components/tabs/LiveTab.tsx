@@ -14,6 +14,7 @@ import { ShadowPanel } from "@/components/ShadowPanel";
 import { SignalPanel } from "@/components/SignalPanel";
 import { StatusList } from "@/components/StatusList";
 import { TwinMapCard } from "@/components/TwinMapCard";
+import { defaultCamera } from "@/lib/cameras";
 import { API_URL } from "@/lib/config";
 import { activePreclears } from "@/lib/greenwave";
 import { prettyId } from "@/lib/locations";
@@ -45,7 +46,8 @@ export function LiveTab({ traffic, cams }: { traffic: TrafficStream; cams: Camer
   const selected = picked ?? views[0]?.intersection_id ?? null; // default: the first one
 
   const selView = views.find((v) => v.intersection_id === selected);
-  const selCamera = cams.cameras.find((c) => c.view.camera_id === pickedCamera) ?? cams.cameras[0];
+  const selCamera =
+    cams.cameras.find((c) => c.view.camera_id === pickedCamera) ?? defaultCamera(cams.cameras);
   // The camera of the selected light, for the live-vs-simulation panel (the picked one first).
   const atSelected = cams.cameras.filter((c) => c.view.intersection?.id === selected);
   const selectedLightCamera =
@@ -191,8 +193,8 @@ export function LiveTab({ traffic, cams }: { traffic: TrafficStream; cams: Camer
       </Card>
       <div className="grid g-2 g-top">
         <Card
-          title="Live cameras"
-          sub="Public IZUM cameras analysed at the edge: numbers only, never used for signal control."
+          title="Camera"
+          sub="Numbers only, never used for signal control. The label says whether they are live, recorded or synthetic."
         >
           <LiveCameras
             cameras={cams.cameras}
@@ -205,11 +207,7 @@ export function LiveTab({ traffic, cams }: { traffic: TrafficStream; cams: Camer
           />
         </Card>
         <Card
-          title={
-            selected
-              ? `Live camera vs simulation: ${prettyId(selected)}`
-              : "Live camera vs simulation"
-          }
+          title={selected ? `Camera vs simulation: ${prettyId(selected)}` : "Camera vs simulation"}
           sub="Camera lanes next to the simulated approach queues, paired by lane map id. Two sources, never merged."
         >
           <LiveVsSimPanel

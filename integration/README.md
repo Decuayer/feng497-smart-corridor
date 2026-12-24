@@ -91,3 +91,7 @@ PowerShell: activate with `integration\.venv\Scripts\Activate.ps1`; the other co
 **Limits.** It shows the logic, not the electronics: the 35 ms reaction time of the interlock can only be measured on the real board. The conflict matrix is derived from the phase plans, and the local plan has fixed greens instead of adaptive Webster (both **ASSUMPTION**, Tolga decides). A hanging board still reports its state, which a real one may not.
 
 `fake_v2i` is a radio only. For each trip the bridge adds a vehicle to SUMO, which gets the green wave. That vehicle drives at SUMO's speed, so the position on the dashboard (from the radio) and the green lights can differ. For a synchronised demo, let the bridge send its own ambulance: `kill -USR1 <pid>`.
+
+## Broker benchmark
+
+`bench/mqtt_throughput.py` measures the MQTT broker against the proposal's limit of 500 messages per second. It needs a broker of its own (commands in the file), never the demo's. Result of 2026-12-24 on the development computer: 2,000 messages/s of 2.2 kB with QoS 1, none lost, p95 delay 1.3 ms ([data](bench/mqtt_throughput.json)). This is not a field network.

@@ -44,7 +44,7 @@ export function LiveVsSimPanel({
   const age = ageSeconds(camera, now);
   const ageText = age === null ? "age unknown" : `${formatDuration(age)} old`;
   const source =
-    live === "LIVE · IZUM camera" ? live : live === "SYNTHETIC" ? "SYNTHETIC camera" : "Camera";
+    live === "SYNTHETIC" ? "SYNTHETIC camera" : live === "NO DATA YET" ? "Camera" : live;
   const liveHead = current ? source : `${source} · last known · ${ageText}`;
   const estimate = rows.some((r) => r.live?.estimate);
   const queueHead = `Longest lane queue${estimate ? ` (${ESTIMATE})` : ""}`;

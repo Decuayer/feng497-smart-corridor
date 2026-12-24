@@ -50,7 +50,22 @@ export type ProvenanceLabel = CameraProvenance["label"] | "NO DATA YET";
 /** Always shown next to camera numbers. Anything not proven live counts as synthetic. */
 export function provenanceLabel(p: CameraProvenance | null | undefined): ProvenanceLabel {
   if (!p) return "NO DATA YET";
-  return p.source === "live_izum" && !p.synthetic ? "LIVE · IZUM camera" : "SYNTHETIC";
+  if (p.synthetic) return "SYNTHETIC";
+  if (p.source === "live_izum") return "LIVE · IZUM camera";
+  return p.source === "recorded_izum" ? "RECORDED · IZUM camera" : "SYNTHETIC";
+}
+
+/** Shown first: a live camera, else a recorded one, else the first of the list. */
+export function defaultCamera(cameras: CameraEntry[]): CameraEntry | undefined {
+  const of = (label: ProvenanceLabel) =>
+    cameras.find((c) => provenanceLabel(c.view.provenance) === label);
+  return of("LIVE · IZUM camera") ?? of("RECORDED · IZUM camera") ?? cameras[0];
+}
+
+/** "2026-12-18 12:03:20" (Izmir time) of a replayed picture; null for anything else. */
+export function recordedText(at: string | null | undefined): string | null {
+  if (!at) return null;
+  return new Date(at).toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" });
 }
 
 /** How many cameras send generated numbers, in words; null when none does. */

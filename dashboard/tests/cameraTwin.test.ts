@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   accuracyText,
   cameraSession,
+  comparisonRows,
+  comparisonText,
+  minuteRows,
   type CameraTwin,
   type CountScore,
 } from "../src/lib/cameraTwin";
@@ -40,5 +44,25 @@ describe("camera twin data", () => {
     expect(accuracyText({ ...a, all: score({ automatic: 55, count_error_pct: 10 }) })).toContain(
       "10 % too many",
     );
+  });
+  it("shows streets, not SUMO ids, for the published recording", () => {
+    const d = JSON.parse(readFileSync("tests/fixtures/camera_twin.json", "utf-8")) as CameraTwin;
+    const rec = cameraSession(d, undefined)!;
+    for (const r of comparisonRows(rec)) expect(r.street).not.toMatch(/\d{6}/);
+    const rows = minuteRows(rec, "vehicles");
+    expect(rows.length).toBeGreaterThan(5);
+    expect(rows[0]).toHaveProperty("Talatpaşa Bulvarı");
+  });
+  it("says how far the simulation is from the count", () => {
+    const e = {
+      street: "S",
+      counted_vph: 400,
+      counted_range_vph: [300, 500] as [number, number],
+      twin_vph: 200,
+      twin_range_vph: [100, 300] as [number, number],
+      without_camera_vph: 900,
+    };
+    expect(comparisonText(e)).toContain("50 % below the count");
+    expect(comparisonText({ ...e, twin_vph: 390 })).toContain("close to the count (-2 %)");
   });
 });

@@ -4,6 +4,12 @@
     python fake_camera.py --host localhost --rate 2
     python fake_camera.py --outage-every 120 --outage-s 15   # a simulated outage now and then
     python fake_camera.py --fleet 60 --snapshot-every 20     # a synthetic camera fleet
+    python fake_camera.py --recorded SESSION.replay.json     # that camera replays a recording
+
+A recording (edge: corridor_edge.flow.publish) holds only numbers: vehicles present and stopped
+per lane and second, counted in real pictures. It is sent as `recorded_izum` with the original
+time in `recorded_at`, runs in real time and starts again at its end. It carries no `flow` block,
+so it never changes the demand of the simulation.
 
 Camera fleet (docs/decisions/0007-camera-fleet.md): every registry camera is simulated in its
 registry sampling mode. Stream cameras send --rate observations per second over their own MQTT
@@ -26,7 +32,7 @@ import signal
 import time
 import uuid
 import zlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import paho.mqtt.client as mqtt  # installed with aiomqtt
@@ -47,6 +53,7 @@ def now_iso() -> str:
 
 
 def envelope(type_: str, payload: dict) -> dict:
+    synthetic = payload["source"] == "synthetic"
     message_id = str(uuid.uuid4())
     return {
         "message_id": message_id,
@@ -55,14 +62,14 @@ def envelope(type_: str, payload: dict) -> dict:
         "source": "fake-camera",
         "timestamp": now_iso(),
         "correlation_id": message_id,
-        "synthetic": True,
+        "synthetic": synthetic,
         "payload": payload,
     }
 
 
 def camera_part(cam: dict) -> dict:
     return {
-        "source": "synthetic",
+        "source": "recorded_izum" if cam.get("recording") else "synthetic",
         "camera_id": cam["camera_id"],
         "camera_ids": [cam["camera_id"]],
         "intersection": cam["intersection"],
@@ -124,6 +131,53 @@ def observation(cam: dict, t: float, sampling: dict | None = None) -> dict:
             "conf": 0.25,
         },
         "timing": {"inference_ms": round(random.uniform(12, 30), 1)},
+    }
+    if sampling:
+        body["sampling"] = sampling
+    return envelope("camera_observation", body)
+
+
+def recorded_observation(cam: dict, t: float, sampling: dict | None = None) -> dict:
+    rec = cam["recording"]
+    rows = rec["seconds"]
+    second = int(t) % (rows[-1][0] + 1)  # from the start again at the end
+    _, classes, present = max((r for r in rows if r[0] <= second), key=lambda r: r[0])
+    lanes = []
+    for lane in cam.get("lanes", []):
+        count, stopped = present.get(lane["lane_id"], [0, 0])
+        lanes.append(
+            {
+                "id": lane["lane_id"],
+                "approach": lane["approach"],
+                "direction": lane["direction"],
+                "count": count,
+                "by_class": {},  # not in the recording
+                "stopped": stopped,
+                "queue_m": round(stopped * 7.5, 1),
+                "queue_method": "count_x_spacing",
+            }
+        )
+    start = datetime.fromisoformat(rec["start"].replace("Z", "+00:00"))
+    taken = (start + timedelta(seconds=second)).isoformat().replace("+00:00", "Z")
+    counts = {c: classes.get(c, 0) for c in SUPPORTS} | {"ambulance": None, "fire_truck": None}
+    body = camera_part(cam) | {
+        "frame_captured_at": now_iso(),
+        "recorded_at": taken,
+        "frame_age_ms": 0,
+        "health": {"state": "ONLINE", "fps": 1.0, "availability": 1.0},
+        "counts_by_class": counts,
+        "stopped": sum(x["stopped"] for x in lanes),
+        "detections": [],
+        "lanes": lanes,
+        "model": {
+            "name": "recording",
+            "weights_hash": None,
+            "supports": SUPPORTS,
+            "device": "none",
+            "imgsz": 640,
+            "conf": 0.25,
+        },
+        "timing": {"inference_ms": 0.0},
     }
     if sampling:
         body["sampling"] = sampling
@@ -215,7 +269,8 @@ class FakeCamera:
         print(f"{self.cam['camera_id']}: {state} ({reason})", flush=True)
 
     def observe(self, t: float) -> None:
-        msg = json.dumps(observation(self.cam, t, self.sampling))
+        make = recorded_observation if self.cam.get("recording") else observation
+        msg = json.dumps(make(self.cam, t, self.sampling))
         self.client.publish(f"{self.topic}/observation", msg, qos=0)
 
     def stop(self) -> None:
@@ -246,7 +301,12 @@ def main() -> None:
     )
     ap.add_argument("--outage-every", type=float, default=120.0, help="0 = never")
     ap.add_argument("--outage-s", type=float, default=15.0)
+    ap.add_argument("--recorded", default="", help="replay file of one camera; empty = none")
     args = ap.parse_args()
+    if args.recorded:
+        rec = json.loads(Path(args.recorded).read_text("utf-8"))
+        CAMERAS[rec["camera_id"]]["recording"] = rec
+        print(f"{rec['camera_id']}: RECORDED, session {rec['session']}", flush=True)
     args.cameras = args.cameras if args.cameras is not None else fleet(args.fleet)
     if args.rate <= 0 or args.snapshot_every < 1:
         raise SystemExit("--rate must be positive and --snapshot-every at least 1")
@@ -273,7 +333,7 @@ def main() -> None:
             t = time.time() - t0
             down = in_outage(t, args.outage_every, args.outage_s)
             for cam in cameras:
-                if down:
+                if down and not cam.cam.get("recording"):
                     cam.set_state("OFFLINE", "simulated_outage")
                     continue
                 if cam.state != "STARTING":

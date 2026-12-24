@@ -143,7 +143,16 @@ const VERDICT: Record<Verdict, string> = {
   "no clear difference": "= no clear difference",
   "too few runs": "? too few runs",
 };
-export const verdictText = (v: Verdict) => VERDICT[v];
+/** The 95 % interval leaves out zero, but the corrected test (the registered rule) is not passed. */
+export const isLikely = (c: Comparison) =>
+  c.verdict === "no clear difference" && Math.abs(c.diff) > c.ci95;
+
+/** The verdict in words. A likely change is named with its direction, never as "no difference". */
+export function verdictText(c: Comparison, better: "less" | "more" = "less"): string {
+  if (!isLikely(c)) return VERDICT[c.verdict];
+  const good = c.diff < 0 === (better === "less");
+  return `${good ? "△ likely better" : "▽ likely worse"}, not proven`;
+}
 
 export interface TableRow {
   strategy: string;
@@ -181,6 +190,8 @@ export function meaning(r: ResultsV2, scenario: string, metric: string, base: Ba
   const what = r.metrics[metric].label.toLowerCase();
   const than = base === "b0" ? "today's plans (B0)" : "re-timed fixed plans (B1)";
   if (c.verdict === "too few runs") return `Too few runs to say anything about ${what}.`;
+  if (isLikely(c))
+    return `The recommended strategy probably changes ${what} by ${changeText(c, r.metrics[metric].unit)} against ${than} (${verdictText(c, r.metrics[metric].better)}).`;
   if (c.verdict === "no clear difference")
     return `For ${what}, the runs show no clear difference between the recommended strategy and ${than}.`;
   return `The recommended strategy changes ${what} by ${changeText(c, r.metrics[metric].unit)} against ${than}: clearly ${c.verdict} in the simulation.`;
@@ -213,7 +224,58 @@ export function headlines(r: ResultsV2 | null): { problem: Headline[]; effect: H
     .map((k) => ({
       label: label(k),
       value: changeText(best[k].vs.b0, r.metrics[k].unit),
-      note: verdictText(best[k].vs.b0!.verdict),
+      note: verdictText(best[k].vs.b0!, r.metrics[k].better),
     }));
   return { problem, effect };
+}
+
+/** The answer in one minute: good news and bad news, every number from the results file. */
+export function plainSummary(r: ResultsV2): { good: string[]; bad: string[] } {
+  const p = r.meta.package;
+  const cell = (metric: string) => r.strategies[r.meta.primary]?.[p]?.[metric];
+  const vs = (metric: string) => cell(metric)?.vs.b0;
+  const good: string[] = [];
+  const bad: string[] = [];
+  const add = (c: Comparison | undefined, text: (x: string) => string) => {
+    if (!c || c.pct === null) return;
+    const x = `${Math.abs(Math.round(c.pct))} %`;
+    if (c.verdict === "better") good.push(text(x));
+    else if (c.verdict === "worse") bad.push(text(x));
+  };
+  const word = (c: Comparison | undefined) => ((c?.pct ?? 0) < 0 ? "less" : "more");
+  add(vs("delay"), (x) => `Drivers lose ${x} ${word(vs("delay"))} time in the evening peak.`);
+  add(
+    vs("throughput"),
+    (x) => `${x} ${word(vs("throughput"))} vehicles finish their trip in the same time.`,
+  );
+  add(vs("co2"), (x) => `The network emits ${x} ${word(vs("co2"))} CO₂.`);
+  const trip = r.emergency.find(
+    (e) => e.scenario === r.meta.primary && e.strategy === "b0" && e.variant === "wave",
+  );
+  if (trip)
+    good.push(
+      `With a green wave an ambulance needs ${Math.round(trip.time_s)} s instead of ${Math.round(trip.base_s)} s${trip.target_met ? "" : " (the target, half the time, is missed)"}.`,
+    );
+  const side = vs("side_street");
+  if (side && side.pct !== null && side.pct > 0) {
+    const sure = side.verdict === "worse" ? "" : isLikely(side) ? " probably" : " may";
+    const retimed = cell("side_street")?.vs.b1;
+    bad.push(
+      `Side streets${sure} wait longer: ${signed(side.pct, 0)} % for the slowest vehicles against today's plans` +
+        (retimed?.verdict === "worse" && retimed.pct !== null
+          ? `, and clearly longer than with re-timed plans (${signed(retimed.pct, 0)} %).`
+          : "."),
+    );
+  }
+  for (const k of r.scorecard)
+    if (k.status === "not_met" && k.measured_pct !== undefined)
+      bad.unshift(
+        `${k.kpi}: ${signed(k.measured_pct, 0)} %, the target was ${k.target.replace(/^.*\((.*)\)$/, "$1")}.`,
+      );
+  const n = (status: ScoreRowV2["status"]) => r.scorecard.filter((s) => s.status === status).length;
+  bad.push(
+    `Of ${r.scorecard.length} proposal targets ${n("met")} fully met, ${n("partial")} partly, ${n("not_met")} missed, ${n("pending")} still open.`,
+  );
+  bad.push("All of this is a simulation, not a measurement in the street.");
+  return { good, bad };
 }

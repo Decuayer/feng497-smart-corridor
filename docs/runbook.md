@@ -84,7 +84,7 @@ $env:DEMO_SPEED = "4"; docker compose --profile demo up -d
 | Forged request | `docker compose run --rm fake-v2i --attack replay` | Event log: "V2I frame rejected". Others: `tampered`, `unknown-key`, `stolen-id`, `stale` |
 | Safe fallback | `docker compose stop backend`, later `docker compose start backend` | Dashboard "Disconnected", then the events of the outage |
 | Briefing | Wait for `BRIEFING_INTERVAL_S` (60 s) | Summary with fact numbers that can be looked up |
-| Camera observability | Dashboard, section "Live cameras" | The synthetic camera fleet (every registry camera, labelled **SYNTHETIC**, from the `fake-camera` service): the map groups them when zoomed out, the "Camera fleet" table filters and sorts them, `tekel-meydani` has the lane table, queue chart and "Live camera vs simulation" panel. Never used for control |
+| Camera observability | Dashboard, section "Camera fleet" | Every registry camera from the `fake-camera` service, labelled **SYNTHETIC**, and `tekel-meydani` replaying a real session, labelled **RECORDED** with its date and time: the map groups them when zoomed out, the "Camera fleet" table filters and sorts them, `tekel-meydani` has the lane table, queue chart and "Camera vs simulation" panel. Never used for control |
 | Pilot candidates | Map card, tick "Pilot candidates (proposal)" | Proposed extension boxes and candidate junctions from `edge/reports/pilot_candidates/` |
 | Camera outage | `docker compose stop fake-camera`, later `docker compose start fake-camera` | Camera OFFLINE, values marked "last known", one `sensor_offline` and one `sensor_online` event; no intersection changes |
 
@@ -96,7 +96,7 @@ The fallback itself is visible in the controllers' reports, not on the dashboard
 
 ## Live cameras (observability only)
 
-The dashboard's "Live cameras" section shows IZUM camera numbers next to the simulation. They are never used for signal control, and live and synthetic data are always labelled (`LIVE · IZUM camera` or `SYNTHETIC`). The stacks run the synthetic `fake-camera` service: the whole registry fleet, `tekel-meydani` as a 2 Hz stream and the others as snapshot cameras every 30 s (`--fleet`, `--snapshot-every`), with a 15 s outage every 2 minutes. The backend flags a camera STALE after max(`CAMERA_STALE_AFTER_S` (10 s), `CAMERA_STALE_K` (2.5) × its expected interval) without an observation.
+The dashboard's camera section shows IZUM camera numbers next to the simulation. They are never used for signal control, and the source is always labelled (`LIVE · IZUM camera`, `RECORDED · IZUM camera` with the original time, or `SYNTHETIC`). `make demo` replays the newest session of `edge/reports/flows/sessions/`; `DEMO_CAMERA_RECORDING=none make demo` shows synthetic cameras only. The stacks run the synthetic `fake-camera` service: the whole registry fleet, `tekel-meydani` as a 2 Hz stream and the others as snapshot cameras every 30 s (`--fleet`, `--snapshot-every`), with a 15 s outage every 2 minutes. The backend flags a camera STALE after max(`CAMERA_STALE_AFTER_S` (10 s), `CAMERA_STALE_K` (2.5) × its expected interval) without an observation.
 
 **Backend demo mode** (`DEMO_MODE=true`, no Docker) also has a synthetic camera fleet (`DEMO_CAMERA_FLEET`, `DEMO_SNAPSHOT_INTERVAL_S`; about one snapshot camera in ten stays OFFLINE). By default the fleet goes STALE and then OFFLINE for 60 s every 5 minutes, so every state can be shown. For a presentation, keep it ONLINE:
 
