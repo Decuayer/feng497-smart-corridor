@@ -143,6 +143,15 @@ def _boundary(node) -> bool:
     return len(nb - {node.getID()}) == 1
 
 
+def cordon(node) -> bool:
+    """A boundary node where the road really ends. `_boundary` also accepts a one-way street that
+    was cut in two inside a joined junction: both halves touch the same junction. Such a street
+    is recognised by its OSM way, which arrives and leaves with the same direction."""
+    way = lambda e: e.getID().split("#")[0]  # noqa: E731
+    through = {way(e) for e in node.getIncoming()} & {way(e) for e in node.getOutgoing()}
+    return _boundary(node) and not through
+
+
 def boundary_entries(net) -> list:
     return sorted(
         (e for e in net.getEdges() if e.allows("passenger") and _boundary(e.getFromNode())),
@@ -359,11 +368,19 @@ def _cut(path: list[str], net, light: str, keep: str) -> list[str]:
     return path
 
 
-def bus_routes(net) -> dict[str, dict[str, list[str]]]:
-    out = {}
+def bus_ends(cfg: TwinConfig) -> dict[str, list[str]]:
+    """`demand.buses.ends`: group (or `konak`: exit and entry on the coast road) -> [entry, exit]
+    for twins whose roads end elsewhere than those of v1."""
+    return cfg.raw["demand"]["buses"].get("ends") or {}
+
+
+def bus_routes(net, ends: dict[str, list[str]] | None = None) -> dict[str, dict[str, list[str]]]:
+    ends, out = ends or {}, {}
+    konak_exit, konak_entry = ends.get("konak", (KONAK_EXIT, KONAK_ENTRY))
     for g, (_, entry, exit_) in BUS_GROUPS.items():
-        p_in, _ = net.getFastestPath(net.getEdge(entry), net.getEdge(KONAK_EXIT), vClass="bus")
-        p_out, _ = net.getFastestPath(net.getEdge(KONAK_ENTRY), net.getEdge(exit_), vClass="bus")
+        entry, exit_ = ends.get(g, (entry, exit_))
+        p_in, _ = net.getFastestPath(net.getEdge(entry), net.getEdge(konak_exit), vClass="bus")
+        p_out, _ = net.getFastestPath(net.getEdge(konak_entry), net.getEdge(exit_), vClass="bus")
         if not p_in or not p_out:
             raise RuntimeError(f"bus group {g}: no route")
         r_in = _cut([e.getID() for e in p_in], net, "konak_pier", "before")

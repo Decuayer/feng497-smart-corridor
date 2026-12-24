@@ -22,6 +22,7 @@ from corridor_twin import demand as D
 from corridor_twin import validate as V
 from corridor_twin.config import TwinConfig
 from corridor_twin.paths import VALIDATION_DIR
+from corridor_twin.validate_v2 import report_tag
 
 # Ranges: SUMO defaults and values used in published urban calibrations. tau >= step length.
 RANGES = {
@@ -50,6 +51,20 @@ RANGES_2 = {
     "jmTimegapMinor": (0.9, 1.5),
     "lcStrategic": (1.5, 3.0),
     "reroute_share": (0.0, 0.1),
+}
+# v3: without the false exits inside junctions the same roads carry less through traffic
+RANGES_3 = {
+    "entry_load.am": (0.2, 0.52),
+    "entry_load.pm": (0.25, 0.57),
+    "entry_load.off_peak": (0.15, 0.4),
+    "tau": (1.0, 1.3),
+    "minGap": (1.6, 2.4),
+    "sigma": (0.2, 0.4),
+    "speedDev": (0.05, 0.13),
+    "impatience": (0.1, 0.5),
+    "jmTimegapMinor": (0.9, 1.5),
+    "lcStrategic": (1.5, 3.0),
+    "reroute_share": (0.0, 0.3),
 }
 HOUR_SCENARIO = {"am": "am_peak_100", "pm": "pm_peak_100", "off_peak": "offpeak"}
 # IZBB snapshots on Marina -> Konak, both in the AM hour. The 19:05 snapshot (27.9 km/h) is for
@@ -124,9 +139,10 @@ def measure(out: Path, net, seg: list[str], counts: dict[str, float], warmup_s: 
     }
 
 
-def score(res: dict[str, dict[str, Any]]) -> float:
+def score(res: dict[str, dict[str, Any]], backlog: float | None = None) -> float:
     """Sum of normalised misses; 0 = every target met. Weights: one unit per target met by
-    exactly its tolerance (GEH 5, speed 15 %, teleports 1 %); the city-wide speed counts half."""
+    exactly its tolerance (GEH 5, speed 15 %, teleports 1 %); the city-wide speed counts half.
+    `backlog`: tolerated share of vehicles that never got in (v3: the queue must be on the road)."""
     s = 0.0
     for h, m in res.items():
         if h == "am":  # the only hour with observed counts
@@ -139,6 +155,8 @@ def score(res: dict[str, dict[str, Any]]) -> float:
         if h in NETWORK_KMH:
             s += 0.5 * abs(m["network_kmh"] - NETWORK_KMH[h]) / NETWORK_KMH[h] / 0.15
         s += max(m["teleport_share"] / 0.01 - 1, 0)
+        if backlog:
+            s += max(m["backlog_share"] / backlog - 1, 0)
     return round(s, 3)
 
 
@@ -150,7 +168,7 @@ def prepare(cfg: TwinConfig) -> B.Twin:
     if not cfg.net_out.exists():
         raise FileNotFoundError("run `build` first")
     net = sumolib.net.readNet(str(cfg.net_out), withPrograms=True)
-    routes, entries = O.candidate_routes(net)
+    routes, entries = O.candidate_routes(net, strict=B.strict_cordon(cfg))
     targets = json.loads((cfg.generated_dir / "izum_targets.json").read_text("utf-8"))
     return B.Twin(cfg, net, cfg.net_out, routes, entries, targets, B.bus_stops(cfg, net))
 
@@ -165,7 +183,7 @@ def sweep(cfg: TwinConfig, samples: int, seeds: list[int], jobs: int, lhs_seed: 
     sc = cfg.raw["scenarios"]
     warm, end_s = int(sc["warmup_s"]), int(sc["warmup_s"]) + int(sc["hour_s"])
     hour_shape = B.shape(cfg)[warm // 900 :]
-    seg = V.segment_edges(tw.net, V.SPEED_SEGMENTS[("Marina Kavşağı", "Konak Pier")])
+    seg = V.segment_edges(tw.net, V.speed_segments(cfg.raw)[("Marina Kavşağı", "Konak Pier")])
     params = points or latin_hypercube(samples, lhs_seed, ranges)
     tasks = []
     for i, p in enumerate(params):
@@ -194,9 +212,18 @@ def sweep(cfg: TwinConfig, samples: int, seeds: list[int], jobs: int, lhs_seed: 
     rows = []
     for i, hs in by.items():
         res = {h: {k: sum(m[k] for m in ms) / len(ms) for k in ms[0]} for h, ms in hs.items()}
-        rows.append({"id": i, "score": score(res), "params": params[i], "hours": res})
+        rows.append(
+            {
+                "id": i,
+                "score": score(res, cfg.raw.get("validation", {}).get("max_backlog_share")),
+                "params": params[i],
+                "hours": res,
+            }
+        )
     rows.sort(key=lambda r: r["score"])
     out = {"seeds": seeds, "ranges": None if points else ranges or RANGES, "rows": rows}
     D.write_json(work / "results.json", out)
-    D.write_json(VALIDATION_DIR / f"calibration_v2{tag}.json", out)  # committed evidence
+    D.write_json(
+        VALIDATION_DIR / f"calibration_{report_tag(cfg)}{tag}.json", out
+    )  # committed evidence
     return rows

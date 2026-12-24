@@ -69,6 +69,34 @@ def incident_xml(spec: dict[str, Any], net) -> list[str]:
     ]
 
 
+def kerb_stops_xml(spec: dict[str, Any], net, end_s: int) -> list[str]:
+    """Taxis and deliveries that stop in the kerb lane (double parking) of the given streets.
+
+    ASSUMPTION: nobody has counted them; `every_s` and `duration_s` are chosen, not observed. The
+    times are drawn once with the fixed `seed`, so every strategy meets the same stops."""
+    import random
+
+    rng = random.Random(int(spec["seed"]))
+    out = ['    <vType id="kerb_stopper" vClass="taxi" length="4.8" color="1,0.8,0"/>']
+    for eid in spec["edges"]:
+        edge = net.getEdge(eid)
+        lane = next(i for i, ln in enumerate(edge.getLanes()) if ln.allows("taxi"))
+        t, k = rng.expovariate(1 / spec["every_s"]), 0
+        while t < end_s - spec["duration_s"][1]:
+            pos = rng.uniform(0.35, 0.75) * edge.getLength()
+            out += [
+                f'    <vehicle id="kerb_{eid}_{k}" type="kerb_stopper" depart="{t:.0f}" '
+                f'departLane="{lane}" departPos="random_free">',
+                f'        <route edges="{eid}"/>',
+                f'        <stop lane="{eid}_{lane}" endPos="{pos:.1f}" '
+                f'duration="{rng.uniform(*spec["duration_s"]):.0f}"/>',
+                "    </vehicle>",
+            ]
+            t += rng.expovariate(1 / spec["every_s"])
+            k += 1
+    return out
+
+
 def emergency_xml(spec: dict[str, Any], corridor: dict[str, Any], end_s: int) -> list[str]:
     edges = " ".join(corridor["routes"][spec["route"]]["edges"])
     out = [f"    {EMERGENCY_TYPES[t]}" for t in spec["types"]]

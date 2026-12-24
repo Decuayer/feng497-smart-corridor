@@ -39,10 +39,27 @@ def _retag(path: Path) -> None:
     path.write_text(text.replace("ai/scripts/build_osm_v1.py", GENERATOR), "utf-8")
 
 
+def compose_osm(cfg: TwinConfig) -> None:
+    """Twins with `osm.compose`: build the OSM input from the two pinned extracts."""
+    spec = cfg.raw["osm"].get("compose")
+    if not spec:
+        return
+    from corridor_ai.netbuild import osm_v1
+
+    from corridor_twin.osm_extract import compose
+
+    paths = {k: cfg.data_file(spec[k]) for k in ("core", "wide")}
+    for k, p in paths.items():
+        if osm_v1.sha256(p) != spec[f"{k}_sha256"]:
+            raise RuntimeError(f"{p}: not the pinned extract")
+    compose(paths["core"], paths["wide"], spec, cfg.osm_file)
+
+
 def build_network(cfg: TwinConfig) -> NetworkResult:
     import sumolib
     from corridor_ai.netbuild import osm_v1
 
+    compose_osm(cfg)
     sha = osm_v1.sha256(cfg.osm_file)
     if sha != cfg.raw["osm"]["sha256"]:
         raise RuntimeError(f"{cfg.osm_file}: sha256 {sha} != pinned {cfg.raw['osm']['sha256']}")

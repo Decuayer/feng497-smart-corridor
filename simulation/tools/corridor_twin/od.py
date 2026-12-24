@@ -66,12 +66,17 @@ def lane_green_shares(net) -> dict[str, float]:
     return out
 
 
-def candidate_routes(net, k: int = 6, penalty: float = 0.5) -> tuple[list[tuple[str, ...]], list]:
+def candidate_routes(
+    net, k: int = 6, penalty: float = 0.5, strict: bool = False
+) -> tuple[list[tuple[str, ...]], list]:
     """Loop-free arterial routes between cordon edges: k rounds of shortest paths, each round
-    making the edges already used more expensive (so alternatives appear)."""
+    making the edges already used more expensive (so alternatives appear).
+    `strict`: only roads that really end at the map edge (`demand.cordon`; twins from v3 on)."""
     import networkx as nx
 
-    from corridor_twin.demand import _boundary
+    from corridor_twin.demand import _boundary, cordon
+
+    at_edge = cordon if strict else _boundary
 
     art = [e for e in net.getEdges() if is_arterial(e) and e.allows("passenger")]
     ids = {e.getID() for e in art}
@@ -80,8 +85,8 @@ def candidate_routes(net, k: int = 6, penalty: float = 0.5) -> tuple[list[tuple[
         for o in e.getOutgoing():
             if o.getID() in ids:
                 g.add_edge(e.getID(), o.getID(), w=o.getLength() / o.getSpeed() + 2)
-    entries = sorted(e.getID() for e in art if _boundary(e.getFromNode()) and e.getID() in g)
-    exits = sorted(e.getID() for e in art if _boundary(e.getToNode()))
+    entries = sorted(e.getID() for e in art if at_edge(e.getFromNode()) and e.getID() in g)
+    exits = sorted(e.getID() for e in art if at_edge(e.getToNode()))
     routes: set[tuple[str, ...]] = set()
     for s in entries:
         use: dict[str, int] = defaultdict(int)
