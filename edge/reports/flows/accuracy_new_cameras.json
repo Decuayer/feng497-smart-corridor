@@ -70,15 +70,45 @@
     300,
     360
    ]
+  },
+  "konak-dis-hastanesi/near": {
+   "hand": 22,
+   "automatic": 28,
+   "matched": 18,
+   "precision": 0.6428571428571429,
+   "recall": 0.8181818181818182,
+   "count_error_pct": 27.272727272727273,
+   "missed_by_class": {
+    "bus": 4
+   },
+   "window_s": [
+    302.0,
+    359.6
+   ]
+  },
+  "marina-kavsagi/front": {
+   "hand": 31,
+   "automatic": 35,
+   "matched": 29,
+   "precision": 0.8285714285714286,
+   "recall": 0.9354838709677419,
+   "count_error_pct": 12.903225806451612,
+   "missed_by_class": {
+    "car": 2
+   },
+   "window_s": [
+    354.0,
+    424.0
+   ]
   }
  },
  "all": {
-  "hand": 167,
-  "automatic": 177,
-  "matched": 159,
-  "precision": 0.8983050847457628,
-  "recall": 0.9520958083832335,
-  "count_error_pct": 5.988023952095811
+  "hand": 220,
+  "automatic": 240,
+  "matched": 206,
+  "precision": 0.8583333333333333,
+  "recall": 0.9363636363636364,
+  "count_error_pct": 9.090909090909092
  },
  "counted_by": "Claude (AI assistant)"
 }

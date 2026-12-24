@@ -80,8 +80,8 @@ cameras:
     approach: null
     also_near: []
   enabled: true
-  review_note: 'Demir 2026-12-11: at the station (TCDD sign visible) but mostly plaza and haze. Proxy,
-    low priority.'
+  review_note: 'Demir 2026-12-24: no reply at 09:51 and 13:01 on 2026-12-24. Earlier picture - at the
+    station, mostly plaza and haze. Proxy, low priority.'
 - id: altinyol
   name: ALTINYOL
   lat: 38.448835
@@ -197,7 +197,7 @@ cameras:
     approach: null
     also_near: []
   enabled: true
-  review_note: null
+  review_note: 'Demir 2026-12-24: no reply at 13:01 on 2026-12-24.'
 - id: bayramyeri
   name: BAYRAMYERİ
   lat: 38.41088314
@@ -819,8 +819,9 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: one approach with stop line and signal, about 2 lanes, and the avenue
-    behind a fence. A pole hides part of the stop line.'
+  review_note: 'Claude 2026-12-24: the road in front (away from the camera) and both carriageways of the
+    avenue, 10 min on 2026-12-24. By hand on 58 s of the road in front - 82 % found, total 27 % too high
+    (some cars counted twice).'
 - id: konak-pier
   name: KONAK PİER
   lat: 38.422309
@@ -921,8 +922,9 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: 'Claude 2026-12-24: a whole junction with a queue of a dual carriageway on the far side.
-    Outside both simulated networks.'
+  review_note: 'Claude 2026-12-24: a junction with the queue of a dual carriageway, 10 min on 2026-12-24,
+    3 pictures/s. By hand on 70 s of the road in front - 94 % of the vehicles found, total 13 % too high.
+    Outside the simulated networks.'
 - id: mavisehir-girisi
   name: MAVİŞEHİR GİRİŞİ
   lat: 38.46586211
@@ -1026,7 +1028,7 @@ cameras:
     - id: lozan
       distance_m: 223
   enabled: true
-  review_note: null
+  review_note: 'Demir 2026-12-24: no reply at 13:01 on 2026-12-24.'
 - id: murselpasa-bulvari
   name: MÜRSELPAŞA BULVARI
   lat: 38.4247014
@@ -1157,7 +1159,7 @@ cameras:
     approach: null
     also_near: []
   enabled: true
-  review_note: null
+  review_note: 'Demir 2026-12-24: the server answered on 2026-12-24 that the channel is disabled.'
 - id: semikler
   name: ŞEMİKLER
   lat: 38.4758652
@@ -1445,7 +1447,7 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Demir 2026-12-24: no reply at 09:51 and 13:01 on 2026-12-24.'
 - id: zubeyde-hanim-kavsagi
   name: ZÜBEYDE HANIM KAVŞAĞI
   lat: 38.4617165

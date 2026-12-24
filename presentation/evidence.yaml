@@ -30,7 +30,7 @@ figures:
   - {id: F18, status: ready, where: git, file: presentation/figures/areas_vs_b0.png, claim: "Pilot alanların karşılaştırması", source: "Simülasyon, tohum 1100–1111, varsayılan talep", used: "Slayt 10"}
   - {id: F19, status: ready, where: git, file: ai/reports/results_v3.0/figures/v3_0_scenarios_tr.png, claim: "Bütün senaryolarda gecikme", source: "Sonuçlar v3.0, tohum 1100–1111"}
   - {id: F20, status: ready, where: git, file: ai/reports/results_v3.0/figures/v3_0_ambulance_tr.png, claim: "Ambulans süresi ve mümkün olan en iyi", source: "Sonuçlar v3.0, tohum 1100–1111"}
-  - {id: F21, status: ready, where: git, file: presentation/figures/real_cameras_new.png, claim: "Beş kameradan otomatik sayım", source: "Kamera kayıtları, 2026-12-24, onar dakika", used: "Slayt 12"}
+  - {id: F21, status: ready, where: git, file: presentation/figures/real_cameras_new.png, claim: "Yedi kameradan otomatik sayım", source: "Kamera kayıtları, 2026-12-24, onar dakika", used: "Slayt 12"}
 documents:
   - {id: D1, status: ready, where: git, file: presentation/Izmir-Smart-Corridor.pptx, claim: "Türkçe sunum", source: "Sonuçlar v3.0 ve v2.0"}
   - {id: D2, status: ready, where: git, file: docs/delivery/report_results.docx, claim: "Rapor bölümü (İngilizce)", source: "Sonuçlar v3.0 ve v2.0"}

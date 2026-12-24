@@ -53,8 +53,8 @@ export function LiveVsSimPanel({
   return (
     <div className="cam">
       <p className="sub">
-        {camera.view.display_name} ({st.text}) and the simulation of {prettyId(intersectionId)}
-        {sim ? "" : " (no simulated data yet)"}.
+        {camera.view.display_name} ({st.text}) and the simulation of{" "}
+        {`${prettyId(intersectionId)}${sim ? "" : " (no simulated data yet)"}`}.
       </p>
       {!current && camera.view.observation && (
         <p className="cam-lastknown" role="status">

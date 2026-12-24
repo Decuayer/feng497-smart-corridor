@@ -1,17 +1,17 @@
 # Final delivery: progress
 
-Updated 2026-12-24 12:50 (Istanbul). Work can resume from this file.
+Updated 2026-12-24 13:40 (Istanbul). Work can resume from this file.
 
 | Milestone | State |
 |---|---|
 | M1 mobile app (#41) | Done, tag `demo-ready-M1` |
 | M2 open PRs | #42, #43 merged. **#40 open**: a count-based test is ready in a local worktree, not pushed |
 | M3 audit | Done (#44, tag `demo-ready-M3`); Turkish dashboard #45, weather recall #46 merged |
-| M4 recordings, cameras | #49 merged: morning peak and five more cameras counted, the demo replays seven recordings. Afternoon recording 16:10 still to count |
-| M5 results v3.0 | Done on `izmir_twin_v2` (972 runs, 0 violations): `ai/reports/results_v3.0`, on the dashboard, in all texts |
+| M4 recordings, cameras | Tekel morning peak and seven more cameras counted; nine cameras give no picture (asked again 13:01). Afternoon recording 16:10 still to count. 128.3 of 180 live minutes used, 45 reserved |
+| M5 results v3.0 | Done (#50, tag `demo-ready-M5`): `ai/reports/results_v3.0`, 972 runs, 0 violations |
 | M6 pilot areas | Done (#48, tag `demo-ready-M6`) |
-| M7 evidence | Deck, report chapter, texts on v3.0; number check in CI and `make evidence`; videos 1-6 done. Video 7 open |
-| M8 final QA | Not started |
+| M7 evidence | Done: all seven videos, deck, report chapter, number check. Rebuild after the afternoon count |
+| M8 final QA | All suites green, screenshots checked, soak running; open: fresh clone, offline run, secret scan |
 
 ## Running jobs
 
@@ -19,10 +19,10 @@ Updated 2026-12-24 12:50 (Istanbul). Work can resume from this file.
 
 ## Next steps
 
-1. PR of `feat/ai-results-v3-report`.
-2. Video 7 (dashboard and phone).
+1. Soak result (`_local/soak_final.log`), then the PR of `feat/integration-final-qa`.
+2. Fresh clone, offline run, secret scan.
 3. Afternoon recording: count, compare with the morning.
-4. #40; M8.
+4. #40.
 
 ## Branches
 

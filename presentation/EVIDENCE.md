@@ -40,7 +40,7 @@ Hazır: 34 / 34. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | F18 | Pilot alanların karşılaştırması | `presentation/figures/areas_vs_b0.png` (depoda) | Simülasyon, tohum 1100–1111, varsayılan talep | Slayt 10 |
 | F19 | Bütün senaryolarda gecikme | `ai/reports/results_v3.0/figures/v3_0_scenarios_tr.png` (depoda) | Sonuçlar v3.0, tohum 1100–1111 | – |
 | F20 | Ambulans süresi ve mümkün olan en iyi | `ai/reports/results_v3.0/figures/v3_0_ambulance_tr.png` (depoda) | Sonuçlar v3.0, tohum 1100–1111 | – |
-| F21 | Beş kameradan otomatik sayım | `presentation/figures/real_cameras_new.png` (depoda) | Kamera kayıtları, 2026-12-24, onar dakika | Slayt 12 |
+| F21 | Yedi kameradan otomatik sayım | `presentation/figures/real_cameras_new.png` (depoda) | Kamera kayıtları, 2026-12-24, onar dakika | Slayt 12 |
 
 ## Belgeler
 

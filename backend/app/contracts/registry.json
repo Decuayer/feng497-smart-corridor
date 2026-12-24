@@ -1094,7 +1094,12 @@
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "offline_at_source",
+        "checked_at": "2026-12-24",
+        "note": "no reply at 09:51 and 13:01 on 2026-12-24. Earlier picture - at the station, mostly plaza and haze. Proxy, low priority."
+      }
     },
     {
       "camera_id": "altinyol",
@@ -1213,7 +1218,12 @@
         "mode": "snapshot",
         "expected_interval_s": 86400.0
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "offline_at_source",
+        "checked_at": "2026-12-24",
+        "note": "no reply at 13:01 on 2026-12-24."
+      }
     },
     {
       "camera_id": "bayramyeri",
@@ -1801,17 +1811,49 @@
       },
       "intersection": null,
       "view_verified": false,
-      "roi": null,
-      "lanes": [],
+      "roi": {
+        "image_size": [
+          800,
+          480
+        ],
+        "homography": false,
+        "stop_line": false
+      },
+      "lanes": [
+        {
+          "index": 1,
+          "lane_id": "near",
+          "lane_map_id": null,
+          "approach": "TBD",
+          "direction": "TBD",
+          "description": "road in the foreground, away from the camera"
+        },
+        {
+          "index": 2,
+          "lane_id": "avenue_out",
+          "lane_map_id": null,
+          "approach": "TBD",
+          "direction": "TBD",
+          "description": "near carriageway of the avenue, away from the camera"
+        },
+        {
+          "index": 3,
+          "lane_id": "avenue_in",
+          "lane_map_id": null,
+          "approach": "TBD",
+          "direction": "TBD",
+          "description": "far carriageway of the avenue, toward the camera"
+        }
+      ],
       "sampling": {
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
       "priority_tier": 1,
       "review": {
-        "verdict": "usable",
+        "verdict": "counted",
         "checked_at": "2026-12-24",
-        "note": "one approach with stop line and signal, about 2 lanes, and the avenue behind a fence. A pole hides part of the stop line."
+        "note": "the road in front (away from the camera) and both carriageways of the avenue, 10 min on 2026-12-24. By hand on 58 s of the road in front - 82 % found, total 27 % too high (some cars counted twice)."
       }
     },
     {
@@ -1957,17 +1999,49 @@
       },
       "intersection": null,
       "view_verified": false,
-      "roi": null,
-      "lanes": [],
+      "roi": {
+        "image_size": [
+          800,
+          480
+        ],
+        "homography": false,
+        "stop_line": false
+      },
+      "lanes": [
+        {
+          "index": 1,
+          "lane_id": "queue",
+          "lane_map_id": null,
+          "approach": "TBD",
+          "direction": "TBD",
+          "description": "dual carriageway with the stop line, far side"
+        },
+        {
+          "index": 2,
+          "lane_id": "left_exit",
+          "lane_map_id": null,
+          "approach": "TBD",
+          "direction": "TBD",
+          "description": "exit left of the traffic island"
+        },
+        {
+          "index": 3,
+          "lane_id": "front",
+          "lane_map_id": null,
+          "approach": "TBD",
+          "direction": "TBD",
+          "description": "road in the foreground"
+        }
+      ],
       "sampling": {
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
       "priority_tier": 2,
       "review": {
-        "verdict": "usable",
+        "verdict": "counted",
         "checked_at": "2026-12-24",
-        "note": "a whole junction with a queue of a dual carriageway on the far side. Outside both simulated networks."
+        "note": "a junction with the queue of a dual carriageway, 10 min on 2026-12-24, 3 pictures/s. By hand on 70 s of the road in front - 94 % of the vehicles found, total 13 % too high. Outside the simulated networks."
       }
     },
     {
@@ -2063,7 +2137,12 @@
         "mode": "snapshot",
         "expected_interval_s": 86400.0
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "offline_at_source",
+        "checked_at": "2026-12-24",
+        "note": "no reply at 13:01 on 2026-12-24."
+      }
     },
     {
       "camera_id": "murselpasa-bulvari",
@@ -2190,7 +2269,12 @@
         "mode": "snapshot",
         "expected_interval_s": 86400.0
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "offline_at_source",
+        "checked_at": "2026-12-24",
+        "note": "the server answered on 2026-12-24 that the channel is disabled."
+      }
     },
     {
       "camera_id": "seyrek-kopru",
@@ -2494,7 +2578,12 @@
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "offline_at_source",
+        "checked_at": "2026-12-24",
+        "note": "no reply at 09:51 and 13:01 on 2026-12-24."
+      }
     },
     {
       "camera_id": "zubeyde-hanim-kavsagi",

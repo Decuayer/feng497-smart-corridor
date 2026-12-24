@@ -15,8 +15,26 @@ cameras:
     # Approach and lanes are unknown until the ROI is drawn on a daytime picture.
     approach: null
   alsancak-gar:
-    note: at the station (TCDD sign visible) but mostly plaza and haze. Proxy, low priority.
+    note: no reply at 09:51 and 13:01 on 2026-12-24. Earlier picture - at the station, mostly plaza and haze. Proxy, low priority.
     add_tags: [poor_view, low_priority]
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  basmane-kavsagi:
+    note: no reply at 13:01 on 2026-12-24.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  montro-meydani:
+    note: no reply at 13:01 on 2026-12-24.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  sair-esref-bulvari:
+    note: the server answered on 2026-12-24 that the channel is disabled.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  yesilyurt-kavsagi:
+    note: no reply at 09:51 and 13:01 on 2026-12-24.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
   gundogdu-meydani:
     note: does not face the road; no inference.
     add_tags: [not_road_facing]
@@ -71,8 +89,8 @@ cameras:
     checked_at: 2026-12-24
     reviewed_by: Claude
   marina-kavsagi:
-    note: a whole junction with a queue of a dual carriageway on the far side. Outside both simulated networks.
-    verdict: usable
+    note: a junction with the queue of a dual carriageway, 10 min on 2026-12-24, 3 pictures/s. By hand on 70 s of the road in front - 94 % of the vehicles found, total 13 % too high. Outside the simulated networks.
+    verdict: counted
     checked_at: 2026-12-24
     reviewed_by: Claude
   meslek-fabrikasi:
@@ -81,8 +99,8 @@ cameras:
     checked_at: 2026-12-24
     reviewed_by: Claude
   konak-dis-hastanesi:
-    note: one approach with stop line and signal, about 2 lanes, and the avenue behind a fence. A pole hides part of the stop line.
-    verdict: usable
+    note: the road in front (away from the camera) and both carriageways of the avenue, 10 min on 2026-12-24. By hand on 58 s of the road in front - 82 % found, total 27 % too high (some cars counted twice).
+    verdict: counted
     checked_at: 2026-12-24
     reviewed_by: Claude
   esrefpasa:

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../briefing_tr.dart';
 import '../i18n.dart';
 import '../models.dart';
 import '../settings.dart';
@@ -165,6 +166,7 @@ class _BriefingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final turkish = context.watch<Settings>().turkish;
     final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -179,7 +181,7 @@ class _BriefingCard extends StatelessWidget {
               style: theme.textTheme.labelMedium,
             ),
             const SizedBox(height: 4),
-            Text(b.summary),
+            Text(briefingText(b.summary, turkish: turkish)),
             for (final a in b.alerts)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -191,7 +193,7 @@ class _BriefingCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         '${a.intersectionId == null ? '' : '${name(a.intersectionId!)}: '}'
-                        '${a.text} (${a.timeRange})',
+                        '${briefingText(a.text, turkish: turkish)} (${a.timeRange})',
                       ),
                     ),
                   ],

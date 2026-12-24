@@ -3,6 +3,6 @@
  "real_counts_trend": "Cumhuriyet Bulvarı'nda gerçek sabah trafiği yıllara ve günlere göre. Kaynak: İzBB Açık Veri Portalı, İzmir İli Araç Sayım Verileri.",
  "real_speeds": "Belediyenin ölçtüğü hızlar (hafta içi, 2024'ten bugüne). Akşam sahil yolunda araçlar 28 km/sa ile ilerliyor. Kaynak: İzBB Açık Veri Portalı, Ana Arterler Günlük Hız ve Süre Verileri.",
  "real_incidents": "Çalışma alanı ve besleyen yollarda gerçek arıza ve kazalar (2024'ten bugüne): 'olay' senaryosunun dayanağı. Kaynak: İzBB Açık Veri Portalı, İzmir İli Arızalı, Kazalı Araç Verileri.",
- "real_cameras_new": "Beş kameranın 24.12.2026 sabah kayıtlarından otomatik sayım. Koyu çubukların yaklaşık bir dakikası elle sayılarak kontrol edildi (yapay zekâ asistanı, kişi değil). Kaynak: kayıtlı kamera oturumları, edge/reports/flows.",
+ "real_cameras_new": "Yedi kameranın 24.12.2026 kayıtlarından otomatik sayım. Koyu çubukların yaklaşık bir dakikası elle sayılarak kontrol edildi (yapay zekâ asistanı, kişi değil). Kaynak: kayıtlı kamera oturumları, edge/reports/flows.",
  "real_camera": "Tekel Meydanı kamerasından otomatik sayım (gerçek görüntü, yalnızca sayılar). Elle sayıma göre öğlen araçların bir kısmı kaçıyor, zirvede bekleyen araçlar iki kez sayılabiliyor. Kaynak: kayıtlı kamera oturumları, edge/reports/flows."
 }

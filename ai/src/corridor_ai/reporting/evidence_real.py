@@ -270,12 +270,15 @@ def fig_camera(p: Pack, plt) -> None:
 
 
 ROADS = {"toward": "kameraya doğru", "away": "kameradan uzağa", "left_arm": "sol kol", "right_arm": "sağ kol",
-         "front": "öndeki yol", "slip": "sol yol", "middle": "orta yol", "right": "sağ yol"}  # fmt: skip
+         "front": "öndeki yol", "near": "öndeki yol", "avenue_out": "cadde, uzağa", "avenue_in": "cadde, kameraya doğru",
+         "queue": "kuyruklu yaklaşım", "left_exit": "sol çıkış", "slip": "sol yol", "middle": "orta yol", "right": "sağ yol"}  # fmt: skip
 CHECKED = {("altinyol", "toward"), ("murselpasa-bulvari", "slip"), ("murselpasa-bulvari", "middle"),
-           ("kostence-koprusu-kavsagi", "away"), ("cumhuriyet-meydani", "right_arm")}  # fmt: skip
+           ("kostence-koprusu-kavsagi", "away"), ("cumhuriyet-meydani", "right_arm"),
+           ("konak-dis-hastanesi", "near"), ("marina-kavsagi", "front")}  # fmt: skip
 CAMERAS = {"altinyol": "Altınyol", "murselpasa-bulvari": "Mürselpaşa Blv.",
            "yesildere-caddesi": "Yeşildere Cd.", "kostence-koprusu-kavsagi": "Köstence Köprüsü",
-           "cumhuriyet-meydani": "Cumhuriyet Meydanı"}  # fmt: skip
+           "cumhuriyet-meydani": "Cumhuriyet Meydanı",
+           "konak-dis-hastanesi": "Konak Diş Hast.", "marina-kavsagi": "Marina Kavşağı"}  # fmt: skip
 
 
 def fig_other_cameras(p: Pack, plt, sessions: list[dict]) -> None:
@@ -292,7 +295,7 @@ def fig_other_cameras(p: Pack, plt, sessions: list[dict]) -> None:
                          "elle_kontrol": (s["camera_id"], lane) in CHECKED,
                          "baslangic": s["bins"][0]["start_local"]})  # fmt: skip
     t = pd.DataFrame(rows).sort_values("arac_saat")
-    fig, ax = plt.subplots(figsize=(8.6, 4.6))
+    fig, ax = plt.subplots(figsize=(8.6, 5.6))
     ax.barh(
         range(len(t)), t["arac_saat"], color=[BLUE if c else "#a9c1e8" for c in t["elle_kontrol"]]
     )
@@ -302,7 +305,7 @@ def fig_other_cameras(p: Pack, plt, sessions: list[dict]) -> None:
     style(ax, "Araç/saat, 10 dk kayıt (koyu: elle kontrol edildi)")
     ax.grid(axis="x", color=GRID)
     ax.grid(axis="y", visible=False)
-    p.save(fig, "real_cameras_new", "Beş kameranın 24.12.2026 sabah kayıtlarından otomatik sayım. Koyu çubukların "
+    p.save(fig, "real_cameras_new", "Yedi kameranın 24.12.2026 kayıtlarından otomatik sayım. Koyu çubukların "
            "yaklaşık bir dakikası elle sayılarak kontrol edildi (yapay zekâ asistanı, kişi değil).",
            t, "kayıtlı kamera oturumları, edge/reports/flows")  # fmt: skip
 
