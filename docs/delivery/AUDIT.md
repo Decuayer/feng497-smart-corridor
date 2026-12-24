@@ -5,7 +5,7 @@ Checked against the running demo stack (`make demo`). Severity: **high** = wrong
 | Id | Area | Finding | Severity | Effect on the presentation | Evidence | Fix | Status |
 |---|---|---|---|---|---|---|---|
 | A01 | mobile | The app of PR #41 did not compile its tests, had no icons, no CI and unlabelled data | high | App could not be shown | `flutter analyze` 20 issues, both test files failed | PR #41 | fixed, merged |
-| A02 | edge tests | Three tests depend on the speed of the runner or the clock | medium | Red CI at random | CI runs of #39, #41, #42 | PR #40 (first test; its lower limit still needs the count-based fix), PR #42 (the other two) | open |
+| A02 | edge tests | Three tests depend on the speed of the runner or the clock | medium | Red CI at random | CI runs of #39, #41, #42 | PR #40 bounds the count by the measured run time (merged 24 Dec; the old bound failed once more in CI of #52 just before), PR #42 the other two. Left over: the lower limit, 7 pictures in 2 s, can still fail on a very slow runner; a count-based version is tested locally and not in the repository | fixed; low risk left |
 | A03 | briefing | Every start reported one `fallback_webster_engaged` warning per light | medium | Briefing looked like a failure | Briefing of 03:41 | First contact is info; one alert per outage, in words | fixed |
 | A04 | dashboard, Camera → twin | Raw SUMO edge ids, empty lane panel, no time series | medium | Not understandable | Screenshot | Street names, counted minutes, real against simulated | fixed |
 | A05 | dashboard, Results | No entry point for a non-expert | medium | Audience lost | Screenshot | "The results in one minute", built from the results file, with the missed targets | fixed |

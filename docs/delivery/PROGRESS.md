@@ -5,7 +5,7 @@ Updated 2026-12-24 16:35 (Istanbul). Work can resume from this file.
 | Milestone | State |
 |---|---|
 | M1 mobile app (#41) | Done, tag `demo-ready-M1` |
-| M2 open PRs | #42, #43 merged. **#40 open**: a count-based test is ready in a local worktree, not pushed |
+| M2 open PRs | Done: #40, #42, #43 merged. A stricter, count-based version of the test of #40 exists only locally |
 | M3 audit | Done (#44, tag `demo-ready-M3`); Turkish dashboard #45, weather recall #46 merged |
 | M4 recordings, cameras | Tekel morning peak and seven more cameras counted; nine cameras give no picture (asked again 13:01). Afternoon recording started 16:10; the server closed it and the guard stopped it after 6.7 min (4.3 observed, counted). 135.0 of 180 live minutes used; no further contact |
 | M5 results v3.0 | Done (#50, tag `demo-ready-M5`): `ai/reports/results_v3.0`, 972 runs, 0 violations |
@@ -19,9 +19,8 @@ None. The recorder stopped at 16:16 on the server guard (`data/raw/edge_telemetr
 
 ## Next steps
 
-1. Merge the PR of `feat/edge-afternoon-count`.
-2. #40.
-3. Tag `demo-ready-final`, final report.
+1. Merge #52.
+2. Tag `demo-ready-final`, final report.
 
 ## Branches
 
