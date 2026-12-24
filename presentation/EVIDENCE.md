@@ -2,7 +2,7 @@
 
 `evidence.yaml` dosyasından üretilir (`make evidence`); elle değiştirmeyin.
 
-Hazır: 24 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
+Hazır: 25 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 
 ## Videolar
 
@@ -48,4 +48,4 @@ Hazır: 24 / 31. Hiçbir sonuç sahada, gerçek bir ışıkta ölçülmedi.
 | D3 | Bütün tablolar, rapora yapıştırılabilir | `presentation/tables.docx` (depoda) | Sonuç ve doğrulama raporları | – |
 | D4 | Demo akışı | `presentation/demo_script_tr.md` (depoda) | Elle yazıldı | – |
 | D5 | Sıralama talebin kuruluşuna duyarlı | `docs/delivery/tuning_v3.md` (depoda) | Ayar tohumları 2000–2002, güven aralığı yok | – |
-| D6 | Soru-cevap kâğıdı | **yok:** Yazılmadı | Sonuçlar | – |
+| D6 | Soru-cevap kâğıdı | `presentation/qa_tr.md` (depoda) | Sonuçlar v2.0 | – |

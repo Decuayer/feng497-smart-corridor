@@ -7,7 +7,8 @@ this folder was measured on a real traffic light.
 | Path | What | Made by |
 |---|---|---|
 | `summary_one_page.md` | One-page summary (English): problem, approach, results with status, limitations, next steps | written from `ai/reports/results_v2.0/` |
-| `demo_script_tr.md` | Live demo flow, 12–15 min, minute by minute, with expected numbers, fallback, professor questions and the checklist (Turkish) | written |
+| `demo_script_tr.md` | Live demo flow, 12–15 min, minute by minute, with a plan B for each step, expected numbers and the checklist (Turkish) | written |
+| `qa_tr.md` | Short, honest answers to likely questions (Turkish) | written |
 | `slides_outline.md` | 11 slides: title, key message, figure, Turkish speaker notes | written |
 | `recommendation_tr.md` | Recommendation to the municipality (Turkish; English: `docs/congestion/RECOMMENDATION.md`) | written, number tables by `corridor_ai.reporting.recommendation` |
 | `Izmir-Smart-Corridor.pptx`, `tables.docx`, `tables/*.csv` | Turkish deck with speaker notes; every table for Word and as CSV | `make evidence` |

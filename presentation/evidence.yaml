@@ -34,4 +34,4 @@ documents:
   - {id: D3, status: ready, where: git, file: presentation/tables.docx, claim: "Bütün tablolar, rapora yapıştırılabilir", source: "Sonuç ve doğrulama raporları"}
   - {id: D4, status: ready, where: git, file: presentation/demo_script_tr.md, claim: "Demo akışı", source: "Elle yazıldı"}
   - {id: D5, status: ready, where: git, file: docs/delivery/tuning_v3.md, claim: "Sıralama talebin kuruluşuna duyarlı", source: "Ayar tohumları 2000–2002, güven aralığı yok"}
-  - {id: D6, status: open, where: git, claim: "Soru-cevap kâğıdı", source: "Sonuçlar", missing: "Yazılmadı"}
+  - {id: D6, status: ready, where: git, file: presentation/qa_tr.md, claim: "Soru-cevap kâğıdı", source: "Sonuçlar v2.0"}
