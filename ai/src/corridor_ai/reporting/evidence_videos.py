@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import os
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -126,9 +127,18 @@ def source(rec: dict[str, Any], speed: int) -> str:
             "Harita: © OpenStreetMap katkıcıları")  # fmt: skip
 
 
+@lru_cache(maxsize=8)
+def _meta(twin: str, scenario: str) -> dict[str, Any]:
+    from corridor_ai.congestion.evaluate import scenario_meta
+
+    return scenario_meta(scenario)  # of the active twin, hence the first argument
+
+
 def wall_clock(rec: dict[str, Any], i: int) -> str:
-    """17:00 is the start of the peak hour, 30 min after the simulation starts."""
-    s = rec["clock"][min(i, len(rec["clock"]) - 1)] + 16 * 3600 + 1800
+    """The clock of the scenario: its hour starts when the warm-up ends."""
+    meta = _meta(active_twin(), rec["scenario"])
+    h, m = map(int, meta["clock"][0].split(":"))
+    s = rec["clock"][min(i, len(rec["clock"]) - 1)] + h * 3600 + m * 60 - int(meta["warmup_s"])
     return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}"
 
 

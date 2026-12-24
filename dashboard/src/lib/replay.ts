@@ -146,12 +146,21 @@ export function valueAt(values: number[], t: number, sampleS: number): number | 
   return values[Math.max(0, Math.min(values.length - 1, Math.floor(t / sampleS) - 1))];
 }
 
+/** Scenario names in the further pilot areas, whose traffic is assumed. */
+export const AREA_SCENARIO: Record<string, string> = {
+  am_peak_100: "Morning peak",
+  pm_peak_100: "Evening peak",
+  offpeak: "Off-peak",
+};
+
 export const STRATEGY_LABEL: Record<string, string> = {
   b0: "B0 Fixed-time (today)",
   b1: "B1 Optimised fixed plans",
   b2: "B2 Actuated",
   s1_cyclic: "S1 Max-pressure, fixed order",
   s1_acyclic: "S1 Max-pressure",
+  s1_fair: "S1-fair",
+  s3_select: "S3-select (learned choice of lights)",
   s2_dqn: "S2 DQN (AI)",
   s2_ippo: "S2 IPPO (AI)",
   s3: "S3 MARL v2 (AI)",

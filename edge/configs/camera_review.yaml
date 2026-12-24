@@ -17,11 +17,6 @@ cameras:
   alsancak-gar:
     note: at the station (TCDD sign visible) but mostly plaza and haze. Proxy, low priority.
     add_tags: [poor_view, low_priority]
-  gumruk-borsa:
-    note: same picture as cumhuriyet-meydani; which place it shows is still unresolved.
-    needs_manual_verification: true
-  cumhuriyet-meydani:
-    note: same picture as gumruk-borsa; which place it shows is still unresolved.
   gundogdu-meydani:
     note: does not face the road; no inference.
     add_tags: [not_road_facing]
@@ -38,3 +33,70 @@ cameras:
   lozan-meydani:
     note: the municipality's camera list has no open stream for it.
     verdict: offline_at_source
+  # Snapshots of 2026-12-24, 09:50-09:53 (3 pictures per camera), looked at by Claude, not by a person.
+  cumhuriyet-meydani:
+    note: two approaches of the junction at Cumhuriyet square, about 5 lanes. A post office at the corner fixes the place - on the map one lies 110 m from this camera and 429 m from gumruk-borsa. A pole hides a strip of the picture.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  gumruk-borsa:
+    note: the municipality serves the picture of cumhuriyet-meydani under this name, so nothing here shows Konak Pier.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+    needs_manual_verification: true
+  kostence-koprusu-kavsagi:
+    note: a wide road in both directions with its stop line, seen from a bridge. Hazy; the far queue is not separable.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  murselpasa-bulvari:
+    note: three carriageways in free flow, no stop line close by. Good for counting vehicles, not for queues.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  altinyol:
+    note: both directions, 3 lanes each, free view. Feeder road; good for counting vehicles, no signal in view.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  yesildere-caddesi:
+    note: both directions with a signal in view, lanes well separated. Feeder road.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  tepecik-kavsagi:
+    note: elevated road in both directions. Vehicles hide each other in the far direction; poles in the picture.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  marina-kavsagi:
+    note: a whole junction with a queue of a dual carriageway on the far side. Outside both simulated networks.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  meslek-fabrikasi:
+    note: an elevated road and the street below it. Close vehicles are cut by the edge of the picture.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  konak-dis-hastanesi:
+    note: one approach with stop line and signal, about 2 lanes, and the avenue behind a fence. A pole hides part of the stop line.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  esrefpasa:
+    note: a junction with street works; the lanes are not marked and most of the traffic is far away.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  kahramanlar-kapisi:
+    note: shows the exits of a roundabout behind a tree; no approach with a queue is in view.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  2-kordon:
+    note: shows a pedestrian square and a building site, not a lane that can be counted.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude

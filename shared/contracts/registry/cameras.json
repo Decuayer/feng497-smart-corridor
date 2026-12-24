@@ -19,7 +19,12 @@
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "unsuitable",
+        "checked_at": "2026-12-24",
+        "note": "shows a pedestrian square and a building site, not a lane that can be counted."
+      }
     },
     {
       "camera_id": "9-eylul-meydani",
@@ -102,7 +107,12 @@
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "both directions, 3 lanes each, free view. Feeder road; good for counting vehicles, no signal in view."
+      }
     },
     {
       "camera_id": "bahcelerarasi",
@@ -321,7 +331,12 @@
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "two approaches of the junction at Cumhuriyet square, about 5 lanes. A post office at the corner fixes the place - on the map one lies 110 m from this camera and 429 m from gumruk-borsa. A pole hides a strip of the picture."
+      }
     },
     {
       "camera_id": "denizmen-kavsagi",
@@ -423,7 +438,12 @@
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "unsuitable",
+        "checked_at": "2026-12-24",
+        "note": "a junction with street works; the lanes are not marked and most of the traffic is far away."
+      }
     },
     {
       "camera_id": "esrefpasa-hast-kavsagi",
@@ -530,7 +550,12 @@
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "unsuitable",
+        "checked_at": "2026-12-24",
+        "note": "the municipality serves the picture of cumhuriyet-meydani under this name, so nothing here shows Konak Pier."
+      }
     },
     {
       "camera_id": "guzelyali",
@@ -666,7 +691,12 @@
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "unsuitable",
+        "checked_at": "2026-12-24",
+        "note": "shows the exits of a roundabout behind a tree; no approach with a queue is in view."
+      }
     },
     {
       "camera_id": "karsiyaka-naldoken-koprusu",
@@ -717,7 +747,12 @@
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "one approach with stop line and signal, about 2 lanes, and the avenue behind a fence. A pole hides part of the stop line."
+      }
     },
     {
       "camera_id": "konak-pier",
@@ -761,7 +796,12 @@
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "a wide road in both directions with its stop line, seen from a bridge. Hazy; the far queue is not separable."
+      }
     },
     {
       "camera_id": "kucukyali",
@@ -839,7 +879,12 @@
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "a whole junction with a queue of a dual carriageway on the far side. Outside both simulated networks."
+      }
     },
     {
       "camera_id": "meslek-fabrikasi",
@@ -856,7 +901,12 @@
         "mode": "snapshot",
         "expected_interval_s": 266.7
       },
-      "priority_tier": 1
+      "priority_tier": 1,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "an elevated road and the street below it. Close vehicles are cut by the edge of the picture."
+      }
     },
     {
       "camera_id": "migros-kavsagi",
@@ -946,7 +996,12 @@
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "three carriageways in free flow, no stop line close by. Good for counting vehicles, not for queues."
+      }
     },
     {
       "camera_id": "narlidere-folkart",
@@ -1163,7 +1218,12 @@
         "mode": "snapshot",
         "expected_interval_s": 400.0
       },
-      "priority_tier": 2
+      "priority_tier": 2,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "elevated road in both directions. Vehicles hide each other in the far direction; poles in the picture."
+      }
     },
     {
       "camera_id": "ucyol-kavsagi",
@@ -1231,7 +1291,12 @@
         "mode": "snapshot",
         "expected_interval_s": 800.0
       },
-      "priority_tier": 3
+      "priority_tier": 3,
+      "review": {
+        "verdict": "usable",
+        "checked_at": "2026-12-24",
+        "note": "both directions with a signal in view, lanes well separated. Feeder road."
+      }
     },
     {
       "camera_id": "yesillik-caddesi-buca-ayrimi",

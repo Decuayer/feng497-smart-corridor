@@ -101,7 +101,7 @@ def figure(data: dict[str, Any], names: dict[str, str], out: Path) -> None:
         ax.grid(axis="x", color="#e6e6e6", lw=0.8)
         ax.set_axisbelow(True)
         ax.tick_params(length=0)
-        ax.set_xlabel("toplam gecikme, bugünkü planlara göre değişim (%)", color="#666666")
+        ax.set_xlabel("toplam gecikmedeki değişim (%); solda olan daha iyi", color="#666666")
     axes[0][0].set_yticks(
         range(len(rows)), [f"{HOURS[h]} · {LABELS[s]}" for h, s in reversed(rows)]
     )

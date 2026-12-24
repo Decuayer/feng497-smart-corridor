@@ -17,7 +17,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: shows a pedestrian square and a building site, not a lane that can
+    be counted.'
 - id: 9-eylul-meydani
   name: 9 EYLÜL MEYDANI
   lat: 38.42404
@@ -93,7 +94,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: both directions, 3 lanes each, free view. Feeder road; good for counting
+    vehicles, no signal in view.'
 - id: ata-sanayi-girisi
   name: ATA SANAYİ GİRİŞİ
   lat: 38.49345689
@@ -362,7 +364,9 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: 'Demir 2026-12-11: same picture as gumruk-borsa; which place it shows is still unresolved.'
+  review_note: 'Claude 2026-12-24: two approaches of the junction at Cumhuriyet square, about 5 lanes.
+    A post office at the corner fixes the place - on the map one lies 110 m from this camera and 429 m
+    from gumruk-borsa. A pole hides a strip of the picture.'
 - id: demirkopru
   name: DEMİRKÖPRÜ
   lat: 38.470091
@@ -467,7 +471,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: a junction with street works; the lanes are not marked and most of
+    the traffic is far away.'
 - id: esrefpasa-hast-kavsagi
   name: ESREFPASA HAST. KAVSAGI
   lat: 38.42319238
@@ -598,7 +603,8 @@ cameras:
     - id: cankaya
       distance_m: 307
   enabled: true
-  review_note: 'Demir 2026-12-11: same picture as cumhuriyet-meydani; which place it shows is still unresolved.'
+  review_note: 'Claude 2026-12-24: the municipality serves the picture of cumhuriyet-meydani under this
+    name, so nothing here shows Konak Pier.'
 - id: gundogdu-meydani
   name: GÜNDOĞDU MEYDANI
   lat: 38.43543651
@@ -745,7 +751,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: shows the exits of a roundabout behind a tree; no approach with a queue
+    is in view.'
 - id: karatas
   name: KARATAŞ
   lat: 38.410541
@@ -811,7 +818,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: one approach with stop line and signal, about 2 lanes, and the avenue
+    behind a fence. A pole hides part of the stop line.'
 - id: konak-pier
   name: KONAK PİER
   lat: 38.422309
@@ -847,7 +855,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: a wide road in both directions with its stop line, seen from a bridge.
+    Hazy; the far queue is not separable.'
 - id: kucukyali
   name: KÜÇÜKYALI
   lat: 38.402441
@@ -911,7 +920,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: a whole junction with a queue of a dual carriageway on the far side.
+    Outside both simulated networks.'
 - id: mavisehir-girisi
   name: MAVİŞEHİR GİRİŞİ
   lat: 38.46586211
@@ -950,7 +960,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: an elevated road and the street below it. Close vehicles are cut by
+    the edge of the picture.'
 - id: migros-kavsagi
   name: MIGROS KAVSAGI
   lat: 38.46059691
@@ -1028,7 +1039,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: three carriageways in free flow, no stop line close by. Good for counting
+    vehicles, not for queues.'
 - id: narlidere-atik-su-artima-tesisi
   name: NARLIDERE ATIK SU ARTIMA TESİSİ
   lat: null
@@ -1287,7 +1299,8 @@ cameras:
   - corridor_bbox
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: elevated road in both directions. Vehicles hide each other in the far
+    direction; poles in the picture.'
 - id: tinaztepe-cevreyolu
   name: TINAZTEPE ÇEVREYOLU
   lat: 38.36723831
@@ -1404,7 +1417,8 @@ cameras:
   tags: []
   intersection: null
   enabled: true
-  review_note: null
+  review_note: 'Claude 2026-12-24: both directions with a signal in view, lanes well separated. Feeder
+    road.'
 - id: yesillik-caddesi-buca-ayrimi
   name: YESILLIK CADDESI BUCA AYRIMI
   lat: 38.39426578

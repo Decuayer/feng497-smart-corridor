@@ -18,6 +18,7 @@ class Review(Strict):
     # What a person or a probe concluded about the picture, and when. Shown in the dashboard.
     verdict: Verdict | None = None
     checked_at: date | None = None
+    reviewed_by: str | None = None  # if not the reviewer of the whole file
     view_verified: bool | None = None
     needs_manual_verification: bool | None = None
     approach: str | None = None
@@ -67,7 +68,8 @@ def apply_reviews(registry: Registry, reviews: Reviews) -> Registry:
             raise ValueError(f"camera_review.yaml: {camera.id} has no intersection mapping")
         changes = {
             "tags": sorted({*camera.tags, *review.add_tags}),
-            "review_note": f"{reviews.reviewed_by} {review.checked_at or reviews.reviewed_at}: "
+            "review_note": f"{review.reviewed_by or reviews.reviewed_by} "
+            f"{review.checked_at or reviews.reviewed_at}: "
             f"{review.note}",
         }
         if review.enabled is not None:

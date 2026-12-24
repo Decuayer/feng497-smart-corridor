@@ -4,14 +4,8 @@ import { useState } from "react";
 import { Card, Empty } from "@/components/Card";
 import { ReplayTab } from "@/components/tabs/ReplayTab";
 import type { Area, AreaKpi } from "@/lib/registry";
-import { strategyLabel } from "@/lib/replay";
+import { AREA_SCENARIO, strategyLabel } from "@/lib/replay";
 import { signed } from "@/lib/resultsV2";
-
-const SCENARIO: Record<string, string> = {
-  am_peak_100: "Morning peak",
-  pm_peak_100: "Evening peak",
-  offpeak: "Off-peak",
-};
 
 /** "+3.1 % ± 4.0": grey words when the interval includes zero. */
 function Change({ k }: { k: AreaKpi }) {
@@ -53,7 +47,7 @@ export function AreaPanel({ area }: { area: Area }) {
             >
               {scenarios.map((s) => (
                 <option key={s} value={s}>
-                  {SCENARIO[s] ?? s}
+                  {AREA_SCENARIO[s] ?? s}
                 </option>
               ))}
             </select>

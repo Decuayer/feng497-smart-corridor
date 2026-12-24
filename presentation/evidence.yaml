@@ -7,7 +7,7 @@ videos:
   - {id: V3, status: ready, where: built, file: presentation/video/3_ambulans_yesil_dalga.mp4, claim: "Yeşil dalga ambulansın önünü açıyor", source: "Simülasyon, izmir_twin_v2, pm_peak_100, tohum 2000, tek koşu", used: "Slayt 11"}
   - {id: V4, status: open, where: local, claim: "Gerçek kamerada algılama, takip ve sayım", source: "Tekel kaydı", missing: "Kayıt işlenmedi"}
   - {id: V5, status: open, where: local, claim: "Aynı yaklaşımda gerçek ve simülasyon", source: "Tekel kaydı ve ikiz", missing: "V4'ten sonra"}
-  - {id: V6, status: open, where: built, claim: "Pilot A ve B, önce ve sonra", source: "Simülasyon", missing: "Pilot alanlar kurulmadı"}
+  - {id: V6, status: ready, where: built, file: presentation/video/6_pilot_alanlar.mp4, claim: "Pilot B'de işe yarıyor, Pilot A'da yaramıyor", source: "Simülasyon, izmir_pilot_a ve izmir_pilot_b, am_peak_100, tohum 2000, tek koşu"}
   - {id: V7, status: open, where: built, claim: "Panelde ve telefonda baştan sona gösterim", source: "Çalışan demo", missing: "Çekilmedi"}
 figures:
   - {id: F1, status: ready, where: git, file: presentation/figures/real_counts.png, claim: "Gerçek araç sayımları: sabah ve akşam", source: "İzBB Açık Veri, İZUM sayımları", used: "Slayt 3"}
@@ -27,7 +27,7 @@ figures:
   - {id: F15, status: ready, where: git, file: presentation/figures/robustness.png, claim: "Algılayıcı arızasında ve farklı talepte kazanç", source: "Sonuçlar v2.0", used: "Slayt 20"}
   - {id: F16, status: ready, where: git, file: presentation/figures/system_architecture.png, claim: "Sistem mimarisi", source: "docker-compose tanımı", used: "Slayt 4"}
   - {id: F17, status: open, where: git, claim: "CO₂ ve yakıt grafiği", source: "Sonuçlar v2.0", missing: "Sayılar tablolarda, grafik yok"}
-  - {id: F18, status: open, where: git, claim: "Pilot alanların karşılaştırması", source: "Simülasyon", missing: "Pilot alanlar kurulmadı"}
+  - {id: F18, status: ready, where: git, file: presentation/figures/areas_vs_b0.png, claim: "Pilot alanların karşılaştırması", source: "Simülasyon, tohum 1100–1111, varsayılan talep"}
 documents:
   - {id: D1, status: ready, where: git, file: presentation/Izmir-Smart-Corridor.pptx, claim: "Türkçe sunum", source: "Sonuçlar v2.0"}
   - {id: D2, status: ready, where: git, file: docs/delivery/report_results.docx, claim: "Rapor bölümü (İngilizce)", source: "Sonuçlar v2.0"}
