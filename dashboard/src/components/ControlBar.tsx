@@ -18,6 +18,7 @@ import { prettyId } from "@/lib/locations";
 import { clock, type SimState } from "@/lib/simMetrics";
 import { incidentStreets, laneName, type TwinMap } from "@/lib/twinMap";
 import type { Emergency, LogEvent } from "@/lib/types";
+import { translate } from "@/lib/tr/translate";
 
 const SPEEDS = [1, 2, 4, 8];
 const DURATIONS = [300, 600, 900, 1800, 3600];
@@ -354,7 +355,7 @@ export function ControlBar({
             <button
               className="btn btn-ghost"
               onClick={() => {
-                if (window.confirm("Restart the simulation from the start?"))
+                if (window.confirm(translate("Restart the simulation from the start?")))
                   void send({ command: "reset" }, "Reset");
               }}
             >

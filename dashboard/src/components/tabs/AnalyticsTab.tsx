@@ -25,6 +25,7 @@ import {
   type SimState,
 } from "@/lib/simMetrics";
 import type { CameraStream, TrafficStream } from "@/lib/streams";
+import { translate } from "@/lib/tr/translate";
 
 /** The camera junction of the study (Tekel), for the camera-vs-twin panel. */
 const TEKEL_LIGHT = "alsancak_station";
@@ -182,7 +183,9 @@ export function AnalyticsTab({ traffic, cams }: { traffic: TrafficStream; cams: 
           <dd>
             Grade after HCM 6 from the control delay per vehicle:{" "}
             {LOS_LIMITS.map(([l, max], i) =>
-              max === Infinity ? `${l} over ${LOS_LIMITS[i - 1][1]} s` : `${l} up to ${max} s`,
+              translate(
+                max === Infinity ? `${l} over ${LOS_LIMITS[i - 1][1]} s` : `${l} up to ${max} s`,
+              ),
             ).join(", ")}
             .
           </dd>
