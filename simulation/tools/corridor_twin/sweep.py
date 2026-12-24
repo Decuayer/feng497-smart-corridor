@@ -52,12 +52,12 @@ RANGES_2 = {
     "lcStrategic": (1.5, 3.0),
     "reroute_share": (0.0, 0.1),
 }
-# v3: without the false exits inside junctions the same roads carry less through traffic
+# v3: counts no longer hang on the entry load (`counts_over_entry_load`), so it is lower
 RANGES_3 = {
-    "entry_load.am": (0.2, 0.52),
-    "entry_load.pm": (0.25, 0.65),
-    "entry_load.off_peak": (0.15, 0.45),
-    "tau": (1.0, 1.3),
+    "entry_load.am": (0.05, 0.3),
+    "entry_load.pm": (0.2, 0.45),
+    "entry_load.off_peak": (0.1, 0.35),
+    "tau": (1.0, 1.2),
     "minGap": (1.6, 2.4),
     "sigma": (0.2, 0.4),
     "speedDev": (0.05, 0.13),
@@ -65,6 +65,20 @@ RANGES_3 = {
     "jmTimegapMinor": (0.9, 1.5),
     "lcStrategic": (1.5, 3.0),
     "reroute_share": (0.0, 0.3),
+}
+# v3, stage 4: around the best points of stage 3 (flows within GEH 5 at the highest congestion)
+RANGES_4 = {
+    "entry_load.am": (0.05, 0.2),
+    "entry_load.pm": (0.2, 0.36),
+    "entry_load.off_peak": (0.1, 0.25),
+    "tau": (1.0, 1.16),
+    "minGap": (1.65, 2.0),
+    "sigma": (0.2, 0.3),
+    "speedDev": (0.06, 0.1),
+    "impatience": (0.3, 0.5),
+    "jmTimegapMinor": (1.2, 1.5),
+    "lcStrategic": (2.0, 2.6),
+    "reroute_share": (0.0, 0.08),
 }
 HOUR_SCENARIO = {"am": "am_peak_100", "pm": "pm_peak_100", "off_peak": "offpeak"}
 # IZBB snapshots on Marina -> Konak, both in the AM hour. The 19:05 snapshot (27.9 km/h) is for
@@ -187,6 +201,8 @@ def sweep(cfg: TwinConfig, samples: int, seeds: list[int], jobs: int, lhs_seed: 
     params = points or latin_hypercube(samples, lhs_seed, ranges)
     tasks = []
     for i, p in enumerate(params):
+        if "kerb_every_s" in p:
+            cfg.raw["kerb_stops"]["every_s"] = p["kerb_every_s"]
         for h, scen in HOUR_SCENARIO.items():
             load = p.get(f"entry_load.{h}", cfg.raw["demand"]["entry_load"][h])
             od = B.solve_hour(cfg, tw.net, tw.routes, tw.entries, tw.targets, h, entry_load=load)

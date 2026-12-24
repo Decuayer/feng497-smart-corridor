@@ -85,13 +85,17 @@ def bus_stops(cfg: TwinConfig, net) -> dict[str, list[dict[str, Any]]]:
     pos, stops = ST.osm_nodes(cfg.osm_file)
     to_xy = ST.projector(net, pos)
     points = [{**s, "xy": to_xy(*pos[s["id"]])} for s in stops]
-    return {
+    bays = {str(x) for x in spec.get("bays", [])}
+    out = {
         f"bus_{g}_{d}": ST.stops_on_route(
             net, r[d], points, float(spec["stop_max_dist_m"]), float(spec["stop_min_spacing_m"])
         )
         for g, r in D.bus_routes(net, D.bus_ends(cfg)).items()
         for d in ("in", "out")
     }
+    for s in (s for ss in out.values() for s in ss if s["id"] in bays):
+        s["bay"] = True  # the bus leaves the lane while it dwells
+    return out
 
 
 def bus_edge_flow(cfg: TwinConfig, net, hour: str) -> dict[str, float]:
@@ -130,7 +134,8 @@ def solve_hour(
     return O.solve(
         net, routes, {e: v * load for e, v in rates.items()}, counts,
         float(lp["saturation_veh_h_per_lane"]), float(lp["capacity_use"][hour]) * relax,
-        float(lp["max_route_share"]),
+        float(lp["max_route_share"]), rates if lp.get("counts_over_entry_load") else None,
+        lp.get("delay_steps"),
     )  # fmt: skip
 
 
@@ -211,12 +216,13 @@ def design_network(cfg: TwinConfig, start_net: Path, targets: dict, log=print):
     hour = cfg.scenarios[cfg.raw["webster"]["design_scenario"]]["hour"]
     end_s = int(cfg.raw["scenarios"]["hour_s"])
     relax = float(cfg.raw["demand"]["lp"]["design_relax"])
+    load = cfg.raw["demand"]["lp"].get("design_entry_load")  # None: the load of the hour
     best = None  # (missed vehicles, round): the rounds can oscillate, so keep the best plan
     tll, kept = gen / "tllogic.tll.xml", work / "best.tll.xml"
     report: dict[str, Any] = {}
     latest: dict[str, Any] = {}
     for k in range(int(cfg.raw["demand"]["lp"]["rounds"]) + 1):
-        od = solve_hour(cfg, net, routes, entries, targets, hour)
+        od = solve_hour(cfg, net, routes, entries, targets, hour, entry_load=load)
         missed = 100 * sum(od.wanted_counts[e] - v for e, v in od.counts.items())
         missed += sum(u for _, u in od.entries.values())
         log(f"    round {k}: {O.summary(od)}")
@@ -226,7 +232,7 @@ def design_network(cfg: TwinConfig, start_net: Path, targets: dict, log=print):
             shutil.copy(tll, kept)
         # Webster on flows the old plan already limits would keep starving the same approach:
         # the next plan is designed for demand with relaxed capacities
-        want = solve_hour(cfg, net, routes, entries, targets, hour, relax=relax)
+        want = solve_hour(cfg, net, routes, entries, targets, hour, entry_load=load, relax=relax)
         flows = O.flow_xml(want, [1.0], end_s)
         buses = D.bus_xml(D.bus_frequencies(cfg, hour), D.bus_routes(net, D.bus_ends(cfg)), end_s)
         design = work / "design.rou.xml"

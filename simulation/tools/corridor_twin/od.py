@@ -156,9 +156,18 @@ def solve(
     saturation: float = 1800.0,
     capacity_use: float = 0.95,
     max_route_share: float = 0.35,
+    physical: dict[str, float] | None = None,
+    delay_steps: list[list[float]] | None = None,
 ) -> ODResult:
     """Route flows (veh/h). Priorities: counts (cost 100 per missing vehicle), entry loads (1),
-    then short travel times."""
+    then short travel times.
+
+    `wanted` is an assumption (entry load), the counts are observed. With `physical` (what an entry
+    can carry) an entry may exceed its assumed load, at cost 5, when a count needs the vehicles.
+    Without it the assumed load caps the counts too (v2).
+
+    `delay_steps`: [share of capacity, extra seconds per vehicle above it], a stepwise volume-delay
+    curve for streets and turns. Without it the shortest route is filled to its limit (v2)."""
     import numpy as np
     import scipy.sparse as sp
     from scipy.optimize import linprog
@@ -188,11 +197,12 @@ def solve(
     cap_m = np.array(turn_capacities(net, moves, saturation))
     names = sorted(wanted)
     m, k = len(counts), len(names)
-    size = n + m + k  # route flows, missing counts, missing entry flow
+    x = k if physical else 0
+    size = n + m + k + x  # route flows, missing counts, missing entry flow, flow above the load
     time = np.array([
         sum(net.getEdge(e).getLength() / net.getEdge(e).getSpeed() for e in r) for r in routes
     ])  # fmt: skip
-    cost = np.concatenate([time * 1e-4, np.full(m, 100.0), np.full(k, 1.0)])
+    cost = np.concatenate([time * 1e-4, np.full(m, 100.0), np.full(k, 1.0), np.full(x, 5.0)])
     eq = sp.lil_matrix((m + k, size))
     rhs = []
     for i, (e, v) in enumerate(counts.items()):
@@ -206,17 +216,30 @@ def solve(
     for i, e in enumerate(names):
         for j in by_entry.get(e, []):
             eq[m + i, j] = 1
-            upper[j] = max(wanted[e] * max_route_share, 20.0)
+            upper[j] = max((physical or wanted)[e] * max_route_share, 20.0)
         eq[m + i, n + m + i] = 1
+        if physical:
+            eq[m + i, n + m + k + i] = -1
+            upper[n + m + k + i] = max(physical[e] - wanted[e], 0.0)
         rhs.append(wanted[e])
     limits = sp.vstack([on_edge, on_move.tocsr()])
+    cap = np.concatenate([cap_e, cap_m])
+    rows = [[limits, sp.csr_matrix((len(cap), size - n))]]
+    b_ub = [capacity_use * cap]
+    for share, extra_s in delay_steps or []:  # flow - over <= share x capacity
+        rows = [[*r, sp.csr_matrix((r[0].shape[0], len(cap)))] for r in rows]
+        blank = [sp.csr_matrix((len(cap), b.shape[1])) for b in rows[0][1:-1]]
+        rows.append([limits, *blank, -sp.identity(len(cap))])
+        b_ub.append(share * cap)
+        cost = np.concatenate([cost, np.full(len(cap), extra_s * 1e-4)])
+        upper = np.concatenate([upper, np.full(len(cap), np.inf)])
     res = linprog(
         cost,
-        A_ub=sp.hstack([limits, sp.csr_matrix((limits.shape[0], m + k))]).tocsr(),
-        b_ub=capacity_use * np.concatenate([cap_e, cap_m]),
-        A_eq=eq.tocsr(),
+        A_ub=sp.vstack([sp.hstack(r) for r in rows]).tocsr(),
+        b_ub=np.concatenate(b_ub),
+        A_eq=sp.hstack([eq, sp.csr_matrix((m + k, len(cost) - size))]).tocsr(),
         b_eq=rhs,
-        bounds=list(zip(np.zeros(size), upper, strict=True)),
+        bounds=list(zip(np.zeros(len(cost)), upper, strict=True)),
         method="highs",
     )
     if res.status:
