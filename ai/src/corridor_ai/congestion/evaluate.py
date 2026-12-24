@@ -102,7 +102,9 @@ def b1_plans(scenario: str, models, limits, cycle_s: int | None = None, measure:
         fx = with_measure(fx, spec["design_scenario"][hour], measure)
     flows = route_flows(Path(fx.demand["path"]), begin, end)
     cycle = cycle_s or int(spec["cycle_s"][hour])
-    return optimised_plans(sumo_net(str(fx.net)), flows, models, limits, cycle)
+    return optimised_plans(
+        sumo_net(str(fx.net)), flows, models, limits, cycle, spec.get("own_cycle_above")
+    )
 
 
 def named_routes(net, fixture) -> dict[str, list[str]]:

@@ -14,3 +14,10 @@ fair: {wait_s: 60.0, max_red_s: 90, plan_bias: 0.25}
 gate: null    # S5 lost on v2 and is not repeated
 
 test_seeds: [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111]
+
+# B1: 120 s won in every period (docs/delivery/tuning_v3.md). Lights that the common cycle loads
+# above 0.85 run their own cycle. B1 still loses to B0 in both peaks on this twin.
+b1:
+  cycle_s: {am: 120, pm: 120, off_peak: 120}
+  design_scenario: {am: am_peak_100, pm: pm_peak_100, off_peak: offpeak}
+  own_cycle_above: 0.85

@@ -105,9 +105,28 @@ def phase_ratios(net, routes, models, saturation: float = 1800.0) -> dict[str, l
     return out
 
 
-def optimised_plans(net, routes, models, limits, cycle_s: int) -> dict[str, TimedPlan]:
+def worst_load(y: list[float], greens: tuple[int, ...], limits) -> float:
+    """Highest v/c over the phases of a plan."""
+    cycle = sum(greens) + len(greens) * (limits.yellow_s + limits.all_red_s)
+    return max((r * cycle / g for r, g in zip(y, greens, strict=True)), default=0.0)
+
+
+def own_cycle_plan(y: list[float], limits, longest_s: int = 120) -> TimedPlan:
+    """The shortest cycle with the lowest worst load. With a green cap of 60 s a long common cycle
+    hands the rest to an empty side street; a short one can be too short for three busy phases."""
+    n = len(y)
+    lost = n * (limits.yellow_s + limits.all_red_s)
+    lo, hi = n * limits.min_green_s + lost, min(longest_s, n * limits.max_green_s + lost)
+    plans = [splits_for_cycle(y, c, limits) for c in range(lo, max(lo, hi) + 1)]
+    return TimedPlan(min(plans, key=lambda g: (round(worst_load(y, g, limits), 2), sum(g))))
+
+
+def optimised_plans(
+    net, routes, models, limits, cycle_s: int, own_cycle_above: float | None = None
+) -> dict[str, TimedPlan]:
     """B1: common cycle, Webster splits, offsets on the main flows. A light runs half the cycle
-    only while that leaves it under 60 % saturation (the lost time doubles)."""
+    only while that leaves it under 60 % saturation (the lost time doubles). A light that the common
+    cycle loads above `own_cycle_above` leaves the coordination and runs its own cycle."""
     y = phase_ratios(net, routes, models)
     plans = {}
     for tid, m in models.items():
@@ -120,8 +139,16 @@ def optimised_plans(net, routes, models, limits, cycle_s: int) -> dict[str, Time
         c = half if cycle_s % 2 == 0 and fits_half else cycle_s
         c = min(c, n * limits.max_green_s + lost)
         plans[tid] = TimedPlan(splits_for_cycle(y[tid], c, limits))
+    own = {}
+    if own_cycle_above is not None:
+        for tid, p in list(plans.items()):
+            load = worst_load(y[tid], p.greens_s, limits)
+            alone = own_cycle_plan(y[tid], limits)
+            if load > own_cycle_above and worst_load(y[tid], alone.greens_s, limits) < load:
+                own[tid] = alone
+                del plans[tid]
     links = [ln for ln in platoon_links(net, routes, models) if ln.up in plans and ln.down in plans]
-    return coordinate(plans, links, limits)
+    return {**coordinate(plans, links, limits), **own}
 
 
 def build_controllers(
