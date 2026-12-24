@@ -430,7 +430,7 @@ def record_flows(
     live: bool = typer.Option(False, "--live", help="Really connect to the municipal server."),
     session: str = typer.Option(..., help="Session name, e.g. morning, midday, afternoon."),
     minutes: float = typer.Option(45, help="Length; clipped to the limits below and 17:00."),
-    hz: float = typer.Option(8.0, min=1, max=12, help="Pictures analysed and saved per second."),
+    hz: float = typer.Option(8.0, min=1, max=25, help="Pictures saved per second (25 = all)."),
     camera: str = typer.Option("tekel-meydani", help="The persistent-stream camera."),
     budget_id: str = typer.Option("presentation-2026-12", help="Live-minute budget (ledger)."),
     budget_min: float = typer.Option(120, help="Total live minutes of this budget."),
