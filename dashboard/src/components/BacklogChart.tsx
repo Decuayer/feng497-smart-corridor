@@ -12,6 +12,7 @@ import {
 import { axisProps, tooltipStyle } from "@/lib/chartStyle";
 import { clock, thin, type TrailPoint } from "@/lib/simMetrics";
 import { Empty } from "./Card";
+import { translate } from "@/lib/tr/translate";
 
 /** Vehicles that want to enter the model but find the first street full. */
 export function BacklogChart({ trail }: { trail: TrailPoint[] }) {
@@ -29,7 +30,10 @@ export function BacklogChart({ trail }: { trail: TrailPoint[] }) {
           {...axisProps}
         />
         <YAxis allowDecimals={false} {...axisProps} />
-        <Tooltip {...tooltipStyle} labelFormatter={(t: number) => `simulated time ${clock(t)}`} />
+        <Tooltip
+          {...tooltipStyle}
+          labelFormatter={(t: number) => translate(`simulated time ${clock(t)}`)}
+        />
         <Area
           name="Vehicles waiting to enter"
           dataKey="waiting_outside"
