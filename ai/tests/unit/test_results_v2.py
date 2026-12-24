@@ -5,7 +5,9 @@ import json
 import pytest
 
 from corridor_ai.congestion import stats as S
+from corridor_ai.congestion.evaluate import portfolio
 from corridor_ai.reporting import results_v2_0 as R
+from corridor_ai.reporting import results_v3_0 as V3
 
 SEEDS = tuple(range(1000, 1012))
 
@@ -191,3 +193,39 @@ def test_turkish_tables_use_turkish_number_formats():
     assert turkish("−18.4 % (−20.4 … +8.8)") == "−%18,4 (−20,4 … +8,8)"
     assert turkish("180,000 … 250,000") == "180.000 … 250.000"
     assert turkish("S2: DQN (v1.0), p95") == "S2: DQN (v1.0), p95"
+
+
+# --- results v3.0
+V3_SEEDS = list(range(1100, 1112))
+
+
+def test_every_family_is_corrected_on_its_own_and_numbers_reach_the_report(tmp_path):
+    rows = [
+        _full_row(st, s, base + s % 4, sc)
+        for sc in ("am_peak_100", "offpeak")
+        for st, base in (("b0", 1000), ("b1", 1000 if sc == "offpeak" else 900))
+        for s in V3_SEEDS
+    ]
+    f = tmp_path / "runs.jsonl"
+    f.write_text("\n".join(json.dumps(r) for r in rows))
+    block = {"seeds": V3_SEEDS, "primary": ["am_peak_100"], "package": "b1",
+             "scenarios": ["am_peak_100", "offpeak"]}  # fmt: skip
+    res = V3.build(f, {**portfolio(), "final_v3": block})
+    delay = res["vs_b0"]["delay"]
+    assert delay["am_peak_100"]["b1"]["verdict"] == "better"
+    assert delay["offpeak"]["b1"]["verdict"] == "no clear difference"
+    V3.write(res, tmp_path)
+    text = (tmp_path / "REPORT.md").read_text("utf-8")
+    assert "**−10.0 %" in text and "Simulation only" in text
+    assert "NaN" not in (tmp_path / "results.json").read_text("utf-8")
+
+
+def test_a_shorter_route_is_not_credited_to_the_green_wave():
+    times = {"ev_none": 600, "ev_wave": 400, "ev_ceiling": 200,
+             "ev_none_fast": 400, "ev_wave_fast": 300, "ev_ceiling_fast": 200}  # fmt: skip
+    rows = [_ev("b0", t, s, v) for t, v in times.items() for s in V3_SEEDS]
+    e = {x["variant"]: x for x in R.emergency(rows)}
+    assert set(e) == {"wave", "wave_fast"}
+    assert e["wave_fast"]["change"]["pct"] == pytest.approx(-25, abs=0.5)  # same route
+    assert e["wave_fast"]["vs_today"]["pct"] == pytest.approx(-50, abs=0.5)  # route included
+    assert e["wave_fast"]["share_of_ceiling_pct"] == pytest.approx(50, abs=1)

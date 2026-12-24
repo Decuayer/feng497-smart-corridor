@@ -45,7 +45,7 @@ from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.metrics import parse_tripinfo
 
 TEST_SEEDS = range(1000, 1012)  # results v2.0
-HELD_OUT = (*TEST_SEEDS, *range(1100, 1112))  # and of v3.0: `test_seeds` of its portfolio
+HELD_OUT = (*TEST_SEEDS, *range(1100, 1112))  # and of v3.0: `final_v3.seeds`
 
 
 @lru_cache(maxsize=4)

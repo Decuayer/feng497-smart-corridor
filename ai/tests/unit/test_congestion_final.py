@@ -72,3 +72,12 @@ def test_another_twin_brings_its_own_plan_seeds_and_scenarios():
     assert {j[2] for j in todo} == {1100, 1101}
     assert {j[0] for j in todo} == {"pm_peak_100"}
     assert F.plan_path(cfg).name == "x.md"
+
+
+def test_a_second_evaluation_has_its_own_seeds_and_primary_scenario():
+    block = {**BLOCK, "seeds": [1100, 1101], "primary": ["am_peak_100", "pm_normal"],
+             "scenarios": ["am_peak_100", "pm_normal"]}  # fmt: skip
+    todo = F.jobs({**portfolio(), "final": block})
+    assert {s for _, _, s, _, _ in todo} == {1100, 1101}
+    faults = {sc for sc, _, _, _, p in todo if (p or {}).get("tag", "").startswith("rob_")}
+    assert faults == {"am_peak_100"}
