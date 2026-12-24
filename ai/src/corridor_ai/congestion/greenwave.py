@@ -45,9 +45,21 @@ class GreenWave:
         return out
 
 
+def on_route(fixture: Fixture, net, variant: dict[str, Any]) -> Fixture:
+    """`route: fastest`: the same trip (first to last edge of the KPI route) on the fastest streets
+    instead of past all six pilots. Compare it only with a run without green wave on that route:
+    a driver finds the short way without any signal control."""
+    if variant.get("route", "corridor") == "corridor":
+        return fixture
+    edges = fixture.corridor_edges
+    path, _ = net.getFastestPath(net.getEdge(edges[0]), net.getEdge(edges[-1]), vClass="emergency")
+    routes = {**fixture.corridor_routes, "ev_fastest": tuple(e.getID() for e in path)}
+    return dataclasses.replace(fixture, corridor_routes=routes, kpi_route="ev_fastest")
+
+
 def configure(cfg: ExperimentConfig, variant: dict[str, Any]) -> ExperimentConfig:
-    """`variant`: {preempt: bool} and any field of EmergencyConfig."""
-    fields = {k: v for k, v in variant.items() if k != "preempt"}
+    """`variant`: {preempt: bool}, `route` (see `on_route`) and any field of EmergencyConfig."""
+    fields = {k: v for k, v in variant.items() if k not in ("preempt", "route")}
     em = dataclasses.replace(cfg.emergency, **{"preempt_lights": "corridor", **fields})
     return dataclasses.replace(cfg, emergency=em)
 

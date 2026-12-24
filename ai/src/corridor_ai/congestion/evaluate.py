@@ -158,7 +158,8 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
     wave = (params or {}).get("green_wave")
     if wave is not None:
         cfg = GW.configure(cfg, wave)
-        extra.append(GW.ev_routes(fixture, cfg, seed))
+        ev_fixture = GW.on_route(fixture, net, wave)
+        extra.append(GW.ev_routes(ev_fixture, cfg, seed))
     sim = CorridorSim(
         fixture, cfg, seed, output_dir=work, scale=scale, extra_route_files=extra,
         additional_files=[K.edgedata_additional(work / "add.xml", ed)],
@@ -183,7 +184,7 @@ def run_one(scenario: str, strategy: str, seed: int, out: Path, scale: float = 1
         sim.second_hooks.append(local.count)
         ctrls = [LinkLoss(ctrls, local, **loss)]
     if wave is not None:
-        manager = PreemptionManager(fixture, cfg, enabled=bool(wave.get("preempt")))
+        manager = PreemptionManager(ev_fixture, cfg, enabled=bool(wave.get("preempt")))
         sim.second_hooks.append(manager.update)
         if wave.get("preempt"):
             ctrls = [GW.GreenWave(ctrls, manager)]
