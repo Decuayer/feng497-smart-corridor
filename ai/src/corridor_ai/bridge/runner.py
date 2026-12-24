@@ -22,15 +22,14 @@ from corridor_ai.bridge.shadow import TAKEOVER, Shadow
 from corridor_ai.bridge.world import Transponders, camera_payload
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.log_events import build_log_event
-from corridor_ai.common.registry import Fixture, controlled_lights
+from corridor_ai.common.registry import Fixture, active_twin, controlled_lights
 from corridor_ai.congestion.evaluate import (
-    TWIN_V2,
     b1_plans,
     named_routes,
     portfolio,
     sumo_net,
 )
-from corridor_ai.congestion.strategies import StrategySpec, build_controllers
+from corridor_ai.congestion.strategies import NEEDS_PLANS, StrategySpec, build_controllers
 from corridor_ai.control.fixed_time import fixed_time_controller
 from corridor_ai.control.topology import load_topology
 from corridor_ai.control.webster import OnlineWebster
@@ -178,7 +177,7 @@ class Bridge:
         sim.run_controllers([warmup], cfg.sim.warmup_s - early)
         net, study = sumo_net(str(self.fixture.net)), portfolio()
         routes = {}
-        if self.fixture.name.startswith(TWIN_V2):
+        if self._twin_scenario():
             for name, edges in named_routes(net, self.fixture).items():
                 routes[name] = {"label": study["routes"][name]["label"], "edges": edges}
         self.metrics = LiveMetrics(
@@ -290,15 +289,19 @@ class Bridge:
         self.controllers = parts
         self._takeover = True
 
+    def _twin_scenario(self) -> str:
+        """Scenario of the congestion study's twin that is running, "" on other networks."""
+        twin = active_twin() + "_"
+        return self.fixture.name.removeprefix(twin) if self.fixture.name.startswith(twin) else ""
+
     def _strategy(self, name: str, policy=None) -> list:
         """Controllers of a strategy of the study, as in the evaluation."""
         study = portfolio()
         base = study["live"]["max_pressure"] if name == "max_pressure" else STRATEGY.get(name, name)
         spec = StrategySpec(base, self.cfg.env.control_mode, self.guard, self.gate)
         plans = None
-        if base == "b1":
-            scenario = self.fixture.name.removeprefix(TWIN_V2 + "_")
-            plans = b1_plans(scenario, self.sim.models, self.cfg.limits)
+        if base in NEEDS_PLANS:
+            plans = b1_plans(self._twin_scenario(), self.sim.models, self.cfg.limits)
         return build_controllers(
             spec, self.fixture, self.cfg, self.sim.models, self.topology, study, plans, policy
         )

@@ -110,12 +110,14 @@ class LaneCounts:
         self._t = -1.0
         self._n: dict[str, int] = {}
         self._h: dict[str, int] = {}
+        self._w: dict[str, float] = {}
 
     def _fresh(self, sim) -> None:
         if sim.time_s != self._t:
             self._t = sim.time_s
             self._n.clear()
             self._h.clear()
+            self._w.clear()
 
     def _read(self, lane: str, true: int) -> int:
         return int(true) if self.faults is None else self.faults.read(lane, int(true))
@@ -133,6 +135,17 @@ class LaneCounts:
             if ln not in self._h:
                 self._h[ln] = self._read(ln, sim.api.lane.getLastStepHaltingNumber(ln))
         return sum(self._h[ln] for ln in lanes)
+
+    def standing_s(self, sim, in_lane: str) -> float:
+        """Seconds that the vehicles on an approach have been standing, summed. A faulty or
+        missing detector reports nothing, so the term is lost with it."""
+        self._fresh(sim)
+        lanes = self.topo.approach[in_lane]
+        for ln in lanes:
+            if ln not in self._w:
+                seen = self.faults is None or self.vehicles(sim, (ln,)) > 0
+                self._w[ln] = float(sim.api.lane.getWaitingTime(ln)) if seen else 0.0
+        return sum(self._w[ln] for ln in lanes)
 
     def approach(self, sim, in_lane: str) -> tuple[int, float]:
         """(vehicles, share of storage in use) on the approach of an incoming lane."""

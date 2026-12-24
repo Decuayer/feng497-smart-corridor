@@ -1,0 +1,16 @@
+# Sections of strategies.yaml that differ on izmir_twin_v3 (CORRIDOR_TWIN=izmir_twin_v3).
+# Tuned on the calibration seeds (2000-2002) only; 1100-1111 are held out.
+
+routes:
+  konak_to_alsancak: {label: "Konak Pier → Alsancak station (corridor)", corridor: konak_to_alsancak}
+  alsancak_to_konak: {label: "Alsancak station → Konak Pier (corridor)", corridor: alsancak_to_konak}
+  sahil_to_fevzipasa: {label: "Mustafa Kemal Sahil Blv. → Fevzi Paşa Blv.", from: "1355162804#0", to: "739763301#7"}
+  altinyol_to_kordon: {label: "Altınyol → Talatpaşa Blv. → Kordon (Atatürk Cd.)", from: "37907549", to: "23615959#0"}
+  yesildere_to_cumhuriyet: {label: "Yeşildere Cd. → Gazi Osman Paşa Blv. → Cumhuriyet Blv.", from: "4987081", to: "1557925054#2"}
+
+# s1_fair = max_pressure + these
+fair: {wait_s: 60.0, max_red_s: 90, plan_bias: 0.25}
+
+gate: null    # S5 lost on v2 and is not repeated
+
+test_seeds: [1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111]
