@@ -9,7 +9,7 @@ routes:
   yesildere_to_cumhuriyet: {label: "Yeşildere Cd. → Gazi Osman Paşa Blv. → Cumhuriyet Blv.", from: "4987081", to: "1557925054#2"}
 
 # s1_fair = max_pressure + these
-fair: {wait_s: 60.0, max_red_s: 90, plan_bias: 0.25}
+fair: {wait_s: 30.0, max_red_s: 90, plan_bias: 0.25}   # tuning_v3.md; misses its side-street goal
 
 gate: null    # S5 lost on v2 and is not repeated
 

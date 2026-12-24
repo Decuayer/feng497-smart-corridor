@@ -15,7 +15,7 @@ intersections: Alsancak Station, Lozan, Montrö, Basmane, Çankaya and Konak Pie
 | Period | Modelled hour | Evidence |
 |---|---|---|
 | Morning peak | 07:30–08:30 | Counted at two points inside the area |
-| Evening peak | 17:00–18:00 | **Not counted inside the area.** Derived from the morning counts × 1.14 (Anadolu Cd. profile, ASSUMPTION) |
+| Evening peak | 17:00–18:00 | **Not counted inside the area.** Derived from the morning counts × 1.14 (Anadolu Cd. profile, ASSUMPTION). **Wrong, found on 2026-12-24: the daily totals give 0.85**, see gap G29 |
 
 City-wide data say the evening is the worse of the two, so it is the study's hardest regular case.
 

@@ -29,6 +29,10 @@ with 10 % of them dead the gain is no longer clear, and single runs end up worse
 **Ambulances.** A green wave shortens the trip by 45 % under today's plans. That is 87 % of what these streets
 allow, and just below the 50 % target.
 
+**Correction, 2026-12-24.** The evening demand was built with a factor of 1.14 on the morning counts. The daily
+totals of the same municipal data give 0.85. Every "evening" result here, and the yearly savings that use it,
+therefore describe an overload about a third above a normal evening. The morning results are not affected.
+
 **All percentages come from a simulation** in which today's signal plans are assumed. The next step is therefore
 data and a shadow test, not a switch-over (section 5).
 

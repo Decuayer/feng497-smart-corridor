@@ -28,6 +28,10 @@ bugünkünden kötü sonuç bile görülüyor. **Bunu kabul etmeyen bir şehir B
 **Ambulanslar.** Yeşil dalga, bugünkü planlarla yolculuğu %45 kısaltıyor. Bu, bu sokaklarda mümkün olanın
 %87'si ve %50'lik hedefin biraz altında.
 
+**Düzeltme, 24.12.2026.** Akşam talebi, sabah sayımlarının 1,14 katı alınarak kurulmuştu. Aynı belediye verisinin
+günlük toplamları 0,85 veriyor. Buradaki bütün "akşam" sonuçları ve onlara dayanan yıllık tasarruflar, normal
+bir akşamın yaklaşık üçte bir üzerindeki bir aşırı yükü anlatıyor. Sabah sonuçları bundan etkilenmiyor.
+
 **Bütün yüzdeler, bugünkü sinyal planlarının varsayıldığı bir benzetimden geliyor.** Bu yüzden sıradaki adım
 doğrudan geçiş değil, veri ve gölge çalışmadır (5. bölüm).
 

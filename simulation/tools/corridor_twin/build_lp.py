@@ -122,6 +122,7 @@ def solve_hour(
     entry_load: float | None = None,
     extra_counts: dict[str, float] | None = None,
     relax: float = 1.0,
+    free_green: bool = False,
 ) -> O.ODResult:
     spec = cfg.raw["demand"]
     lp = spec["lp"]
@@ -135,7 +136,7 @@ def solve_hour(
         net, routes, {e: v * load for e, v in rates.items()}, counts,
         float(lp["saturation_veh_h_per_lane"]), float(lp["capacity_use"][hour]) * relax,
         float(lp["max_route_share"]), rates if lp.get("counts_over_entry_load") else None,
-        lp.get("delay_steps"),
+        lp.get("delay_steps"), free_green,
     )  # fmt: skip
 
 

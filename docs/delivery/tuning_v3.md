@@ -38,3 +38,75 @@ and is reported as such; if B1 still loses to B0, that is the result.
 120 s wins in all periods, at the edge of the grid. B1 is still 8 % worse than B0 in the morning and 30 %
 worse in the evening, and 7 % better off-peak. No third attempt. Consequence: on v3, B0 is the reference to
 beat in the peaks, and `s1_fair` and `s3_select`, which lean on the B1 plan, start with a handicap.
+
+**Sensitivity test: does the demand favour B0?** Written before its runs. The demand programme takes the
+capacity of every street from the B0 greens (v2 and v3), so its traffic fits B0. `*_planfree` solves the same
+counts and entry loads with the green shares free within the signal limits. It moves 13 % (morning) and 17 %
+(evening) of the traffic to other streets and carries 2 % and 9 % less in total, so only the ranking within
+one demand can be compared. B0, B1 (120 s, designed on the plan-free demand) and S1 run on 2000-2002.
+
+- If B0 still wins in both peaks, the ranking on v3 does not come from this coupling.
+- If B1 or S1 beats B0 there, the ranking on v3 depends on an assumption nobody can check, and v3 must not be
+  used to say which strategy is best.
+- B0 was not designed for the plan-free demand, so this test leans against B0, as the normal one leans for it.
+
+**2, S1-fair.** Mean of 2000-2002; delay in veh-h, side-street p95 waiting in s. All 18 settings:
+
+| Setting | Delay am | Delay pm | Side p95 am | Side p95 pm |
+|---|---|---|---|---|
+| **B0** | 1,843 | 1,161 | 205 | 241 |
+| S1 | 2,408 | 1,443 | 366 | 331 |
+| wait 60, red 120, bias 0 | 2,046 | 1,456 | 341 | 303 |
+| wait 30, red 120, bias 0.5 | 2,255 | 1,384 | 345 | 309 |
+| wait 60, red 120, bias 0.25 | 2,231 | 1,453 | 346 | 329 |
+| wait 30, red 120, bias 0 | 2,173 | 1,517 | 338 | 312 |
+| wait 30, red 120, bias 0.25 | 2,181 | 1,550 | 355 | 336 |
+| wait 30, red 90, bias 0.25 | 2,212 | 1,554 | 283 | 269 |
+| wait 120, red 120, bias 0 | 2,444 | 1,335 | 345 | 318 |
+| wait 120, red 120, bias 0.25 | 2,293 | 1,490 | 355 | 339 |
+| wait 120, red 90, bias 0 | 2,304 | 1,487 | 287 | 272 |
+| wait 60, red 120, bias 0.5 | 2,329 | 1,512 | 376 | 295 |
+| wait 120, red 120, bias 0.5 | 2,342 | 1,554 | 348 | 331 |
+| wait 120, red 90, bias 0.25 | 2,440 | 1,616 | 285 | 276 |
+| wait 60, red 90, bias 0.5 | 2,394 | 1,735 | 297 | 268 |
+| wait 120, red 90, bias 0.5 | 2,549 | 1,591 | 283 | 272 |
+| wait 30, red 90, bias 0.5 | 2,510 | 1,742 | 281 | 281 |
+| wait 60, red 90, bias 0 | 2,638 | 1,629 | 279 | 292 |
+| wait 30, red 90, bias 0 | 2,650 | 1,668 | 300 | 273 |
+| wait 60, red 90, bias 0.25 | 2,688 | 1,802 | 305 | 250 |
+
+No setting keeps the side streets at the B0 level, so the fallback of the rule applies: the lowest
+side-street p95 (mean of both peaks) is wait 30, red 90, bias 0.25 (276 s against 223 s under B0). **The goal
+of the fair variant is missed.** It does cut the side-street waiting of plain S1 (349 s), but like S1 it has
+more total delay than B0 in both peaks.
+
+**Result of the sensitivity test on v3.** Total delay in veh-h, seeds 2000 / 2001 / 2002:
+
+| Plan-free demand | B0 | B1 | S1 | S1-fair |
+|---|---|---|---|---|
+| Morning, mean | 2,797 | **2,455** | 2,963 | 2,959 |
+| Morning, seeds | 2,048 / 3,461 / 2,883 | 2,571 / 2,359 / 2,435 | 3,018 / 3,100 / 2,771 | 2,463 / 2,557 / 3,857 |
+| Evening, mean | 2,452 | **1,382** | 2,103 | 2,466 |
+| Evening, seeds | 2,363 / 2,178 / 2,815 | 1,359 / 1,224 / 1,562 | 1,947 / 1,857 / 2,506 | 2,304 / 2,193 / 2,903 |
+
+B1 beats B0 in both peaks (in the morning in two of three seeds), while B0 beats B1 on the normal demand. By
+the reading fixed above, **v3 must not be used to say which strategy is best.**
+
+**The same test on v2**, because its demand is built the same way. Reading, fixed before the runs: B1 and S1
+are as tuned for v2. If both still beat B0 in both peaks, the v2.0 finding "re-timing and S1 help" is robust
+to this assumption. Any ranking that flips is reported next to the v2.0 headline.
+
+**Result on v2.** Plan-free demand, total delay in veh-h, change against B0 paired by seed:
+
+| | B0 | B1 | S1 |
+|---|---|---|---|
+| Morning | 3,703 | 3,583 (-3.2 %; seeds -6.8, +2.2, -5.7) | 3,453 (-6.8 %; seeds -3.9, -9.8, -6.2) |
+| Evening overload | 5,380 | 4,746 (-11.8 %; seeds -13.3, -7.4, -14.7) | 4,301 (-20.0 %; seeds -21.4, -18.9, -19.8) |
+
+Both still beat B0 on average in both peaks, so the v2.0 finding holds in direction. The gains are smaller than
+the v2.0 headline (S1 -23.9 % evening, -9.6 % morning; B1 -18.4 % and -8.6 %). Three tuning seeds, no
+confidence interval: the final run has to confirm it on held-out seeds.
+
+**Consequence for the final run.** Strategies are ranked on v2, under both demand builds. v3 reports queues and
+its two contradicting rankings, not a winner. The learned selection is trained on v2 for the same reason
+(the task asked for v3; ASSUMPTION).
