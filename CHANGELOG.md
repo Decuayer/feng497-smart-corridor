@@ -4,7 +4,8 @@ All notable changes to this repository. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
-### Added: final delivery
+### Added:- edge: recall under synthetic night, rain and fog on 369 real test photos (`edge/reports/detection/REPORT.md`).
+ final delivery
 - **Dashboard:** the whole interface in Turkish, not only the tab names (`dashboard/src/lib/tr/`); a test fails when a component text has no Turkish entry.
 
 ### Added: congestion study and recommendation (simulation only)
