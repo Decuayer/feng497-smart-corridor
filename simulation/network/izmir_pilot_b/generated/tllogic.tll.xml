@@ -3,14 +3,6 @@
      demand (ASSUMPTION: estimated, not field plans). Green states and their order
      come from the network build; green 10-60 s, yellow 3 s, all-red 1 s. -->
 <tlLogics>
-    <tlLogic id="2209720712" type="static" programID="0" offset="0">
-        <phase duration="44" state="rrrGGgrrrGGg"/>
-        <phase duration="3" state="rrryyyrrryyy"/>
-        <phase duration="1" state="rrrrrrrrrrrr"/>
-        <phase duration="38" state="GGgrrrGGgrrr"/>
-        <phase duration="3" state="yyyrrryyyrrr"/>
-        <phase duration="1" state="rrrrrrrrrrrr"/>
-    </tlLogic>
     <tlLogic id="cluster_11174551656_5462749040_5462749043_8990617121_#1more" type="static" programID="0" offset="0">
         <phase duration="51" state="GGGGgrrr"/>
         <phase duration="3" state="yyyyyrrr"/>
@@ -45,6 +37,22 @@
         <phase duration="43" state="rrrrGGGrrrGrrr"/>
         <phase duration="3" state="rrrryyyrrryrrr"/>
         <phase duration="1" state="rrrrrrrrrrrrrr"/>
+    </tlLogic>
+    <tlLogic id="cluster_2190596151_2414360974_2414360977_2414360978_#1more" type="static" programID="0" offset="0">
+        <phase duration="42" state="rrrrrrrGGGGGGG"/>
+        <phase duration="3" state="rrrrrrryyyyyyy"/>
+        <phase duration="1" state="rrrrrrrrrrrrrr"/>
+        <phase duration="40" state="GGGgGGGrrrrrgg"/>
+        <phase duration="3" state="yyyyyyyrrrrryy"/>
+        <phase duration="1" state="rrrrrrrrrrrrrr"/>
+    </tlLogic>
+    <tlLogic id="cluster_2209720712_2213165512_255961308" type="static" programID="0" offset="0">
+        <phase duration="38" state="gggggrrrrrGGGgggggggrrrrrGGGgg"/>
+        <phase duration="3" state="yyyyyrrrrryyyyyyyyyyrrrrryyyyy"/>
+        <phase duration="1" state="rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"/>
+        <phase duration="44" state="rrrrrGGGggrrrrrrrrrrGGGggrrrrr"/>
+        <phase duration="3" state="rrrrryyyyyrrrrrrrrrryyyyyrrrrr"/>
+        <phase duration="1" state="rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"/>
     </tlLogic>
     <tlLogic id="cluster_667797637_69332708" type="static" programID="0" offset="0">
         <phase duration="51" state="gggrrrGGGGGGgg"/>

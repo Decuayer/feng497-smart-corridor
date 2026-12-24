@@ -252,3 +252,18 @@ izmir_pilot_b:
   corridor:
     file: ../simulation/network/izmir_pilot_b/corridor.yaml
     kpi_route: yesilyurt_to_eski_izmir
+
+# Pilot area A, Konak south-west, as a network of its own. One IZUM count inside the area, other
+# entries are an ASSUMPTION.
+izmir_pilot_a:
+  scenarios: true
+  description: Pilot area A (Konak south-west), PM peak, one counted street.
+  placeholder: false
+  net: ../simulation/network/izmir_pilot_a/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_pilot_a/pm_peak_100/pm_peak_100.rou.xml.gz
+  agents: {halil_rifat_pasa: halil_rifat_pasa, mithatpasa_konak: mithatpasa_konak}
+  corridor:
+    file: ../simulation/network/izmir_pilot_a/corridor.yaml
+    kpi_route: mithatpasa_to_tunnel

@@ -95,7 +95,8 @@ fixes:
     - {node: "667797637", where: "Eşrefpaşa Cd. × 574. Sokak", evidence: ASSUMPTION}
     - {node: "255775014", where: "Ali Rıza Avni Blv. × Saim Çıkrıkçı Cd.", evidence: ASSUMPTION}
     - {node: "255775064", where: "Halide Edip Adıvar Cd. × 510. Sokak", evidence: ASSUMPTION}
-    - {node: "2209720712", where: "Ordu Cd. × Ant Cd.", evidence: ASSUMPTION}
+    - {node: "2209720712", where: "Ordu Cd. × Ant Cd. and Gökdere Cd.", evidence: ASSUMPTION}
+    - {node: "2190596151", where: "Ali Rıza Avni Blv. × Eski İzmir Cd.", evidence: ASSUMPTION}
 
 outputs:
   net: twin.net.xml.gz

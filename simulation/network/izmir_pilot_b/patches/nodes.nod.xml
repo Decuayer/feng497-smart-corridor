@@ -11,4 +11,8 @@
     <join nodes="255775064 665125341 2190596141"/>
     <!-- İnönü Cd. × 269. Sokak -->
     <join nodes="11897319531 1665284885 665125314 5462749044"/>
+    <!-- Ordu Cd. × Ant Cd. and × Gökdere Cd.: two junctions 14 m apart -->
+    <join nodes="2209720712 2213165512 255961308"/>
+    <!-- Ali Rıza Avni Blv. into Eski İzmir Cd. -->
+    <join nodes="2190596151 2414360974 2414360977 2414360978 9360272231"/>
 </nodes>

@@ -4,7 +4,7 @@ A pilot area is a folder with a configuration file. The network build, the signa
 no new code. Example: [`simulation/network/izmir_pilot_b/build_config.yaml`](../simulation/network/izmir_pilot_b/build_config.yaml)
 (Yeşilyurt – Köstence Köprüsü).
 
-State on 2026-12-24: steps 1 to 4 work for area B up to the gridlock check. The comparison of strategies and
+State on 2026-12-24: steps 1 to 4 work for areas A and B up to the gridlock check. The comparison of strategies and
 steps 5 and 6 are **not done yet** for any new area.
 
 1. **Streets.** Save an Overpass extract of the area and its query under `data/raw/osm/<area>/` (not in git).
@@ -36,10 +36,19 @@ steps 5 and 6 are **not done yet** for any new area.
 
 - No traffic count exists inside it. Its demand is assumed, so its results show how the system behaves there, not how
   much time İzmir would save.
-- Six lights come from OSM. Four more are an ASSUMPTION: Eşrefpaşa Cd. × 574. Sokak, Ali Rıza Avni Blv. × Saim
-  Çıkrıkçı Cd., Halide Edip Adıvar Cd. × 510. Sokak and Ordu Cd. × Ant Cd. Without them the network locks up at
-  4,400 veh/h.
-- With them, two runs each of the morning, evening and off-peak hour (seeds 2000 and 2001) had no teleport and every
-  vehicle got in. There is little congestion: 64 to 98 s lost per trip.
+- Six lights come from OSM. Five more are an ASSUMPTION: Eşrefpaşa Cd. × 574. Sokak, Ali Rıza Avni Blv. × Saim
+  Çıkrıkçı Cd., Halide Edip Adıvar Cd. × 510. Sokak, Ordu Cd. × Ant Cd. and Gökdere Cd., and Ali Rıza Avni Blv. ×
+  Eski İzmir Cd. Without them the network locks up.
+- Morning peak, seeds 2000 to 2007, plans of today: no teleport. 80 to 166 of about 8,900 vehicles still wait at the
+  edge of the map when the run ends. A check with two seeds had missed a lock-up that seed 2002 showed: use at least
+  eight.
 - The light at Köstence Köprüsü joins slip roads over about 80 m. The flyover itself passes without a light.
 - No camera view has been checked yet (`kostence-koprusu-kavsagi`, `yesilyurt-kavsagi`).
+
+## Area A, Konak south-west (`izmir_pilot_a`)
+
+- Built from its configuration file alone, without new code or node patches. Three lights, one of them from OSM signals
+  at the junction (Halil Rıfat Paşa Cd.); Mithatpaşa Cd. × Konak is an ASSUMPTION.
+- One İZUM count lies inside it (Fevzi Paşa Blv.). The demand meets it in the evening and off-peak hour (both scaled
+  from the morning count by the daily profile) and stays 7 % below it in the morning (3,231 of 3,462 veh/h).
+- The same streets are part of `izmir_twin_v3`.

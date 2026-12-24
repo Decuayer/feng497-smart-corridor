@@ -14,7 +14,8 @@ LIGHTS = ["yesilyurt", "sokak_510", "kostence_koprusu", "eski_izmir"]
 
 def test_area_b_is_a_fixture_with_its_own_lights_and_routes():
     fx = load_fixture("izmir_pilot_b_am_peak_100")
-    assert list(fx.agents) == LIGHTS == area_intersection_ids()
+    assert list(fx.agents) == LIGHTS
+    assert set(LIGHTS) < set(area_intersection_ids())
     assert not set(LIGHTS) & set(intersection_ids())  # no message can address them
     assert set(_portfolio("izmir_pilot_b")["routes"]) == set(fx.corridor_routes)
 

@@ -2,8 +2,8 @@
   "am_peak_100": {
     "hour": "am",
     "factor": 1.0,
-    "routes": 156,
-    "total_vph": 5315,
+    "routes": 155,
+    "total_vph": 5314,
     "counts_vph": {},
     "entries_wanted_vph": 5548,
     "entries_unmet_vph": 233,
@@ -39,7 +39,7 @@
   "pm_peak_100": {
     "hour": "pm",
     "factor": 1.0,
-    "routes": 157,
+    "routes": 156,
     "total_vph": 4575,
     "counts_vph": {},
     "entries_wanted_vph": 4716,
@@ -65,7 +65,7 @@
       ],
       [
         "1385385372#2",
-        0.49
+        0.489
       ],
       [
         "227070130#0",
@@ -76,7 +76,7 @@
   "offpeak": {
     "hour": "off_peak",
     "factor": 1.0,
-    "routes": 161,
+    "routes": 160,
     "total_vph": 4342,
     "counts_vph": {},
     "entries_wanted_vph": 4453,

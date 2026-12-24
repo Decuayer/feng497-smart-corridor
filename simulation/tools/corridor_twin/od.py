@@ -247,7 +247,8 @@ def solve(
     `net`. The demand then fits some feasible plan instead of today's plan (sensitivity test).
 
     `exits` (exit -> capacity): spread the destinations with `pair_limits`. For areas without
-    counts: nothing else keeps an entry from using its nearest exits only, past the pilot lights."""
+    counts: nothing else keeps an entry from using its nearest exits only, past the pilot lights.
+    Pairs with a route through a count are not limited."""
     import numpy as np
     import scipy.sparse as sp
     from scipy.optimize import linprog
@@ -330,6 +331,9 @@ def solve(
         low, upper = np.concatenate([low, g_low]), np.concatenate([upper, g_high])
     if exits:
         limit = pair_limits(routes, wanted, exits, exit_slack)
+        for r in routes:  # a count is observed: it decides about its routes, not this assumption
+            if any(e in counts for e in r):
+                limit.pop((r[0], r[-1]), None)
         px = {p: i for i, p in enumerate(limit)}
         spread = sp.lil_matrix((len(limit), a_ub.shape[1]))
         for j, r in enumerate(routes):
