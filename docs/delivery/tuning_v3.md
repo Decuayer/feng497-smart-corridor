@@ -144,3 +144,14 @@ is still B1.
 **4, learned selection (`s3_select`), the one bounded attempt.** One bit per light: S1-fair or the B1 plan. Trained on
 v2, am_peak_100 (the peak that rests on observed counts), 15 generations of 12, demand 80 to 110 %, training seeds
 0, 1, 2 with their own SUMO seeds (2100+). No repeat with other settings. Written before the runs.
+
+**5, green wave for the ambulance.** v2.0 used one setting. Its wave reached 87 % of what is possible in the evening
+overload, so there is little left to win. Tried here on B0, `pm_peak_100`, seeds 2000-2002: lookahead 4, 6, 8 and 12
+lights with a margin of 20, 40 or 60 s, and a longer hold (180 s). Four of them also on the fastest route.
+
+Rule, written after 11 of the 42 runs (seen by then: the two ceilings, and `none`, `wave` and `la4_m20` on seed 2000 only):
+
+1. The lowest mean travel time on the corridor route wins.
+2. Variants within 2 % of the lowest count as equal. Of these, the one with the lowest total delay of all traffic wins.
+3. The fastest route is a second, separate result. Its gain is measured against the same route without a wave, never
+   against the corridor route.

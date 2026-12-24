@@ -3,3 +3,9 @@
 
 # s1_fair = max_pressure + these
 fair: {wait_s: 30.0, max_red_s: 90, plan_bias: 0.5}   # misses its side-street goal, see the log
+
+# B1 for the scenarios with another traffic pattern: designed on their own demand
+b1:
+  cycle_s: {am: 90, pm: 100, off_peak: 90}   # as tuned for v2.0
+  design_scenario: {am: am_peak_100, pm: pm_peak_100, off_peak: offpeak}
+  design_own: [pm_normal, am_peak_100_planfree, pm_peak_100_planfree]

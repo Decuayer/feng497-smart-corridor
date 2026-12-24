@@ -44,6 +44,20 @@ def families(rows: list[S.Row], metric: S.Metric, primary: list[str]) -> dict[st
     return out
 
 
+def learned(
+    rows: list[S.Row], metric: S.Metric, primary: list[str], package: str
+) -> list[dict[str, Any]]:
+    """Question 4: the learned choice against B1 and against the package it is built from."""
+    seeds = S.by_seed(rows, metric.get)
+    out = [{"scenario": sc, "against": st, "change": S.paired(seeds[sc, st], seeds[sc, "s3_select"])}
+           for sc in primary for st in ("b1", package) if (sc, "s3_select") in seeds]  # fmt: skip
+    p = S.holm({i: e["change"]["p"] for i, e in enumerate(out)})
+    for i, e in enumerate(out):
+        e["change"]["p_holm"] = p[i]
+        e["change"]["verdict"] = S.verdict(e["change"], metric.better)
+    return out
+
+
 def build(runs: Path, cfg: dict[str, Any]) -> dict[str, Any]:
     f = cfg["final_v3"]
     groups = V2.load(runs, tuple(f["seeds"]))
@@ -62,6 +76,7 @@ def build(runs: Path, cfg: dict[str, Any]) -> dict[str, Any]:
         "metrics": {k: {"label": metrics[k].label, "unit": metrics[k].unit} for k in METRICS},
         "means": means,
         "vs_b0": {k: families(rows, metrics[k], f["primary"]) for k in METRICS},
+        "learned": learned(rows, metrics["delay"], f["primary"], f["package"]),
         "robustness": V2.robustness(groups, f["package"], metrics["delay"], f["primary"][0])
         if "robustness" in groups else [],
         "emergency": V2.emergency(groups["emergency"]) if "emergency" in groups else [],
@@ -94,6 +109,11 @@ def report(res: dict[str, Any], notes: str = "") -> str:
                  [[f"{v['label']} ({v['unit']})" if v["unit"] else v["label"],
                    *(num(mean[k][sc][s]["mean"]) + ("" if s == "b0" else f" ({change(vs[k][sc][s])})") for s in strategies)]
                   for k, v in res["metrics"].items()]), ""]  # fmt: skip
+    if res["learned"]:
+        L += ["## Does the learned choice of lights beat what it is built from?", "",
+              "Total delay of S3-select against B1 and against max-pressure, same seeds, Holm's correction over these rows.", "",
+              md(["Scenario", "Against", "Change"],
+                 [[SCENARIOS[e["scenario"]], NAMES[e["against"]], change(e["change"])] for e in res["learned"]]), ""]  # fmt: skip
     if res["emergency"]:
         L += ["## Ambulance", "",
               "The change is against no green wave **on the same route**. The last column also contains the choice of a "
