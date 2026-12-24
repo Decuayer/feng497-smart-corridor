@@ -527,7 +527,7 @@ def backup(d, R) -> None:
         "Yedek: Hangi kameralar canlı?",
         [
             "Gösterimde canlı kamera yok: belediye sunucusuna yalnızca hafta içi 09:00–17:00 arasında, tek bağlantıyla bağlanıyoruz.",
-            "Panelde yedi kameranın gerçek kaydından sayılar, tarihi ve saatiyle oynar; Tepecik'in sayımı güvenilir değil.",
+            "Panelde dokuz kameranın gerçek kaydından sayılar, tarihi ve saatiyle oynar; Tepecik'in sayımı güvenilir değil.",
             "Diğer kamera kutuları sentetik ve öyle etiketli.",
         ],
         "tekel_lanes_map.png",

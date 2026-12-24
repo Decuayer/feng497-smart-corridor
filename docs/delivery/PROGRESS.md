@@ -1,6 +1,6 @@
 # Final delivery: progress
 
-Updated 2026-12-24 16:35 (Istanbul). Work can resume from this file.
+Updated 2026-12-24 16:55 (Istanbul). Work can resume from this file.
 
 | Milestone | State |
 |---|---|
@@ -11,7 +11,7 @@ Updated 2026-12-24 16:35 (Istanbul). Work can resume from this file.
 | M5 results v3.0 | Done (#50, tag `demo-ready-M5`): `ai/reports/results_v3.0`, 972 runs, 0 violations |
 | M6 pilot areas | Done (#48, tag `demo-ready-M6`) |
 | M7 evidence | Done: all seven videos, deck, report chapter, number check. Rebuilt after the afternoon count |
-| M8 final QA | Soak, fresh clone, offline run, click-through, all suites: ok, see [FINAL_QA.md](FINAL_QA.md). Merged (#51). Open: tag `demo-ready-final` |
+| M8 final QA | Soak, fresh clone, offline run, click-through, all suites: ok, see [FINAL_QA.md](FINAL_QA.md). Merged (#51), tag `demo-ready-final` |
 
 ## Running jobs
 
@@ -19,8 +19,7 @@ None. The recorder stopped at 16:16 on the server guard (`data/raw/edge_telemetr
 
 ## Next steps
 
-1. Merge #52.
-2. Tag `demo-ready-final`, final report.
+None: #52 merged, tag `demo-ready-final` set, final report written.
 
 ## Branches
 
