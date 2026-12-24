@@ -199,7 +199,12 @@ def main() -> None:
     print("written", w.save(REPO_ROOT / "docs" / "delivery" / "report_results.docx"))
     w = Writer(landscape=True)
     w.markdown("# Tables of the evaluation\n\nAll values: SUMO simulation, not field results.\n")
-    w.markdown(f"## Results ({R.twin})\n" + tables_only(args.results.parent / "REPORT.md"))
+    final = AI_DIR / "reports" / "results_v3.0" / "REPORT.md"
+    w.markdown("## Results v3.0 (final evaluation)\n" + tables_only(final))
+    w.markdown(
+        f"## Results v2.0 ({R.twin}, evening overload)\n"
+        + tables_only(args.results.parent / "REPORT.md")
+    )
     w.markdown("## Validation of the twin\n" + tables_only(args.validation))
     print("written", w.save(REPO_ROOT / "presentation" / "tables.docx"))
 

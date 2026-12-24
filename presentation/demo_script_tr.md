@@ -1,7 +1,8 @@
 # Canlı demo senaryosu (12–15 dakika)
 
 Demir için. Bütün sayılar simülasyondan (SUMO dijital ikizi `izmir_twin_v2`); gerçek bir trafik
-ışığına hiçbir komut gitmez. Sayıların kaynağı: `ai/reports/results_v2.0/REPORT.md`.
+ışığına hiçbir komut gitmez. Sayıların kaynağı: `ai/reports/results_v3.0/REPORT.md`; sokak
+düzenlemeleri ve karne için `ai/reports/results_v2.0/REPORT.md`.
 
 **Başlatma (sunumdan 30 dk önce):**
 
@@ -31,25 +32,31 @@ arasında açılır. "Kamera → ikiz" sekmesi kayıtlı oturumu gösterir ve bu
 | 7:30–9:30 | **Telefonda**: Kontrol, ambulans gönder, onayla | "Operatör sahada da olsa ambulansı telefondan gönderebilir. İstek imzalıdır, izinler sunucuda denetlenir. Işıklar sırayla yeşile döner." | Aynı ambulans panelde ve telefonda, geri sayımla | Paneldeki **Ambulans gönder**; o da olmazsa `3_ambulans_yesil_dalga.mp4` |
 | 9:30–10:30 | **Tıkanıklık** | "Ağda kritik eşik 2.150 araç: üstünde sokaklar birbirini tıkar. Kuyruğun nedeni de yazar: ışık mı, arkadaki dolu sokak mı?" | Darboğaz tablosu, hizmet düzeyi | Slayt 6 |
 | 10:30–11:15 | **Yeşil dalga** | "Tek bir kayıtlı koşu: yeşil dalga ile 283 s, onsuz 584 s. Genel sonuç 12 tohumdan geliyor." | Zaman–mesafe diyagramı | `greenwave_timespace.mp4` |
-| 11:15–12:00 | **Kamera → ikiz** | "Bu gerçek bir kayıt. Kamera yalnızca sayar; ışıkları yönetmez." | Kayıtlı sayımlar, saat ve tarihle | Slayt 12 |
-| 12:00–13:30 | **Sonuçlar** | "Güvenlik ihlali 0, bu hedef tuttu. Tutmayan hedefleri de gösteriyoruz." | Sonuç kartı, %95 güven aralıkları | Slayt 7 |
-| 13:30–14:15 | Üstteki listeden bir pilot alan seç | "Aynı yöntem iki yeni alanda. Birinde işe yarıyor, birinde yaramıyor. Trafik orada varsayım; bu bir kazanç tahmini değil." | Kayıtlı simülasyon, uyarı şeridiyle | Slayttaki pilot alan grafiği |
+| 11:15–12:00 | **Kamera → ikiz** | "Bu gerçek bir kayıt, 24 Aralık sabahı. Kamera yalnızca sayar; ışıkları yönetmez." | Kayıtlı sayımlar, saat ve tarihle | Slayt 12 |
+| 12:00–13:30 | **Sonuçlar** | "Üstteki kart son sonuçlar. En az gecikme öğrenen ışık seçiminde. Güvenlik ihlali 0, bu hedef tuttu; tutmayanları da gösteriyoruz." | Sonuç kartı, %95 güven aralıkları | Slayt 7 |
+| 13:30–14:15 | Üstteki listeden bir pilot alan seç | "Aynı yöntem iki yeni alanda. Birinde işe yarıyor, birinde yaramıyor. Trafik orada varsayım; bu bir kazanç tahmini değil." | Kayıtlı simülasyon, uyarı şeridiyle | Slayt 10 |
 | 14:15–15:00 | Slayta dön | "Işıklar kapasite yaratmaz; var olanı daha iyi dağıtır. Sıradaki adım sahada ölçüm." | Sınırlar, saha planı | – |
 
 ## Beklenen sayılar (ezber için)
 
-Akşam aşırı yükü (normal akşamın yaklaşık üçte bir üzeri) ve sabah zirvesi, 12 test tohumu. Değişimler bugünkü planlara (varsayım) göredir.
+Son sonuçlar (v3.0), 12 test tohumu. Değişimler bugünkü planlara (varsayım) göredir. "Aşırı yük", normal akşamın
+yaklaşık üçte bir üzeridir; canlı gösterim ve videolar bu trafikte çalışır.
 
-| | Akşam (aşırı yük) | Sabah |
+| Toplam gecikme | Sabah zirvesi | Akşam zirvesi | Akşam aşırı yükü |
+|---|---|---|---|
+| S3-seçim, öğrenen ışık seçimi | **−%18** | **−%8** | −%22 |
+| S1, max-pressure | −%13 | −%6 | −%28 |
+| B1, yeniden ayarlanan sabit planlar | −%10 | −%4, belirgin değil | −%19 |
+| Ambulans, yeşil dalga (bugünkü planlarla) | −%45 | −%44 | −%46 |
+
+Sokak düzenlemeleri yalnızca v2.0'da denendi:
+
+| Toplam gecikme | Akşam aşırı yükü | Sabah |
 |---|---|---|
-| B1, yeniden ayarlanan sabit planlar: toplam gecikme | −%18 | −%9 |
-| S1, max-pressure: toplam gecikme | −%24 | −%10 |
-| S1, B1'e göre | −%7 | belirgin fark yok |
 | B1 + sokak düzenlemeleri | −%27 | −%25 |
 | S1 + sokak düzenlemeleri | −%32 | −%31 |
-| Ambulans, yeşil dalga (bugünkü planlarla) | −%45 | −%45 |
 
-Güvenlik ihlali: 1.872 koşuda 0.
+Güvenlik ihlali: 2.844 koşuda 0 (v2.0 ve v3.0).
 
 ## Bir şey bozulursa
 

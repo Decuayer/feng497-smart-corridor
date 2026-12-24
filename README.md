@@ -86,21 +86,20 @@ Message formats are defined in [`shared/contracts/`](shared/contracts/) and summ
 
 ### Measured so far
 
-Simulation only, on our digital twin `izmir_twin_v2` at 100 % of the peak demand (morning counted; evening estimated with a factor that later proved about a third too high, so read it as an overload). Change of the total delay against today's signal plans, which are **assumed**; 12 test seeds, ± 95 % interval:
+Simulation only, on our digital twin `izmir_twin_v2` with the counted morning peak and an evening peak estimated from it. Change of the total delay against today's signal plans, which are **assumed**; 12 test seeds, ± 95 % interval ([results v3.0](ai/reports/results_v3.0/REPORT.md)):
 
-| Option | Evening peak | Morning peak |
-|---|---|---|
-| B1, re-timed fixed plans | −18.4 % ± 1.9 | −8.6 % ± 2.8 |
-| **S1, max-pressure (lowest delay)** | −23.9 % ± 3.5 | −9.6 % ± 4.0 |
-| S1 + bus bays and one turn ban | −32.4 % ± 4.2 | −31.3 % ± 2.7 |
-| S3, best learned controller | −5.3 % ± 5.1, not clear | +19.7 % ± 7.8 |
+| Option | Morning peak | Evening peak | Evening overload |
+|---|---|---|---|
+| B1, re-timed fixed plans | −9.6 % ± 4.0 | −4.4 % ± 3.5, not clear | −19.0 % ± 2.5 |
+| S1, max-pressure | −12.7 % ± 5.0 | −6.2 % ± 2.6 | −27.7 % ± 3.2 |
+| **S3-select, learned choice of the lights to adapt** | **−17.6 % ± 4.0** | **−8.0 % ± 2.9** | −22.1 % ± 4.4 |
 
-- **Against the targets above:** travel time (−11.6 %), CO₂ (−13.9 %) and ambulance trips (−47.0 %) improve but stay below target. Waiting time at the six pilots is **not met**: it rises by 19 % under S1.
-- **S1 has a price:** side streets and Basmane wait longer, and it needs working detectors. In the morning it is not clearly better than B1.
-- **Safety:** 0 violations of the signal limits in 1,872 runs.
-- **The twin is not a perfect copy:** it misses the usual count accuracy target (GEH) in both peaks.
+- **Against the targets above** (S1 in the evening overload, [results v2.0](ai/reports/results_v2.0/REPORT.md)): travel time (−11.6 %), CO₂ (−13.9 %) and ambulance trips (−47.0 %) improve but stay below target. Waiting time at the six pilots is **not met**: it rises by 19 % under S1.
+- **S1 has a price:** the slowest side streets wait longer, and it needs working detectors. S3-select shows no such rise, but it was not tested with failing detectors.
+- **Safety:** 0 violations of the signal limits in 2,844 runs.
+- **The twin is not a perfect copy:** it misses the usual count accuracy target (GEH) in both peaks. The numbers compare strategies; they do not predict savings in Izmir.
 
-All results, including the negative ones: [results report v2.0](ai/reports/results_v2.0/REPORT.md). What we advise the city: [recommendation](docs/congestion/RECOMMENDATION.md).
+What we advise the city: [recommendation](docs/congestion/RECOMMENDATION.md).
 
 ## Repository layout
 

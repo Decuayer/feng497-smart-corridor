@@ -1,6 +1,6 @@
 # Less congestion in Alsancak–Konak: recommendation to the municipality
 
-Status: final, 2026-12-20. Simulation study of the Izmir Smart
+Status: final, updated 2026-12-24 with results v3.0. Simulation study of the Izmir Smart
 Corridor project (FENG 497). Nothing here is a field result, and nothing in the project commands a real
 traffic light. Turkish version: [`presentation/recommendation_tr.md`](../../presentation/recommendation_tr.md).
 
@@ -29,9 +29,24 @@ with 10 % of them dead the gain is no longer clear, and single runs end up worse
 **Ambulances.** A green wave shortens the trip by 45 % under today's plans. That is 87 % of what these streets
 allow, and just below the 50 % target.
 
-**Correction, 2026-12-24.** The evening demand was built with a factor of 1.14 on the morning counts. The daily
-totals of the same municipal data give 0.85. Every "evening" result here, and the yearly savings that use it,
-therefore describe an overload about a third above a normal evening. The morning results are not affected.
+**Update, 2026-12-24 (results v3.0).** The evening demand above was built with a factor of 1.14 on the morning counts. The
+daily totals of the same municipal data give 0.85. Every "evening" result here, and the yearly savings that use it,
+therefore describe an overload about a third above a normal evening. A new registered evaluation (972 runs, new seeds)
+used the right factor:
+
+| Total delay against today's plans | Morning peak | Evening peak |
+|---|---|---|
+| B1, re-timed fixed plans | −9.6 % ± 4.0 | −4.4 % ± 3.5, not clear |
+| S1, max-pressure | −12.7 % ± 5.0 | −6.2 % ± 2.6 |
+| S3-select, learned choice of lights | −17.6 % ± 4.0 | −8.0 % ± 2.9 |
+
+What changes in the advice:
+
+- **Step 1 stays**, for the morning peak above all. In a normal evening the gain of B1 is not clear.
+- **Step 3 now has two candidates.** S3-select learns which lights follow the queues and which keep a fixed plan. It had the
+  lowest delay, and side streets did not wait longer. It was not tested with failing detectors, and its three trainings
+  share only 8 of 38 lights. So: both in shadow mode and in a fault test first, then the better one in the pilot.
+- The street works were not evaluated again. Their evening numbers hold for the overload only.
 
 **All percentages come from a simulation** in which today's signal plans are assumed. The next step is therefore
 data and a shadow test, not a switch-over (section 5).

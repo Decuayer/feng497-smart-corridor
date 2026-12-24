@@ -149,7 +149,7 @@ export function valueAt(values: number[], t: number, sampleS: number): number | 
 /** Scenario names in the further pilot areas, whose traffic is assumed. */
 export const AREA_SCENARIO: Record<string, string> = {
   am_peak_100: "Morning peak",
-  pm_peak_100: "Evening overload",
+  pm_peak_100: "Evening peak", // here with the right factor, unlike in Alsancak–Konak
   offpeak: "Off-peak",
 };
 

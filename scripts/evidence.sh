@@ -15,3 +15,4 @@ fi
 run corridor_ai.reporting.evidence_docx
 run corridor_ai.reporting.evidence_deck
 run corridor_ai.reporting.evidence_index
+"$PY" scripts/check_numbers.py

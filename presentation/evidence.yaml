@@ -14,11 +14,11 @@ figures:
   - {id: F2, status: ready, where: git, file: presentation/figures/real_counts_trend.png, claim: "Sayımların yıllara göre seyri", source: "İzBB Açık Veri, İZUM sayımları"}
   - {id: F3, status: ready, where: git, file: presentation/figures/real_speeds.png, claim: "Günün saatine göre gerçek hızlar", source: "İzBB Açık Veri"}
   - {id: F4, status: ready, where: git, file: presentation/figures/real_incidents.png, claim: "Gerçek trafik olayları", source: "İzBB Açık Veri"}
-  - {id: F5, status: ready, where: git, file: presentation/figures/real_camera.png, claim: "Tekel kamerasında dakika dakika sayım ve kuyruk", source: "Kamera kaydı, 2026-12-18, 10,9 dakika", used: "Slayt 12"}
+  - {id: F5, status: ready, where: git, file: presentation/figures/real_camera.png, claim: "Tekel kamerasında dakika dakika sayım ve kuyruk", source: "Kamera kayıtları, 2026-12-18 ve 2026-12-24"}
   - {id: F6, status: ready, where: git, file: simulation/validation/figures/v2_geh_scatter.png, claim: "İkiz, sabah sayımlarının altında kalıyor: hedef tutmadı", source: "izmir_twin_v2, tohum 3000–3004", used: "Slayt 5"}
   - {id: F7, status: ready, where: git, file: simulation/validation/figures/v3_speedmap_pm_peak_100.png, claim: "Kuyruklar gerçek yollarda geriye uzuyor", source: "izmir_twin_v3, tohum 3100; v3 v2'den iyi doğrulanmadı"}
-  - {id: F8, status: ready, where: git, file: presentation/figures/delay_vs_b0.png, claim: "Toplam gecikmenin değişimi, %95 güven aralığıyla", source: "Sonuçlar v2.0, tohum 1000–1011", used: "Slayt 7"}
-  - {id: F9, status: ready, where: git, file: presentation/figures/routes.png, claim: "Adı bilinen yollarda yolculuk süresi", source: "Sonuçlar v2.0, tohum 1000–1011", used: "Slayt 18"}
+  - {id: F8, status: ready, where: git, file: presentation/figures/delay_vs_b0.png, claim: "Toplam gecikmenin değişimi, %95 güven aralığıyla", source: "Sonuçlar v2.0, tohum 1000–1011", used: "Slayt 18"}
+  - {id: F9, status: ready, where: git, file: presentation/figures/routes.png, claim: "Adı bilinen yollarda yolculuk süresi", source: "Sonuçlar v2.0, tohum 1000–1011"}
   - {id: F10, status: ready, where: git, file: presentation/figures/green_wave.png, claim: "Ambulans süresi: hedef %50, ölçülen %45", source: "Sonuçlar v2.0, tohum 1000–1011"}
   - {id: F11, status: ready, where: git, file: presentation/figures/detection_ap50.png, claim: "Algılama başarısı", source: "Open Images test fotoğrafları"}
   - {id: F12, status: ready, where: git, file: edge/reports/detection/figures/weather_recall.png, claim: "Canlı model karanlıkta ve şiddetli yağmurda araçların çoğunu kaçırıyor", source: "369 test fotoğrafı, hava koşulu görüntü işlemeyle eklendi"}
@@ -26,12 +26,15 @@ figures:
   - {id: F14, status: ready, where: git, file: presentation/figures/kpi_scorecard.png, claim: "Hedeflerin karnesi", source: "Sonuçlar v2.0"}
   - {id: F15, status: ready, where: git, file: presentation/figures/robustness.png, claim: "Algılayıcı arızasında ve farklı talepte kazanç", source: "Sonuçlar v2.0", used: "Slayt 20"}
   - {id: F16, status: ready, where: git, file: presentation/figures/system_architecture.png, claim: "Sistem mimarisi", source: "docker-compose tanımı", used: "Slayt 4"}
-  - {id: F17, status: open, where: git, claim: "CO₂ ve yakıt grafiği", source: "Sonuçlar v2.0", missing: "Sayılar tablolarda, grafik yok"}
-  - {id: F18, status: ready, where: git, file: presentation/figures/areas_vs_b0.png, claim: "Pilot alanların karşılaştırması", source: "Simülasyon, tohum 1100–1111, varsayılan talep"}
+  - {id: F17, status: ready, where: git, file: ai/reports/results_v3.0/figures/v3_0_gain_and_price_tr.png, claim: "Gecikme, yan sokaklar, CO₂ ve yakıt: kazanç ve bedel", source: "Sonuçlar v3.0, tohum 1100–1111"}
+  - {id: F18, status: ready, where: git, file: presentation/figures/areas_vs_b0.png, claim: "Pilot alanların karşılaştırması", source: "Simülasyon, tohum 1100–1111, varsayılan talep", used: "Slayt 10"}
+  - {id: F19, status: ready, where: git, file: ai/reports/results_v3.0/figures/v3_0_scenarios_tr.png, claim: "Bütün senaryolarda gecikme", source: "Sonuçlar v3.0, tohum 1100–1111"}
+  - {id: F20, status: ready, where: git, file: ai/reports/results_v3.0/figures/v3_0_ambulance_tr.png, claim: "Ambulans süresi ve mümkün olan en iyi", source: "Sonuçlar v3.0, tohum 1100–1111"}
+  - {id: F21, status: ready, where: git, file: presentation/figures/real_cameras_new.png, claim: "Beş kameradan otomatik sayım", source: "Kamera kayıtları, 2026-12-24, onar dakika", used: "Slayt 12"}
 documents:
-  - {id: D1, status: ready, where: git, file: presentation/Izmir-Smart-Corridor.pptx, claim: "Türkçe sunum", source: "Sonuçlar v2.0"}
-  - {id: D2, status: ready, where: git, file: docs/delivery/report_results.docx, claim: "Rapor bölümü (İngilizce)", source: "Sonuçlar v2.0"}
+  - {id: D1, status: ready, where: git, file: presentation/Izmir-Smart-Corridor.pptx, claim: "Türkçe sunum", source: "Sonuçlar v3.0 ve v2.0"}
+  - {id: D2, status: ready, where: git, file: docs/delivery/report_results.docx, claim: "Rapor bölümü (İngilizce)", source: "Sonuçlar v3.0 ve v2.0"}
   - {id: D3, status: ready, where: git, file: presentation/tables.docx, claim: "Bütün tablolar, rapora yapıştırılabilir", source: "Sonuç ve doğrulama raporları"}
   - {id: D4, status: ready, where: git, file: presentation/demo_script_tr.md, claim: "Demo akışı", source: "Elle yazıldı"}
   - {id: D5, status: ready, where: git, file: docs/delivery/tuning_v3.md, claim: "Sıralama talebin kuruluşuna duyarlı", source: "Ayar tohumları 2000–2002, güven aralığı yok"}
-  - {id: D6, status: ready, where: git, file: presentation/qa_tr.md, claim: "Soru-cevap kâğıdı", source: "Sonuçlar v2.0"}
+  - {id: D6, status: ready, where: git, file: presentation/qa_tr.md, claim: "Soru-cevap kâğıdı", source: "Sonuçlar v3.0 ve v2.0"}

@@ -27,7 +27,7 @@ const STEPS = [
   {
     id: "package",
     title: "Recommended package",
-    body: "Re-time the fixed plans, decide on two street works, then test max-pressure control in a supervised pilot. Max-pressure had the least delay, but side streets wait longer.",
+    body: "Re-time the fixed plans, decide on two street works, then test adaptive control in a supervised pilot. The learned choice of lights had the least delay; with max-pressure alone, side streets wait longer.",
   },
   {
     id: "field",

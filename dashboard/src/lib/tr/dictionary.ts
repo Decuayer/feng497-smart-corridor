@@ -655,8 +655,8 @@ export const TR: Record<string, string> = {
   "Better fixed plans, actuated and max-pressure control, learned controllers, a spillback guard, gating and street measures, all on the same traffic.":
     "Daha iyi sabit planlar, araç uyarmalı ve max-pressure kontrol, öğrenen kontrolcüler, geri taşma koruması, giriş kontrolü ve sokak düzenlemeleri; hepsi aynı trafikte.",
   "Recommended package": "Önerilen paket",
-  "Re-time the fixed plans, decide on two street works, then test max-pressure control in a supervised pilot. Max-pressure had the least delay, but side streets wait longer.":
-    "Sabit planları yeniden ayarlayın, iki sokak düzenlemesine karar verin, sonra max-pressure kontrolü gözetimli bir pilotta deneyin. En az gecikme max-pressure'da, ama yan sokaklar daha uzun bekliyor.",
+  "Re-time the fixed plans, decide on two street works, then test adaptive control in a supervised pilot. The learned choice of lights had the least delay; with max-pressure alone, side streets wait longer.":
+    "Sabit planları yeniden ayarlayın, iki sokak düzenlemesine karar verin, sonra uyarlamalı kontrolü gözetimli bir pilotta deneyin. En az gecikme öğrenen ışık seçiminde; tek başına max-pressure ile yan sokaklar daha uzun bekliyor.",
   "Field plan": "Saha planı",
   "First only watching and recommending, then one or two junctions with A/B days and a hardware interlock. Nothing here commands a real traffic light.":
     "Önce yalnızca izleme ve öneri, sonra bir iki kavşakta A/B günleri ve donanım kilidi. Buradaki hiçbir şey gerçek bir ışığı yönetmez.",
@@ -1161,6 +1161,7 @@ export const TR: Record<string, string> = {
   "S3: congestion-aware MARL": "S3: tıkanıklığa duyarlı MARL",
   "green wave, drivers make way": "yeşil dalga, sürücüler yol veriyor",
   "Talatpasa Blv inbound, median lane": "Talatpaşa Blv. gidiş, orta şerit",
+  "SUMO digital twin {0} (simulation)": "SUMO dijital ikizi {0} (simülasyon)",
   "SUMO digital twin {0} (simulation), corridor_ai.congestion":
     "SUMO dijital ikizi {0} (simülasyon), corridor_ai.congestion",
   "Road geometry © OpenStreetMap contributors, ODbL":

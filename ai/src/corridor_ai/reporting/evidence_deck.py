@@ -49,7 +49,7 @@ POSTERS = {
     "3_ambulans_yesil_dalga.mp4": 22,
 }
 STRATEGY = {"b0": "Bugünkü planlar", "b1": "B1: yeniden ayarlanan sabit planlar", "b2": "B2: araç uyarmalı",
-            "s1_cyclic": "S1: max-pressure, sabit sıra", "s1_acyclic": "S1: max-pressure", "s1_fair": "S1 adil",
+            "s1_cyclic": "S1: max-pressure, sabit sıra", "s1_acyclic": "S1: max-pressure", "s1_fair": "S1 adil", "s3_select": "S3-seçim: öğrenen ışık seçimi",
             "s2_dqn": "S2: DQN", "s2_ippo": "S2: IPPO", "s3": "S3: tıkanıklığa duyarlı öğrenme"}  # fmt: skip
 STATUS = {"met": "tuttu", "partial": "kısmen", "not_met": "tutmadı", "pending": "bekliyor"}
 KPI = {"Average travel time (peak)": "Ortalama yolculuk süresi (zirve)", "Waiting time at the intersections": "Kavşaklarda bekleme",
@@ -88,6 +88,27 @@ class Results:
         return self.row(scen, st, metric)["vs"][base]
 
     def ev(self, scen: str, st: str, variant: str) -> dict[str, Any]:
+        return next(e for e in self.r["emergency"]
+                    if (e["scenario"], e["strategy"], e["variant"]) == (scen, st, variant))  # fmt: skip
+
+
+class Final:
+    """Results v3.0: corrected demand, seeds 1100-1111."""
+
+    def __init__(self, path: Path = AI_DIR / "reports" / "results_v3.0" / "results.json") -> None:
+        self.r = json.loads(path.read_text("utf-8"))
+        self.meta = self.r["meta"]
+        seeds = self.meta["seeds"]
+        self.source = (f"Simülasyon, saha sonucu değildir · SUMO dijital ikizi izmir_twin_v2 · sonuçlar v3.0 · "
+                       f"{len(seeds)} test tohumu ({seeds[0]}–{seeds[-1]}) · çubuklar: %95 güven aralığı")  # fmt: skip
+
+    def mean(self, scen: str, st: str, metric: str) -> float:
+        return self.r["means"][metric][scen][st]["mean"]
+
+    def vs(self, scen: str, st: str, metric: str = "delay") -> dict[str, Any]:
+        return self.r["vs_b0"][metric][scen][st]
+
+    def ev(self, scen: str, variant: str, st: str = "b0") -> dict[str, Any]:
         return next(e for e in self.r["emergency"]
                     if (e["scenario"], e["strategy"], e["variant"]) == (scen, st, variant))  # fmt: skip
 
@@ -279,7 +300,7 @@ class Deck:
         )
 
     def bars(self, s, x, y, w, h, cats: list[str], series: list[tuple[str, list[float], list[float] | None, Any]],
-             fmt: str = '0', title: str = "", highlight: int | None = None, legend: bool = False, labels: bool = True) -> None:  # fmt: skip
+             fmt: str = '0', title: str = "", highlight: int | None = None, legend: bool = False, labels: bool = True, axis: tuple[float, float] | None = None) -> None:  # fmt: skip
         data = CategoryChartData()
         data.categories = cats
         for name, values, _, _ in series:
@@ -309,6 +330,8 @@ class Deck:
         span = max(hi, 0) - min(lo, 0)
         ch.value_axis.minimum_scale = min(lo, 0) - (0.22 * span if lo < 0 else 0)
         ch.value_axis.maximum_scale = max(hi, 0) + (0.22 * span if hi > 0 else 0.02 * span)
+        if axis:  # charts side by side share their scale
+            ch.value_axis.minimum_scale, ch.value_axis.maximum_scale = axis
         plot = ch.plots[0]
         plot.gap_width, plot.overlap = 45, -5
         for ser, (_, vs, ci, color) in zip(plot.series, series, strict=True):
