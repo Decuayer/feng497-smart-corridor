@@ -116,6 +116,7 @@ data/processed/*
 !presentation/tables/*.csv
 !presentation/*.pptx
 !docs/delivery/*.docx
+!presentation/*.docx
 # Launcher icons and launch images of the mobile app (drawn by mobile/tool/make_icons.py)
 !mobile/android/app/src/main/res/mipmap-*/ic_launcher.png
 !mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png
