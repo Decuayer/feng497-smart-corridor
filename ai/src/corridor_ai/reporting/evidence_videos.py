@@ -12,6 +12,7 @@ seeds, and the last caption of each video says so.
 from __future__ import annotations
 
 import argparse
+import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -181,11 +182,35 @@ def jam(package: str, seed: int) -> Path:
     return film.close()
 
 
+def split_screen(film, net, recs, view: str, speed: int, first: int, secs: float, title: str, caps,
+                 osm: Path | None = OSM) -> None:  # fmt: skip
+    """The same view of two runs next to each other, from the recorded second `first` on."""
+    scenes = C.Scene(net, recs[0]["boxes"][view], ((W - 10) // 2, H - TOP - BOTTOM), osm)
+    page = Page(title, source(recs[0], speed), caps, secs)
+    for k in range(int(secs * FPS)):
+        s = first + k * speed / FPS
+        i, f = int(s), s - int(s)
+        if i + 1 >= len(recs[0]["clock"]):
+            break
+        panels = []
+        for r in recs:
+            v = r["views"][view]
+            if view == "net":
+                pic = scenes.dots(v["frames"][i], v["frames"][i + 1], f)
+                a = v["frames"][i]
+                lines = [f"Ağdaki araç: {r['vehicles'][i]:,}".replace(",", "."),
+                         f"Duran (bu haritada): {int((a[:, 6] < 5 / 3.6).sum())}"]  # fmt: skip
+            else:
+                pic = scenes.frame(v["frames"][i], v["frames"][i + 1], f, v["signals"][i])
+                lines = queue_lines(v, i, longest(*(q["views"][view] for q in recs)))
+            panels.append((pic, name(r["strategy"]), lines))
+        film.add(page.compose(k / FPS, wall_clock(recs[0], i), panels))
+
+
 def before_after(package: str, seed: int) -> Path:
     """The same traffic under today's plans and under the package: whole network, then three
     junctions close up."""
     net, topo, fx = load_net()
-    half = ((W - 10) // 2, H - TOP - BOTTOM)
     pts = np.array([p for r in fx.corridor_routes.values() for e in r
                     for p in net.getEdge(e).getShape()])  # fmt: skip
     (x0, y0), (x1, y1) = pts.min(0) - 250, pts.max(0) + 250
@@ -197,33 +222,11 @@ def before_after(package: str, seed: int) -> Path:
     recs = record_all([(f"ba_{s}", dict(strategy=s, **kw)) for s in ("b0", package)])
     film = C.Film(OUT / "2_once_sonra.mp4")
 
-    def side_by_side(view: str, speed: int, first: int, secs: float, title: str, caps) -> None:
-        scenes = C.Scene(net, recs[0]["boxes"][view], half, OSM)
-        page = Page(title, source(recs[0], speed), caps, secs)
-        for k in range(int(secs * FPS)):
-            s = first + k * speed / FPS
-            i, f = int(s), s - int(s)
-            if i + 1 >= window:
-                break
-            panels = []
-            for r in recs:
-                v = r["views"][view]
-                if view == "net":
-                    pic = scenes.dots(v["frames"][i], v["frames"][i + 1], f)
-                    a = v["frames"][i]
-                    lines = [f"Ağdaki araç: {r['vehicles'][i]:,}".replace(",", "."),
-                             f"Duran (bu haritada): {int((a[:, 6] < 5 / 3.6).sum())}"]  # fmt: skip
-                else:
-                    pic = scenes.frame(v["frames"][i], v["frames"][i + 1], f, v["signals"][i])
-                    lines = queue_lines(v, i, longest(*(q["views"][view] for q in recs)))
-                panels.append((pic, name(r["strategy"]), lines))
-            film.add(page.compose(k / FPS, wall_clock(recs[0], i), panels))
-
-    side_by_side("net", fast, 0, part, "Önce ve sonra: aynı trafik, iki yönetim", [
+    split_screen(film, net, recs, "net", fast, 0, part, "Önce ve sonra: aynı trafik, iki yönetim", [
         (0, "Aynı araçlar, aynı tohum. Kırmızı: duran, sarı: 20 km/sa altı, mavi: akan."),
         (12, "Tek koşu bir örnektir; kanıt, ayrılmış tohumlardaki karşılaştırmadır.")])  # fmt: skip
     for p, label in PILOTS.items():
-        side_by_side(p, slow, window - slow * 14 - 2, 14, f"Yakından: {label}", [
+        split_screen(film, net, recs, p, slow, window - slow * 14 - 2, 14, f"Yakından: {label}", [
             (0, f"{label}: aynı dakika, solda bugünkü planlar, sağda uyarlamalı kontrol."),
             (7, "Kazanan da kaybeden de var: yan sokaklar uyarlamalı kontrolde daha çok bekler.")])  # fmt: skip
     return film.close()
@@ -319,7 +322,48 @@ def _marker(img: np.ndarray, scene: C.Scene, x: float, y: float) -> None:
     cv2.rectangle(img, (0, 0), (img.shape[1] - 1, img.shape[0] - 1), (150, 154, 160), 2)
 
 
-VIDEOS = {"jam": jam, "before_after": before_after, "ambulance": ambulance}
+# area -> (title, junction of the close-up, its name)
+AREAS = {
+    "izmir_pilot_b": ("Pilot B: Yeşilyurt – Köstence Köprüsü", "eski_izmir", "Eski İzmir Cd."),
+    "izmir_pilot_a": ("Pilot A: Konak güneybatı", "mithatpasa_konak", "Mithatpaşa Cd."),
+}
+AREA_CAPTIONS = {
+    "izmir_pilot_b": "Uyarlamalı kontrol bu alanda kuyrukları kısaltıyor.",
+    "izmir_pilot_a": "Uyarlamalı kontrol bu alanda daha kötü: harita kenarında biriken araçları göremiyor.",
+}
+
+
+def areas(package: str, seed: int) -> Path:
+    """Both further pilot areas: the whole network, then one junction close up."""
+    film = C.Film(OUT / "6_pilot_alanlar.mp4")
+    before = os.environ.get("CORRIDOR_TWIN")
+    fast, slow, part, near = 40, 6, 18, 12
+    window = fast * part + 4
+    try:
+        for twin, (title, junction, label) in AREAS.items():
+            os.environ["CORRIDOR_TWIN"] = twin  # read by this process and the recorders
+            net, topo, _ = load_net()
+            x0, y0, x1, y1 = net.getBBoxXY()[0] + net.getBBoxXY()[1]
+            views = {"net": {"box": [x0, y0, x1, y1]},
+                     **pilot_views(net, topo, [junction], (75, 67))}  # fmt: skip
+            kw = dict(scenario="am_peak_100", seed=seed, window_s=window, views=views, begin_s=1200)
+            recs = record_all([(f"area_{s}", dict(strategy=s, **kw)) for s in ("b0", package)])
+            split_screen(film, net, recs, "net", fast, 0, part, title, [
+                (0, "Kayıtlı simülasyon, sabah zirvesi. Trafik büyük ölçüde varsayım."),
+                (8, AREA_CAPTIONS[twin])], None)  # fmt: skip
+            split_screen(film, net, recs, junction, slow, window - slow * near - 2, near,
+                         f"{title}, yakından: {label}", [
+                (0, "Aynı dakika: solda sabit planlar, sağda uyarlamalı kontrol."),
+                (6, "Tek koşu bir örnektir; karşılaştırma 12 ayrılmış tohumdadır.")], None)  # fmt: skip
+    finally:
+        if before is None:
+            os.environ.pop("CORRIDOR_TWIN", None)
+        else:
+            os.environ["CORRIDOR_TWIN"] = before
+    return film.close()
+
+
+VIDEOS = {"jam": jam, "before_after": before_after, "ambulance": ambulance, "areas": areas}
 
 
 def main(argv: list[str] | None = None) -> None:
