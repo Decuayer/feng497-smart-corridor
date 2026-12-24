@@ -102,7 +102,13 @@ export function Dashboard() {
         ))}
       </nav>
 
-      <section id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel">
+      <section
+        key={lang}
+        id={`panel-${tab}`}
+        role="tabpanel"
+        aria-labelledby={`tab-${tab}`}
+        className="panel"
+      >
         {tab === "overview" && (
           <OverviewTab runtime={traffic.runtime} onOpen={(k) => setTab(k as Key)} />
         )}
