@@ -70,6 +70,9 @@ def build(runs: Path, cfg: dict[str, Any]) -> dict[str, Any]:
 
 
 def report(res: dict[str, Any], notes: str = "") -> str:
+    def fig(stem: str) -> list[str]:
+        return [f"![{stem}](figures/{stem}.png)", ""]
+
     m, vs, mean = res["meta"], res["vs_b0"], res["means"]
     strategies = [s for s in NAMES if s in mean["delay"][m["primary"][0]]]
     tested = [s for s in strategies if s != "b0"]
@@ -83,7 +86,8 @@ def report(res: dict[str, Any], notes: str = "") -> str:
          "## The other scenarios", "",
          md(["Strategy", *(SCENARIOS[s] for s in mean["delay"] if s not in m["primary"])],
             [[NAMES[st], *(change(vs["delay"][sc][st]) for sc in mean["delay"] if sc not in m["primary"])] for st in tested]), "",
-         "## What it costs, and what else changes", ""]  # fmt: skip
+         *fig("v3_0_scenarios"),
+         "## What it costs, and what else changes", "", *fig("v3_0_gain_and_price")]  # fmt: skip
     for sc in m["primary"]:
         L += [f"### {SCENARIOS[sc]}", "",
               md(["Metric", *(NAMES[s] for s in strategies)],
@@ -93,7 +97,7 @@ def report(res: dict[str, Any], notes: str = "") -> str:
     if res["emergency"]:
         L += ["## Ambulance", "",
               "The change is against no green wave **on the same route**. The last column also contains the choice of a "
-              "faster route, where there is one; it is not credited to the green wave.", "",
+              "faster route, where there is one; it is not credited to the green wave.", "", *fig("v3_0_ambulance"),
               md(["Scenario", "Signals", "Variant", "Without (s)", "With (s)", "Change", "Possible", "Share", "≥ 50 %?", "Against today, all together"],
                  [[SCENARIOS.get(e["scenario"], e["scenario"]), NAMES[e["strategy"]], e["variant"], num(e["base_s"], 0), num(e["time_s"], 0),
                    change(e["change"]), f"{num(e['ceiling_pct'], 0)} %", f"{num(e['share_of_ceiling_pct'], 0)} %",
@@ -121,6 +125,12 @@ def write(res: dict[str, Any], out: Path) -> None:
                     c = res["vs_b0"][k].get(sc, {}).get(st, {})
                     w.writerow([k, res["metrics"][k]["unit"], sc, st, v["mean"], v["ci95"],
                                 *(c.get(x, "") for x in ("pct", "pct_ci95", "p_holm", "verdict"))])  # fmt: skip
+    from corridor_ai.reporting.results_v3_0_figures import figures
+
+    cap = figures(res, out / "figures") | figures(res, out / "figures", "tr")
+    (out / "figures" / "captions.json").write_text(
+        json.dumps(cap, indent=1, ensure_ascii=False) + "\n", "utf-8"
+    )
     notes = out / "NOTES.md"
     (out / "REPORT.md").write_text(
         report(res, notes.read_text("utf-8") if notes.exists() else ""), "utf-8"
