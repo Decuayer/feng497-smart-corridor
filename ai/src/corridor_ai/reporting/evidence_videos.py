@@ -363,6 +363,72 @@ def areas(package: str, seed: int) -> Path:
     return film.close()
 
 
+def real_vs_simulated(clip: Path, scenario: str, seed: int) -> Path:
+    """The Tekel camera next to the same streets in the twin (LOCAL ONLY: it shows the camera).
+
+    `clip`: an output of edge/scripts/camera_video.py at real speed, already blurred. `scenario`: the
+    camera-calibrated scenario of the same recording."""
+    import json
+
+    import cv2
+
+    from corridor_ai.congestion.evaluate import sumo_net
+
+    cal = json.loads((REPO_ROOT / "simulation" / "scenarios" / active_twin() / scenario
+                      / "calibration.json").read_text("utf-8"))  # fmt: skip
+    _, _, fx = load_net()
+    net = sumo_net(str(fx.net))
+    ends = np.array([net.getEdge(e).getToNode().getCoord() for e in cal["edges"]])
+    (cx, cy), pw, ph = ends.mean(0), 955, 573
+    half = (75, 75 * ph / pw)
+    views = {"tekel": {"box": [cx - half[0], cy - half[1], cx + half[0], cy + half[1]]}}
+    video = cv2.VideoCapture(str(clip))
+    secs = min(video.get(cv2.CAP_PROP_FRAME_COUNT) / video.get(cv2.CAP_PROP_FPS), 60.0)
+    [r] = record_all([(f"real_{scenario}", dict(scenario=scenario, strategy="b0", seed=seed,
+                       begin_s=1800, window_s=int(secs) + 3, views=views))])  # fmt: skip
+    scene, v = C.Scene(net, r["boxes"]["tekel"], (pw, ph), OSM), r["views"]["tekel"]
+    font = C.fonts()
+    page = Page("Gerçek kamera ve simülasyon: aynı sokaklar", "Solda GERÇEK KAYIT (tekel-meydani, yüzler ve "
+                f"plakalar bulanık, yalnız yerel) · sağda SİMÜLASYON {r['twin']}, {scenario}, tohum {seed} · 1× hız · "
+                "Harita: © OpenStreetMap katkıcıları", [
+        (0, "Solda Tekel kamerası, sağda aynı kavşağın dijital ikizi."),
+        (15, "İkizdeki trafik miktarı bu kaydın sayımından geliyor; araçlar birebir aynı değil."),
+        (32, "Kamera yalnızca simülasyonun talebini ayarlar. Trafik ışıklarını yönetmez."),
+    ], secs)  # fmt: skip
+    rows = [(net.getEdge(e).getName() or e, q["counted_mean_vph"], q["model_mean_vph"])
+            for e, q in cal["edges"].items()]  # fmt: skip
+    film = C.Film(REPO_ROOT / "_local" / "evidence" / "5_gercek_ve_simulasyon.mp4")
+    for k in range(int(secs * FPS)):
+        ok, img = video.read()
+        i, f = k // FPS, (k % FPS) / FPS
+        if not ok or i + 1 >= len(v["frames"]):
+            break
+        real = cv2.resize(cv2.cvtColor(img[78:978, 0:1500], cv2.COLOR_BGR2RGB), (pw, ph),
+                          interpolation=cv2.INTER_AREA)  # fmt: skip
+        sim = scene.frame(v["frames"][i], v["frames"][i + 1], f, v["signals"][i])
+        frame = page.compose(k / FPS, "", [(real, "Gerçek kamera", []), (sim, "Simülasyon", [])])
+        film.add(_flows(frame, rows, font, TOP + ph))
+    video.release()
+    return film.close()
+
+
+def _flows(frame: np.ndarray, rows: list[tuple[str, float, float]], font, y: int) -> np.ndarray:
+    """Counted and simulated vehicles per hour under the two pictures."""
+    from PIL import Image, ImageDraw
+
+    img = Image.fromarray(frame)
+    d = ImageDraw.Draw(img)
+    d.text((36, y + 44), "Geçen araç, saatte (kaydın ortalaması)", font=font(27, True), fill=INK, anchor="lm")  # fmt: skip
+    for x, text in ((1000, "kamera saydı"), (1400, "simülasyonda")):
+        d.text((x, y + 44), text, font=font(25), fill=SOFT, anchor="lm")
+    for i, (street, counted, model) in enumerate(rows):
+        yy = y + 104 + 56 * i
+        d.text((36, yy), street, font=font(28), fill=INK, anchor="lm")
+        for x, value in ((1000, counted), (1400, model)):
+            d.text((x, yy), f"{value:.0f}", font=font(34, True), fill=INK, anchor="lm")
+    return np.asarray(img)
+
+
 VIDEOS = {"jam": jam, "before_after": before_after, "ambulance": ambulance, "areas": areas}
 
 
@@ -373,8 +439,15 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--only", nargs="+", choices=list(VIDEOS), default=list(VIDEOS))
     ap.add_argument("--package", default="s1_acyclic")
     ap.add_argument("--seed", type=int, default=2000)
+    ap.add_argument("--camera-clip", type=Path, help="real against simulated (local only)")
+    ap.add_argument("--camera-scenario", help="its camera_calibrated_* scenario")
     args = ap.parse_args(argv)
     refuse_held_out(ap, args.seed)
+    if args.camera_clip:
+        if not args.camera_scenario:
+            ap.error("--camera-clip needs --camera-scenario")
+        print("written", real_vs_simulated(args.camera_clip, args.camera_scenario, args.seed))
+        return
     for v in args.only:
         print("written", VIDEOS[v](args.package, args.seed), flush=True)
 
