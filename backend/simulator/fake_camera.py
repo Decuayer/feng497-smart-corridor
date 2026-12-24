@@ -211,7 +211,10 @@ def sampling_of(cam: dict, rate: float, every: float) -> dict:
 
 def fleet(limit: int) -> list[str]:
     """Registry camera ids, most important first (priority tier, then id); 0 = all."""
-    ids = sorted(CAMERAS, key=lambda c: (CAMERAS[c].get("priority_tier", 3), c))
+    # a camera without a picture stays without data, also in the demo
+    ids = [i for i, c in CAMERAS.items()
+           if (c.get("review") or {}).get("verdict") != "offline_at_source"]  # fmt: skip
+    ids = sorted(ids, key=lambda c: (CAMERAS[c].get("priority_tier", 3), c))
     return ids[:limit] if limit > 0 else ids
 
 

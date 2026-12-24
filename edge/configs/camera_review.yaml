@@ -7,6 +7,7 @@ source: contact sheet of probe round 2026-12-11_round1 (after sunset)
 cameras:
   tekel-meydani:
     note: road-facing, multi-lane approach with queues; good for counting. Alsancak Station's own camera.
+    verdict: counted
     view_verified: true
     # Mapping to alsancak_station and the ROI lanes (configs/roi/) verified by Demir against
     # the SUMO network, 2026-12-14.
@@ -25,3 +26,15 @@ cameras:
     note: does not face the road; no inference.
     add_tags: [not_road_facing]
     enabled: false
+  9-eylul-meydani:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  cankaya:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  konak-pier:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  lozan-meydani:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source

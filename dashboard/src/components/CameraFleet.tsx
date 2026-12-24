@@ -17,6 +17,7 @@ import {
   NO_FILTER,
   paginate,
   refreshText,
+  reviewText,
   sortFleet,
   SORT_LABELS,
   summarise,
@@ -205,6 +206,7 @@ export function CameraFleet({
                 const v = c.view;
                 const st = cameraStatus(c, now);
                 const vehicles = vehicleCount(v);
+                const review = reviewText(v);
                 const isSel = v.camera_id === selected;
                 return (
                   <tr key={v.camera_id} className={isSel ? "fleet-row selected" : "fleet-row"}>
@@ -220,6 +222,11 @@ export function CameraFleet({
                         <code>{v.camera_id}</code>
                         {!hasRoi(v) && " · whole picture"} <ProvenanceBadge entry={c} />
                       </div>
+                      {review && (
+                        <div className="cam-desc">
+                          {review.verdict} (checked {review.date})
+                        </div>
+                      )}
                     </th>
                     <td data-label="Health">
                       <span>

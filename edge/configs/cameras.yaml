@@ -40,7 +40,7 @@ cameras:
     approach: null
     also_near: []
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: adnan-kahveci-koprusu
   name: ADNAN KAHVECİ KÖPRÜSÜ
   lat: 38.4597202
@@ -321,7 +321,7 @@ cameras:
     approach: null
     also_near: []
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: cevikbir-meydani
   name: ÇEVİKBİR MEYDANI
   lat: 38.38353123
@@ -834,7 +834,7 @@ cameras:
     approach: null
     also_near: []
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: kostence-koprusu-kavsagi
   name: KOSTENCE KOPRUSU KAVSAGI
   lat: 38.39939014
@@ -885,7 +885,7 @@ cameras:
     - id: montro
       distance_m: 210
   enabled: false
-  review_note: null
+  review_note: 'Demir 2026-12-11: the municipality''s camera list has no open stream for it.'
 - id: maltepe-askeri-lisesi
   name: MALTEPE ASKERİ LİSESİ
   lat: 38.38411869

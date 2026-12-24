@@ -55,8 +55,12 @@ class _CameraRow extends StatelessWidget {
         ? 'LIVE CAMERA'
         : c.label.startsWith('RECORDED')
         ? 'RECORDED'
+        : c.label.isEmpty
+        ? 'NO DATA'
         : 'SYNTHETIC';
-    final status = c.online
+    final status = c.offlineAtSource && c.vehicles == null
+        ? 'offline at the source'
+        : c.online
         ? 'online'
         : c.state == 'STALE'
         ? 'stale'
@@ -79,7 +83,9 @@ class _CameraRow extends StatelessWidget {
         children: [
           Tag(
             context.t(label),
-            color: label == 'SYNTHETIC' ? warnColor(context) : okColor(context),
+            color: label == 'SYNTHETIC' || label == 'NO DATA'
+                ? warnColor(context)
+                : okColor(context),
           ),
           const SizedBox(height: 2),
           Text(

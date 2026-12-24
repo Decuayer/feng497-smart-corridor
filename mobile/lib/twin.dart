@@ -164,10 +164,14 @@ class CameraInfo {
     required this.state,
     required this.vehicles,
     required this.lastSeen,
+    this.offlineAtSource = false,
   });
 
   final String id;
   final String name;
+
+  /// The municipality served no picture when the camera was last checked.
+  final bool offlineAtSource;
   final String label; // the backend's provenance label, e.g. SYNTHETIC
   final String state;
   final int? vehicles; // null = nothing analysed, not zero
@@ -186,6 +190,7 @@ class CameraInfo {
       state: stale ? 'STALE' : '${j['state'] ?? 'OFFLINE'}',
       vehicles: counts?.values.whereType<num>().fold<int>(0, (a, b) => a + b.toInt()),
       lastSeen: DateTime.tryParse('${j['last_seen'] ?? ''}'),
+      offlineAtSource: (j['review'] as Map?)?['verdict'] == 'offline_at_source',
     );
   }
 }

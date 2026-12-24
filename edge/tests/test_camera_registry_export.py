@@ -33,6 +33,8 @@ def test_every_enabled_camera_with_a_position_and_no_urls():
     assert tekel["roi"]["homography"] is False  # queue_m is an estimate
     assert tekel["sampling"]["mode"] == "stream" and tekel["priority_tier"] == 1
     for cam in cams.values():
+        if cam.get("review", {}).get("verdict") == "offline_at_source":
+            continue
         assert cam["sampling"]["mode"] in ("stream", "snapshot")
         assert cam["sampling"]["expected_interval_s"] >= (0.5 if cam is tekel else 60)
         assert cam["priority_tier"] in (1, 2, 3)
@@ -40,3 +42,10 @@ def test_every_enabled_camera_with_a_position_and_no_urls():
             assert cam["lanes"] == [] or cam["roi"]  # whole-picture counts without an ROI
     text = json.dumps(data)
     assert "http" not in text and "stream_url" not in text
+
+
+def test_cameras_without_a_picture_are_listed_with_the_date_and_get_no_demo_data():
+    cams = {c["camera_id"]: c for c in _module().build()["cameras"]}
+    gone = {i for i, c in cams.items() if c.get("review", {}).get("verdict") == "offline_at_source"}
+    assert {"lozan-meydani", "cankaya", "konak-pier", "9-eylul-meydani"} <= gone
+    assert all(cams[i]["review"]["checked_at"] and cams[i]["lanes"] == [] for i in gone)

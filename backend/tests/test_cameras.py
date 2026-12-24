@@ -609,6 +609,15 @@ def test_fake_camera_outage_schedule():
 
 # ---- camera fleet (docs/decisions/0007-camera-fleet.md) -----------------------------------
 FLEET = sorted(CAMERAS)  # every registered camera: 60+ since the fleet
+OFFLINE = {i for i, c in CAMERAS.items()
+           if (c.get("review") or {}).get("verdict") == "offline_at_source"}  # fmt: skip
+ANIMATED = [i for i in FLEET if i not in OFFLINE]  # no made-up numbers for the others
+
+
+def test_a_camera_that_is_offline_at_the_source_says_so_and_gets_no_demo_data():
+    assert OFFLINE and not OFFLINE & {c["camera_id"] for c in demo.demo_fleet(0)}
+    view = CameraStore().summary(sorted(OFFLINE)[0])
+    assert view.review.verdict == "offline_at_source" and view.observation is None
 
 
 def snap(camera_id, interval=300.0, synthetic=True):
@@ -793,7 +802,7 @@ def test_camera_list_filters(client):
 def test_demo_fleet_is_synthetic_spread_and_partly_silent(rig, monkeypatch):
     hub, ws, _, _, _, tick = rig
     fleet = demo.demo_fleet()
-    assert len(fleet) == len(FLEET) and fleet[0]["priority_tier"] == 1
+    assert len(fleet) == len(ANIMATED) and fleet[0]["priority_tier"] == 1
     assert len(demo.demo_fleet(5)) == 5
     silent = [c for c in fleet if demo.demo_silent(c)]
     assert 0 < len(silent) < len(fleet) / 4 and all(demo.demo_mode(c) == "snapshot" for c in silent)
@@ -808,7 +817,7 @@ def test_demo_fleet_is_synthetic_spread_and_partly_silent(rig, monkeypatch):
 def test_fake_camera_fleet_mode():
     fake = _fake_camera()
     ids = fake.fleet(0)
-    assert len(ids) == len(FLEET) and fake.CAMERAS[ids[0]]["priority_tier"] == 1
+    assert len(ids) == len(ANIMATED) and fake.CAMERAS[ids[0]]["priority_tier"] == 1
     other = next(c for c in ids if fake.mode_of(fake.CAMERAS[c]) == "snapshot")
     sampling = fake.sampling_of(fake.CAMERAS[other], 2.0, 20.0)
     msg = fake.observation(fake.CAMERAS[other], 5.0, sampling)

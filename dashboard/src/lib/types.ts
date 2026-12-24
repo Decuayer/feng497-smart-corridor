@@ -137,6 +137,12 @@ export interface CameraSampling {
   expected_interval_s: number;
 }
 
+export interface CameraReview {
+  verdict: "counted" | "usable" | "unsuitable" | "offline_at_source";
+  checked_at: string;
+  note: string;
+}
+
 /** GET /cameras, snapshot.cameras and the `camera` WebSocket event. */
 export interface CameraView {
   camera_id: string;
@@ -152,6 +158,8 @@ export interface CameraView {
   /** null = a stream at about 2 Hz. */
   sampling?: CameraSampling | null;
   priority_tier?: 1 | 2 | 3 | null;
+  /** What was concluded from the camera's picture; null = never reviewed. */
+  review?: CameraReview | null;
   /** The backend flags the camera STALE after this long without an observation. */
   stale_after_s?: number;
   provenance: CameraProvenance | null;

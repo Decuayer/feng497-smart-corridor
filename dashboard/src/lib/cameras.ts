@@ -139,12 +139,20 @@ export function lastKnownText(entry: CameraEntry, now: number): string | null {
 export type Tone = "ok" | "warn" | "bad" | "muted";
 
 /** State shown to the operator, as text (colour is only a second cue). */
+/** The municipality served no picture when the camera was last checked. */
+export function offlineAtSource(v: CameraView): boolean {
+  return v.review?.verdict === "offline_at_source";
+}
+
 export function cameraStatus(
   entry: CameraEntry,
   now: number,
 ): { state: CameraViewState | "NO DATA"; tone: Tone; text: string } {
   const v = entry.view;
   if (v.state === null || v.observation === null) {
+    if (offlineAtSource(v)) {
+      return { state: "NO DATA", tone: "bad", text: "Offline at the source" };
+    }
     return { state: "NO DATA", tone: "muted", text: "No data yet" };
   }
   const down = ["OFFLINE", "FROZEN", "BACKOFF"].includes(v.state);

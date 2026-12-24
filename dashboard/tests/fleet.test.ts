@@ -26,6 +26,7 @@ import {
   paginate,
   parsePilotLayer,
   refreshText,
+  reviewText,
   sortFleet,
   summarise,
   vehicleCount,
@@ -326,5 +327,26 @@ describe("synthetic cameras are named", () => {
 
   it("does not trust a live source that is flagged synthetic", () => {
     expect(syntheticText([entry("live_izum", true)])).toMatch(/SYNTHETIC/);
+  });
+});
+
+describe("camera review", () => {
+  const review = {
+    verdict: "offline_at_source",
+    checked_at: "2026-12-24",
+    note: "no picture",
+  } as const;
+  it("says that a camera without data is offline at the source, with the date", () => {
+    const e = { view: cam(3, { state: null, observation: null, review }), receivedAt: T0 };
+    expect(healthGroup(e as CameraEntry, T0)).toBe("down");
+    expect(reviewText(e.view)).toEqual({
+      verdict: "No picture from the municipality",
+      date: "2026-12-24",
+    });
+  });
+  it("does not hide data that arrives later", () => {
+    const e = { view: cam(3, { review }), receivedAt: T0 };
+    expect(healthGroup(e as CameraEntry, T0)).not.toBe("down");
+    expect(reviewText(cam(4))).toBeNull();
   });
 });

@@ -326,6 +326,12 @@ export const TR: Record<string, string> = {
   // map
   "{0}: green corridor via {1} intersections": "{0}: {1} kavşaktan geçen yeşil koridor",
   "No data yet": "Henüz veri yok",
+  "Offline at the source": "Kaynakta kapalı",
+  "Counted with lanes": "Şerit şerit sayılıyor",
+  "Shows a road, not counted yet": "Yolu gösteriyor, henüz sayılmıyor",
+  "Not suitable for counting": "Sayıma uygun değil",
+  "No picture from the municipality": "Belediye görüntü vermiyor",
+  "{0} (checked {1})": "{0} (kontrol: {1})",
   "Signal only, no edge data": "Yalnızca sinyal, algılayıcı verisi yok",
   "{0}{1}Total queue {2} m ({3})": "{0}{1}Toplam kuyruk {2} m ({3})",
   "{0} cameras{1}": "{0} kamera{1}",

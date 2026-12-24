@@ -154,6 +154,8 @@ const Map<String, String> turkish = {
   'online': 'çevrimiçi',
   'stale': 'gecikmeli',
   'offline': 'çevrimdışı',
+  'offline at the source': 'kaynakta kapalı',
+  'NO DATA': 'VERİ YOK',
   'Delay {} s per vehicle, level {}': 'Araç başına gecikme {} sn, seviye {}',
   // control
   'These controls change the simulation, never a real traffic light.':

@@ -115,6 +115,14 @@ class CameraSamplingView(BaseModel):
     expected_interval_s: float = Field(gt=0)
 
 
+class CameraReview(BaseModel):
+    """Result of looking at the camera's picture (registry)."""
+
+    verdict: Literal["counted", "usable", "unsuitable", "offline_at_source"]
+    checked_at: str = Field(description="date of the check")
+    note: str
+
+
 class CameraFlowLatest(BaseModel):
     """The latest completed count bins (vehicles that passed each lane's count line).
     Observability only (ADR 0006); recorded flows may calibrate only the twin's demand
@@ -140,6 +148,7 @@ class CameraSummary(BaseModel):
     has_roi: bool = Field(description="lanes are drawn; without, whole-picture counts only")
     sampling: CameraSamplingView | None = Field(description="None = a stream at about 2 Hz")
     priority_tier: Literal[1, 2, 3] | None = Field(description="fleet priority, registry")
+    review: CameraReview | None = Field(None, description="registry; None = never reviewed")
     stale_after_s: float = Field(description="no observation for this long -> STALE")
     provenance: CameraProvenance | None = Field(description="None until the first message")
     state: CameraStateView | None = Field(description="STALE when observations stopped")
