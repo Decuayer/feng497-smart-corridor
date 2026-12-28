@@ -1,215 +1,151 @@
 # Izmir Smart Corridor
 
-**AI-Driven Adaptive Traffic Flow Optimization and Emergency Green-Corridor Management System Using Digital Twin Simulation and Edge V2I**
+Adaptive traffic-signal control and emergency green corridors for the Alsancak–Konak network in Izmir, studied in a SUMO digital twin.
 
-[![CI](https://github.com/Decuayer/feng497-smart-corridor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Decuayer/feng497-smart-corridor/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Status](https://img.shields.io/badge/status-in%20development-yellow)
+[![CI](https://github.com/Decuayer/feng497-smart-corridor/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Decuayer/feng497-smart-corridor/actions/workflows/ci.yml)
 
-Izmir Smart Corridor is a multidisciplinary capstone project (FENG 497, Izmir University of Economics). It builds an adaptive traffic-signal control system for the Alsancak–Konak arterial network in Izmir. Edge cameras estimate lane queues. Emergency vehicles request priority over authenticated V2I radio links. A SUMO digital twin of the corridor is used to train and validate multi-agent reinforcement-learning signal controllers and a proactive emergency green-corridor algorithm. Operators supervise the system through a web dashboard. All validation happens in simulation and in hardware-in-the-loop testbenches; the system never interferes with live municipal controllers.
+## Overview
 
-## Problem and objectives
+Fixed-time signal plans react poorly to peak-hour demand, incidents and emergency vehicles. This capstone project (FENG 497, Izmir University of Economics) compares fixed, rule-based and learned signal control on a digital twin of the corridor, clears a green wave for emergency vehicles, and shows the running system to operators on the web and on a phone.
 
-Fixed-time signal plans on Izmir's central arteries react poorly to peak-hour demand, incidents and emergency vehicles. The project aims to:
+**Everything is simulation.** The project never controls a real traffic light, and its results are not field results.
 
-- reduce travel time, intersection waiting time and CO₂ emissions with adaptive multi-agent signal control;
-- cut emergency-vehicle transit time with a proactive green wave that pre-clears the next intersections on the vehicle's route;
-- forecast short-term congestion and give operators grounded natural-language briefings;
-- stay safe: every controller respects fixed signal limits, a hardware interlock prevents conflicting greens, and the system falls back to local adaptive Webster control if the network or the learned policy fails.
+## Status
 
-**Pilot area:** bounding box 38.4150–38.4410 N, 27.1250–27.1550 E. Six multi-phase intersections: Alsancak Station, Lozan, Montrö, Basmane, Çankaya, Konak Pier. A 3 km pilot corridor is used for the emergency KPI. Bornova, Karşıyaka, Balçova and Buca are modelled only as secondary regions for macro routing.
+**Work in progress.** Development happens on `develop`.
 
-**Signal safety limits (all controllers):** min green 10 s · max green 60 s · yellow 3 s · all-red 1 s.
+| Module | State |
+|---|---|
+| `ai/` signal control, emergency corridor, forecasting, briefings | In progress; simulation results published |
+| `simulation/` SUMO twin and scenarios | Built; misses the count-accuracy target in the peaks |
+| `backend/` FastAPI, MQTT, WebSocket | In progress; no persistent storage yet |
+| `dashboard/` operator web app | In progress |
+| `mobile/` operator app | In progress; no signed release |
+| `edge/` camera detection and queue estimation | In progress; not benchmarked on the target device |
+| `hardware/` V2I radio, relay board, fail-safe | Planned; no firmware in the repository |
+| `analysis/` queueing, Webster, cost analysis | Planned |
+
+## Features
+
+- **Signal strategies in one simulation:** fixed plans, re-timed plans, vehicle-actuated control, max-pressure and reinforcement-learning policies.
+- **Safety limits for every strategy:** 10–60 s green, 3 s yellow, 1 s all-red. The two published evaluations recorded 0 violations in 2,844 runs.
+- **Emergency green corridor** that pre-clears the next lights and then hands control back.
+- **Backend gateway** that validates every signal command and verifies signed emergency requests.
+- **Web dashboard** with live map, queues, KPIs, emergency tracking and event log.
+- **Mobile app** (Flutter) with live status, map, control, alerts and an example route comparison.
+- **One-command demo stack** with simulated cameras, radios and signal controllers, covered by end-to-end tests in CI.
+
+## Results against the targets
+
+Simulation only, on the twin `izmir_twin_v2`. Changes are relative to today's signal plans, which are **assumed**. ± is a 95 % confidence interval over 12 test seeds.
+
+| KPI | Target | Measured change | Target met? |
+|---|---|---|---|
+| Average travel time | 24.5 → 17.0 min | −11.6 % ± 5.0 | **No** |
+| Waiting time at the six pilot intersections | 85 → 55 s | **+19.4 % ± 5.0 (worse)** | **No** |
+| CO₂ emissions | 185 → 148 g/km | −13.9 % ± 2.5 | **No** |
+| Emergency travel time | 12.0 → 4.5 min over 3 km | −47.0 % ± 1.9 | **No** |
+| Edge inference latency | under 85 ms | p95 15.7–19.8 ms on a development Mac | **Open:** target device not tested |
+| Fail-safe response | under 35 ms | not measured | **Open** |
+| Signal safety violations | 0 | 0 | Yes |
+
+These rows use max-pressure control (S1) in an evening scenario that was later found to be about a third above a normal evening ([results v2.0](ai/reports/results_v2.0/REPORT.md)).
+
+The later evaluation uses the corrected evening demand ([results v3.0](ai/reports/results_v3.0/REPORT.md)). Change in total delay:
+
+| Strategy | Morning peak | Evening peak |
+|---|---|---|
+| B1, re-timed fixed plans | −9.6 % ± 4.0 | −4.4 % ± 3.5 (not clear) |
+| S1, max-pressure | −12.7 % ± 5.0 | −6.2 % ± 2.6 |
+| S3-select, learned choice of lights | −17.6 % ± 4.0 | −8.0 % ± 2.9 |
+
+In the evening peak, S3-select shows no clear advantage over B1 or S1.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph L1["1 · Edge sensing — edge/"]
-    CAM["Cameras<br/>1920×1080 → 640×640"] --> DET["YOLOv8-nano · TensorRT<br/>ROI lane queue estimation<br/>target under 85 ms"]
-    IZUM["Public IZUM cameras<br/>(corridor_edge, DRAFT)"]
-  end
-  subgraph L2["2 · Communication & V2I — hardware/"]
-    EV["Emergency vehicle transponder<br/>RF/LoRa 433/868 MHz · BLE<br/>HMAC/AES"]
-    ESP["ESP32 relay driver<br/>HW green-conflict interlock (under 35 ms)<br/>1000 ms watchdog → flashing yellow"]
-    LAMP["Signal heads<br/>12 V DC logic → 220 V AC"]
-  end
-  subgraph L5["5 · Backend & dashboard — backend/, dashboard/"]
-    MQTT[("Mosquitto<br/>MQTT")]
-    API["FastAPI<br/>REST · WebSocket<br/>BPR routing service"]
-    DASH["Operator dashboard<br/>React / Next.js"]
-    MOB["Mobile app<br/>(TBD owner)"]
-  end
-  subgraph L4["4 · AI & optimisation — ai/, analysis/"]
-    MARL["MARL signal control<br/>PPO / DQN"]
-    EMG["Emergency green corridor"]
-    FCL["Forecasting +<br/>LLM decision support"]
-    ANA["Queueing · Webster ·<br/>BPR/DTA · CO₂ (analysis/)"]
-  end
-  subgraph L3["3 · Digital twin — simulation/"]
-    SUMO["SUMO network from OSM<br/>O/D from IZUM counts<br/>rush hour · accident · emergency"]
-  end
-
-  DET -->|queue_telemetry| MQTT
-  EV -->|emergency_request| MQTT
-  MQTT <--> API
-  API -->|telemetry, verified emergency_request| MARL
-  API -->|verified emergency_request| EMG
-  MARL <-->|TraCI| SUMO
-  EMG <-->|TraCI| SUMO
-  MARL -->|signal_command| API
-  EMG -->|signal_command| API
-  API -->|signal_command via MQTT| ESP
-  ESP --> LAMP
-  API <-->|WebSocket / REST| DASH
-  API <-->|routing, GPS telemetry| MOB
-  API -->|system_log_event| FCL
-  ANA -.->|baseline parameters| MARL
-  IZUM -.->|camera_observation, camera_health<br/>read-only| MQTT
-  API -.->|cameras: observability only| DASH
+  EDGE["edge/<br/>camera queues"] -->|MQTT| API["backend/<br/>FastAPI + command gateway"]
+  EV["Emergency request<br/>(simulated radio)"] -->|MQTT| API
+  API --> AI["ai/<br/>signal control + green corridor"]
+  AI <-->|TraCI| SUMO["simulation/<br/>SUMO twin"]
+  AI -->|signal commands| API
+  API -->|validated commands| CTRL["Signal controllers<br/>(simulated)"]
+  API <-->|REST + WebSocket| DASH["dashboard/"]
+  API <-->|REST + WebSocket| MOB["mobile/"]
 ```
 
-The dashed IZUM branch is **observability only**: the backend keeps camera numbers in their own store and shows them on the dashboard, labelled `LIVE · IZUM camera` or `SYNTHETIC`. They never reach the AI, the command gateway or a controller ([ADR 0006](docs/decisions/0006-live-camera-observability.md)).
+Live camera numbers are for display only and never reach the controllers. Message formats are in [`shared/contracts/`](shared/contracts/).
 
-Message formats are defined in [`shared/contracts/`](shared/contracts/) and summarised in [`docs/interfaces.md`](docs/interfaces.md). More detail, including the team's deployment diagrams, is in [`docs/architecture/`](docs/architecture/).
+## Tech Stack
 
-## KPI targets
+- **AI and simulation:** Python, PyTorch, SUMO, TraCI
+- **Backend:** FastAPI, Mosquitto (MQTT), Docker Compose
+- **Web:** Next.js 16, React 19
+- **Mobile:** Flutter 3.47
+- **Edge:** YOLOv8n, OpenCV
 
-| KPI | Fixed-time baseline | Target |
-|---|---|---|
-| Average travel time (peak) | 24.5 min | 17.0 min |
-| Intersection waiting time | 85 s | 55 s |
-| Emergency transit time over 3 km | 12.0 min | 4.5 min |
-| CO₂ emissions | 185 g/km | 148 g/km |
-| Edge inference latency | — | under 85 ms |
-| Fail-safe response | — | under 35 ms |
+## Getting Started
 
-### Measured so far
-
-Simulation only, on our digital twin `izmir_twin_v2` with the counted morning peak and an evening peak estimated from it. Change of the total delay against today's signal plans, which are **assumed**; 12 test seeds, ± 95 % interval ([results v3.0](ai/reports/results_v3.0/REPORT.md)):
-
-| Option | Morning peak | Evening peak | Evening overload |
-|---|---|---|---|
-| B1, re-timed fixed plans | −9.6 % ± 4.0 | −4.4 % ± 3.5, not clear | −19.0 % ± 2.5 |
-| S1, max-pressure | −12.7 % ± 5.0 | −6.2 % ± 2.6 | −27.7 % ± 3.2 |
-| **S3-select, learned choice of the lights to adapt** | **−17.6 % ± 4.0** | **−8.0 % ± 2.9** | −22.1 % ± 4.4 |
-
-- **Against the targets above** (S1 in the evening overload, [results v2.0](ai/reports/results_v2.0/REPORT.md)): travel time (−11.6 %), CO₂ (−13.9 %) and ambulance trips (−47.0 %) improve but stay below target. Waiting time at the six pilots is **not met**: it rises by 19 % under S1.
-- **S1 has a price:** the slowest side streets wait longer, and it needs working detectors. S3-select shows no such rise, but it was not tested with failing detectors.
-- **Safety:** 0 violations of the signal limits in 2,844 runs.
-- **The twin is not a perfect copy:** it misses the usual count accuracy target (GEH) in both peaks. The numbers compare strategies; they do not predict savings in Izmir.
-
-What we advise the city: [recommendation](docs/congestion/RECOMMENDATION.md).
-
-## Repository layout
-
-```
-.
-├── ai/            MARL signal control, emergency green corridor, forecasting, LLM decision support (Demir)
-├── analysis/      Queueing models, Webster baseline, BPR/DTA formulation, CO₂ and CAPEX/OPEX (Ayça)
-├── backend/       FastAPI + MQTT/Mosquitto + WebSocket/REST, BPR routing service (Ario)
-├── dashboard/     React/Next.js operator dashboard (Ario)
-├── mobile/        Flutter operator app for Android and iOS (Ario)
-├── edge/          Camera data pipeline, YOLOv8-nano/TensorRT, ROI queue estimation (Nihat)
-├── hardware/      V2I radio + auth, ESP32 relay board, fail-safe interlock, watchdog (Tolga)
-├── integration/   Hardware simulators, end-to-end tests, demo stack (Demir)
-├── simulation/    OSM→SUMO network, TraCI integration, O/D matrices, scenarios (Öykü)
-├── shared/contracts/  Cross-team interfaces: intersection ids, MQTT topics, JSON Schemas (DRAFT)
-├── data/          Data source documentation; raw/ and processed/ are gitignored
-├── docs/          Architecture, ADRs, interface summary, meeting-notes template
-├── scripts/       Repo-wide helper scripts (contract validation, size checks)
-└── .github/       CODEOWNERS, PR/issue templates, CI workflow
-```
-
-## Prerequisites
-
-| Tool | Version | Notes |
-|---|---|---|
-| Python | 3.10+ (**ASSUMPTION**: minimum not yet tested) | Tested with **Python 3.14.4** on macOS |
-| SUMO | ≥ 1.18; tested with **1.28.0** | Supported install: the pip package **`eclipse-sumo`** (bundles `sumo`, `sumo-gui`, `netconvert`, `netgenerate`, and `tools/`), plus `traci` and `sumolib` |
-| Node.js | 22.12+ | Dashboard only, without Docker |
-| Docker | with Compose 2.24+ | Only for the whole system |
-
-### Clone
+You need Docker with Compose 2.24+, `make` and Python 3.
 
 ```bash
-git clone https://github.com/Decuayer/feng497-smart-corridor.git
+git clone -b develop https://github.com/Decuayer/feng497-smart-corridor.git
 cd feng497-smart-corridor
+python3 scripts/init_env.py   # once: creates .env with random secrets
+make demo                     # builds, starts, prints the dashboard URL and logins
+make demo-check               # health check
+make demo-stop
 ```
 
-### Python environment and SUMO
+Trained policies are not in the repository. Without them the demo starts with Webster control; `make checkpoints` trains them (about 75 minutes on a laptop CPU).
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r ai/prototype/requirements.txt      # installs eclipse-sumo, traci, sumolib, torch, ...
+See [`docs/runbook.md`](docs/runbook.md) for details and troubleshooting, and each module's README for its own setup.
 
-# SUMO_HOME must point at the SUMO bundled inside the venv:
-export SUMO_HOME="$(python -c 'import sumo; print(sumo.SUMO_HOME)')"
-sumo --version
-```
+## Dataset
 
-With the pip package, `SUMO_HOME` is `<venv>/lib/python<X.Y>/site-packages/sumo`. Activating the venv puts the `sumo` binaries on `PATH`. Do **not** point `SUMO_HOME` at a Homebrew or system SUMO path unless that install actually exists. To make this permanent, add the `export` line to `.venv/bin/activate` or to your shell profile.
+A cleaned, English version of open Izmir traffic data is on Kaggle: **[Izmir Traffic Counts, Speeds and Incidents](https://www.kaggle.com/datasets/demircc/izmir-traffic-counts-speeds-incidents)** (CC BY 4.0). It has vehicle counts, route speeds and road incidents from 2020 to 2026. The [starter notebook](https://www.kaggle.com/code/demircc/izmir-traffic-starter) shows data quality and basic patterns.
 
-## Run the demo
+Source: Izmir Metropolitan Municipality, [Izmir Open Data Portal](https://acikveri.bizizmir.com). The Kaggle files are a modified copy with other column names, so they do not replace the local files described in [`data/README.md`](data/README.md).
 
-Needs Docker and `make`. SUMO, cameras, radios and signal controllers are simulated; nothing
-here ever commands a real traffic light.
+## Known Limitations
 
-```bash
-python3 scripts/init_env.py   # once: random secrets in .env
-make demo                     # build + start; prints the dashboard URL (http://localhost:3000) and logins
-make demo-check               # backend, dashboard, AI controller and demo data healthy?
-```
+- The twin misses the usual count-accuracy target (GEH) in both peaks. Use the numbers to compare strategies, not to predict savings in Izmir.
+- Today's signal plans are assumed, not taken from field data.
+- Max-pressure makes the slowest side streets wait longer and needs working detectors. S3-select has not been tested with failing detectors.
+- Emergency preemption can still cause gridlock in some fixed-time scenarios ([#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4)).
+- Firmware, relay board and radio hardware are not implemented here.
+- The mobile app has no push notifications, GPS telemetry or signed release. The Android build was not tested on a device.
 
-`make demo-stop` stops it. Without trained policies in `ai/checkpoints/`, run `make checkpoints`
-once (about 75 min on a laptop CPU) or the demo starts with Webster. The plain compose command
-still works: `docker compose --profile demo up --build -d`.
+## Roadmap
 
-Demo flow, logins, Windows commands and troubleshooting: [`docs/runbook.md`](docs/runbook.md).
-Presentation pack (figures, Turkish demo script, slide outline): [`presentation/`](presentation/README.md).
-
-## Quick start per module
-
-| Module | Quick start | Status |
-|---|---|---|
-| `ai/` | `pip install -r ai/requirements-dev.txt && pip install -e ai --no-deps`, then the one-line experiments in [ai/README.md](ai/README.md#experiments-one-line-each) | in progress |
-| `simulation/` | see [simulation/README.md](simulation/README.md) | planned |
-| `backend/` | see [backend/README.md](backend/README.md) | in progress |
-| `dashboard/` | see [dashboard/README.md](dashboard/README.md) | in progress |
-| `mobile/` | see [mobile/README.md](mobile/README.md) | in progress |
-| `integration/` | see [integration/README.md](integration/README.md) | in progress |
-| `edge/` | `python edge/prototypes/izum_live_detection.py` (optional AGPL dependency; see [edge/README.md](edge/README.md)) | in progress |
-| `hardware/` | see [hardware/README.md](hardware/README.md) | planned |
-| `analysis/` | see [analysis/README.md](analysis/README.md) | planned |
-| contracts | `pip install -r scripts/requirements-contracts.txt && python scripts/validate_contracts.py` | draft |
-
-Configuration is read from environment variables. `python3 scripts/init_env.py` creates `.env` from [`.env.example`](.env.example) and fills in random secrets. `.env` is gitignored.
+1. Spillback-aware emergency preemption ([#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4))
+2. Test S3-select with failing detectors
+3. Benchmark edge inference on the target device
+4. Persistent storage in the backend
+5. Push notifications and a signed mobile release
+6. Firmware and fail-safe timing tests
 
 ## Team and ownership
 
-| Area | Owner | Folder |
-|---|---|---|
-| Digital twin: OSM→SUMO network, TraCI integration, O/D matrices, scenarios | Öykü Doğa Dabak (CE) | `simulation/` |
-| MARL signal control, emergency green corridor, traffic forecasting and LLM decision support | Demir Cücü (CE) | `ai/` |
-| Distributed backend (FastAPI, MQTT/Mosquitto, WebSocket, REST), BPR routing service | Ario Bashiri (CE) | `backend/` |
-| Web operator dashboard (React/Next.js) | Ario Bashiri (CE) | `dashboard/` |
-| Edge vision: IZUM camera data pipeline, synthetic images, YOLOv8-nano/TensorRT, ROI queue estimation | Nihat Efe Kargı (EEE) | `edge/` |
-| V2I (RF/LoRa/BLE, HMAC/AES), ESP32 relay board, fail-safe interlock, watchdog | Tolga Uçar (EEE) | `hardware/` |
-| Queueing models, Webster baseline, BPR/DTA formulation, fuel/CO₂ and CAPEX/OPEX analysis | Ayça Avcı (IE) | `analysis/` |
-| Mobile operator app (Flutter) | Ario Bashiri (CE) | `mobile/` |
+| Name | Area |
+|---|---|
+| Öykü Doğa Dabak | Digital twin and scenarios |
+| Demir Cücü | Signal control, emergency corridor, forecasting, integration |
+| Ario Bashiri | Backend, web dashboard and **mobile app** |
+| Nihat Efe Kargı | Edge vision |
+| Tolga Uçar | V2I and hardware |
+| Ayça Avcı | Queueing and cost analysis |
 
-**Supervisor:** Assoc. Prof. Dr. Mehmet Türkan.
+**Supervisor:** Assoc. Prof. Dr. Mehmet Türkan
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, commits, reviews and code style.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and reviews.
 
-## Licence
+## License
 
-MIT. Copyright © 2026 FENG 497 Group 08 – Izmir University of Economics. See [LICENSE](LICENSE) and [ADR 0001](docs/decisions/0001-repo-structure.md).
+The project's code is under the [MIT License](LICENSE). Third-party parts keep their own terms:
 
-## Third-party licences and attribution
-
-- **Ultralytics YOLOv8** is licensed under **AGPL-3.0**. It is an *optional* dependency of `edge/` only. It is never bundled with or vendored into this repository, and model weights are not committed. Anyone distributing software that includes Ultralytics must meet AGPL-3.0 obligations or obtain an Ultralytics enterprise licence.
-- **Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0).** The SUMO network fixture in `ai/sim_fixtures/osm_alsancak_v0/` is derived from OpenStreetMap data.
-- **Eclipse SUMO** is licensed under EPL-2.0 (with GPL-2.0-or-later as a secondary licence). It is installed as a dependency, not bundled.
-- Data from İzmir Metropolitan Municipality (IZUM, ESHOT) is **not** committed; see [data/README.md](data/README.md).
+- **Map data:** © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The SUMO networks are derived from it.
+- **Ultralytics YOLOv8:** AGPL-3.0. It is an optional dependency of `edge/`; neither the package nor its weights are included. Distributing software that includes it brings AGPL-3.0 obligations or needs an Ultralytics enterprise licence.
+- **Eclipse SUMO:** EPL-2.0, installed as a dependency.
+- Municipal traffic data is not included in this repository; see [Dataset](#dataset).
