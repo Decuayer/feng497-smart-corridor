@@ -39,12 +39,12 @@ Fixed-time signal plans react poorly to peak-hour demand, incidents and emergenc
 
 Simulation only, on the twin `izmir_twin_v2`. Changes are relative to today's signal plans, which are **assumed**. ± is a 95 % confidence interval over 12 test seeds.
 
-| KPI | Target change | Measured | Target met? |
+| KPI | Target | Measured change | Target met? |
 |---|---|---|---|
-| Average travel time | −30.6 % | −11.6 % ± 5.0 | **No** |
-| Waiting time at the six pilot intersections | −35.3 % | **+19.4 % ± 5.0 (worse)** | **No** |
-| CO₂ emissions | −20.0 % | −13.9 % ± 2.5 | **No** |
-| Emergency travel time | at least −50 % | −47.0 % ± 1.9 | **No** |
+| Average travel time | 24.5 → 17.0 min | −11.6 % ± 5.0 | **No** |
+| Waiting time at the six pilot intersections | 85 → 55 s | **+19.4 % ± 5.0 (worse)** | **No** |
+| CO₂ emissions | 185 → 148 g/km | −13.9 % ± 2.5 | **No** |
+| Emergency travel time | 12.0 → 4.5 min over 3 km | −47.0 % ± 1.9 | **No** |
 | Edge inference latency | under 85 ms | p95 15.7–19.8 ms on a development Mac | **Open:** target device not tested |
 | Fail-safe response | under 35 ms | not measured | **Open** |
 | Signal safety violations | 0 | 0 | Yes |
