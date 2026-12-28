@@ -102,6 +102,12 @@ Trained policies are not in the repository. Without them the demo starts with We
 
 See [`docs/runbook.md`](docs/runbook.md) for details and troubleshooting, and each module's README for its own setup.
 
+## Dataset
+
+A cleaned, English version of open Izmir traffic data is on Kaggle: **[Izmir Traffic Counts, Speeds and Incidents](https://www.kaggle.com/datasets/demircc/izmir-traffic-counts-speeds-incidents)** (CC BY 4.0). It has vehicle counts, route speeds and road incidents from 2020 to 2026. The [starter notebook](https://www.kaggle.com/code/demircc/izmir-traffic-starter) shows data quality and basic patterns.
+
+Source: Izmir Metropolitan Municipality, [Izmir Open Data Portal](https://acikveri.bizizmir.com). The Kaggle files are a modified copy with other column names, so they do not replace the local files described in [`data/README.md`](data/README.md).
+
 ## Known Limitations
 
 - The twin misses the usual count-accuracy target (GEH) in both peaks. Use the numbers to compare strategies, not to predict savings in Izmir.
@@ -142,4 +148,4 @@ The project's code is under the [MIT License](LICENSE). Third-party parts keep t
 - **Map data:** © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The SUMO networks are derived from it.
 - **Ultralytics YOLOv8:** AGPL-3.0. It is an optional dependency of `edge/`; neither the package nor its weights are included. Distributing software that includes it brings AGPL-3.0 obligations or needs an Ultralytics enterprise licence.
 - **Eclipse SUMO:** EPL-2.0, installed as a dependency.
-- Municipal traffic data is not included.
+- Municipal traffic data is not included in this repository; see [Dataset](#dataset).
