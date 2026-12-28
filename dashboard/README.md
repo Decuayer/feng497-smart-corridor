@@ -11,7 +11,7 @@ A React or Next.js web application for traffic operators. It shows live lane que
 
 **Belongs here:** the frontend application, its components, state management, map views, charts, the WebSocket/REST client, and eslint + prettier configuration.
 
-**Does not belong here:** backend services and data storage (`backend/`), model logic (`ai/`), the mobile app (owner TBD).
+**Does not belong here:** backend services and data storage (`backend/`), model logic (`ai/`), the mobile app (`mobile/`, owner: Ario Bashiri).
 
 ## Tabs (presentation-ready)
 

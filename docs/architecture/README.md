@@ -87,7 +87,7 @@ The diagrams (labels in Turkish) show four deployment tiers:
 1. **Field and edge hardware**: ESP32 modules and the signal heads at each intersection.
 2. **Distributed corridor servers**: regional servers (Alsancak, Bornova, Karşıyaka, Balçova, Buca) that send signal-phase commands to the ESP32 modules.
 3. **Central server and analytics**: camera streams → YOLO/vision module → central optimisation and analytics server → corridor coordination. This tier issues macro distribution policies.
-4. **User and management tier**: the web management panel (analytics, charts, model configuration) and the **mobile app** (map and dynamic routing, crowd-sourced GPS telemetry; owner TBD).
+4. **User and management tier**: the web management panel (analytics, charts, model configuration) and the **mobile app** (map and dynamic routing, crowd-sourced GPS telemetry; owner: Ario Bashiri).
 
 ## 3. Software as built
 
