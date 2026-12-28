@@ -2,7 +2,9 @@
 
 All notable changes to this repository. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] – release date to be set
+
+<!-- On the release day, replace "release date to be set" with the date (YYYY-MM-DD), before tagging v0.2.0. -->
 
 ### Added: final delivery
 - **Mobile:** the Flutter operator app (#41): live state, map, control with confirmation, alerts, routes; Turkish and English; pilot areas; CI builds the APK.
