@@ -1,0 +1,206 @@
+{
+ "session": "20261224T0722Z_new-murselpasa-bulvari",
+ "camera_id": "murselpasa-bulvari",
+ "source": "automatic counts of a recorded session (numbers only)",
+ "bin_s": 60,
+ "bins": [
+  {
+   "start_local": "2026-12-24T10:22+03:00",
+   "coverage": 0.3,
+   "lanes": {
+    "slip": {
+     "inbound": 5,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 6,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 4,
+     "mean_queue_m": 9.5
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:23+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "slip": {
+     "inbound": 4,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 38,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 24,
+     "mean_queue_m": 8.2
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:24+03:00",
+   "coverage": 0.97,
+   "lanes": {
+    "slip": {
+     "inbound": 13,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 17,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 23,
+     "mean_queue_m": 7.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:25+03:00",
+   "coverage": 0.52,
+   "lanes": {
+    "slip": {
+     "inbound": 0,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 23,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 21,
+     "mean_queue_m": 7.4
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:26+03:00",
+   "coverage": 0.35,
+   "lanes": {
+    "slip": {
+     "inbound": 3,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 19,
+     "mean_queue_m": 0.5
+    },
+    "right": {
+     "inbound": 11,
+     "mean_queue_m": 7.0
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:27+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "slip": {
+     "inbound": 6,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 17,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 29,
+     "mean_queue_m": 7.4
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:28+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "slip": {
+     "inbound": 4,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 45,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 21,
+     "mean_queue_m": 7.3
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:29+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "slip": {
+     "inbound": 9,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 26,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 26,
+     "mean_queue_m": 6.6
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:30+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "slip": {
+     "inbound": 6,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 41,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 28,
+     "mean_queue_m": 8.0
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:31+03:00",
+   "coverage": 0.97,
+   "lanes": {
+    "slip": {
+     "inbound": 8,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 34,
+     "mean_queue_m": 0.2
+    },
+    "right": {
+     "inbound": 22,
+     "mean_queue_m": 7.5
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:32+03:00",
+   "coverage": 0.67,
+   "lanes": {
+    "slip": {
+     "inbound": 2,
+     "mean_queue_m": 0.0
+    },
+    "middle": {
+     "inbound": 29,
+     "mean_queue_m": 0.0
+    },
+    "right": {
+     "inbound": 17,
+     "mean_queue_m": 7.7
+    }
+   }
+  }
+ ]
+}

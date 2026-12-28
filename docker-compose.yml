@@ -1,0 +1,158 @@
+# The whole system on one computer. Guide: docs/runbook.md
+#
+#   python scripts/init_env.py                        # once: random secrets in .env
+#   docker compose --profile demo up --build          # everything, with SUMO as the streets
+#   docker compose --profile bench up --build         # no SUMO: random queues, fake controllers
+#   docker compose --profile "*" down -v              # stop and remove
+#
+# Without a profile: broker, backend and dashboard only (e.g. to run the bridge on the host).
+# Broker and backend are defined once, in backend/docker-compose.yml.
+name: smart-corridor
+
+x-mqtt: &mqtt
+  MQTT_HOST: mosquitto
+  MQTT_PORT: "1883"
+  MQTT_TOPIC_PREFIX: ${MQTT_TOPIC_PREFIX:-izmir/corridor/v1}
+
+x-ai: &ai
+  build:
+    context: .
+    dockerfile: ai/Dockerfile
+    args:
+      WITH_TORCH: ${AI_WITH_TORCH:-false}
+  profiles: [demo]
+  depends_on:
+    backend:
+      condition: service_healthy
+  restart: on-failure
+
+x-testbench: &testbench
+  build:
+    context: .
+    dockerfile: integration/Dockerfile
+  depends_on:
+    backend:
+      condition: service_healthy
+
+services:
+  mosquitto:
+    extends:
+      file: backend/docker-compose.yml
+      service: mosquitto
+    # no fixed container names, so a test stack can run next to the demo (-p other-name)
+    container_name: !reset null
+    ports: !override
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_MQTT_PORT:-1883}:1883"
+      - "127.0.0.1:${DEMO_MQTT_WS_PORT:-9001}:9001"  # MQTT over WebSocket (debugging)
+
+  backend:
+    extends:
+      file: backend/docker-compose.yml
+      service: backend
+    container_name: !reset null
+    ports: !override
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_API_PORT:-8000}:8000"
+
+  dashboard:
+    build:
+      context: dashboard
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DEMO_DASHBOARD_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # SUMO, signal control, virtual cameras and transponders.
+  # Extra ambulance: docker compose kill -s SIGUSR1 ai-bridge
+  ai-bridge:
+    <<: *ai
+    command:
+      - python
+      - -m
+      - corridor_ai.bridge
+      - --speed=${DEMO_SPEED:-1}
+      - --fixture=${BRIDGE_FIXTURE:-izmir_twin_v2_pm_peak_100}
+      - --policy=${BRIDGE_POLICY:-}
+    environment:
+      <<: *mqtt
+      # Start controller and checkpoints (ADR 0009, 0011). dqn/ippo/marl_v2 need AI_WITH_TORCH=true and the
+      # checkpoint file; without them the bridge runs Webster and says so in ai/status.
+      AI_CONTROLLER: ${AI_CONTROLLER:-max_pressure}
+      AI_CHECKPOINT_DQN: ${AI_CHECKPOINT_DQN:-}
+      AI_CHECKPOINT_IPPO: ${AI_CHECKPOINT_IPPO:-}
+      AI_CHECKPOINT_MARL_V2: ${AI_CHECKPOINT_MARL_V2:-}
+      MQTT_AI_PASSWORD: ${MQTT_AI_PASSWORD:?missing - run scripts/init_env.py}
+      MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:?missing - run scripts/init_env.py}
+      MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:?missing - run scripts/init_env.py}
+      V2I_KEYS: ${V2I_KEYS:-}
+      # Live twin (scenario live_camera, ADR 0008): read-only viewer login for the backend's
+      # stored camera bins; scripts/demo.sh fills it from AUTH_USERS. Empty: profile only.
+      BACKEND_URL: http://backend:8000
+      LIVE_TWIN_API_LOGIN: ${LIVE_TWIN_API_LOGIN:-}
+    volumes:
+      - ./ai/checkpoints:/app/ai/checkpoints:ro
+
+  briefing:
+    <<: *ai
+    command: [python, -m, corridor_ai.bridge.briefing, "--interval=${BRIEFING_INTERVAL_S:-60}"]
+    environment:
+      <<: *mqtt
+      MQTT_AI_PASSWORD: ${MQTT_AI_PASSWORD:?missing - run scripts/init_env.py}
+      LLM_PROVIDER: ${LLM_PROVIDER:-template}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  # Fake ESP32 controllers of the six pilots.
+  controllers:
+    <<: *testbench
+    profiles: [demo, bench]
+    command: [python, -m, testbench.fake_esp32, "--speed=${DEMO_SPEED:-1}"]
+    environment:
+      <<: *mqtt
+      MQTT_CONTROLLER_PASSWORD: ${MQTT_CONTROLLER_PASSWORD:?missing - run scripts/init_env.py}
+    restart: on-failure
+
+  # One trip or attack: docker compose run --rm fake-v2i --attack replay
+  fake-v2i:
+    <<: *testbench
+    profiles: [tools]
+    entrypoint: [python, -m, testbench.fake_v2i]
+    environment:
+      <<: *mqtt
+      MQTT_V2I_PASSWORD: ${MQTT_V2I_PASSWORD:?missing - run scripts/init_env.py}
+      V2I_KEYS: ${V2I_KEYS:-}
+
+  # Random queues instead of SUMO. Never together with ai-bridge: same lights.
+  fake-edge:
+    extends:
+      file: backend/docker-compose.yml
+      service: simulator
+    container_name: !reset null
+    profiles: !override [bench]
+    command: [python, /sim/fake_edge.py, --host, mosquitto]
+
+  # Fake IZUM camera (SYNTHETIC, observability only). It cannot collide with the lights, so it
+  # runs with SUMO (demo) and without (bench). The dashboard labels it "SYNTHETIC".
+  fake-camera:
+    extends:
+      file: backend/docker-compose.yml
+      service: camera-simulator
+    container_name: !reset null
+    profiles: !override [demo, bench]
+    # FAKE_CAMERA_OUTAGE_EVERY_S=0 (presentation mode, scripts/demo.sh): no simulated outages
+    command:
+      - python
+      - /sim/fake_camera.py
+      - --host=mosquitto
+      - --outage-every=${FAKE_CAMERA_OUTAGE_EVERY_S:-120}
+      # A recorded real session for its camera, labelled RECORDED; empty = all SYNTHETIC
+      - --recorded=${DEMO_CAMERA_RECORDING:+/recordings/${DEMO_CAMERA_RECORDING:-}}
+    volumes:
+      - ./edge/reports/flows/sessions:/recordings:ro

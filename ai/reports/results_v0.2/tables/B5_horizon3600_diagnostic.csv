@@ -1,0 +1,7 @@
+# Diagnostic that triggered the retraining: 301b policies run for 1 h instead of 30 min (OSM, demand 1.0, no EVs). Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,controller,Controller,group,n,mean_waiting_time_s,mean_waiting_time_s_ci,mean_travel_time_s,mean_travel_time_s_ci,mean_time_loss_s,mean_time_loss_s_ci,mean_stops,mean_stops_ci,co2_g_per_km,co2_g_per_km_ci,arrived,arrived_ci,unfinished,unfinished_ci,teleports,teleports_ci
+osm_corridor,1,fixed_time,Fixed-time,osm_corridor@1.0,10,83.28,37.0577,241.899,36.0669,134.348,37.793,2.79605,0.231809,360.719,33.9727,3602.2,114.008,186.5,113.328,30.9,32.727
+osm_corridor,1,ippo_s0,IPPO seed 0,osm_corridor@1.0,10,116.959,55.3172,272.89,53.3894,168.804,56.0848,3.37519,0.31821,396.11,52.1815,3472.1,167.312,308.7,163.015,69.2,47.2314
+osm_corridor,1,ippo_s1,IPPO seed 1,osm_corridor@1.0,10,107.538,54.086,263.991,51.758,159.313,54.5738,3.33515,0.299069,387.821,49.7765,3490.3,168.36,290.6,158.294,61.3,41.9243
+osm_corridor,1,ippo_s2,IPPO seed 2,osm_corridor@1.0,10,127.429,57.2363,281.949,55.0801,178.758,58.1426,3.3802,0.341071,405.905,55.1773,3410.6,180.765,367.8,182.783,81.5,52.4598
+osm_corridor,1,dqn_s0,DQN,osm_corridor@1.0,10,62.5988,31.4406,222.088,30.8248,114.121,32.3678,2.97866,0.232841,346.816,28.5789,3647.8,102.257,140.8,102.413,21.6,22.8497

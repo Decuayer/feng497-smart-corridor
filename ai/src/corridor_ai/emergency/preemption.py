@@ -54,7 +54,7 @@ from typing import TYPE_CHECKING, Any
 
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.log_events import build_log_event
-from corridor_ai.common.registry import Fixture
+from corridor_ai.common.registry import Fixture, controlled_lights
 from corridor_ai.emergency.intake import (
     VTYPE_TO_VEHICLE_TYPE,
     build_request_message,
@@ -125,14 +125,22 @@ def time_to_green(m: PhaseMachine, phase: int, min_green: int, yellow: int, all_
 
 
 class PreemptionManager:
-    def __init__(self, fixture: Fixture, cfg: ExperimentConfig, enabled: bool) -> None:
+    def __init__(
+        self, fixture: Fixture, cfg: ExperimentConfig, enabled: bool, auto_intake: bool = True
+    ) -> None:
+        """``auto_intake=False``: only verified messages (submit_message) start a trip."""
+        self.auto_intake = auto_intake
         self.fixture = fixture
         self.cfg = cfg
         self.em = cfg.emergency
         self.limits = cfg.limits
         self.enabled = enabled
         self.net = load_road_network(fixture.net)
-        self.agent_by_tls = {tls: cid for cid, tls in fixture.agents.items()}
+        # lights the green wave may use on the EV route: by default every controlled light
+        mode = self.em.preempt_lights
+        mode = cfg.env.control_mode if mode == "controlled" else mode
+        self.agent_by_tls = {tls: name for name, tls in controlled_lights(fixture, mode).items()}
+        self.contract_ids = set(fixture.agents)  # ids allowed in contract messages
         self.evs: dict[str, TrackedEV] = {}
         self.finished: dict[str, TrackedEV] = {}
         self.pending_messages: dict[str, dict[str, Any]] = {}  # sumo vehicle id -> message
@@ -192,7 +200,7 @@ class PreemptionManager:
                 targets.append(Target(j, mv, self.agent_by_tls[mv.tls_id]))
         ev = TrackedEV(vid, request_id, vehicle_type, priority, route, targets, sim.time_s)
         self.evs[vid] = ev
-        ids = [tg.intersection_id for tg in targets]
+        ids = [tg.intersection_id for tg in targets if tg.intersection_id in self.contract_ids]
         if not external:
             msg = build_request_message(
                 request_id, vid, vehicle_type, "request", sim.time_s, ids,
@@ -202,7 +210,7 @@ class PreemptionManager:
             self.request_messages.append(msg)
         self._log(sim.time_s, "info", "emergency_request_received",
                   f"Priority request from {vehicle_type} {vid}; route crosses "
-                  f"{len(ids)} controlled intersections.",
+                  f"{len(targets)} controlled intersections.",
                   ids[0] if ids else None, {"route_intersections": ids, "priority": priority},
                   request_id)  # fmt: skip
 
@@ -213,10 +221,16 @@ class PreemptionManager:
         self.evs.pop(ev.vehicle_id, None)
         self.finished[ev.vehicle_id] = ev
 
+    def release_all(self, t: float, reason: str) -> None:
+        """End every trip, e.g. when no verified updates can arrive any more."""
+        for ev in list(self.evs.values()):
+            self._finish(ev, t, reason)
+        self.pending_messages.clear()
+
     # ------------------------------------------------------------------ update
     def update(self, sim: CorridorSim) -> None:
         api, t = sim.api, sim.time_s
-        for vid in api.simulation.getDepartedIDList():
+        for vid in api.simulation.getDepartedIDList() if self.auto_intake else ():
             vtype = api.vehicle.getTypeID(vid)
             if vtype in self.em.ev_vtypes and vid not in self.evs:
                 self._register(
@@ -489,6 +503,10 @@ class PreemptionManager:
 
     # ------------------------------------------------------------------- logs
     def _log(self, t, severity, event_type, message, intersection_id, data, correlation_id=None):
+        if intersection_id is not None and intersection_id not in self.contract_ids:
+            # a controlled light outside the contract enum: keep its TLS id in the data
+            data = {**(data or {}), "tls_id": intersection_id}
+            intersection_id = None
         self.events.append(
             build_log_event("ai", severity, event_type, message, t, intersection_id, data,
                             correlation_id)  # fmt: skip

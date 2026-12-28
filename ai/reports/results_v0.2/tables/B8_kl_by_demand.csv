@@ -1,0 +1,14 @@
+# Why IPPO stops learning under high demand: PPO update size, value error and gridlock per training-demand bin. Relative results on placeholder fixtures, not the real digital twin.
+fixture,Training,Demand bin,Episodes,kl,vl,tp,group
+toy_corridor,30-min-trained (301b),< 1.0,358,0,0.052535,0,toy_corridor< 1.0
+toy_corridor,30-min-trained (301b),1.0–1.15,261,0,0.07409,0,toy_corridor1.0–1.15
+toy_corridor,30-min-trained (301b),> 1.15,281,0,0.13907,0,toy_corridor> 1.15
+toy_corridor,1-h-trained,< 1.0,358,0,0.047095,0,toy_corridor< 1.0
+toy_corridor,1-h-trained,1.0–1.15,261,0,0.07472,0,toy_corridor1.0–1.15
+toy_corridor,1-h-trained,> 1.15,281,0,0.12609,0,toy_corridor> 1.15
+osm_corridor,30-min-trained (301b),< 1.0,358,1.95531,1.37682,4.84637,osm_corridor< 1.0
+osm_corridor,30-min-trained (301b),1.0–1.15,261,10.3448,3.48687,11.9923,osm_corridor1.0–1.15
+osm_corridor,30-min-trained (301b),> 1.15,281,23.8434,30.5878,31.3132,osm_corridor> 1.15
+osm_corridor,1-h-trained,< 1.0,358,5.02793,2.47772,20.7123,osm_corridor< 1.0
+osm_corridor,1-h-trained,1.0–1.15,261,34.0996,57.7942,103.728,osm_corridor1.0–1.15
+osm_corridor,1-h-trained,> 1.15,281,54.0925,285.393,201.413,osm_corridor> 1.15

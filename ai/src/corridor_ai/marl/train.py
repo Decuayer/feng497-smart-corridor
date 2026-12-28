@@ -50,6 +50,14 @@ def train_episode_seed(train_seed: int, episode: int) -> int:
 
 
 # ----------------------------------------------------------------- episodes
+def scale_range(c, episode: int) -> tuple[float, float]:
+    """Demand range of an episode. With a curriculum the agent meets light traffic first: the
+    upper limit grows linearly and stays at the maximum afterwards."""
+    ramp = c.curriculum_fraction * c.episodes
+    share = min(1.0, episode / ramp) if ramp > 0 else 1.0
+    return c.train_scale_min, c.train_scale_min + share * (c.train_scale_max - c.train_scale_min)
+
+
 def run_episode(
     env: CorridorParallelEnv,
     agent: PPOAgent,
@@ -194,7 +202,12 @@ def _setup(cfg: ExperimentConfig, run_name: str | None):
     snapshot = config_to_dict(cfg) | {"fixture_disclaimer": fixture.disclaimer}
     (run_dir / "config.yaml").write_text(yaml.safe_dump(snapshot, sort_keys=False), "utf-8")
     env = CorridorParallelEnv(fixture, cfg, output_dir=run_dir / "sumo")
-    extra = {"fixture": fixture.name, "agents": list(env.possible_agents), "k_max": env.k_max}
+    extra = {
+        "fixture": fixture.name,
+        "agents": list(env.possible_agents),
+        "k_max": env.k_max,
+        "hold_s": cfg.env.hold_s,
+    }
     return fixture, run_dir, ckpt_dir, env, extra
 
 
@@ -219,7 +232,7 @@ def train_ppo(cfg: ExperimentConfig, run_name: str | None = None) -> dict[str, P
     try:
         for ep in range(1, pc.episodes + 1):
             t0 = time.time()
-            scale = float(rng.uniform(pc.train_scale_min, pc.train_scale_max))
+            scale = float(rng.uniform(*scale_range(pc, ep)))
             trajs, returns, metrics = run_episode(
                 env, agent, train_episode_seed(cfg.seed, ep), scale
             )
@@ -256,7 +269,7 @@ def train_dqn(cfg: ExperimentConfig, run_name: str | None = None) -> dict[str, P
     try:
         for ep in range(1, dc.episodes + 1):
             t0 = time.time()
-            scale = float(rng.uniform(dc.train_scale_min, dc.train_scale_max))
+            scale = float(rng.uniform(*scale_range(dc, ep)))
             returns, metrics, stats, step = run_dqn_episode(
                 env, agent, train_episode_seed(cfg.seed, ep), scale, buffer, step, total
             )

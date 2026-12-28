@@ -272,7 +272,7 @@ def izum_day_ahead(wide: pd.DataFrame, test_days: int = 365, refit_every: int = 
 
     test_start = T - test_days
     preds = {"naive": [], "snaive_week": [], "gbm": []}
-    acts, model = [], None
+    acts, days, model = [], [], None
     for t0 in range(test_start, T, refit_every):
         tr = np.arange(30, t0)
         Xtr = feats(tr)
@@ -290,6 +290,7 @@ def izum_day_ahead(wide: pd.DataFrame, test_days: int = 365, refit_every: int = 
         preds["naive"].append(last[te].T.reshape(-1)[keep])
         preds["snaive_week"].append(sweek[te].T.reshape(-1)[keep])
         acts.append(a[keep])
+        days.append(np.tile(te, n)[keep])
     act = np.concatenate(acts)
     out = {
         "series": cols,
@@ -301,7 +302,32 @@ def izum_day_ahead(wide: pd.DataFrame, test_days: int = 365, refit_every: int = 
         p = np.concatenate(v)
         ok = ~np.isnan(p)
         out["pooled"][k] = metrics(p[ok], act[ok], 1.0, 1.0) | {"MASE": float("nan")}
+    out["gbm_vs"] = {
+        k: mae_change(
+            act, np.concatenate(preds["gbm"]), np.concatenate(preds[k]), np.concatenate(days), seed
+        )  # fmt: skip
+        for k in ("naive", "snaive_week")
+    }
     return out
+
+
+def mae_change(act, model, base, day, seed: int = 0, draws: int = 2000) -> dict:
+    """MAE of ``model`` against ``base`` in % (negative = better), with a 95 % interval from
+    drawing whole weeks: errors of the same week are not independent."""
+    ok = ~(np.isnan(model) | np.isnan(base))
+    em, eb, week = np.abs(model - act)[ok], np.abs(base - act)[ok], day[ok] // 7
+    weeks, idx = np.unique(week, return_inverse=True)
+    sm, sb = np.bincount(idx, em), np.bincount(idx, eb)
+    pick = np.random.default_rng(seed).integers(0, len(weeks), (draws, len(weeks)))
+    boot = 100 * (sm[pick].sum(1) / sb[pick].sum(1) - 1)
+    lo, hi = np.percentile(boot, [2.5, 97.5])
+    change = 100 * (sm.sum() / sb.sum() - 1)
+    return {
+        "n": int(ok.sum()),
+        "weeks": len(weeks),
+        "mae_change_pct": change,
+        "ci95": [float(lo), float(hi)],
+    }
 
 
 # ---------------------------------------------------------------- report

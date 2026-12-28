@@ -1,0 +1,4 @@
+# Generated results reports are committed on purpose (supervisor deliverable): figures and
+# one CSV per table. The repo-wide *.png / *.csv rule (raw data, outputs) stays in force elsewhere.
+!*/figures/*.png
+!*/tables/*.csv

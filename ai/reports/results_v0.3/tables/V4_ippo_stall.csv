@@ -1,0 +1,8 @@
+# Does IPPO still stop learning at high demand? Training episodes per demand bin. Relative results on placeholder fixtures, not the real digital twin.
+Network,Demand bin,Episodes,kl,vl,tp
+osm_corridor (v0),< 1.0,358,5.02793,2.47772,20.7123
+osm_corridor (v0),1.0–1.15,261,34.0996,57.7942,103.728
+osm_corridor (v0),> 1.15,281,54.0925,285.393,201.413
+osm_corridor_v1,< 1.0,358,0,0.05857,0.0363128
+osm_corridor_v1,1.0–1.15,261,0,0.09826,0.0229885
+osm_corridor_v1,> 1.15,281,0,0.16643,0.181495

@@ -1,0 +1,224 @@
+{
+ "session": "20261218T0900Z_midday",
+ "camera_id": "tekel-meydani",
+ "source": "automatic counts of a recorded session (numbers only)",
+ "bin_s": 60,
+ "bins": [
+  {
+   "start_local": "2026-12-18T12:00+03:00",
+   "coverage": 0.18,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 0,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 0,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 0,
+     "mean_queue_m": 16.8
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:01+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 7,
+     "mean_queue_m": 0.2
+    },
+    "north_east_2": {
+     "inbound": 2,
+     "mean_queue_m": 0.3
+    },
+    "north_east_2_1": {
+     "inbound": 12,
+     "mean_queue_m": 12.6
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:02+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 7,
+     "mean_queue_m": 10.4
+    },
+    "north_east_2": {
+     "inbound": 6,
+     "mean_queue_m": 13.2
+    },
+    "north_east_2_1": {
+     "inbound": 10,
+     "mean_queue_m": 19.7
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:03+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 3,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 1,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 5,
+     "mean_queue_m": 0.0
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:04+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 5,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 3,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 10,
+     "mean_queue_m": 13.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:05+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 2,
+     "mean_queue_m": 0.3
+    },
+    "north_east_2": {
+     "inbound": 0,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 4,
+     "mean_queue_m": 2.9
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:06+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 7,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 2,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 5,
+     "mean_queue_m": 6.8
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:07+03:00",
+   "coverage": 0.96,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 1,
+     "mean_queue_m": 1.2
+    },
+    "north_east_2": {
+     "inbound": 1,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 1,
+     "mean_queue_m": 7.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:08+03:00",
+   "coverage": 0.95,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 3,
+     "mean_queue_m": 1.8
+    },
+    "north_east_2": {
+     "inbound": 4,
+     "mean_queue_m": 0.7
+    },
+    "north_east_2_1": {
+     "inbound": 0,
+     "mean_queue_m": 27.3
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:09+03:00",
+   "coverage": 0.97,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 5,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 1,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 13,
+     "mean_queue_m": 9.5
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:10+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 5,
+     "mean_queue_m": 0.5
+    },
+    "north_east_2": {
+     "inbound": 2,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 4,
+     "mean_queue_m": 5.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-18T12:11+03:00",
+   "coverage": 0.12,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 0,
+     "mean_queue_m": 4.3
+    },
+    "north_east_2": {
+     "inbound": 0,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 0,
+     "mean_queue_m": 16.8
+    }
+   }
+  }
+ ]
+}

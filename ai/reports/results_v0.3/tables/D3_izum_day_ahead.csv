@@ -1,0 +1,5 @@
+# Supplementary check on real IZUM counts: day-ahead peak-window forecast (veh/h). Relative results on placeholder fixtures, not the real digital twin.
+Model,MAE,RMSE,MAPE (%)
+Naive (last value),603.849,1403.35,20.2824
+Seasonal-naive (same time last week),433.47,1279.82,15.4552
+GBM (gradient boosting),406.808,990.073,14.3791

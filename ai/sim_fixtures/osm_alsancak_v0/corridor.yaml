@@ -4,7 +4,7 @@
 # ASSUMPTION: the real pilot corridor is defined by Öykü in simulation/.
 routes:
   alsancak_to_konak:
-    length_m: 1837.2
+    length_m: 2040.5
     agents_in_order:
     - alsancak_station
     - lozan
@@ -46,7 +46,7 @@ routes:
     - 9381795#9
     - 1362049427#0
   konak_to_alsancak:
-    length_m: 2971.7
+    length_m: 3175.2
     agents_in_order:
     - konak_pier
     - cankaya

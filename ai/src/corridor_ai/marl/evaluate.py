@@ -39,7 +39,7 @@ from scipy import stats as sstats
 
 from corridor_ai.common.config import ExperimentConfig, load_experiment_config
 from corridor_ai.common.paths import RUNS_DIR
-from corridor_ai.common.registry import Fixture, load_fixture
+from corridor_ai.common.registry import Fixture, controlled_lights, load_fixture
 from corridor_ai.control.fixed_time import fixed_time_controller, fixed_time_plan
 from corridor_ai.control.webster import WebsterParams, measure_lane_flows, webster_controller
 from corridor_ai.sim.core import CorridorSim
@@ -52,13 +52,14 @@ METRICS = (
     "co2_g_per_km",
     "arrived",
     "unfinished",
+    "not_inserted",
     "teleports",
     "safety_violations",
     "drift_mismatches",
 )
 SUMMARY_METRICS = (
     "mean_travel_time_s", "mean_waiting_time_s", "mean_stops", "co2_g_per_km",
-    "arrived", "safety_violations",
+    "arrived", "not_inserted", "teleports", "safety_violations",
 )  # fmt: skip
 
 
@@ -70,8 +71,11 @@ def run_plan_controller(
     scale: float,
     out: Path,
     plan_log: dict | None = None,
+    webster_params: WebsterParams | None = None,
 ) -> dict[str, float]:
-    """Run fixed_time / webster / actuated for one seed and scale."""
+    """Run fixed_time / webster / actuated for one seed and scale.
+
+    ``webster_params`` overrides ai/configs/baselines.yaml (e.g. a saturation-flow sweep)."""
     if controller == "actuated":
         sim = CorridorSim(fixture, cfg, seed, output_dir=out, scale=scale, controlled=False)
         sim.start()
@@ -79,10 +83,10 @@ def run_plan_controller(
             sim.step_second()
         return sim.close(min_depart_s=cfg.sim.warmup_s)
 
-    agents = list(fixture.agents.values())
+    agents = list(controlled_lights(fixture, cfg.env.control_mode).values())
     details = None
     if controller == "webster":  # calibrate BEFORE starting the evaluation sim (libsumo: 1 sim)
-        params = WebsterParams.from_config()
+        params = webster_params or WebsterParams.from_config()
         flows = measure_lane_flows(fixture, cfg, seed + params.calibration_seed_offset, scale)
     sim = CorridorSim(fixture, cfg, seed, output_dir=out, scale=scale)
     sim.start()
@@ -204,7 +208,8 @@ def write_summary(rows: list[dict], fixture: Fixture, cfg: ExperimentConfig, pat
         "",
         f"Horizon {cfg.sim.horizon_s} s after a {cfg.sim.warmup_s} s fixed-time warm-up; "
         "metrics over vehicles departing after the warm-up (unfinished vehicles included in "
-        "means). Values: mean ± 95 % CI over seeds; Δ = relative change vs fixed-time "
+        "means; `not_inserted` = vehicles still waiting outside a full entry at the end, which the "
+        "means miss). Values: mean ± 95 % CI over seeds; Δ = relative change vs fixed-time "
         "(negative = better for times, stops and CO₂).",
         "",
     ]

@@ -1,0 +1,17 @@
+# v1: every controller vs fixed-time and vs Webster (paired over 10 seeds). Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,controller,Controller,vs,dw,pw,ww,dt,pt,wt,n
+osm_corridor_v1,0.7,webster,Webster,Fixed-time,-31.3157,0.00195312,10,-6.18826,0.00195312,10,10
+osm_corridor_v1,0.7,ippo_mean,IPPO (mean of 3 seeds),Fixed-time,-37.0196,0.00195312,10,-7.60442,0.00195312,10,10
+osm_corridor_v1,0.7,dqn_mean,DQN (mean of 3 seeds),Fixed-time,-38.7567,0.00195312,10,-8.15171,0.00195312,10,10
+osm_corridor_v1,0.7,ippo_mean,IPPO (mean of 3 seeds),Webster,-8.30451,0.00195312,10,-1.50957,0.00195312,10,10
+osm_corridor_v1,0.7,dqn_mean,DQN (mean of 3 seeds),Webster,-10.8337,0.00195312,10,-2.09297,0.00195312,10,10
+osm_corridor_v1,1,webster,Webster,Fixed-time,-26.5551,0.00195312,10,-5.84028,0.00195312,10,10
+osm_corridor_v1,1,ippo_mean,IPPO (mean of 3 seeds),Fixed-time,-36.7818,0.00195312,10,-8.55765,0.00195312,10,10
+osm_corridor_v1,1,dqn_mean,DQN (mean of 3 seeds),Fixed-time,-38.8188,0.00195312,10,-9.23177,0.00195312,10,10
+osm_corridor_v1,1,ippo_mean,IPPO (mean of 3 seeds),Webster,-13.9243,0.00195312,10,-2.88591,0.00195312,10,10
+osm_corridor_v1,1,dqn_mean,DQN (mean of 3 seeds),Webster,-16.6978,0.00195312,10,-3.60184,0.00195312,10,10
+osm_corridor_v1,1.5,webster,Webster,Fixed-time,9.45375,0.00195312,0,3.05559,0.00195312,0,10
+osm_corridor_v1,1.5,ippo_mean,IPPO (mean of 3 seeds),Fixed-time,-44.8452,0.00195312,10,-16.157,0.00195312,10,10
+osm_corridor_v1,1.5,dqn_mean,DQN (mean of 3 seeds),Fixed-time,-48.2287,0.00195312,10,-17.929,0.00195312,10,10
+osm_corridor_v1,1.5,ippo_mean,IPPO (mean of 3 seeds),Webster,-49.609,0.00195312,10,-18.643,0.00195312,10,10
+osm_corridor_v1,1.5,dqn_mean,DQN (mean of 3 seeds),Webster,-52.7003,0.00195312,10,-20.3624,0.00195312,10,10

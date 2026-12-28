@@ -1,0 +1,62 @@
+{
+ "series": [
+  "Anadolu Caddesi → Karşıyaka | 17:00-18:00",
+  "Anadolu Caddesi → Karşıyaka | 18:00-19:00",
+  "Anadolu Caddesi → Karşıyaka | 19:00-19:30",
+  "Anadolu Caddesi → Karşıyaka | 19:00-20:00",
+  "Anadolu Caddesi → Konak Merkez | 07:00-08:00",
+  "Anadolu Caddesi → Konak Merkez | 08:00-09:00",
+  "Anadolu Caddesi → Konak Merkez | 09:00-09:30",
+  "Cumhuriyet Bulvarı → Alsancak | 07:30-08:30",
+  "Cumhuriyet Bulvarı → Alsancak | 08:30-09:30",
+  "Cumhuriyet Bulvarı → Fevzipaşa | 07:30-08:30",
+  "Cumhuriyet Bulvarı → Fevzipaşa | 08:30-09:30",
+  "Cumhuriyet Bulvarı → Marina | 07:30-08:30",
+  "Cumhuriyet Bulvarı → Marina | 08:30-09:30",
+  "Yeşildere Caddesi → Gaziemir | 18:00-18:30",
+  "Yeşildere Caddesi → Konak Merkez | 08:00-08:30",
+  "Yeşildere Caddesi → Konak Merkez | 08:15-08:30"
+ ],
+ "n_forecasts": 3112,
+ "test_period": [
+  "2025-10-24",
+  "2026-10-23"
+ ],
+ "pooled": {
+  "naive": {
+   "MAE": 603.8486503856041,
+   "RMSE": 1403.3521518315097,
+   "MAPE_%": 20.28239375831557
+  },
+  "snaive_week": {
+   "MAE": 433.4702763496144,
+   "RMSE": 1279.8184677881645,
+   "MAPE_%": 15.455180434587538
+  },
+  "gbm": {
+   "MAE": 406.8079471140011,
+   "RMSE": 990.0727494995654,
+   "MAPE_%": 14.379091241687354
+  }
+ },
+ "gbm_vs": {
+  "naive": {
+   "n": 3112,
+   "weeks": 53,
+   "mae_change_pct": -32.63080958213243,
+   "ci95": [
+    -35.16819207656467,
+    -29.82198085353623
+   ]
+  },
+  "snaive_week": {
+   "n": 3112,
+   "weeks": 53,
+   "mae_change_pct": -6.150901385936991,
+   "ci95": [
+    -16.29086290540923,
+    5.611135272071526
+   ]
+  }
+ }
+}

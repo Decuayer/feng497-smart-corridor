@@ -1,0 +1,22 @@
+# Webster mean waiting at five saturation-flow values (10 seeds, 30 min). Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,sf,w,wci,dft,cyc,group
+toy_corridor,1,1500,13.9175,1.06273,-85.7706,33.835,toy_corridor1.0
+toy_corridor,1,1600,14.7861,0.934772,-84.8825,31.865,toy_corridor1.0
+toy_corridor,1,1700,14.1171,0.633249,-85.5665,30.295,toy_corridor1.0
+toy_corridor,1,1800,14.9138,0.770156,-84.7519,29.05,toy_corridor1.0
+toy_corridor,1,1900,15.5915,0.505957,-84.0591,28.2217,toy_corridor1.0
+toy_corridor,1.5,1500,50.7952,4.99669,-60.1722,63.6983,toy_corridor1.5
+toy_corridor,1.5,1600,35.7028,2.75483,-72.0059,54.3167,toy_corridor1.5
+toy_corridor,1.5,1700,28.8177,1.41282,-77.4044,48.0933,toy_corridor1.5
+toy_corridor,1.5,1800,24.8546,1.22565,-80.5118,43.645,toy_corridor1.5
+toy_corridor,1.5,1900,22.6851,1.74109,-82.2129,40.3167,toy_corridor1.5
+osm_corridor,0.7,1500,42.1579,2.55096,-5.50418,48.6033,osm_corridor0.7
+osm_corridor,0.7,1600,40.8523,2.37703,-8.43063,45.3567,osm_corridor0.7
+osm_corridor,0.7,1700,40.3575,2.95433,-9.53972,42.9633,osm_corridor0.7
+osm_corridor,0.7,1800,41.166,2.96844,-7.72748,41.4983,osm_corridor0.7
+osm_corridor,0.7,1900,39.1356,2.12985,-12.2784,40.8683,osm_corridor0.7
+osm_corridor,1,1500,67.3858,3.16168,29.192,85.005,osm_corridor1.0
+osm_corridor,1,1600,63.9918,3.23319,22.685,73.835,osm_corridor1.0
+osm_corridor,1,1700,60.882,3.40544,16.7229,63.655,osm_corridor1.0
+osm_corridor,1,1800,57.9583,4.01961,11.1176,57.085,osm_corridor1.0
+osm_corridor,1,1900,55.5994,1.38578,6.59524,52.5067,osm_corridor1.0

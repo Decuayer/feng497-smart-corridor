@@ -1,0 +1,12 @@
+# 1-h diagnostic (301b policies, OSM 1.0) mean waiting per seed. Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,Seed,group,fixed_time,ippo_s0,ippo_s1,ippo_s2,dqn_s0
+osm_corridor,1,1000,osm_corridor1.01000,226.491,297.233,277.311,315.352,187.38
+osm_corridor,1,1001,osm_corridor1.01001,62.3791,142.331,159.689,155.087,49.0401
+osm_corridor,1,1002,osm_corridor1.01002,60.5968,51.0395,96.3665,54.442,45.4267
+osm_corridor,1,1003,osm_corridor1.01003,68.4819,53.8891,49.9368,141.34,44.1064
+osm_corridor,1,1004,osm_corridor1.01004,69.1764,107.648,108.476,115.371,49.9325
+osm_corridor,1,1005,osm_corridor1.01005,59.64,111.625,53.1348,48.6984,49.3148
+osm_corridor,1,1006,osm_corridor1.01006,58.2917,50.1192,50.6317,51.4761,53.5222
+osm_corridor,1,1007,osm_corridor1.01007,64.3651,128.171,173.396,148.91,51.7006
+osm_corridor,1,1008,osm_corridor1.01008,62.6198,52.031,49.634,80.7107,50.7067
+osm_corridor,1,1009,osm_corridor1.01009,100.759,175.499,56.809,162.903,44.8583

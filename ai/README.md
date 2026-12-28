@@ -1,7 +1,7 @@
 # ai/: MARL signal control, emergency green corridor, forecasting and LLM decision support
 
 - **Owner:** Demir Cücü (CE)
-- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-301b MUST items done (full IPPO and DQN training, multi-scale evaluation, paired tests; NICE items open); TASK-302 **partially met** (emergency green corridor; rerun with 301b policies, #4 still open, #5 measured; see results). TASK-303 done (forecasting criterion met; LLM briefings accepted with a local qwen3:4b-instruct; incident-aware forecast alerts open).
+- **Status:** in progress. TASK-301a done (signal-control layer, environment, baselines, PPO smoke training); TASK-301b MUST items done (full IPPO and DQN training, multi-scale evaluation, paired tests; NICE items open); TASK-302 **partially met** (emergency green corridor; rerun on `osm_corridor_v1` with the v1 policies: ≤ 38 %, no induced gridlock; #4 still open, #5 measured; see results). TASK-303 done (forecasting criterion met; LLM briefings accepted with a local qwen3:4b-instruct; incident-aware forecast alerts open).
 
 ## Purpose
 
@@ -38,7 +38,8 @@ ai/
 │   ├── sim/       tls_model · phase_machine · safety_monitor · session (libsumo/TraCI) · demand · metrics · core
 │   ├── control/   base · fixed_time · webster · command_sink (signal_command JSONL)
 │   ├── marl/      env (PettingZoo ParallelEnv) · observations · actions · reward · networks · agents/ppo · train · evaluate
-│   └── emergency/ intake · network (movements) · preemption (look-ahead, ETA, arbitration) · scenario · recovery · evaluate
+│   ├── emergency/ intake · network (movements) · preemption (look-ahead, ETA, arbitration) · scenario · recovery · evaluate
+│   └── bridge/    live connection to the backend (MQTT), see Live bridge
 ├── scripts/       make_toy_corridor.py · build_osm_corridor.py
 ├── sim_fixtures/  toy_corridor/ (6 junctions, 3.0 km) · osm_alsancak_v0/ (OSM wizard, 29 lights, corridor.yaml)   ← PLACEHOLDERS
 ├── tests/         unit/ (no SUMO; CI) · integration/ (@pytest.mark.sumo)
@@ -52,7 +53,7 @@ ai/
 | Direction | Contract |
 |---|---|
 | Consumes | [`intersections.yaml`](../shared/contracts/intersections.yaml) (agent ids), later [`queue_telemetry`](../shared/contracts/schemas/queue_telemetry.schema.json), [`emergency_request`](../shared/contracts/schemas/emergency_request.schema.json), [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json), SUMO network + scenarios (configurable path in `configs/fixtures.yaml`) |
-| Produces | [`signal_command`](../shared/contracts/schemas/signal_command.schema.json) (schema-validated JSONL via `control/command_sink.py`, incl. `mode: preemption` / `recovery`; MQTT later through the backend), [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json) (emergency events, `synthetic: true`), [`emergency_request`](../shared/contracts/schemas/emergency_request.schema.json) (for simulated EVs) |
+| Produces | [`signal_command`](../shared/contracts/schemas/signal_command.schema.json) (schema-validated JSONL via `control/command_sink.py`, incl. `mode: preemption` / `recovery`; live over MQTT: `bridge/`), [`system_log_event`](../shared/contracts/schemas/system_log_event.schema.json) (emergency events, `synthetic: true`), [`emergency_request`](../shared/contracts/schemas/emergency_request.schema.json) (for simulated EVs) |
 
 ## Setup
 
@@ -67,7 +68,45 @@ pre-commit install                      # ruff, black, size check, contracts, ai
 
 Optional, for the LLM briefings (TASK-303): install [Ollama](https://ollama.com), then run `ollama pull qwen3:4b-instruct` (2.5 GB). Without a model, the `template` provider works, and the pipeline falls back to it.
 
+## Live bridge
+
+`python -m corridor_ai.bridge` connects the AI to the backend over MQTT ([v0.2 contracts](../shared/contracts/mqtt_topics.md)). SUMO (`izmir_twin_v2`) stands in for the streets.
+
+```bash
+python scripts/init_env.py                                            # once
+cd backend && docker compose --env-file ../.env up -d --build && cd ..
+python -m corridor_ai.bridge --env-file .env                          # adaptive Webster
+python -m corridor_ai.bridge --env-file .env --controller max_pressure --shadow   # B0 runs next to it
+```
+
+| Part | What it does |
+|---|---|
+| `runner.py` | One simulated second per real second (`--speed`): controller, safety (PhaseMachine), messages |
+| `commands.py` | A `signal_command` per phase change; an adaptive green is extended in steps of 10 s, up to 60 s |
+| `world.py` | Virtual cameras and transponders, on the `edge` and `v2i` accounts. Emergencies take the real path: signed frame → backend → verified request → preemption |
+| `policy.py` | IPPO / DQN checkpoint. It must match the fixture's lights and `--control-mode` |
+| `link.py` | Connections, heartbeat, last will, link monitor |
+| `briefing.py` | Separate service, see below |
+
+**Ambulance on demand.** `kill -USR1 <pid>` (Docker: `docker compose kill -s SIGUSR1 ai-bridge`) sends an extra ambulance over the corridor. A verified request from a transponder outside SUMO, e.g. real hardware or [`fake_v2i`](../integration/README.md), also adds a vehicle. It drives the KPI route at SUMO's speed, so it can be ahead of or behind the position that the transponder reports.
+
+**Operator briefing.** `python -m corridor_ai.bridge.briefing --env-file .env --interval 300` reads the logs of all modules, builds a fact sheet of the last 30 min and publishes a briefing (`ai/briefing`) for the dashboard. The provider comes from `configs/llm.yaml` / `LLM_PROVIDER`; `--provider template` needs no model. Only text that passes the grounding check is published.
+
+**Fallback.** If the broker or the backend is gone for 2 s, or the policy gives an illegal action or fails, every controlled light runs a local adaptive Webster plan (flows of the last 5 min). Without the link no command is sent and no emergency green is held; log events are kept and sent later.
+
+**Runtime control (ADR 0009).** `ai/control` (from the backend only) switches the controller at the next phase boundary, the scenario, the speed, dispatches an ambulance or fire truck, or resets; the state is in `ai/status` → `runtime`. A missing checkpoint falls back to Webster.
+
+**Live control and shadow baseline (ADR 0011).** The same command topic also sets the demand, blocks a lane, adds the spillback guard or gating, and starts a second simulation with today's plans (B0) on the same seed. `live_metrics.py` publishes the congestion numbers of the running simulation (`ai/metrics`): MFD point, level of service, spillback, route times, measured step and decision times.
+
+**Live twin (ADR 0008).** In scenario `live_camera`, `bridge/live_demand.py` reads the backend's stored 5-min bins of `tekel-meydani` over REST (viewer login `LIVE_TWIN_API_LOGIN`) and inserts extra simulated vehicles on the camera's two edges, so that profile + extra = the latest bin. No recent bin → IZUM profile and one log event. It only calls `route.add`/`vehicle.add`; the tests check that it cannot reach a controller.
+
+**Time.** `timestamp` is real UTC, simulation time is in `sim_time_s`, and every message is marked `synthetic`.
+
 ## Experiments (one line each)
+
+**Demo (presentation, ~20 s):** `python -m corridor_ai.demo` runs signal control (incl. Webster at the best swept saturation flow), the emergency corridor, the 15-min forecast with the incident-aware alerts, and an LLM briefing with forecast alerts on one seed and writes a short `ai/runs/demo/<timestamp>/demo.md`. All results are labelled as placeholder-fixture results. Options: `--provider template` (no local model), `--dqn none`, `--forecast quick|skip`.
+
+**Real-network onboarding (when Öykü's network arrives):** `python -m corridor_ai.onboarding --name real_v1 --net <net.xml.gz> --tls alsancak_station=<id> … [--routes <rou.xml>] [--write]`. It checks the six lights (they exist, no conflicting greens, every lane gets green), finds the corridor route and its length, writes the fixture entry, runs fixed-time and random-action smoke runs (0 drift / 0 violations), and reports whether the trained checkpoints fit. Report: `ai/runs/onboarding/<name>/report.md` (PASS/WARN/FAIL plus next commands). Tested on the OSM placeholder as a stand-in (6 s).
 
 All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard, CSV) and `ai/checkpoints/` (weights). Neither is committed.
 
@@ -93,11 +132,68 @@ All commands run from the repository root. Outputs go to `ai/runs/` (TensorBoard
 | 303 synthetic system logs (20 SUMO scenarios, ~7 s with 10 jobs) | `python -m corridor_ai.decision_support.synthetic_logs --name synthetic_v1 --jobs 10` |
 | 303 LLM acceptance, template provider (no model) | `python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider template` |
 | 303 LLM acceptance, local Ollama model | `LLM_MODEL=<model> python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider ollama` |
+| 302 on `osm_corridor_v1`, Webster base, green wave on all 11 lights of the route (one shard; the full matrix of 4 base controllers × 2 demands × yield/no-yield × 6/11 lights × 10 seeds took ~1 h with 12 jobs) | `python -m corridor_ai.emergency.evaluate --config ai/configs/emergency.yaml --fixture osm_corridor_v1 --controllers webster --seeds 1000 --scales 1.0 --name v1b_302_noyield_corridor/shards/s1.0_1000_webster --set emergency.preempt_lights=corridor` |
+| Calibrated morning peak (one seed; `osm_corridor_v1_am_peak_stress` likewise) | `python -m corridor_ai.marl.evaluate --config ai/configs/marl_ppo.yaml --fixture osm_corridor_v1_am_peak --horizon 3600 --controllers fixed_time webster --seeds 1000 --scales 1.0 --out ai/runs/eval/osm_corridor_v1_am_peak/one_seed` |
+| Results report v0.3 (reads `ai/runs/` only; ~2 min incl. the full test suite, ~10 s with `--skip-tests --skip-history`) | `python -m corridor_ai.reporting.build_report` → `ai/reports/results_v0.3/` |
+| Re-measure the legacy prototype's phase drift (~3 s) | `python -m corridor_ai.reporting.prototype_drift` |
 | Rebuild the toy fixture / OSM corridor routes | `python ai/scripts/make_toy_corridor.py` · `python ai/scripts/build_osm_corridor.py` |
 
 Any config value can be overridden with `--set key=value`, e.g. `--set env.reward.beta=0.2 limits.all_red_mode=conflicting_only`.
 
 ## Results
+
+> **Current: [`reports/results_v3.0/REPORT.md`](reports/results_v3.0/REPORT.md)**: morning and corrected evening peak, 972 runs on fresh seeds. Plan: [`evaluation_plan_v3.md`](../docs/delivery/evaluation_plan_v3.md). Rebuild: `python -m corridor_ai.reporting.results_v3_0 --runs RUNS_DIR --out ai/reports/results_v3.0`.
+>
+> **Overload, street works and scorecard: [`reports/results_v2.0/REPORT.md`](reports/results_v2.0/REPORT.md)** on the congested twin `izmir_twin_v2` (1,872 registered runs on 12 held-out seeds, scorecard, robustness, what gets worse). Rebuild: `python -m corridor_ai.congestion.final`, then `python -m corridor_ai.reporting.results_v2_0` and `python -m corridor_ai.reporting.recommendation`.
+>
+> Before that: [`reports/results_v1.0/REPORT.md`](reports/results_v1.0/REPORT.md) on the digital twin `izmir_twin_v1` (plain-language summary, scorecard against the proposal, 400 held-out runs, green-wave variants and the empty-corridor ceiling). Rebuild: `python -m corridor_ai.reporting.eval_v1_0 all`, `greenwave_v1_0 select|heldout|ceiling`, then `results_v1_0`. The sections below are the history on older networks.
+>
+> The consolidated results report for the supervisor, with the scorecard, every experiment family, figures, per-seed tables and the inconsistencies found between the PRs and the raw data, is [`reports/results_v0.3/REPORT.md`](reports/results_v0.3/REPORT.md). v0.3 adds the emergency corridor and the calibrated morning peaks on `osm_corridor_v1`; [v0.2](reports/results_v0.2/REPORT.md) and [v0.1](reports/results_v0.1/REPORT.md) are kept for comparison. Where it differs from this README, the report follows the raw data.
+
+### 301 on osm_corridor_v1: main result (2026-12-11)
+
+> **Fixture: osm_corridor_v1. Relative improvement on a placeholder fixture, not the real digital twin.**
+
+IPPO (3 seeds × 300 episodes of 1 h) and DQN (3 seeds × 150 episodes of 30 min), trained from scratch on the rebuilt OSM network, control mode `six`. Evaluation: 10 held-out seeds (1000–1009), 1 h after a 300 s warm-up. IPPO and DQN are the per-seed mean of their 3 policies. Values are mean ± 95 % CI.
+
+| Demand | Controller | Waiting (s) | vs fixed-time | vs Webster | Travel time (s) | vs fixed-time | vs Webster |
+|---|---|---|---|---|---|---|---|
+| 0.7 | fixed-time | 40.5 ± 0.9 | – | – | 213.8 ± 1.8 | – | – |
+| 0.7 | Webster | 27.8 ± 0.7 | −31.3 % | – | 200.5 ± 1.7 | −6.2 % | – |
+| 0.7 | IPPO | 25.5 ± 0.6 | −37.0 % | −8.3 % | 197.5 ± 1.5 | −7.6 % | −1.5 % |
+| 0.7 | **DQN** | **24.8 ± 0.5** | −38.8 % | −10.8 % | **196.4 ± 1.4** | −8.2 % | −2.1 % |
+| 1.0 | fixed-time | 46.2 ± 1.4 | – | – | 222.9 ± 2.5 | – | – |
+| 1.0 | Webster | 33.9 ± 1.5 | −26.6 % | – | 209.9 ± 2.6 | −5.8 % | – |
+| 1.0 | IPPO | 29.2 ± 0.6 | −36.8 % | −13.9 % | 203.8 ± 1.7 | −8.6 % | −2.9 % |
+| 1.0 | **DQN** | **28.2 ± 0.6** | −38.8 % | −16.7 % | **202.3 ± 1.6** | −9.2 % | −3.6 % |
+| 1.5 | fixed-time | 85.4 ± 7.6 | – | – | 275.8 ± 8.2 | – | – |
+| 1.5 | Webster | 93.5 ± 8.6 | +9.5 % | – | 284.3 ± 10.5 | +3.1 % | – |
+| 1.5 | IPPO | 47.1 ± 1.5 | −44.8 % | −49.6 % | 231.3 ± 2.7 | −16.2 % | −18.6 % |
+| 1.5 | **DQN** | **44.2 ± 1.2** | −48.2 % | −52.7 % | **226.4 ± 2.0** | −17.9 % | −20.4 % |
+
+- Every difference in the table has p = 0.0020 (paired Wilcoxon, the smallest p possible with 10 seeds). IPPO and DQN win 10/10 seeds against both baselines at every demand, and so does each single training seed. 0 safety violations and 0 drift.
+- **IPPO's 1-h problem does not appear on v1.** On the old `osm_corridor` it was worse than fixed-time over 1 h at demand 1.0 and 1.5 and stopped learning in 54 % of the high-demand training episodes; on v1 in 0 %. The settings were the same, only the network changed: v1 hardly jams. The algorithm was not improved, so the problem may return on a network that does.
+- **DQN stays the main learned controller**: less waiting than IPPO on every seed (2.8–6.1 % less).
+- **Limits.** v1's fixed-time plan is a synthesized equal split and Webster's saturation flow was not swept on v1. The forecast has not been rerun on v1.
+
+### 301 and 302 on osm_corridor_v1: morning peaks and emergency corridor (2026-12-12)
+
+> **Fixture: osm_corridor_v1 (and its calibrated morning peaks). Relative improvement on a placeholder fixture, not the real digital twin.**
+
+Same v1 policies, 10 held-out seeds, 1 h. Full tables: report v0.3, sections 4.7, 4.8 and 5.5.
+
+- **Morning peaks** (`am_peak` 07:30–08:30, `am_peak_stress` 08:30–09:30, IZUM-calibrated): the boundary entries saturate, about 1,700 / 2,350 vehicles cannot enter within the hour under every controller. Waiting vs fixed-time: DQN −6.3 % / −5.1 %, Webster −3.8 % / −5.4 %, IPPO +1.6 % / +0.8 %. In travel time IPPO is significantly worse than fixed-time (+2.0 % / +1.4 %), DQN significantly better (−2.0 % / −2.1 %). About 1 teleport per run: no gridlock.
+- **IPPO's training stall does not return under heavy jams:** trained on `am_peak_stress` (3 seeds × 60 episodes), 0 of 180 episodes stalled (old network: 27–35 % of the first 60).
+- **Emergency green corridor** (`emergency.evaluate`; new: Webster base and `--set emergency.preempt_lights=corridor`, which lets the green wave pre-clear all 11 lights of the route while the controllers keep their six). Median EV transit improvement, no-yield, demand 1.0 / 1.5:
+
+  | Base controller | 6 pilot lights | all 11 lights |
+  |---|---|---|
+  | fixed-time | 16.6 % / 17.8 % | 34.0 % / 38.3 % |
+  | Webster | 7.5 % / 13.2 % | 26.0 % / 31.5 % |
+  | DQN | 5.2 % / 4.9 % | 22.6 % / 26.7 % |
+  | IPPO | 6.5 % / 7.2 % | 22.6 % / 27.3 % |
+
+  ≥ 50 % is reached in none of the 32 conditions (also with drivers yielding, where gains are lower). The 11-light wave beats the 6-light wave on every seed. Recovery ≤ 180 s: 57–98 % of releases. **0 preemption-induced gridlocks and 0 safety violations in 1,250 runs.** SUMO 1.28 crashed deterministically in 15 of the 320 yield pairs (sublane model); they are excluded and every comparison uses matched pairs only.
 
 ### 301a: PPO smoke run vs baselines
 
@@ -118,7 +214,7 @@ How to read this:
 - Learning is visible on the fixed evaluation seed (TensorBoard `eval/*`): return −56.6 → −25.2 and waiting 24.0 → 17.3 s between episodes 5 and 20. Value loss fell 8.1 → 0.13.
 - Every run of every safety-enforcing controller had **0 safety violations and 0 drift**.
 
-### 301b: full IPPO and DQN training vs baselines
+### 301b: full IPPO and DQN training vs baselines (older networks)
 
 > **Fixtures: toy_corridor and osm_corridor. Relative improvement on a placeholder fixture, not the real digital twin.**
 
@@ -140,7 +236,11 @@ Full tables (travel time, stops, CO₂, arrived; every single policy): `ai/runs/
 
 All learned policies beat fixed-time at every scale (p = 0.0020). Fixed-time on the toy fixture is untuned (42/42 s), so **Webster is the benchmark**:
 - IPPO is slightly but significantly **worse** than Webster at 0.7 and 1.0 (+8–9 % waiting), and equal at 1.5.
-- DQN matches Webster at 0.7 and 1.0 and is significantly **better** at peak demand 1.5 (−6.1 % waiting). However, its travel time is +0.6 % (p = 0.08), so the gain is in waiting only.
+- At the assumed saturation flow (1800 veh/h/lane), DQN matches Webster at 0.7 and 1.0 and is significantly **better** at peak demand 1.5 (−6.1 % waiting). However, its travel time is +0.6 % (p = 0.08), so the gain is in waiting only. This peak advantage depends on the saturation flow (next point).
+- **Saturation-flow sensitivity (s = 1500–1900 veh/h/lane).** On toy, DQN ties Webster at its best saturation flow at peak demand, and trails it by 10.5 % at normal demand. On OSM, DQN beats Webster by 12–21 % at every saturation flow.
+  - *toy:* the peak result depends on s. Against the best-tuned Webster (s = 1900), DQN is +2.9 % (not significant), and at demand 1.0 it is +10.5 % (p = 0.037; best s = 1500).
+  - *OSM:* DQN beats Webster at every s, and the best Webster by 12–21 % (p = 0.002).
+  - Details: [`docs/signal_control.md`](docs/signal_control.md) §3.2. Command: `python -m corridor_ai.control.webster_sensitivity --jobs 10` (~3 min).
 
 **osm_corridor:** mean waiting time (s); Δ vs fixed-time and vs Webster.
 
@@ -200,7 +300,7 @@ Full tables: `ai/runs/emergency/<fixture>/302_acceptance/summary.md`. Method: [`
 | toy_corridor | fixed-time | **1.5 (peak)** | 613 → 302 | **50.7 %** | **yes (only case)** | 72 % | −27 % | 0 / 0 |
 | toy_corridor | MARL | 1.0 | 241 → 222 | 7.7 % | no | 97 % | −0.2 % | 0 / 0 |
 | toy_corridor | MARL | 1.5 | 290 → 245 | 15.7 % | no | 80 % | −0.5 % | 0 / 0 |
-| osm_corridor (2.97 km) | fixed-time | 1.0 | 451 → 396 | 12.2 % (mean −20.6 %), **not final** | no | 53 % | +11 % | 0 / 0 |
+| osm_corridor (3.18 km) | fixed-time | 1.0 | 451 → 396 | 12.2 % (mean −20.6 %), **not final** | no | 53 % | +11 % | 0 / 0 |
 | osm_corridor | MARL | 1.0 | 436 → 370 | 15.1 %, **not final** | no | 72 % | +1.3 % | 0 / 0 |
 
 How to read this:
@@ -305,7 +405,7 @@ Setup:
 Density in veh/km/lane.
 
 - **Criterion met.** GBM beats all baselines on MAE and RMSE, and has the lowest MAE on all 12 detectors (Wilcoxon p < 10⁻¹²⁰).
-- **Bottleneck alerts (> 40 veh/km/lane in 15 min) are weak.** There are only 54 events, mostly incident jams. GBM's recall is 0.07, and naive reaches F1 0.37 at most.
+- **Bottleneck alerts (> 40 veh/km/lane in 15 min).** The Gaussian forecast alerts are weak: GBM recall is 0.07, and naive reaches F1 0.37. **Incident-aware classifier** (incident state from camera events, including spillback from downstream incidents): precision 0.70, recall 0.30, **F1 0.42** at P ≥ 0.5 (F1 0.45 at P ≥ 0.3). Without the incident features it reaches F1 0.23. Anticipating a jam's onset 15 min ahead stays rare (1–2/19). There are only 54 events, so these figures are uncertain. Details: [`docs/forecasting.md`](docs/forecasting.md) §4.2.
 - **Supplementary IZUM day-ahead check (real counts, veh/h).** MAPE: naive 20.3 %, seasonal-naive (week) 15.5 %, GBM 14.4 %.
 - Full results: `ai/runs/forecasting/toy_28d/backtest/summary.md`.
 
@@ -322,6 +422,9 @@ Density in veh/km/lane.
 | qwen3:8b (local) | 31/32 | 13/17 | 5/5 | 0 | 0 | 14/20 | 6 / 1 | 23.6 |
 
 - **Accepted** (recall ≥ 0.9 and 0 ungrounded items) for both models. The validator is lexical: a miscounted "two" and some off-rule severities still pass (see the doc).
+- **With forecast alerts** (`synthetic_v2`): the same 20 scenarios plus 66 online `forecast_alert` events from the incident-aware classifier. Of the 56 that could be checked, 32 were followed by a real exceedance.
+  - *Template:* incidents 32/32, EVs 17/17, forecast alerts 63/66 (3 cut by the 15-alert cap), 0 ungrounded.
+  - *`qwen3:4b-instruct`:* incidents 31/32, EVs 14/17, forecast alerts 46/66 (the model merges or skips some), **0 ungrounded**, first attempt 18/20, 2 template fallbacks, median 17 s per briefing.
 - **Adversarial tests:** 13 cases are rejected (e.g. invented "Bornova", an invented road, wrong time, uncited number, unknown fact id, wrong intersection, accident claimed for a lane closure, injuries/fire).
 
 ## Open items
@@ -330,9 +433,9 @@ Density in veh/km/lane.
 |---|---|---|
 | [#4](https://github.com/Decuayer/feng497-smart-corridor/issues/4) Spillback-aware preemption (no preemption-induced gridlocks) | Deferred; the experimental guard ships off. **Must be solved before any real-network claim** | Real network + calibrated demand |
 | IPPO retraining on 1 h (3600 s) episodes | Deferred. The 301b IPPO policies gridlock OSM over 1 h. **DQN is the main MARL controller** for 302 and reporting until then | Real network |
-| Webster saturation flow | Request to Ayça (see below) | Before the real-twin comparison |
+| Webster saturation flow | Sensitivity done (1500–1900). The toy peak ranking of DQN vs Webster depends on s; the OSM ranking does not. Measured values still requested from Ayça | Before the real-twin comparison |
 | 301b NICE items: MAPPO-critic ablation, reward-weight sweep | Skipped for now (decision) | — |
-| TASK-303 forecasting: incident-aware bottleneck alerts (recall 0.07 with GBM) | Open. The LLM briefings cover incident alerts from the logs; the forecast alerts can be added to the fact sheet later | If time allows |
+| Incident-aware forecast alerts for **accidents** (stopped vehicles) | Open. The classifier was trained on lane closures only, so online only `lane_blocked` detections feed it | Needs accident training data (or the real twin) |
 
 ## Tests
 

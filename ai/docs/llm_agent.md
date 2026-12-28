@@ -99,17 +99,34 @@ Both models ran locally on Ollama 0.40.7 on an M4 Pro (24 GB), with temperature 
 
   The table shows the rerun after these fixes.
 
+### 5.1 With incident-aware forecast alerts (`synthetic_v2`)
+
+The same 20 scenarios (same seeds) are run again, now with the online incident-aware classifier (`forecasting/online.py`). It emits 66 `forecast_alert` events; 32 of the 56 that could be checked were followed by a real exceedance 15 min later.
+- **Fact sheet:** each alert becomes a `forecast` fact, e.g. "Forecast alert at 18:05: density on the eastbound approach of Lozan expected above 40 veh/km/lane by 18:20 (within 15 min; probability 95 %, now 28)".
+- **Validator:** prediction words ("forecast", "predicted", "expected to", "probability") need a cited forecast fact.
+- **Template:** one alert per forecast fact. Alerts are ranked by kind (incidents, emergency vehicles and sensor faults, forecasts, congestion), so the cap of 15 drops congestion episodes first.
+
+| Provider | Incidents | EVs | Sensor faults | Forecast alerts | False incident alerts | Ungrounded | First attempt passes | Retries / fallbacks | Median s |
+|---|---|---|---|---|---|---|---|---|---|
+| template | 32/32 | 17/17 | 5/5 | 63/66 | 0 | 0 | – | – | < 0.1 |
+| **qwen3:4b-instruct** | 31/32 | 14/17 | 5/5 | 46/66 | 0 | **0** | 18/20 | 2 / 2 | 17.3 |
+
+**Time-range fix.** In the first run on these logs, 9 of 20 first attempts failed because forecast alerts had a single time. The model either wrote it alone or computed "now + 15 min", which was not in the facts. The forecast fact now states its target time ("by 18:20") as its end, and a single "HH:MM" is accepted as a time range. After this fix 18/20 first attempts pass.
+
 ## 6. Limitations
 
 - The logs are synthetic, with idealised detection: every incident is reported, with clean correlation ids. Real logs will have missed or duplicated detections and clock skew.
 - The validator is lexical. It catches invented entities, times, numbers and listed event words, but not every wrong causal claim (e.g. "X caused Y").
 - The gazetteer of non-pilot places is finite (ASSUMPTION).
-- Forecast alerts (`forecast_alert`) are not yet in the fact sheet (open item).
+- Forecast alerts come from a classifier trained on lane closures only (`docs/forecasting.md` §4.2). The model sometimes merges several forecast alerts into one alert, or skips them (46/66 reported).
 
 ## 7. Reproduce
 
 ```bash
 python -m corridor_ai.decision_support.synthetic_logs --name synthetic_v1 --jobs 10
 python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider template
+# with forecast alerts: fit the alert model first, then generate synthetic_v2
+python -m corridor_ai.forecasting.alerts --data ai/runs/forecasting/toy_28d
+python -m corridor_ai.decision_support.synthetic_logs --name synthetic_v2 --jobs 10
 LLM_MODEL=<model> python -m corridor_ai.decision_support.evaluate --logs synthetic_v1 --provider ollama
 ```

@@ -1,0 +1,16 @@
+{
+  "message_id": "6f1c2a3e-8a7b-4c1d-9e2f-0a1b2c3d4e02",
+  "schema_version": "0.2.0",
+  "type": "device_status",
+  "source": "edge-lozan",
+  "timestamp": "2026-12-10T08:15:00.120Z",
+  "correlation_id": "6f1c2a3e-8a7b-4c1d-9e2f-0a1b2c3d4e02",
+  "payload": {
+    "device_id": "edge-lozan",
+    "intersection_id": "lozan",
+    "status": "online",
+    "reason": "heartbeat",
+    "uptime_s": 3600,
+    "software_version": "0.1.0"
+  }
+}

@@ -33,13 +33,15 @@ from gymnasium import spaces
 from pettingzoo import ParallelEnv
 
 from corridor_ai.common.config import ExperimentConfig
-from corridor_ai.common.registry import Fixture
+from corridor_ai.common.registry import Fixture, controlled_lights
 from corridor_ai.control.command_sink import SignalCommandRecorder
 from corridor_ai.control.fixed_time import fixed_time_controller
+from corridor_ai.control.topology import load_topology
 from corridor_ai.emergency.preemption import PreemptionManager
 from corridor_ai.emergency.scenario import write_ev_routes
 from corridor_ai.marl.actions import action_mask, action_to_request
-from corridor_ai.marl.observations import build_observation, observation_size
+from corridor_ai.marl.observations import observation_size, observe_agents
+from corridor_ai.marl.pressure import CongestionState, PressureReward
 from corridor_ai.marl.reward import RewardAccumulator
 from corridor_ai.sim.core import CorridorSim
 from corridor_ai.sim.tls_model import load_tls_models
@@ -70,7 +72,7 @@ class CorridorParallelEnv(ParallelEnv):
         self.output_dir = output_dir
         self.scale = scale
         self.models = load_tls_models(fixture.net)
-        self.agent_tls: dict[str, str] = dict(fixture.agents)
+        self.agent_tls: dict[str, str] = controlled_lights(fixture, cfg.env.control_mode)
         missing = [t for t in self.agent_tls.values() if t not in self.models]
         if missing:
             raise ValueError(f"fixture {fixture.name}: traffic lights not in network: {missing}")
@@ -80,13 +82,14 @@ class CorridorParallelEnv(ParallelEnv):
         self.k_max = cfg.env.k_max or k_auto
         if self.k_max < k_auto:
             raise ValueError(f"k_max={self.k_max} < phases of an agent ({k_auto})")
-        self.obs_dim = observation_size(self.k_max, len(self.possible_agents))
+        self.obs_dim = observation_size(self.k_max, len(self.possible_agents), cfg.env.obs_version)
         self._obs_space = spaces.Box(0.0, 1.0, (self.obs_dim,), dtype=np.float32)
         self._act_space = spaces.Discrete(self.k_max + 1)
         self.sim: CorridorSim | None = None
         self._rewards: dict[str, RewardAccumulator] = {}
         self._illegal: dict[str, int] = {}
         self._background = None
+        self._congestion = None
         self._episode_seed = cfg.seed
         self.last_episode_metrics: dict[str, float] = {}
 
@@ -118,8 +121,8 @@ class CorridorParallelEnv(ParallelEnv):
             self.manager = PreemptionManager(self.fixture, self.cfg, enabled=self.preempt)
             self.sim.second_hooks.append(self.manager.update)
         if self.command_log is not None:
-            self.recorder = SignalCommandRecorder(
-                self.agent_tls, self.issuer, "adaptive",
+            self.recorder = SignalCommandRecorder(  # contract messages: the six only
+                dict(self.fixture.agents), self.issuer, "adaptive",
                 valid_for_ms=self.cfg.env.decision_interval_s * 1000, path=self.command_log,
                 mode_override=self.manager.command_mode if self.manager else None,
             )  # fmt: skip
@@ -134,10 +137,19 @@ class CorridorParallelEnv(ParallelEnv):
 
         self.agents = list(self.possible_agents)
         self._illegal = {a: 0 for a in self.agents}
-        self._rewards = {
-            a: RewardAccumulator(self.models[t].incoming_lanes, self.cfg.env.reward)
-            for a, t in self.agent_tls.items()
-        }
+        rc = self.cfg.env.reward
+        if self.cfg.env.obs_version == 2 or rc.kind == "pressure":
+            self._congestion = CongestionState(load_topology(str(self.fixture.net)))
+        if rc.kind == "pressure":
+            self._rewards = {
+                a: PressureReward(t, self._congestion, rc, self.sim)
+                for a, t in self.agent_tls.items()
+            }
+        else:
+            self._rewards = {
+                a: RewardAccumulator(self.models[t].incoming_lanes, rc)
+                for a, t in self.agent_tls.items()
+            }
         obs = self._observations()
         infos = {a: {"action_mask": self._mask(a)} for a in self.agents}
         return obs, infos
@@ -215,24 +227,15 @@ class CorridorParallelEnv(ParallelEnv):
 
     def _observations(self) -> dict[str, np.ndarray]:
         assert self.sim is not None
-        out = {}
-        n = len(self.possible_agents)
-        for idx, agent in enumerate(self.possible_agents):
-            tls = self.agent_tls[agent]
-            model = self.models[tls]
-            stats = {
-                ln: (
-                    self.sim.lane_halting(ln),
-                    self.sim.lane_waiting(ln),
-                    self.sim.lane_occupancy(ln),
-                )
-                for ln in model.incoming_lanes
-            }
-            out[agent] = build_observation(
-                model, self.sim.machines[tls], stats, idx, n, self.k_max,
-                self.cfg.limits, self.cfg.env,
-            )  # fmt: skip
-        return out
+        return observe_agents(
+            self.sim,
+            self.agent_tls,
+            self.models,
+            self.k_max,
+            self.cfg.limits,
+            self.cfg.env,
+            self._congestion,
+        )
 
     def _finish(self) -> dict[str, float]:
         assert self.sim is not None

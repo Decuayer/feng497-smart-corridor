@@ -1,0 +1,122 @@
+{
+ "session": "20261218T0900Z_midday",
+ "window_s": [
+  360.0,
+  600.0
+ ],
+ "tolerance_s": 1.0,
+ "all": {
+  "hand": 48,
+  "automatic": 26,
+  "matched": 22,
+  "precision": 0.8461538461538461,
+  "precision_ci95": [
+   0.6646841558168644,
+   0.9385006600107053
+  ],
+  "recall": 0.4583333333333333,
+  "recall_ci95": [
+   0.3257502185455351,
+   0.5970916690505266
+  ],
+  "count_error_pct": -45.833333333333336,
+  "same_class": 19,
+  "missed_by_class": {
+   "motorcycle": 9,
+   "car": 16,
+   "light_commercial": 1
+  },
+  "wrong_direction_crossings": 1
+ },
+ "without_motorcycles": {
+  "hand": 39,
+  "automatic": 26,
+  "matched": 22,
+  "precision": 0.8461538461538461,
+  "precision_ci95": [
+   0.6646841558168644,
+   0.9385006600107053
+  ],
+  "recall": 0.5641025641025641,
+  "recall_ci95": [
+   0.40975423474522105,
+   0.7069547583829534
+  ],
+  "count_error_pct": -33.333333333333336,
+  "same_class": 19,
+  "missed_by_class": {
+   "car": 16,
+   "light_commercial": 1
+  },
+  "wrong_direction_crossings": 1
+ },
+ "lines": {
+  "tp_kerb": {
+   "hand": 18,
+   "automatic": 14,
+   "matched": 10,
+   "precision": 0.7142857142857143,
+   "precision_ci95": [
+    0.4535045882751561,
+    0.882788120898909
+   ],
+   "recall": 0.5555555555555556,
+   "recall_ci95": [
+    0.3371606942825164,
+    0.7544076889861088
+   ],
+   "count_error_pct": -22.22222222222222,
+   "same_class": 8,
+   "missed_by_class": {
+    "motorcycle": 5,
+    "car": 3
+   },
+   "wrong_direction_crossings": 1
+  },
+  "tp_median": {
+   "hand": 12,
+   "automatic": 5,
+   "matched": 5,
+   "precision": 1.0,
+   "precision_ci95": [
+    0.5655085052479191,
+    1.0
+   ],
+   "recall": 0.4166666666666667,
+   "recall_ci95": [
+    0.19325746190524656,
+    0.6804926643446272
+   ],
+   "count_error_pct": -58.333333333333336,
+   "same_class": 5,
+   "missed_by_class": {
+    "motorcycle": 1,
+    "car": 6
+   },
+   "wrong_direction_crossings": 0
+  },
+  "zg_link": {
+   "hand": 18,
+   "automatic": 7,
+   "matched": 7,
+   "precision": 1.0,
+   "precision_ci95": [
+    0.6456611570247934,
+    1.0
+   ],
+   "recall": 0.3888888888888889,
+   "recall_ci95": [
+    0.20304991926931162,
+    0.6138133141934384
+   ],
+   "count_error_pct": -61.111111111111114,
+   "same_class": 6,
+   "missed_by_class": {
+    "motorcycle": 3,
+    "car": 7,
+    "light_commercial": 1
+   },
+   "wrong_direction_crossings": 0
+  }
+ }
+}

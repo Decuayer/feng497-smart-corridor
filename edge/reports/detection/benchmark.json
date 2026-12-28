@@ -1,0 +1,81 @@
+{
+ "target_ms": 85.0,
+ "machine": {
+  "platform": "macOS-26.0.1-arm64-arm-64bit",
+  "processor": "arm",
+  "mps": true
+ },
+ "runtimes": {
+  "pytorch_mps": {
+   "frames": 300,
+   "inference_ms": {
+    "p50": 4.591375007294118,
+    "p95": 7.9921745345927775
+   },
+   "total_ms": {
+    "p50": 6.931479554623365,
+    "p95": 15.721982915420085
+   },
+   "fps_p50": 144.2693428032966,
+   "meets_85ms_p95": true
+  },
+  "pytorch_cpu": {
+   "frames": 300,
+   "inference_ms": {
+    "p50": 18.71708349790424,
+    "p95": 19.21067120274529
+   },
+   "total_ms": {
+    "p50": 19.25947959534824,
+    "p95": 19.75010405294597
+   },
+   "fps_p50": 51.92248290247318,
+   "meets_85ms_p95": true
+  },
+  "coreml": {
+   "frames": 300,
+   "inference_ms": {
+    "p50": 16.220667050220072,
+    "p95": 16.84809795115143
+   },
+   "total_ms": {
+    "p50": 16.72781305387616,
+    "p95": 17.365255625918508
+   },
+   "fps_p50": 59.780677652197966,
+   "meets_85ms_p95": true
+  },
+  "onnxruntime_cpu": {
+   "frames": 300,
+   "inference_ms": {
+    "p50": 11.670958483591676,
+    "p95": 16.672868537716568
+   },
+   "total_ms": {
+    "p50": 12.42991688195616,
+    "p95": 18.232380715198815
+   },
+   "fps_p50": 80.451060895801,
+   "meets_85ms_p95": true
+  },
+  "onnxruntime_coreml_ep": {
+   "frames": 300,
+   "inference_ms": {
+    "p50": 11.092125554569066,
+    "p95": 16.552423255052418
+   },
+   "total_ms": {
+    "p50": 11.82422915007919,
+    "p95": 18.209805013611913
+   },
+   "fps_p50": 84.57210929418622,
+   "meets_85ms_p95": true
+  },
+  "tensorrt_fp16_jetson": {
+   "pending": "hardware (trt_benchmark.py)"
+  },
+  "tensorrt_int8_jetson": {
+   "pending": "hardware (trt_benchmark.py)"
+  }
+ }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AM peak + ambulances and fire trucks on the 3 km corridor: scenario-specific vehicles (GENERATED) -->
+<routes>
+    <vType id="ambulance" vClass="emergency" guiShape="emergency" length="6.5" maxSpeed="27.8" color="1,1,1" speedFactor="1.3"><param key="has.bluelight.device" value="true"/></vType>
+    <vType id="fire_truck" vClass="emergency" guiShape="firebrigade" length="9.5" maxSpeed="25" accel="1.5" color="1,0,0" speedFactor="1.3"><param key="has.bluelight.device" value="true"/></vType>
+    <route id="ev_route" edges="862501938 9381802#0 9381802#1 9381802#3 4581804#0 179782424#0 179782424#2 179782424#4 179782424#5 93202728#1 1360403882 -900351174#2 -900351174#1 -900351174#0 709905884#0 709902094#4 739763301#0 739763301#1 739763301#3 739763301#4 739763301#7 1331979674 711138941#0 711138940#0 711138940#1 857609283#0 857609282#0 857609282#1 857609282#2 739763293#0 178313043#0 732268594#0 732268594#1 732268594#2 732268594#4 732268594#6 732268594#11 23615959#0"/>
+    <vehicle id="ev0_ambulance" type="ambulance" route="ev_route" depart="600" departLane="best" departSpeed="max"/>
+    <vehicle id="ev1_fire_truck" type="fire_truck" route="ev_route" depart="960" departLane="best" departSpeed="max"/>
+    <vehicle id="ev2_ambulance" type="ambulance" route="ev_route" depart="1320" departLane="best" departSpeed="max"/>
+    <vehicle id="ev3_fire_truck" type="fire_truck" route="ev_route" depart="1680" departLane="best" departSpeed="max"/>
+    <vehicle id="ev4_ambulance" type="ambulance" route="ev_route" depart="2040" departLane="best" departSpeed="max"/>
+    <vehicle id="ev5_fire_truck" type="fire_truck" route="ev_route" depart="2400" departLane="best" departSpeed="max"/>
+    <vehicle id="ev6_ambulance" type="ambulance" route="ev_route" depart="2760" departLane="best" departSpeed="max"/>
+    <vehicle id="ev7_fire_truck" type="fire_truck" route="ev_route" depart="3120" departLane="best" departSpeed="max"/>
+    <vehicle id="ev8_ambulance" type="ambulance" route="ev_route" depart="3480" departLane="best" departSpeed="max"/>
+    <vehicle id="ev9_fire_truck" type="fire_truck" route="ev_route" depart="3840" departLane="best" departSpeed="max"/>
+</routes>

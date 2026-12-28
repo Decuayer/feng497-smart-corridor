@@ -1,0 +1,22 @@
+# Pilot expansion score (edge/scripts/pilot_candidates.py). Defaults: src/corridor_edge/pilot/analysis.py.
+# Weights decided by Demir, 2026-12-14; they are renormalised to sum to 1.
+weights:
+  coverage: 0.30       # camera coverage x measured availability
+  view: 0.15           # view quality / verification
+  traffic: 0.15        # observed vehicles per picture (0.5 when not measured)
+  connectivity: 0.25   # distance to the current network (contiguous green wave)
+  neighbours: 0.10     # signalised junctions nearby
+  data: 0.05           # ESHOT bus stops nearby, IZUM camera present
+own_radius_m: 60       # as the camera mapping: own camera
+proxy_radius_m: 400    # ... proxy camera
+near_m: 500            # connectivity 1 up to here ...
+far_m: 3000            # ... 0 from here
+contiguous_m: 1500     # ASSUMPTION: about two signal spacings; closer = contiguous corridor extension, further = separate cluster
+neighbour_radius_m: 600
+neighbour_cap: 8
+bus_stop_radius_m: 300
+bus_stop_cap: 6
+cluster_link_m: 700
+traffic_neutral: 0.5   # ASSUMPTION: unmeasured traffic sits in the middle of the scale
+sensitivity_change: 0.5
+top_n: 10

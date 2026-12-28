@@ -1,0 +1,81 @@
+# Lanes of cumhuriyet-meydani. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: cumhuriyet-meydani
+image_size:
+- 800
+- 480
+drawn_on: recording 2026-12-24, daylight
+drawn_by: Claude (AI assistant), not checked by a person
+drawn_at: '2026-12-24'
+lanes:
+- id: left_arm
+  approach: TBD
+  direction: TBD
+  description: carriageway left of the median
+  polygon:
+  - - 300.0
+    - 60.0
+  - - 385.0
+    - 60.0
+  - - 335.0
+    - 200.0
+  - - 150.0
+    - 200.0
+- id: right_arm
+  approach: TBD
+  direction: TBD
+  description: carriageway right of the median
+  polygon:
+  - - 458.0
+    - 60.0
+  - - 505.0
+    - 60.0
+  - - 605.0
+    - 195.0
+  - - 465.0
+    - 220.0
+- id: front
+  approach: TBD
+  direction: TBD
+  description: road in the foreground
+  polygon:
+  - - 0.0
+    - 420.0
+  - - 300.0
+    - 330.0
+  - - 480.0
+    - 420.0
+  - - 300.0
+    - 479.0
+  - - 0.0
+    - 479.0
+stop_line: null
+homography: null
+count_lines:
+- id: left_arm
+  lane: left_arm
+  points:
+  - - 175.0
+    - 165.0
+  - - 340.0
+    - 165.0
+  inbound: positive
+  description: carriageway left of the median
+- id: right_arm
+  lane: right_arm
+  points:
+  - - 464.0
+    - 150.0
+  - - 592.0
+    - 150.0
+  inbound: negative
+  description: carriageway right of the median
+- id: front
+  lane: front
+  points:
+  - - 205.0
+    - 345.0
+  - - 205.0
+    - 479.0
+  inbound: negative
+  description: road in the foreground

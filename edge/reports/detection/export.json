@@ -1,0 +1,33 @@
+{
+ "weights_sha256": "4937123c16e1e0b92c14463634b09809d88133b83cd3fe2f1a8ac1e2daf68330",
+ "imgsz": 640,
+ "versions": {
+  "python": "3.12.14",
+  "torch": "2.7.1",
+  "ultralytics": "8.4.245",
+  "onnx": "1.23.2",
+  "onnxruntime": "1.32.0",
+  "coremltools": "9.0"
+ },
+ "onnx": {
+  "sha256": "2c071d6e4359d0f1aebad6ce5afab17c7a5874bf7a980f94fc03e4a2d9155f1f",
+  "opset": 17,
+  "input": [
+   1,
+   3,
+   640,
+   640
+  ]
+ },
+ "coreml": {
+  "sha256": "58a4f698a07c3c8d5582707aaf13dd0e9fc2020aeef251fcbd8beed5966b464f",
+  "format": ".mlpackage"
+ },
+ "parity_onnx": {
+  "images": 100,
+  "boxes_pytorch": 211,
+  "matched_share": 1.0,
+  "mean_abs_conf_diff": 6.307922833338733e-07,
+  "pass": true
+ }
+}

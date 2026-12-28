@@ -1,0 +1,11 @@
+# IPPO training: old network vs v1 vs the stress peak. Relative results on placeholder fixtures, not the real digital twin.
+Training,Run,Episodes,scale_min,scale_max,kl,kl_median,tp,ent0,ent1,ret0,ret1,w0,w1
+"osm_corridor (v0), first 60 episodes",ippo1h_seed0,60,0.801,1.299,26.6667,0.00041,94.05,0.363876,0.198784,-366.365,-218.874,157.273,100.494
+"osm_corridor (v0), first 60 episodes",ippo1h_seed1,60,0.814,1.29,33.3333,0.00023,98.8833,0.40779,0.2493,-354.025,-330.203,133.372,141.102
+"osm_corridor (v0), first 60 episodes",ippo1h_seed2,60,0.819,1.287,35,0.00024,88.1167,0.37919,0.125146,-265.855,-467.4,121.629,203.714
+"osm_corridor_v1, first 60 episodes",v1six_ppo_seed0,60,0.801,1.299,0,0.001485,0.05,0.34088,0.11726,-81.5018,-40.0059,39.7953,31.3173
+"osm_corridor_v1, first 60 episodes",v1six_ppo_seed1,60,0.814,1.29,0,0.001525,0.0833333,0.361208,0.12184,-87.1197,-45.7489,41.4262,32.9036
+"osm_corridor_v1, first 60 episodes",v1six_ppo_seed2,60,0.819,1.287,0,0.00141,0.05,0.342618,0.118146,-68.7773,-47.9419,36.6484,33.8643
+"am_peak_stress probe, 60 episodes",v1b_probe_ppo_seed0,60,1,1,0,0.001155,1,0.332754,0.12986,-24.4353,-12.2351,276.778,282.853
+"am_peak_stress probe, 60 episodes",v1b_probe_ppo_seed1,60,1,1,0,0.001365,0.9,0.344978,0.128258,-26.9448,-11.7855,278.065,265.672
+"am_peak_stress probe, 60 episodes",v1b_probe_ppo_seed2,60,1,1,0,0.00125,1.03333,0.344518,0.136292,-25.8599,-12.0909,274.836,275.906

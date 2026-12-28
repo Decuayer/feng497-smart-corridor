@@ -1,0 +1,14 @@
+# Statements in PRs / README that differ from the raw outputs. Relative results on placeholder fixtures, not the real digital twin.
+Where,Stated,Raw data,Resolution
+"README (302 rerun), PR #8",0 violations in 678 runs (598 matrix + 80 guard-off),runs.csv: 596 matrix + 80 guard-off = 676 runs (all 0 violations),use raw count; the conclusion (0 violations) is unchanged
+"PR #3, README (302)",acceptance = 240 runs,302_acceptance: 120 runs; first run without hold budget: 120,240 = both iterations; reported separately in A2
+"PR #3, README (302)",physical ceiling ≈ 26 % (empty corridor 178 s vs MARL baseline 241 s),"empty-corridor run (302r): preempt median 173 s, mean 178 s; 178 is a mean, 241 a median",use 302r medians (Table C5: 31 % no-yield vs DQN)
+PR #3,OSM corridor 2.97 km,corridor.yaml after PR #13: 3.18 km (edge missing from the old sum),use 3.18 km; EV times unaffected (tripinfo)
+README tests table,145 unit + 24 SUMO,207 unit + 46 SUMO on develop,README table is stale; use A3/A4
+"PRs #12, #14, #15",147 / 150 / 147 unit tests,155–159 at their merge commits,PRs counted their branch before sibling PRs merged; use A3
+README (302 rerun) table header,'Spillback guard: off' for all rows,toy rows come from guard-on runs (302r_*/final); identical to guard-off on toy (debug seeds),"state the guard per table (C2, C4)"
+302 summary.md (all),non-EV Δ computed from unrounded values,runs.csv stores non-EV times rounded to 0.1 s; recomputed Δ differs by ≤ 0.2 pp,report raw-CSV values
+"README (302 rerun), PR #8",guard reduced the induced gridlocks on the 20 debug seeds from 1 to 0,"true for the shipped guard (debug_exit_none: 0 induced) but not for the first guard-on debug run (debug_guard_true: 1 induced, same summary config text)",both shown in Table C4; conclusion (guard ships off) unchanged
+Request: 'IPPO 1-hour PR',PR exists,no PR found (gh pr list); results only in ai/runs/eval/*/ippo1h_final,results reported here from raw outputs
+ai/runs/*.csv readers,–,"OSM TLS ids contain '#', so pandas comment='#' truncates rows (found while building this report)",report reader skips only the first comment line
+"ai/configs/fixtures.yaml (osm_corridor_v1_am_peak_stress), before v0.3",under fixed-time and Webster control this network gridlocks,"v1b_final: teleports 1.1 per run, 0 gridlocks; 2,355 vehicles not inserted at the end","it saturates at the entries, it does not gridlock; description corrected"

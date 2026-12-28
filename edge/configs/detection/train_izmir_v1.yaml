@@ -1,0 +1,17 @@
+# YOLOv8n fine-tune for the six project classes (edge/docs/dataset.md, edge/reports/detection/).
+# Run: python edge/scripts/detection/train.py --config edge/configs/detection/train_izmir_v1.yaml
+dataset: data/raw/detection/izmir_v1/dataset.yaml   # built by build_dataset.py (gitignored)
+base_weights: yolov8n.pt                            # COCO, edge/models/ (gitignored)
+out_dir: data/raw/detection/runs                    # gitignored; weights' sha256 go in the report
+name: izmir_v1
+train:
+  epochs: 60
+  imgsz: 640
+  batch: 16
+  seed: 0
+  deterministic: true
+  device: mps            # Apple GPU; cuda / cpu elsewhere
+  patience: 15
+  workers: 4
+  cos_lr: true
+  close_mosaic: 10

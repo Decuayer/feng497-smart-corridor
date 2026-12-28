@@ -1,5 +1,9 @@
 # =====================================================================
 # Simulation fixtures available to ai/.
+# izmir_twin_v1* = the project's digital twin (built in simulation/ by
+# `python -m corridor_twin build`); it is the default network of the demo, the
+# evaluation and the bridge. The fixtures below it are the earlier AI-side
+# placeholders, kept so that earlier results stay reproducible.
 # ALL FIXTURES ARE PLACEHOLDERS - not the real digital twin (owned by
 # Öykü Doğa Dabak in simulation/). Results on them are relative
 # improvements on a placeholder fixture only.
@@ -65,4 +69,201 @@ osm_corridor:
   agents: *osm_agents
   corridor:
     file: sim_fixtures/osm_alsancak_v0/corridor.yaml
-    kpi_route: konak_to_alsancak   # 2.97 km, closest to the 3 km pilot corridor
+    kpi_route: konak_to_alsancak   # 3.18 km, closest to the 3 km pilot corridor
+
+osm_alsancak_v1:
+  description: >-
+    Reproducible rebuild of the Alsancak-Konak network from a fresh OSM extract
+    (2026-12-10, pilot bbox + 300 m), built by ai/scripts/build_osm_v1.py from
+    ai/sim_fixtures/osm_alsancak_v1/build_config.yaml: recorded joins and patches,
+    one controller per pilot intersection, compliant plans on every light.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: file
+    path: sim_fixtures/osm_alsancak_v1/osm.passenger.trips.xml
+  # DRAFT for Öykü: alsancak_station = Şair Eşref × Talatpaşa (A1), konak_pier =
+  # Gazi × Cumhuriyet (K1), chosen at checkpoint 1; TLS ids = contract ids.
+  agents: &osm_v1_agents
+    alsancak_station: alsancak_station
+    lozan: lozan
+    montro: montro
+    basmane: basmane
+    cankaya: cankaya
+    konak_pier: konak_pier
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+osm_corridor_v1:
+  description: >-
+    PLACEHOLDER corridor scenario on osm_alsancak_v1, same rates as osm_corridor (v0)
+    so scale 1.0 is comparable: random background trips + 300 veh/h through traffic
+    per corridor direction + 100 veh/h cross traffic per off-corridor approach of
+    the six pilot lights. Not calibrated to IZUM counts.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: corridor_od
+    background: sim_fixtures/osm_alsancak_v1/osm.passenger.trips.xml
+    # ASSUMPTION placeholder rates (veh/h at scale 1.0), as osm_corridor
+    through_vph: {alsancak_to_konak: 300, konak_to_alsancak: 300}
+    cross_vph_per_approach: 100
+  agents: *osm_v1_agents
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+osm_corridor_v1_am_peak:
+  description: >-
+    Calibrated morning peak on osm_alsancak_v1: the PLACEHOLDER background trips plus
+    a routeSampler top-up so that Fevzi Paşa Blv. eastbound and Cumhuriyet Blv.
+    northbound carry the IZUM 07:30-08:30 medians (3252 / 1734 veh/h). Direction ->
+    edge mapping is an ASSUMPTION (see build_config.yaml); morning peak only (no
+    evening counts: LIMITATION). Use at demand scale 1.0.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: file
+    path: sim_fixtures/osm_alsancak_v1/osm.am_peak.rou.xml
+  agents: *osm_v1_agents
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+osm_corridor_v1_am_peak_stress:
+  description: >-
+    STRESS TEST (oversaturated): as osm_corridor_v1_am_peak but with the busiest
+    hour, the IZUM 08:30-09:30 medians (3962 / 1890 veh/h). The boundary entries
+    saturate (about 2,350 vehicles cannot enter within the hour under every
+    controller; no gridlock inside); use it to compare controllers under
+    saturation, not as a typical morning.
+  net: sim_fixtures/osm_alsancak_v1/osm.net.xml.gz
+  demand:
+    type: file
+    path: sim_fixtures/osm_alsancak_v1/osm.am_peak_stress.rou.xml
+  agents: *osm_v1_agents
+  corridor:
+    file: sim_fixtures/osm_alsancak_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+# ---------------------------------------------------------------------
+# Digital twin izmir_twin_v1 (simulation/network/izmir_twin_v1, scenarios in
+# simulation/scenarios/izmir_twin_v1). Paths are relative to ai/. Demand: IZUM-calibrated
+# cordon O/D (routeSampler Poisson flows; SUMO --seed varies arrivals, --scale the
+# level) + ESHOT buses, at the network-capacity factor of simulation/validation/REPORT.md.
+# Signal plans: Webster (ASSUMPTION: estimated, not field plans).
+izmir_twin_v1:
+  description: >-
+    Digital twin izmir_twin_v1, base scenario (weekday off-peak, 19:00-20:00 profile):
+    the training and default evaluation scenario.
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/base/base.rou.xml.gz
+  agents: &twin_agents
+    alsancak_station: alsancak_station
+    lozan: lozan
+    montro: montro
+    basmane: basmane
+    cankaya: cankaya
+    konak_pier: konak_pier
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+izmir_twin_v1_am_peak:
+  description: Digital twin, AM peak 07:30-08:30 (IZUM-calibrated; see the validation report).
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/am_peak/am_peak.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+izmir_twin_v1_pm_peak:
+  description: Digital twin, PM peak 17:00-18:00 (IZUM AM counts x Anadolu Cd. profile).
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/pm_peak/pm_peak.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+izmir_twin_v1_incident:
+  description: Digital twin, AM peak with one lane of Şair Eşref Blv. blocked for 20 min.
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v1/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v1/incident_sair_esref/incident_sair_esref.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v1/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+# ---------------------------------------------------------------------
+# Digital twin izmir_twin_v2: the congested peaks at 100 % of the observed counts
+# (simulation/network/izmir_twin_v2, FIXES.md; validation: simulation/validation/REPORT_v2.md).
+# Every scenario folder is a fixture: izmir_twin_v2_<scenario>, e.g. izmir_twin_v2_pm_peak_100.
+izmir_twin_v2:
+  scenarios: true
+  description: Digital twin izmir_twin_v2, PM peak at 100 % demand (the worst regular hour).
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v2/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v2/pm_peak_100/pm_peak_100.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v2/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+# Digital twin izmir_twin_v3: v2 with its feeder roads, loaded from real roads only
+# (simulation/network/izmir_twin_v3; validation: simulation/validation/REPORT_v3.md).
+izmir_twin_v3:
+  scenarios: true
+  description: Digital twin izmir_twin_v3, PM peak at 100 % demand.
+  placeholder: false
+  net: ../simulation/network/izmir_twin_v3/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_twin_v3/pm_peak_100/pm_peak_100.rou.xml.gz
+  agents: *twin_agents
+  corridor:
+    file: ../simulation/network/izmir_twin_v3/corridor.yaml
+    kpi_route: konak_to_alsancak
+
+# Pilot area B, Yeşilyurt - Köstence Köprüsü (docs/adding_a_pilot_area.md). No count exists inside
+# the area: its demand is an ASSUMPTION.
+izmir_pilot_b:
+  scenarios: true
+  description: Pilot area B (Yeşilyurt - Köstence Köprüsü), PM peak, assumed demand.
+  placeholder: false
+  net: ../simulation/network/izmir_pilot_b/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_pilot_b/pm_peak_100/pm_peak_100.rou.xml.gz
+  agents: {yesilyurt: yesilyurt, sokak_510: sokak_510, kostence_koprusu: kostence_koprusu, eski_izmir: eski_izmir}
+  corridor:
+    file: ../simulation/network/izmir_pilot_b/corridor.yaml
+    kpi_route: yesilyurt_to_eski_izmir
+
+# Pilot area A, Konak south-west, as a network of its own. One IZUM count inside the area, other
+# entries are an ASSUMPTION.
+izmir_pilot_a:
+  scenarios: true
+  description: Pilot area A (Konak south-west), PM peak, one counted street.
+  placeholder: false
+  net: ../simulation/network/izmir_pilot_a/twin.net.xml.gz
+  demand:
+    type: file
+    path: ../simulation/scenarios/izmir_pilot_a/pm_peak_100/pm_peak_100.rou.xml.gz
+  agents: {halil_rifat_pasa: halil_rifat_pasa, mithatpasa_konak: mithatpasa_konak}
+  corridor:
+    file: ../simulation/network/izmir_pilot_a/corridor.yaml
+    kpi_route: mithatpasa_to_tunnel

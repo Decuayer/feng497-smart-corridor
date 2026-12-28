@@ -1,0 +1,116 @@
+{
+ "session": "20261224T1310Z_afternoon",
+ "camera_id": "tekel-meydani",
+ "source": "automatic counts of a recorded session (numbers only)",
+ "bin_s": 60,
+ "bins": [
+  {
+   "start_local": "2026-12-24T16:10+03:00",
+   "coverage": 0.92,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 8,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 9,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 1,
+     "mean_queue_m": 31.8
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T16:11+03:00",
+   "coverage": 0.27,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 3,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 2,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 1,
+     "mean_queue_m": 45.6
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T16:12+03:00",
+   "coverage": 0.6,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 0,
+     "mean_queue_m": 18.6
+    },
+    "north_east_2": {
+     "inbound": 0,
+     "mean_queue_m": 19.2
+    },
+    "north_east_2_1": {
+     "inbound": 1,
+     "mean_queue_m": 51.9
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T16:13+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 8,
+     "mean_queue_m": 7.4
+    },
+    "north_east_2": {
+     "inbound": 7,
+     "mean_queue_m": 7.1
+    },
+    "north_east_2_1": {
+     "inbound": 17,
+     "mean_queue_m": 21.9
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T16:14+03:00",
+   "coverage": 0.83,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 7,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 5,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 0,
+     "mean_queue_m": 49.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T16:16+03:00",
+   "coverage": 0.67,
+   "lanes": {
+    "north_east_1": {
+     "inbound": 5,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2": {
+     "inbound": 5,
+     "mean_queue_m": 0.0
+    },
+    "north_east_2_1": {
+     "inbound": 8,
+     "mean_queue_m": 0.0
+    }
+   }
+  }
+ ]
+}

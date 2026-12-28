@@ -15,6 +15,10 @@ Fact kinds:
   ``merge_gap_min`` are merged;
 * ``emergency`` – one emergency-vehicle request with its preemptions and recoveries;
 * ``sensor_fault`` – ``sensor_offline`` paired with ``sensor_online``;
+* ``forecast`` – a ``forecast_alert`` from the incident-aware 15-min forecast
+  (probability that density exceeds the threshold, density now);
+* ``fallback`` – lights that went back to their local Webster plan; reports less than
+  ``FALLBACK_GAP_MIN`` apart are one event of the network, not one per light;
 * ``other`` – any remaining warning-or-worse event, with its message verbatim.
 """
 
@@ -28,6 +32,7 @@ from typing import Any
 from corridor_ai.common.registry import load_intersections
 
 INCIDENT_KINDS = ("accident", "lane_closure")
+FALLBACK_GAP_MIN = 2.0
 
 
 def display_names() -> dict[str, str]:
@@ -249,14 +254,62 @@ def build_facts(events: list[dict[str, Any]], window: tuple[str, str] | None = N
                                  _hhmm(e["timestamp"]), _hhmm(on["timestamp"]) if on else None,
                                  text, nums, tuple(ids), "info", on is None))  # fmt: skip
 
+    # forecast alerts (incident-aware 15-min forecast) ---------------------------
+    for e in ev:
+        if e["event_type"] != "forecast_alert":
+            continue
+        d = e.get("data") or {}
+        iid = e.get("intersection_id")
+        appr = d.get("approach")
+        nums = {k: d[k] for k in ("probability_pct", "threshold", "horizon_min", "density_now")
+                if k in d}  # fmt: skip
+        target = (
+            _local(e["timestamp"]).replace(second=0, microsecond=0)
+            + timedelta(minutes=float(d.get("horizon_min", 0)))
+        ).strftime("%H:%M")
+        text = (
+            f"Forecast alert at {_hhmm(e['timestamp'])}: density on the {appr} approach of "
+            f"{_name(iid)} expected above {_fmt(d.get('threshold', 0))} veh/km/lane by "
+            f"{target} (within {_fmt(d.get('horizon_min', 0))} min; probability "
+            f"{_fmt(d.get('probability_pct', 0))} %, now {_fmt(d.get('density_now', 0))})."
+        )
+        used.add(e["event_id"])
+        add(e["timestamp"], Fact("", "forecast", (iid,) if iid else (), date,
+                                 _hhmm(e["timestamp"]), target, text, nums, (e["event_id"],),
+                                 "warning", False, appr, e.get("correlation_id")))  # fmt: skip
+
+    # fallback to the local plans, one fact per outage ----------------------------
+    outages: list[list[dict[str, Any]]] = []
+    for e in ev:
+        if e["event_type"] != "fallback_webster_engaged" or e["severity"] in ("debug", "info"):
+            continue
+        last = _local(outages[-1][-1]["timestamp"]) if outages else None
+        if last and _local(e["timestamp"]) - last <= timedelta(minutes=FALLBACK_GAP_MIN):
+            outages[-1].append(e)
+        else:
+            outages.append([e])
+    for group in outages:
+        inter = list(dict.fromkeys(e["intersection_id"] for e in group if e.get("intersection_id")))
+        ids = [e["event_id"] for e in group]
+        used.update(ids)
+        start, end = group[0]["timestamp"], group[-1]["timestamp"]
+        where = f" ({', '.join(_name(i) for i in inter)})" if inter else ""
+        text = (f"Fallback at {_hhmm(start)}: lights{where} ran their local Webster plan instead "
+                "of the active strategy.")  # fmt: skip
+        add(start, Fact("", "fallback", tuple(inter), date, _hhmm(start),
+                        _hhmm(end) if _hhmm(end) != _hhmm(start) else None, text,
+                        {"reports": len(group)}, tuple(ids), "warning"))  # fmt: skip
+
     # anything else at warning level or above ----------------------------------
     for e in ev:
         if e["event_id"] in used or e["severity"] in ("debug", "info"):
             continue
         iid = e.get("intersection_id")
+        where = f" at {_name(iid)}" if iid else ""
         add(e["timestamp"], Fact("", "other", (iid,) if iid else (), date,
                                  _hhmm(e["timestamp"]), None,
-                                 f"{e['event_type']} at {_name(iid)}: {e['message']}", {},
+                                 f"{e['event_type'].replace('_', ' ').capitalize()}{where}: "
+                                 f"{e['message']}", {},
                                  (e["event_id"],), e["severity"]))  # fmt: skip
 
     pending.sort(key=lambda p: p[0])
@@ -268,12 +321,14 @@ def build_facts(events: list[dict[str, Any]], window: tuple[str, str] | None = N
                     "lane_closures": counts["lane_closure"],
                     "congestion_episodes": counts["congestion"],
                     "emergency_vehicles": counts["emergency"],
-                    "sensor_faults": counts["sensor_fault"]}  # fmt: skip
+                    "sensor_faults": counts["sensor_fault"],
+                    "forecast_alerts": counts["forecast"]}  # fmt: skip
     head = Fact("F1", "log_window", (), date, window[0], window[1],
                 f"The log covers {window[0]}-{window[1]} on {date} with {len(ev)} events. "
                 f"Counts: accidents {counts['accident']}, lane closures {counts['lane_closure']}, "
                 f"congestion episodes {counts['congestion']}, emergency vehicles "
-                f"{counts['emergency']}, sensor faults {counts['sensor_fault']}.",
+                f"{counts['emergency']}, sensor faults {counts['sensor_fault']}, forecast alerts "
+                f"{counts['forecast']}.",
                 summary_nums)  # fmt: skip
     facts = [head]
     for k, (_, f) in enumerate(pending, start=2):

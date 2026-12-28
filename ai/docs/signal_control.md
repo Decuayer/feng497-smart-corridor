@@ -151,6 +151,23 @@ $$C_0 = \frac{1.5\,L + 5}{1 - Y}, \qquad C = \operatorname{clamp}\!\big(C_0,\; K
 
 Example (toy corridor, seed 1000): Y ≈ 0.40–0.44, C₀ ≈ 29–31 s, greens about 18 s arterial / 10 s side street, cycle about 36 s. When the clamping to 10 s raises a green, the realised cycle is slightly longer than C.
 
+**Saturation-flow sensitivity** (`control/webster_sensitivity.py`; s = 1500–1900 veh/h/lane). The sweep uses the 301b evaluation scenarios: 10 held-out seeds, 1800 s after warm-up. Fixed-time and DQN come from the 301b results, and s = 1800 reproduces the 301b Webster rows exactly. 0 violations in 200 runs.
+
+> **Relative improvement on a placeholder fixture, not the real digital twin.**
+
+| Fixture, demand | Webster mean waiting, s = 1500 → 1900 (s) | Best s | DQN vs best Webster (p) |
+|---|---|---|---|
+| toy, 1.0 | 13.9, 14.8, 14.1, **14.9**, 15.6 (flat) | 1500 | +10.5 % (0.037) |
+| toy, 1.5 | 50.8, 35.7, 28.8, **24.9**, 22.7 | 1900 | +2.9 % (0.32, n.s.) |
+| OSM, 0.7 | 42.2, 40.9, 40.4, **41.2**, 39.1 | 1900 | −12.0 % (0.002) |
+| OSM, 1.0 | 67.4, 64.0, 60.9, **58.0**, 55.6 | 1900 | −20.6 % (0.002) |
+
+Bold marks the current assumption, 1800.
+- **Mechanism.** A higher s gives smaller flow ratios and shorter cycles (toy at 1.5: 64 s → 40 s), which helps at peak demand. At normal demand on toy the result is nearly flat.
+- **The toy peak conclusion of 301b depends on s.** DQN's −6.1 % against Webster at s = 1800 becomes +2.9 % (not significant) against the best s.
+- **The OSM conclusion is robust.** DQN beats Webster at every s, by 12–21 % against the best one. On OSM at demand 1.0, Webster stays worse than fixed-time even at 1900 (+6.6 %).
+- **This is not a calibration.** The best value lies at the edge of the range in 3 of 4 cases. s is a physical property of the approaches: the real value must come from measurements (request to Ayça). Until then, report Webster results with this sensitivity.
+
 The *local adaptive Webster fallback* required by the risk plan (network or central link failure, diverging policy) reuses this computation on a rolling window of measured flows. It is wired into the arbiter in TASK-302.
 
 ### 3.3 Actuated reference (not a baseline)

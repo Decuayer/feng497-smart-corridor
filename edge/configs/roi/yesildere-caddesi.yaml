@@ -1,0 +1,63 @@
+# Lanes of yesildere-caddesi. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: yesildere-caddesi
+image_size:
+- 800
+- 480
+drawn_on: recording 2026-12-24, daylight
+drawn_by: Claude (AI assistant), not checked by a person
+drawn_at: '2026-12-24'
+lanes:
+- id: toward
+  approach: TBD
+  direction: TBD
+  description: left carriageway
+  polygon:
+  - - 105.0
+    - 85.0
+  - - 205.0
+    - 85.0
+  - - 265.0
+    - 220.0
+  - - 230.0
+    - 479.0
+  - - 0.0
+    - 479.0
+  - - 0.0
+    - 250.0
+- id: away
+  approach: TBD
+  direction: TBD
+  description: right carriageway
+  polygon:
+  - - 385.0
+    - 100.0
+  - - 500.0
+    - 100.0
+  - - 799.0
+    - 300.0
+  - - 799.0
+    - 479.0
+  - - 570.0
+    - 479.0
+stop_line: null
+homography: null
+count_lines:
+- id: toward
+  lane: toward
+  points:
+  - - 25.0
+    - 200.0
+  - - 255.0
+    - 200.0
+  inbound: positive
+  description: left carriageway
+- id: away
+  lane: away
+  points:
+  - - 440.0
+    - 200.0
+  - - 645.0
+    - 200.0
+  inbound: negative
+  description: right carriageway

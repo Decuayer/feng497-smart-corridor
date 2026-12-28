@@ -24,7 +24,7 @@ def _cfg(**over):
     return load_experiment_config(overrides={"sim.horizon_s": 600, **over})
 
 
-@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_alsancak_v0"])
+@pytest.mark.parametrize("fixture", ["toy_corridor", "osm_alsancak_v0", "osm_alsancak_v1"])
 def test_parallel_api(fixture, tmp_path):
     env = CorridorParallelEnv(load_fixture(fixture), _cfg(), output_dir=tmp_path)
     parallel_api_test(env, num_cycles=40)

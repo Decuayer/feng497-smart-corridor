@@ -1,0 +1,162 @@
+{
+ "session": "20261224T0711Z_new-kostence-koprusu-kavsagi",
+ "camera_id": "kostence-koprusu-kavsagi",
+ "source": "automatic counts of a recorded session (numbers only)",
+ "bin_s": 60,
+ "bins": [
+  {
+   "start_local": "2026-12-24T10:11+03:00",
+   "coverage": 0.31,
+   "lanes": {
+    "toward": {
+     "inbound": 10,
+     "mean_queue_m": 26.8
+    },
+    "away": {
+     "inbound": 5,
+     "mean_queue_m": 1.3
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:12+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 19,
+     "mean_queue_m": 7.8
+    },
+    "away": {
+     "inbound": 25,
+     "mean_queue_m": 4.2
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:13+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 11,
+     "mean_queue_m": 19.6
+    },
+    "away": {
+     "inbound": 31,
+     "mean_queue_m": 7.6
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:14+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 17,
+     "mean_queue_m": 7.7
+    },
+    "away": {
+     "inbound": 23,
+     "mean_queue_m": 6.3
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:15+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 22,
+     "mean_queue_m": 3.4
+    },
+    "away": {
+     "inbound": 23,
+     "mean_queue_m": 4.1
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:16+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 11,
+     "mean_queue_m": 16.1
+    },
+    "away": {
+     "inbound": 21,
+     "mean_queue_m": 7.4
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:17+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 20,
+     "mean_queue_m": 16.7
+    },
+    "away": {
+     "inbound": 38,
+     "mean_queue_m": 8.6
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:18+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 14,
+     "mean_queue_m": 5.1
+    },
+    "away": {
+     "inbound": 38,
+     "mean_queue_m": 6.4
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:19+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 18,
+     "mean_queue_m": 2.0
+    },
+    "away": {
+     "inbound": 18,
+     "mean_queue_m": 3.5
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:20+03:00",
+   "coverage": 1.0,
+   "lanes": {
+    "toward": {
+     "inbound": 10,
+     "mean_queue_m": 1.0
+    },
+    "away": {
+     "inbound": 26,
+     "mean_queue_m": 9.0
+    }
+   }
+  },
+  {
+   "start_local": "2026-12-24T10:21+03:00",
+   "coverage": 0.65,
+   "lanes": {
+    "toward": {
+     "inbound": 17,
+     "mean_queue_m": 2.6
+    },
+    "away": {
+     "inbound": 10,
+     "mean_queue_m": 2.0
+    }
+   }
+  }
+ ]
+}

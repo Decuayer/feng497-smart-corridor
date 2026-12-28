@@ -1,0 +1,46 @@
+# Hand count of tekel-meydani, 2026-12-24 afternoon, seconds 150-280 (16:12:34-16:14:44 local time).
+# Counted by Claude (AI assistant) from the saved pictures on 2026-12-24, not yet checked by a person, and before
+# any automatic count of this recording existed. A vehicle counts when its front reaches the line in the window:
+# three vehicles that already stood on a line at the start are left out, two that still stand on it at the end are in.
+line_id,t_in_s,t_out_s,cls
+tp_kerb,193.0,195.5,car
+tp_kerb,197.5,198.5,car
+tp_kerb,199.5,200.7,car
+tp_kerb,202.0,202.9,car
+tp_kerb,203.9,204.8,car
+tp_kerb,206.0,206.8,car
+tp_kerb,208.6,208.9,motorcycle
+tp_kerb,209.7,210.4,car
+tp_kerb,212.3,213.0,car
+tp_kerb,235.6,236.3,car
+tp_kerb,245.6,246.2,car
+tp_kerb,250.6,251.0,car
+tp_kerb,256.6,257.1,car
+tp_kerb,274.2,274.7,car
+tp_median,196.2,197.4,car
+tp_median,198.3,199.0,car
+tp_median,200.4,201.3,car
+tp_median,204.2,204.7,car
+tp_median,208.1,208.8,car
+tp_median,231.5,232.0,car
+tp_median,234.7,235.3,car
+tp_median,242.5,243.0,car
+tp_median,249.5,249.9,car
+tp_median,259.4,259.7,car
+tp_median,276.7,277.2,car
+zg_link,200.9,202.8,car
+zg_link,202.6,205.0,car
+zg_link,203.5,205.8,car
+zg_link,206.6,208.3,car
+zg_link,208.1,210.0,car
+zg_link,209.3,210.6,car
+zg_link,210.5,211.0,motorcycle
+zg_link,211.8,212.8,car
+zg_link,213.0,214.7,car
+zg_link,213.6,215.0,car
+zg_link,216.8,218.3,car
+zg_link,219.0,220.7,car
+zg_link,220.5,222.3,car
+zg_link,222.8,223.9,car
+zg_link,225.2,280.0,car
+zg_link,228.0,280.0,car

@@ -1,0 +1,4 @@
+# Current test run on this branch. Relative results on placeholder fixtures, not the real digital twin.
+Suite,tests,failures,errors,skipped,time_s,passed
+unit,206,0,0,0,12.218,206
+sumo,43,0,0,0,97.772,43

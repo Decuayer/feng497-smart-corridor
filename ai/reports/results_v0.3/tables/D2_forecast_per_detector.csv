@@ -1,0 +1,14 @@
+# Forecast MAE per detector (veh/km/lane) and per-detector wins. Relative results on placeholder fixtures, not the real digital twin.
+Detector,group,naive,snaive_day,snaive_week,ets,gbm
+alsancak_station:eb,alsancak_station:eb,2.29576,3.05533,2.53582,1.96169,1.71095
+alsancak_station:wb,alsancak_station:wb,2.67983,3.89212,2.84414,2.23716,2.07716
+lozan:eb,lozan:eb,2.02624,2.87805,2.21878,1.80991,1.50061
+lozan:wb,lozan:wb,2.49718,3.56184,2.59885,2.03869,1.89047
+montro:eb,montro:eb,2.25688,3.21068,2.41116,2.13711,1.71364
+montro:wb,montro:wb,2.44837,3.33291,2.49541,1.87304,1.75974
+basmane:eb,basmane:eb,2.53328,3.44129,2.52914,2.16522,1.88855
+basmane:wb,basmane:wb,2.14355,3.20032,2.27014,1.77495,1.62827
+cankaya:eb,cankaya:eb,2.60246,3.85922,2.79953,2.377,2.03181
+cankaya:wb,cankaya:wb,1.93186,2.84028,2.011,1.56782,1.4837
+konak_pier:eb,konak_pier:eb,2.68407,4.11075,3.07017,2.31212,2.04449
+konak_pier:wb,konak_pier:wb,2.06298,2.78118,2.09318,1.60648,1.54094

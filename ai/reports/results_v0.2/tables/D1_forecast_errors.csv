@@ -1,0 +1,12 @@
+# 15-min density forecast error by model: all test origins and peak hours (toy_corridor, simulated detectors). Relative results on placeholder fixtures, not the real digital twin.
+scope,Model,MAE,RMSE,MAPE (%),MASE,n,group
+all,Naive (last value),2.34687,4.04339,26.6275,0.951053,16116,all
+all,Seasonal-naive (same time yesterday),3.347,5.83845,38.5542,1.35635,16116,all
+all,Seasonal-naive (same time last week),2.48978,4.67951,26.8979,1.00896,16116,all
+all,ETS (Holt-Winters),1.98843,3.56776,22.6023,0.805798,16116,all
+all,GBM (gradient boosting),1.77253,3.27052,19.8112,0.718304,16116,all
+peak,Naive (last value),3.82463,5.75121,21.9242,1.5499,4704,peak
+peak,Seasonal-naive (same time yesterday),5.94962,8.92538,37.5366,2.41104,4704,peak
+peak,Seasonal-naive (same time last week),4.28413,7.26549,23.7094,1.73611,4704,peak
+peak,ETS (Holt-Winters),3.30216,5.18208,19.2309,1.33818,4704,peak
+peak,GBM (gradient boosting),3.00146,4.96778,16.8083,1.21632,4704,peak

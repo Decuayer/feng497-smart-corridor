@@ -20,10 +20,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from time import perf_counter
 
 from corridor_ai.common.config import ExperimentConfig
 from corridor_ai.common.registry import Fixture
-from corridor_ai.sim.demand import build_demand
+from corridor_ai.sim.demand import bake_scale, build_demand
 from corridor_ai.sim.metrics import parse_tripinfo
 from corridor_ai.sim.phase_machine import PhaseMachine
 from corridor_ai.sim.safety_monitor import SafetyMonitor
@@ -42,6 +43,7 @@ class CorridorSim:
         controlled: bool = True,
         end_s: int | None = None,
         extra_route_files: list[Path] | None = None,
+        additional_files: list[Path] | None = None,
     ) -> None:
         self.fixture = fixture
         self.cfg = cfg
@@ -51,6 +53,7 @@ class CorridorSim:
         self.output_dir = output_dir
         self.end_s = end_s if end_s is not None else cfg.sim.warmup_s + cfg.sim.horizon_s
         self.extra_route_files = list(extra_route_files or [])
+        self.additional_files = list(additional_files or [])
         self.models: dict[str, TLSModel] = load_tls_models(fixture.net)
         self.session = SumoSession(cfg.sim.backend, cfg.sim.gui)
         self.machines: dict[str, PhaseMachine] = {}
@@ -61,6 +64,7 @@ class CorridorSim:
         self.arrived = 0
         self.teleports = 0
         self.time_s = 0.0
+        self.sumo_wall_s = 0.0  # wall time of SUMO's last second, without our own code
         self.tripinfo_path: Path | None = None
         self.second_hooks: list[Callable[[CorridorSim], None]] = []
         self.started = False
@@ -69,9 +73,8 @@ class CorridorSim:
     def start(self) -> None:
         demand = build_demand(self.fixture, self.scale, self.seed, self.end_s)
         if self.extra_route_files and demand.sumo_scale != 1.0:
-            raise ValueError(
-                "extra route files (e.g. emergency vehicles) need scale baked into demand"
-            )
+            # emergency vehicles must not be scaled: bake the scale into the flows instead
+            demand = bake_scale(demand, self.fixture.name)
         route_files = ",".join(str(p) for p in [demand.route_file, *self.extra_route_files])
         args = [
             "-n", str(self.fixture.net),
@@ -82,7 +85,7 @@ class CorridorSim:
             "--end", str(self.end_s),
             "--step-length", "1",
             "--no-step-log", "true",
-            "--no-warnings", "true",
+            "--no-warnings", "false" if self.cfg.sim.warnings else "true",
             "--duration-log.disable", "true",
             "--time-to-teleport", str(self.cfg.sim.time_to_teleport_s),
             "--waiting-time-memory", str(self.cfg.sim.waiting_time_memory_s),
@@ -95,6 +98,8 @@ class CorridorSim:
                 "--tripinfo-output", str(self.tripinfo_path),
                 "--tripinfo-output.write-unfinished", "true",
             ]  # fmt: skip
+        if self.additional_files:
+            args += ["--additional-files", ",".join(map(str, self.additional_files))]
         args += list(self.cfg.sim.extra_args)
         self.session.start(args)
         if self.controlled:
@@ -119,7 +124,9 @@ class CorridorSim:
                 if self.displayed.get(tid) != state:
                     api.trafficlight.setRedYellowGreenState(tid, state)
                     self.displayed[tid] = state
+        began = perf_counter()
         self.session.step()
+        self.sumo_wall_s = perf_counter() - began
         self.time_s = float(api.simulation.getTime())
         observed = {tid: api.trafficlight.getRedYellowGreenState(tid) for tid in self.models}
         if self.controlled:
@@ -148,12 +155,15 @@ class CorridorSim:
     def close(self, min_depart_s: float = 0.0) -> dict[str, float]:
         """Close SUMO and return episode metrics."""
         self.monitor.finalize(self.time_s)
+        not_inserted = len(self.session.api.simulation.getPendingVehicles())
         self.session.close()
         self.started = False
         metrics: dict[str, float] = {
             "sim_time_s": self.time_s,
             "arrived_cumulative": float(self.arrived),
             "teleports": float(self.teleports),
+            # vehicles still queueing outside a full entry: tripinfo (travel, waiting) misses them
+            "not_inserted": float(not_inserted),
             "safety_violations": float(self.monitor.count),
             "drift_mismatches": float(self.drift_mismatches),
         }

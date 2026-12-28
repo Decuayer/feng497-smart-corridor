@@ -14,7 +14,7 @@ The IZUM main-artery counts (`izbb-izum-anaarter-arac-sayim-guncel.xlsx`, 28,180
 - **3 arteries** (Anadolu Cd., Cumhuriyet Blv., Yeşildere Cd.). They do not cover the six pilot intersections.
 - **No consecutive 15-min windows.** There is at most one 15-min window per day and series.
 
-As planned, the 15-min forecast is therefore **validated on SUMO detector output**, and IZUM is used for calibration and for a supplementary day-ahead check (§4.2).
+As planned, the 15-min forecast is therefore **validated on SUMO detector output**, and IZUM is used for calibration and for a supplementary day-ahead check (§4.3).
 
 ### 1.2 Simulated days (`scenario.py`)
 
@@ -81,11 +81,43 @@ Density is in veh/km/lane. Peak-period RMSE is 4.97 for gbm, against 5.75 for na
 - **Bottleneck alerts: weak.** There are only 54 events above the threshold (target bins over 14 test days). Most of them are incident-driven jams, which the models cannot foresee before they start.
   - `naive` reaches precision/recall 0.37/0.37 at P ≥ 0.5: it "alerts" once the jam has already formed.
   - `gbm` and `ets` are more precise (0.28–0.36) but find only 7–9 % of the events, because they pull extremes towards normal levels.
-  - An incident-aware alert rule (e.g. combining the forecast with the current halting level, or a quantile model) is the next step.
+  - The incident-aware classifier (§4.2) addresses this.
 
 Full tables (per detector, alerts at both levels): `ai/runs/forecasting/toy_28d/backtest/summary.md`. Raw forecasts: `forecasts.npz`.
 
-### 4.2 Supplementary: IZUM day-ahead counts (real data)
+### 4.2 Incident-aware bottleneck alerts (`alerts.py`)
+
+> **Fixture: toy_corridor. Relative improvement on a placeholder fixture, not the real digital twin.**
+
+A direct **exceedance classifier** (`HistGradientBoostingClassifier`) estimates P(density > 40 veh/km/lane in 15 min).
+- **Detector state:** short memory only, up to 30 min, so the model can run online after 35 min. Inputs are density lags, rolling means, trend, halting vehicles, and the upstream and downstream neighbours.
+- **Time of day.**
+- **Incident state from the log.** An edge camera reports each incident (ASSUMPTION: 60 s detection and clear delays, every incident detected). The features are:
+  - whether an incident is active on this approach;
+  - hops to the nearest active incident **downstream in the same direction** (queues spill back over several intersections);
+  - minutes since detection;
+  - minutes since a clear within the last 30 min (the queue still dissolving).
+
+**Evaluation.** The same rolling origins as §3 are used, with a daily refit and only data up to the origin. There are 54 events. 38 of them fall during, or up to 30 min after, a detected incident here or downstream.
+
+| Method | P ≥ | Precision | Recall | F1 | Onsets anticipated 15 min ahead |
+|---|---|---|---|---|---|
+| naive, Gaussian (§4.1) | 0.5 | 0.37 | 0.37 | 0.37 | 0/19 |
+| gbm, Gaussian (§4.1) | 0.5 | 0.36 | 0.07 | 0.12 | 0/19 |
+| classifier, **no** incident features | 0.5 | 0.50 | 0.15 | 0.23 | 0/19 |
+| **classifier + incident features** | 0.5 | **0.70** | 0.30 | **0.42** | 1/19 |
+| **classifier + incident features** | 0.3 | 0.57 | 0.37 | **0.45** | 2/19 |
+
+- **Effect of the incident features.** They raise F1 from 0.23 to 0.42 (from 0.12 for the Gaussian GBM). Precision is 0.70: 7 of 10 alerts are followed by heavy congestion.
+- **Onsets remain hard.** Anticipating the **onset** of a jam 15 min ahead stays rare (1–2 of 19). Most hits come once the queue is building or spilling back.
+- **Small sample.** There are only 54 events over 14 test days, so these figures are uncertain.
+
+**Online use.** `forecasting/online.py` runs the final classifier, fitted on all 28 days (`alerts/clf_inc.joblib`, local only), inside the synthetic-log scenarios. It emits `forecast_alert` events, which the LLM fact sheet turns into `forecast` facts (`docs/llm_agent.md`).
+- The 28-day training data contains **lane closures only**. Online, only `lane_blocked` detections therefore feed the incident features (ASSUMPTION).
+- Before this restriction, accident scenarios produced 35 alerts, and none of them was followed by an exceedance: a stopped car is passed in the other lane on this placeholder.
+- Online precision on the 20 synthetic scenarios: 32/56 verifiable alerts (57 %). For alerts after a lane closure it is 29/42.
+
+### 4.3 Supplementary: IZUM day-ahead counts (real data)
 
 This is **not a 15-min forecast**. It forecasts the next day's count in each of the 16 IZUM peak-window series that have ≥ 200 days of data, for every day of the last year (2025-10-24 to 2026-10-23, 3,112 scored forecasts). GBM features: last available count, same weekday (≤ 4 weeks back), 28-day mean, weekday, month and series id. The model is refitted every 30 days.
 
@@ -102,7 +134,7 @@ The weekly pattern dominates real day-to-day variation, which is consistent with
 - The main validation uses simulated detectors on a placeholder network, with demand calibrated only in its day-of-week and peak-ratio shape. It must be repeated on the real twin and on real detector or camera data (`edge/`, Nihat Efe).
 - The toy fixture's fixed-time plan is untuned, so its peak densities are higher than with a better controller.
 - 28 days is short. Seasonal-naive-week has only 2–3 previous weeks to draw on, and month or holiday effects are absent.
-- The alert threshold and error model are ASSUMPTIONS. Alert recall on incident-driven jams is low (§4.1).
+- The alert threshold and error model are ASSUMPTIONS. Incident-aware alerts (§4.2) depend on camera detections and were trained on lane closures only; stopped-vehicle accidents need their own data.
 - The IZUM day-ahead check covers different roads (the 3 arteries), not the pilot corridor.
 
 ## 6. Reproduce
@@ -111,4 +143,5 @@ The weekly pattern dominates real day-to-day variation, which is consistent with
 export IZUM_COUNTS_PATH=/path/to/izbb-izum-anaarter-arac-sayim-guncel.xlsx   # not committed
 python -m corridor_ai.forecasting.scenario --name toy_28d --jobs 10          # ~70 s, 28 days
 python -m corridor_ai.forecasting.backtest --data ai/runs/forecasting/toy_28d --izum   # ~25 s
+python -m corridor_ai.forecasting.alerts --data ai/runs/forecasting/toy_28d            # ~50 s
 ```

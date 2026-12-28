@@ -1,0 +1,12 @@
+# Morning peaks: paired comparison vs fixed-time and Webster. Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,controller,Controller,vs,dw,pw,ww,dt,pt,wt,n
+osm_corridor_v1_am_peak,1,webster,Webster,Fixed-time,-3.7527,0.193359,8,-1.3077,0.0195312,9,10
+osm_corridor_v1_am_peak,1,ippo_mean,IPPO (mean of 3 seeds),Fixed-time,1.58688,0.0839844,1,1.97071,0.00390625,1,10
+osm_corridor_v1_am_peak,1,dqn_mean,DQN (mean of 3 seeds),Fixed-time,-6.27415,0.0371094,7,-2.03184,0.0195312,8,10
+osm_corridor_v1_am_peak,1,ippo_mean,IPPO (mean of 3 seeds),Webster,5.54777,0.0644531,2,3.32186,0.00195312,0,10
+osm_corridor_v1_am_peak,1,dqn_mean,DQN (mean of 3 seeds),Webster,-2.61977,0.130859,8,-0.733728,0.193359,7,10
+osm_corridor_v1_am_peak_stress,1,webster,Webster,Fixed-time,-5.36702,0.160156,7,-1.83011,0.0488281,8,10
+osm_corridor_v1_am_peak_stress,1,ippo_mean,IPPO (mean of 3 seeds),Fixed-time,0.760016,1,5,1.44406,0.0371094,2,10
+osm_corridor_v1_am_peak_stress,1,dqn_mean,DQN (mean of 3 seeds),Fixed-time,-5.07107,0.0644531,8,-2.11039,0.00585938,9,10
+osm_corridor_v1_am_peak_stress,1,ippo_mean,IPPO (mean of 3 seeds),Webster,6.47452,0.0136719,1,3.3352,0.00390625,1,10
+osm_corridor_v1_am_peak_stress,1,dqn_mean,DQN (mean of 3 seeds),Webster,0.312728,1,5,-0.285514,0.492188,5,10

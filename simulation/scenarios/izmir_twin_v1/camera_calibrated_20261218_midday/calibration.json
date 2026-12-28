@@ -1,0 +1,229 @@
+{
+ "scenario": "camera_calibrated_20261218_midday",
+ "session": "20261218T0900Z_midday",
+ "start_local": "2026-12-18T12:00+03:00",
+ "hour_profile": "off_peak",
+ "camera_scale": 1.0,
+ "cordon_observed_scale": 0.5,
+ "edges": {
+  "1304275014": {
+   "measured_mean_vph": 344.3,
+   "target_mean_vph": 344.3,
+   "classes": {
+    "car": 57,
+    "bus": 1,
+    "light_commercial": 1
+   }
+  },
+  "634192220": {
+   "measured_mean_vph": 184.5,
+   "target_mean_vph": 184.5,
+   "classes": {
+    "bus": 1,
+    "car": 28,
+    "light_commercial": 1
+   }
+  }
+ },
+ "filled_bins": [
+  2
+ ],
+ "share_of_entering_demand_observed": 0.1004,
+ "geh_bins": 18,
+ "geh_share_below_5_vs_target": 0.389,
+ "geh_share_below_5_vs_measured": 0.389,
+ "geh_target_met": false,
+ "seeds": [
+  1000,
+  1001,
+  1002
+ ],
+ "rows": [
+  {
+   "seed": 1000,
+   "edge": "634192220",
+   "bin": 0,
+   "model_vph": 240.0,
+   "target_vph": 258.3,
+   "measured_vph": 258.3,
+   "geh_target": 1.16,
+   "geh_measured": 1.16
+  },
+  {
+   "seed": 1000,
+   "edge": "634192220",
+   "bin": 1,
+   "model_vph": 144.0,
+   "target_vph": 110.6,
+   "measured_vph": 110.6,
+   "geh_target": 2.96,
+   "geh_measured": 2.96
+  },
+  {
+   "seed": 1000,
+   "edge": "634192220",
+   "bin": 2,
+   "model_vph": 180.0,
+   "target_vph": 184.4,
+   "measured_vph": 184.4,
+   "geh_target": 0.33,
+   "geh_measured": 0.33
+  },
+  {
+   "seed": 1000,
+   "edge": "1304275014",
+   "bin": 0,
+   "model_vph": 1032.0,
+   "target_vph": 430.5,
+   "measured_vph": 430.5,
+   "geh_target": 22.24,
+   "geh_measured": 22.24
+  },
+  {
+   "seed": 1000,
+   "edge": "1304275014",
+   "bin": 1,
+   "model_vph": 984.0,
+   "target_vph": 258.2,
+   "measured_vph": 258.2,
+   "geh_target": 29.12,
+   "geh_measured": 29.12
+  },
+  {
+   "seed": 1000,
+   "edge": "1304275014",
+   "bin": 2,
+   "model_vph": 1056.0,
+   "target_vph": 344.4,
+   "measured_vph": 344.4,
+   "geh_target": 26.89,
+   "geh_measured": 26.89
+  },
+  {
+   "seed": 1001,
+   "edge": "634192220",
+   "bin": 0,
+   "model_vph": 228.0,
+   "target_vph": 258.3,
+   "measured_vph": 258.3,
+   "geh_target": 1.94,
+   "geh_measured": 1.94
+  },
+  {
+   "seed": 1001,
+   "edge": "634192220",
+   "bin": 1,
+   "model_vph": 120.0,
+   "target_vph": 110.6,
+   "measured_vph": 110.6,
+   "geh_target": 0.88,
+   "geh_measured": 0.88
+  },
+  {
+   "seed": 1001,
+   "edge": "634192220",
+   "bin": 2,
+   "model_vph": 108.0,
+   "target_vph": 184.4,
+   "measured_vph": 184.4,
+   "geh_target": 6.32,
+   "geh_measured": 6.32
+  },
+  {
+   "seed": 1001,
+   "edge": "1304275014",
+   "bin": 0,
+   "model_vph": 1068.0,
+   "target_vph": 430.5,
+   "measured_vph": 430.5,
+   "geh_target": 23.29,
+   "geh_measured": 23.29
+  },
+  {
+   "seed": 1001,
+   "edge": "1304275014",
+   "bin": 1,
+   "model_vph": 996.0,
+   "target_vph": 258.2,
+   "measured_vph": 258.2,
+   "geh_target": 29.46,
+   "geh_measured": 29.46
+  },
+  {
+   "seed": 1001,
+   "edge": "1304275014",
+   "bin": 2,
+   "model_vph": 1068.0,
+   "target_vph": 344.4,
+   "measured_vph": 344.4,
+   "geh_target": 27.23,
+   "geh_measured": 27.23
+  },
+  {
+   "seed": 1002,
+   "edge": "634192220",
+   "bin": 0,
+   "model_vph": 276.0,
+   "target_vph": 258.3,
+   "measured_vph": 258.3,
+   "geh_target": 1.08,
+   "geh_measured": 1.08
+  },
+  {
+   "seed": 1002,
+   "edge": "634192220",
+   "bin": 1,
+   "model_vph": 192.0,
+   "target_vph": 110.6,
+   "measured_vph": 110.6,
+   "geh_target": 6.62,
+   "geh_measured": 6.62
+  },
+  {
+   "seed": 1002,
+   "edge": "634192220",
+   "bin": 2,
+   "model_vph": 192.0,
+   "target_vph": 184.4,
+   "measured_vph": 184.4,
+   "geh_target": 0.55,
+   "geh_measured": 0.55
+  },
+  {
+   "seed": 1002,
+   "edge": "1304275014",
+   "bin": 0,
+   "model_vph": 828.0,
+   "target_vph": 430.5,
+   "measured_vph": 430.5,
+   "geh_target": 15.85,
+   "geh_measured": 15.85
+  },
+  {
+   "seed": 1002,
+   "edge": "1304275014",
+   "bin": 1,
+   "model_vph": 924.0,
+   "target_vph": 258.2,
+   "measured_vph": 258.2,
+   "geh_target": 27.39,
+   "geh_measured": 27.39
+  },
+  {
+   "seed": 1002,
+   "edge": "1304275014",
+   "bin": 2,
+   "model_vph": 864.0,
+   "target_vph": 344.4,
+   "measured_vph": 344.4,
+   "geh_target": 21.14,
+   "geh_measured": 21.14
+  }
+ ],
+ "assumptions": [
+  "measured flows imposed at scale 1 (cordon counts use observed_scale 0.5)",
+  "fixed vehicle mix; measured class shares reported, not imposed",
+  "unusable bins filled with the mean of the usable bins; warm-up takes the first bin",
+  "GEH on hourly rates of 5-min bins"
+ ]
+}

@@ -1,0 +1,14 @@
+# Fine-tuned izmir_v1 weights (edge/scripts/detection/train.py): model class -> project class.
+# The key is called `coco` for compatibility with configs/class_map.yaml; here it lists the
+# fine-tuned model's own class names.
+# A class is mapped (and so in model.supports) only if its recall on the held-out REAL-ONLY test
+# split is >= 0.6 (edge/reports/detection/REPORT.md):
+#   ambulance  recall 0.80 at conf 0.25 (94 test boxes)        -> supported
+#   fire_truck no training or test images (not in Open Images) -> NOT mapped, stays null
+coco:
+  car: car
+  bus: bus
+  light_commercial: light_commercial
+  motorcycle: motorcycle
+  ambulance: ambulance
+project: [car, bus, light_commercial, motorcycle, ambulance, fire_truck]

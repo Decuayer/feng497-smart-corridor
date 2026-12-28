@@ -1,0 +1,120 @@
+# Decisions by hand about single cameras. `import-cameras` applies them on top of the workbook,
+# so they survive a new version of it. Every mapping not listed stays a proposal from coordinates.
+version: 1
+reviewed_by: Demir
+reviewed_at: 2026-12-11
+source: contact sheet of probe round 2026-12-11_round1 (after sunset)
+cameras:
+  tekel-meydani:
+    note: road-facing, multi-lane approach with queues; good for counting. Alsancak Station's own camera.
+    verdict: counted
+    view_verified: true
+    # Mapping to alsancak_station and the ROI lanes (configs/roi/) verified by Demir against
+    # the SUMO network, 2026-12-14.
+    needs_manual_verification: false
+    # Approach and lanes are unknown until the ROI is drawn on a daytime picture.
+    approach: null
+  alsancak-gar:
+    note: no reply at 09:51 and 13:01 on 2026-12-24. Earlier picture - at the station, mostly plaza and haze. Proxy, low priority.
+    add_tags: [poor_view, low_priority]
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  basmane-kavsagi:
+    note: no reply at 13:01 on 2026-12-24.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  montro-meydani:
+    note: no reply at 13:01 on 2026-12-24.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  sair-esref-bulvari:
+    note: the server answered on 2026-12-24 that the channel is disabled.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  yesilyurt-kavsagi:
+    note: no reply at 09:51 and 13:01 on 2026-12-24.
+    verdict: offline_at_source
+    checked_at: 2026-12-24
+  gundogdu-meydani:
+    note: does not face the road; no inference.
+    add_tags: [not_road_facing]
+    enabled: false
+  9-eylul-meydani:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  cankaya:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  konak-pier:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  lozan-meydani:
+    note: the municipality's camera list has no open stream for it.
+    verdict: offline_at_source
+  # Snapshots of 2026-12-24, 09:50-09:53 (3 pictures per camera), looked at by Claude, not by a person.
+  cumhuriyet-meydani:
+    note: two arms of the junction at Cumhuriyet square and the road in front, 10 min on 2026-12-24. By hand on one minute of the right arm - 84 % of the vehicles found, total 21 % too high. A post office at the corner fixes the place (110 m on the map, 429 m from gumruk-borsa).
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  gumruk-borsa:
+    note: the municipality serves the picture of cumhuriyet-meydani under this name, so nothing here shows Konak Pier.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+    needs_manual_verification: true
+  kostence-koprusu-kavsagi:
+    note: both directions, 10 min on 2026-12-24. By hand on one minute of the direction away from the camera - 88 % of the vehicles found, total 3 % too high. Hazy.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  murselpasa-bulvari:
+    note: three carriageways, 10 min on 2026-12-24. By hand on one minute of two of them - 98 % of the vehicles found. No stop line close by, so no queues.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  altinyol:
+    note: both directions, 3 lanes each, 10 min on 2026-12-24. By hand on 51 s towards the camera - all vehicles found, total 6 % too high. The other direction is not checked by hand.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  yesildere-caddesi:
+    note: both directions, 10 min on 2026-12-24. Not checked by hand; 7 of 1,292 crossings against the lane.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  tepecik-kavsagi:
+    note: elevated road in both directions, 10 min on 2026-12-24. Vehicles in the slow queue hide each other - 255 of 839 crossings go against the lane, so its count is not used.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  marina-kavsagi:
+    note: a junction with the queue of a dual carriageway, 10 min on 2026-12-24, 3 pictures/s. By hand on 70 s of the road in front - 94 % of the vehicles found, total 13 % too high. Outside the simulated networks.
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  meslek-fabrikasi:
+    note: an elevated road and the street below it. Close vehicles are cut by the edge of the picture.
+    verdict: usable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  konak-dis-hastanesi:
+    note: the road in front (away from the camera) and both carriageways of the avenue, 10 min on 2026-12-24. By hand on 58 s of the road in front - 82 % found, total 27 % too high (some cars counted twice).
+    verdict: counted
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  esrefpasa:
+    note: a junction with street works; the lanes are not marked and most of the traffic is far away.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  kahramanlar-kapisi:
+    note: shows the exits of a roundabout behind a tree; no approach with a queue is in view.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude
+  2-kordon:
+    note: shows a pedestrian square and a building site, not a lane that can be counted.
+    verdict: unsuitable
+    checked_at: 2026-12-24
+    reviewed_by: Claude

@@ -207,3 +207,15 @@ def test_config_loads_and_rejects_unknown_keys():
     assert cfg.scenario.days > cfg.backtest.train_days
     with pytest.raises(ValueError, match="unknown"):
         _build(BacktestConfig, {"horizon": 3})
+
+
+def test_mae_change_has_an_interval_that_knows_when_nothing_changed():
+    from corridor_ai.forecasting.backtest import mae_change
+
+    rng = np.random.default_rng(1)
+    day, act = np.arange(364), rng.normal(1000, 50, 364)
+    base, good = act + rng.normal(0, 100, 364), act + rng.normal(0, 20, 364)
+    better = mae_change(act, good, base, day)
+    assert better["mae_change_pct"] < -60 and better["ci95"][1] < 0 and better["weeks"] == 52
+    same = mae_change(act, act + rng.normal(0, 100, 364), base, day)
+    assert same["ci95"][0] < 0 < same["ci95"][1]

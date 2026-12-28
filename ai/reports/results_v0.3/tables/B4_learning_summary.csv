@@ -1,0 +1,18 @@
+# Every training run: deterministic evaluation on fixed seed 999 at the start and at the end of training. Relative results on placeholder fixtures, not the real digital twin.
+Run,fixture,Algorithm,Training,Episodes,Horizon (s),w0,w5,w5min,w5max,r0,r5,Training wall time (min),safety
+302_osm_smoke_seed0,osm_corridor,IPPO,302 OSM smoke (40 ep),40,1800,56.8663,46.3445,45.4651,47.3947,-76.7773,-67.1718,4.18983,0
+301b_ippo_seed0,osm_corridor,IPPO,"301b IPPO, 30-min episodes",300,1800,56.8663,45.5945,43.345,47.8837,-76.7773,-36.3838,60.3443,0
+301b_ippo_seed1,osm_corridor,IPPO,"301b IPPO, 30-min episodes",300,1800,63.0616,45.4481,43.4451,47.2655,-97.0478,-35.45,59.4113,0
+301b_ippo_seed2,osm_corridor,IPPO,"301b IPPO, 30-min episodes",300,1800,51.005,45.3571,44.311,47.2192,-72.6464,-35.3875,59.4978,0
+301b_dqn_seed0,osm_corridor,DQN,"301b DQN, 30-min episodes",150,1800,48.1229,45.0027,42.1498,51.3622,-50.4763,-35.8972,28.944,0
+ippo1h_seed0,osm_corridor,IPPO,"IPPO, 1-h episodes",300,3600,84.2656,65.8489,56.1197,84.6445,-184.387,-106.216,42.776,0
+ippo1h_seed1,osm_corridor,IPPO,"IPPO, 1-h episodes",300,3600,64.7754,60.6488,53.8651,70.9644,-203.778,-88.5168,41.0098,0
+ippo1h_seed2,osm_corridor,IPPO,"IPPO, 1-h episodes",300,3600,96.2295,60.9806,53.8485,72.3966,-241.554,-92.882,40.944,0
+301a_smoke_seed0,toy_corridor,IPPO,301a smoke (20 ep),20,1800,23.9765,20.9259,17.2566,25.1575,-56.6401,-41.4059,0.682,0
+301b_ippo_seed0,toy_corridor,IPPO,"301b IPPO, 30-min episodes",300,1800,23.9765,16.753,14.9537,17.6736,-56.6401,-22.7741,15.1623,0
+301b_ippo_seed1,toy_corridor,IPPO,"301b IPPO, 30-min episodes",300,1800,23.9765,15.7776,14.789,16.4048,-56.6401,-21.2822,14.9618,0
+301b_ippo_seed2,toy_corridor,IPPO,"301b IPPO, 30-min episodes",300,1800,23.9765,16.2389,15.0991,17.8147,-56.6401,-21.9188,14.947,0
+301b_dqn_seed0,toy_corridor,DQN,"301b DQN, 30-min episodes",150,1800,16.3977,15.1729,14.7249,15.7605,-25.5947,-21.4517,15.0883,0
+ippo1h_seed0,toy_corridor,IPPO,"IPPO, 1-h episodes",300,3600,25.8827,16.2585,15.9701,16.5325,-120.899,-44.5344,8.79367,0
+ippo1h_seed1,toy_corridor,IPPO,"IPPO, 1-h episodes",300,3600,24.5318,15.9774,15.6391,16.2419,-104.283,-42.7998,8.59333,0
+ippo1h_seed2,toy_corridor,IPPO,"IPPO, 1-h episodes",300,3600,24.7202,16.1335,15.4229,16.574,-103.203,-43.4386,8.58133,0

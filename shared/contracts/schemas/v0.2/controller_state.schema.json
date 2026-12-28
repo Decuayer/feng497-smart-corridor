@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:controller_state:0.2.0",
+  "title": "ControllerState",
+  "description": "DRAFT v0.2.0. What the controller really shows. DRAFT owner: Tolga Uçar. Topic control/{intersection_id}/state, QoS 1, retained: on every change and at least every 5 s.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "intersection_id",
+    "mode",
+    "stage"
+  ],
+  "properties": {
+    "intersection_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,47}$",
+      "description": "An id from intersections.yaml. The pattern only checks the form: receivers must also check that the id is in the registry."
+    },
+    "mode": {
+      "enum": [
+        "remote",
+        "local_webster",
+        "flashing_yellow",
+        "lockout"
+      ],
+      "description": "remote = follows commands; local_webster = link lost; flashing_yellow = watchdog fallback; lockout = interlock tripped."
+    },
+    "stage": {
+      "enum": [
+        "green",
+        "yellow",
+        "all_red",
+        "flashing_yellow",
+        "dark"
+      ]
+    },
+    "phase_id": {
+      "type": "string",
+      "pattern": "^P[1-9][0-9]?$",
+      "description": "Current green, or the next one during yellow / all-red."
+    },
+    "stage_elapsed_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "last_command": {
+      "title": "CommandResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command_id",
+        "result"
+      ],
+      "properties": {
+        "command_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "result": {
+          "enum": [
+            "accepted",
+            "applied",
+            "rejected",
+            "expired"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "interlock_tripped": {
+      "type": "boolean",
+      "default": false
+    },
+    "watchdog_ok": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

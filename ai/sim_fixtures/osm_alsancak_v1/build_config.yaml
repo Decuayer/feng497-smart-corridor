@@ -1,0 +1,149 @@
+# =====================================================================
+# Build configuration for the PLACEHOLDER fixture osm_alsancak_v1.
+# Rebuild everything from the raw OSM extract with:
+#   python ai/scripts/build_osm_v1.py --config ai/sim_fixtures/osm_alsancak_v1/build_config.yaml
+# Not the real digital twin (owned by Öykü Doğa Dabak in simulation/).
+# Map data © OpenStreetMap contributors, ODbL 1.0.
+# =====================================================================
+
+osm:
+  # pilot bbox 38.4150-38.4410 N, 27.1250-27.1550 E plus ~300 m margin
+  bbox: {west: 27.1216, south: 38.4123, east: 27.1584, north: 38.4437}
+  file: data/raw/osm/alsancak_v1/alsancak_v1_bbox.osm.xml.gz   # repo-relative, gitignored
+  sha256: 87cd45a0441c584de9efbf916f477b0994ece5a937282f7809a936af7f2b8b48
+  osm_base: "2026-12-10T10:29:21Z"   # Overpass data timestamp of the extract above
+  downloaded: "2026-12-10T10:32:30Z"
+
+# Untagged urban arterials: 50 km/h (general urban limit in Turkey, ASSUMPTION).
+# OSM maxspeed tags always win (netconvert uses them over the type speed).
+urban_speed:
+  kmh: 50
+  types: [trunk, trunk_link, primary, primary_link, secondary, secondary_link,
+          tertiary, tertiary_link]
+
+netconvert:
+  # Stage 1: OSM -> network. Every option checked against `netconvert --help` (SUMO 1.28).
+  keep-edges.by-type: [highway.trunk, highway.trunk_link, highway.primary, highway.primary_link,
+                       highway.secondary, highway.secondary_link, highway.tertiary,
+                       highway.tertiary_link, highway.unclassified, highway.residential]
+  keep-edges.by-vclass: [passenger]
+  remove-edges.isolated: true
+  osm.turn-lanes: true
+  osm.lane-access: true
+  geometry.remove: true
+  junctions.join: true
+  junctions.join-dist: 10     # tuned: 10 / 15 / 20 compared; 10 gives the fewest <2 m multi-lane edges
+  junctions.corner-detail: 5
+  roundabouts.guess: true
+  ramps.guess: true
+  no-turnarounds.except-deadend: true
+  tls.guess-signals: true
+  tls.guess-signals.dist: 25
+  tls.join: true
+  tls.join-dist: 25
+  tls.discard-simple: true
+  tls.default-type: static
+  tls.layout: opposites
+  tls.yellow.time: 3          # project limits (CLAUDE.md): yellow 3 s, all-red 1 s,
+  tls.allred.time: 1          # min green 10 s, max green 60 s
+  tls.min-dur: 10
+  tls.left-green.time: 10     # protected-left phases are at least min green
+  output.street-names: true
+  output.original-names: true
+
+tls_rules:
+  # Separate controllers whose signalised nodes are closer than this become one
+  # joined controller (one controller per physical intersection).
+  merge_within_m: 25
+  # Nodes linked to a pilot or signalised junction by an edge shorter than this are
+  # joined into it (a queue cannot fit on such a link; v0's 0.1 m edge caused 56
+  # wrong-lane teleports). Applied repeatedly to netconvert's + the manual joins.
+  absorb_short_links_m: 10
+  # Lights with a single green phase (e.g. mid-block pedestrian signals; no
+  # pedestrians are simulated) control no conflicting vehicle streams: unset them.
+  unset_single_phase: true
+  # Phase plans of EVERY light are rebuilt from the distinct green states:
+  # green (clamped to [min, max]) -> yellow 3 s -> all-red 1 s, as the PhaseMachine shows.
+  # A green state is a near-duplicate if its green links are a subset of another
+  # state's green links and the two differ by at most this many links; it is dropped.
+  near_duplicate_max_links: 2
+  # Phase synthesis by approach groups (corridor_ai.netbuild.synth): used for a light
+  # when it needs fewer green phases than netconvert's plan (e.g. large joined
+  # junctions), with the cycle split equally between its greens.
+  synthesis: {enabled: true, cycle_s: 90}
+  green_s: {min: 10, max: 60}
+
+# The six named contract intersections (reporting/KPI points in every control mode).
+# `seed` = OSM node ids inside the joined junction (see patches/nodes.nod.xml).
+# alsancak_station (A1) and konak_pier (K1) chosen at checkpoint 1: DRAFT for Öykü.
+pilot:
+  alsancak_station: {seed: ["1080419133", "1080419144"], name: "Şair Eşref Blv. × Talatpaşa Blv."}
+  lozan: {seed: ["1886774622", "1886774641"], name: "Lozan Meydanı"}
+  montro: {seed: ["13283235321", "71240389"], name: "Montrö Meydanı"}
+  basmane: {seed: ["14455445", "14456558"], name: "9 Eylül Meydanı (Basmane)"}
+  cankaya: {seed: ["12610689253", "2503083465"], name: "Gazi Blv. × Şair Eşref Blv. (Çankaya)"}
+  konak_pier: {seed: ["14456360", "255783303"], name: "Gazi Blv. × Cumhuriyet Blv."}
+
+corridor:
+  # Each route passes its lights in the given order. The route search weights edge
+  # length by road class so it follows the arterials, never passes through a pilot
+  # junction other than the next one, and fails the build on repeated edges (loops).
+  # Gazi Blv. is one-way westbound (Basmane -> Çankaya -> Konak), so the northbound
+  # route reaches Basmane via Fevzi Paşa Blv. (see the build report for the streets).
+  routes:
+    alsancak_to_konak:
+      order: [alsancak_station, lozan, montro, basmane, cankaya, konak_pier]
+    konak_to_alsancak:
+      order: [konak_pier, cankaya, basmane, montro, lozan, alsancak_station]
+  kpi_route: konak_to_alsancak
+  class_weight: {trunk: 1.0, primary: 1.0, secondary: 1.0, trunk_link: 1.5, primary_link: 1.5,
+                 secondary_link: 1.5, tertiary: 2.0, tertiary_link: 2.0, default: 5.0}
+
+patches:
+  nodes: patches/nodes.nod.xml
+  edges: null
+  connections: null
+  tllogic: null   # manual program overrides (loaded after the generated plans)
+
+outputs:
+  net: osm.net.xml.gz
+  corridor: corridor.yaml
+  generated_dir: generated      # tls_assign.nod.xml, tllogic.tll.xml, build_report.md (committed)
+  work_dir: runs/_cache/build_osm_v1   # ai-relative, gitignored intermediates
+
+# PLACEHOLDER demand (not Öykü's O/D). Scale 1.0 ≈ v0's level so v0 and v1 compare:
+# v0 had 2304 random background trips/h (randomTrips, seed 42) + corridor_od flows.
+demand:
+  background:
+    out: osm.passenger.trips.xml
+    randomTrips: {seed: 42, begin: 0, end: 3600, insertion-rate: 2305, fringe-factor: 5,
+                  lanes: true, min-distance: 300, min-distance.fringe: 10,
+                  allow-fringe.min-length: 1000, vehicle-class: passenger, vclass: passenger,
+                  prefix: veh, remove-loops: true, validate: true}
+  # IZUM-calibrated morning-peak scenarios: background trips + a routeSampler top-up
+  # so the count edges carry the IZUM median of one AM hour (all dates). Morning
+  # only: IZUM counts each Cumhuriyet direction in one peak; no evening counts
+  # exist for these directions (LIMITATION). Station location is not published, so
+  # the direction -> edge mapping is an ASSUMPTION: "Fevzipaşa" = Fevzi Paşa Blv.
+  # eastbound (one-way, 4 lanes), "Alsancak" = Cumhuriyet Blv. northbound on its
+  # continuous chain (1557925054#2; the 9381802#* piece near Konak is a stub that
+  # turns into Akdeniz Cd.); "Marina" is not mapped (no unambiguous edge).
+  calibrated:
+    am_peak_calibrated:     # the normal calibrated scenario
+      label: AM peak 07:30-08:30 (IZUM-calibrated)
+      out: osm.am_peak.rou.xml
+      prefix: am
+      izum: {artery: Cumhuriyet Bulvarı, window: "07:30-08:30"}
+      edges: {Fevzipaşa: "649742760#0", Alsancak: "1557925054#2"}
+      # candidate routes: fastest boundary-to-boundary paths on these road types (+ *_link)
+      candidates: {road_types: [trunk, primary, secondary, tertiary]}
+      seed: 42
+    am_peak_stress:         # STRESS TEST: the busiest hour; oversaturates this network
+      label: STRESS TEST - AM peak 08:30-09:30 (IZUM-calibrated, oversaturated)
+      out: osm.am_peak_stress.rou.xml
+      prefix: amx
+      izum: {artery: Cumhuriyet Bulvarı, window: "08:30-09:30"}
+      edges: {Fevzipaşa: "649742760#0", Alsancak: "1557925054#2"}
+      # candidate routes: fastest boundary-to-boundary paths on these road types (+ *_link)
+      candidates: {road_types: [trunk, primary, secondary, tertiary]}
+      seed: 42

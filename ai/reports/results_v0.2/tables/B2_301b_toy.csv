@@ -1,0 +1,14 @@
+# 301b: all traffic metrics per controller and demand (toy_corridor, 10 seeds, 30 min). Relative results on placeholder fixtures, not the real digital twin.
+fixture,scale,controller,Controller,group,n,mean_waiting_time_s,mean_waiting_time_s_ci,mean_travel_time_s,mean_travel_time_s_ci,mean_time_loss_s,mean_time_loss_s_ci,mean_stops,mean_stops_ci,co2_g_per_km,co2_g_per_km_ci,arrived,arrived_ci,unfinished,unfinished_ci,teleports,teleports_ci
+toy_corridor,0.7,fixed_time,Fixed-time,toy_corridor@0.7,10,93.0864,2.52816,260.204,5.42323,126.678,3.42592,3.00353,0.0787383,282.994,1.67333,827.1,20.0284,152.9,13.214,0,0
+toy_corridor,0.7,webster,Webster,toy_corridor@0.7,10,13.453,0.38982,172.502,2.22247,34.0404,0.800961,1.57704,0.0572476,194.579,1.38713,881.6,18.0318,98.4,6.29261,0,0
+toy_corridor,0.7,ippo_mean,IPPO (mean of 3 seeds),toy_corridor@0.7,10,14.5993,0.268826,174.401,2.31382,35.9139,0.495213,1.66886,0.0257918,196.95,0.373624,879.367,18.3904,100.633,7.25655,0,0
+toy_corridor,0.7,dqn_s0,DQN,toy_corridor@0.7,10,13.4127,0.324987,172.896,2.36228,34.3409,0.714802,1.65227,0.0367076,195.365,0.965198,881.3,17.8857,98.7,7.00944,0,0
+toy_corridor,1,fixed_time,Fixed-time,toy_corridor@1.0,10,97.808,2.12995,268.896,4.57429,136.557,3.17399,3.25885,0.0742447,294.886,1.93359,1163.4,15.31,236.2,6.35197,0,0
+toy_corridor,1,webster,Webster,toy_corridor@1.0,10,14.9138,0.770156,176.051,3.25625,38.2,1.95603,1.66584,0.112144,200.123,2.4923,1251.3,17.8028,148.3,6.52201,0,0
+toy_corridor,1,ippo_mean,IPPO (mean of 3 seeds),toy_corridor@1.0,10,16.2279,0.445026,178.817,2.59545,41.0188,1.03766,1.85525,0.0468347,204.035,0.825666,1248.77,19.1281,150.833,7.91276,0,0
+toy_corridor,1,dqn_s0,DQN,toy_corridor@1.0,10,15.3815,0.379509,177.395,2.32199,39.5031,0.822981,1.79692,0.0464577,202.095,0.629847,1247.8,18.2125,151.8,6.22539,0,0
+toy_corridor,1.5,fixed_time,Fixed-time,toy_corridor@1.5,10,127.537,8.87702,314.755,13.1778,187.003,13.8365,4.50878,0.37998,347.856,13.8365,1664.8,19.2536,442.2,31.3903,0,0
+toy_corridor,1.5,webster,Webster,toy_corridor@1.5,10,24.8546,1.22565,192.742,2.65715,56.0468,2.19417,2.21885,0.0995007,219.417,2.27832,1859.2,32.3009,247.8,17.802,0,0
+toy_corridor,1.5,ippo_mean,IPPO (mean of 3 seeds),toy_corridor@1.5,10,25.0245,1.76369,197.903,4.46311,61.6263,3.79615,2.76198,0.188268,228.903,3.76339,1850.67,26.7374,256.333,18.8928,0,0
+toy_corridor,1.5,dqn_s0,DQN,toy_corridor@1.5,10,23.3485,1.3103,193.885,3.30814,57.3861,2.74236,2.5314,0.123826,223.501,2.68209,1856.6,27.3986,250.4,19.6668,0,0

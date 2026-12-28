@@ -107,6 +107,20 @@ data/processed/*
 !docs/**/*.png
 !docs/**/*.jpg
 !docs/**/*.svg
+# Generated charts of reports (plots only: camera frames and images never go into git)
+!simulation/validation/figures/*.png
+!ai/reports/**/figures/*.png
+!edge/reports/detection/figures/*.png
+!presentation/figures/*.png
+!presentation/figures/*.svg
+!presentation/tables/*.csv
+!presentation/*.pptx
+!docs/delivery/*.docx
+!presentation/*.docx
+# Launcher icons and launch images of the mobile app (drawn by mobile/tool/make_icons.py)
+!mobile/android/app/src/main/res/mipmap-*/ic_launcher.png
+!mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png
+!mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/*.png
 
 # ---------- OS / IDE ----------
 .DS_Store
@@ -124,3 +138,20 @@ desktop.ini
 /prompts/
 # Archived, superseded or local-only artefacts
 /_local/
+
+# --- edge (live vision) ---
+# Stream URLs: the stream licence is unconfirmed (see edge/README.md)
+edge/configs/cameras.local.yaml
+# Cameras this machine found disabled or silent
+edge/configs/camera_state.local.yaml
+# Raw probe results stay local; only the small summaries are committed
+edge/reports/probe/raw/
+!edge/reports/probe/summary_*.csv
+!edge/reports/pilot_candidates/candidates.csv
+# --- end edge (live vision) ---
+
+# Generated demo data (simulation output: replay, green wave, results copy)
+dashboard/public/data/
+
+# Generated animations of the presentation (make presentation)
+presentation/video/*.gif

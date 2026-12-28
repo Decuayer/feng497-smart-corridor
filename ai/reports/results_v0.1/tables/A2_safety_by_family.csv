@@ -1,0 +1,21 @@
+# Safety violations and drift in every experiment family. Relative results on placeholder fixtures, not the real digital twin.
+Family,tr,Runs,Safety violations,Drift (mismatches),Source
+301a smoke training (episodes),301a deneme eğitimi (bölüm),20,0,0,ai/runs/ppo_ippo/toy_corridor/301a_*
+"301a evaluation (toy, 1.0)","301a değerlendirme (toy, 1.0)",30,0,0,ai/runs/eval/toy_corridor/301a_smoke
+302 OSM smoke training (episodes),302 OSM deneme eğitimi (bölüm),40,0,0,ai/runs/ppo_ippo/osm_corridor/302_*
+"301b training, IPPO 6 runs + DQN 2 runs (episodes)","301b eğitimi, IPPO 6 + DQN 2 koşu (bölüm)",2100,0,0,"ai/runs/{ppo_ippo,dqn}/*/301b_*"
+301b evaluation (2 fixtures × 3 demands × 6 controllers × 10 seeds),301b değerlendirme (2 fikstür × 3 talep × 6 kontrolcü × 10 tohum),360,0,0,ai/runs/eval/*/301b_final
+"301b 1-h horizon diagnostic (OSM, 1.0)","301b 1 sa ufuk tanılaması (OSM, 1.0)",50,0,0,ai/runs/eval/osm_corridor/301b_horizon3600
+Webster saturation-flow sweep,Webster doygunluk akımı taraması,200,0,0,ai/runs/eval/webster_sensitivity
+IPPO 1-h training (episodes),IPPO 1 sa eğitimi (bölüm),1800,0,0,ai/runs/ppo_ippo/*/ippo1h_*
+IPPO 1-h evaluation (1-h horizon),IPPO 1 sa değerlendirme (1 sa ufuk),540,0,0,ai/runs/eval/*/ippo1h_final
+"302 acceptance (first run, no hold budget)","302 kabul (ilk koşu, tutma bütçesiz)",120,0,0,"ai/runs/emergency/osm_corridor, ai/runs/emergency/toy_corridor"
+302 acceptance,302 kabul,120,0,0,"ai/runs/emergency/osm_corridor, ai/runs/emergency/toy_corridor"
+302 rerun matrix (guard on),302 yeniden koşu matrisi (koruma açık),596,0,0,"ai/runs/emergency/osm_corridor/302r_noyield, ai/runs/emergency/osm_corridor/302r_yield, ai/runs/emergency/toy_corridor/302r_noyield, ai/runs/emergency/toy_corridor/302r_yield"
+"302 rerun, guard off (OSM)","302 yeniden koşu, koruma kapalı (OSM)",80,0,0,"ai/runs/emergency/osm_corridor/302r_noyield_guard_off, ai/runs/emergency/osm_corridor/302r_yield_guard_off"
+302 empty-corridor ceiling,302 boş koridor tavanı,24,0,0,"ai/runs/emergency/osm_corridor/302r_noyield, ai/runs/emergency/osm_corridor/302r_yield, ai/runs/emergency/toy_corridor/302r_noyield, ai/runs/emergency/toy_corridor/302r_yield"
+"302 debug seeds (guard, exit variants, timing)",302 hata ayıklama tohumları,336,0,0,"ai/runs/emergency/osm_corridor, ai/runs/emergency/osm_corridor/debug_exit_lookahead, ai/runs/emergency/osm_corridor/debug_exit_none, ai/runs/emergency/osm_corridor/debug_guard_false, ai/runs/emergency/osm_corridor/debug_guard_true, ai/runs/emergency/toy_corridor, ai/runs/emergency/toy_corridor/debug_toy_guard_off, ai/runs/emergency/toy_corridor/debug_toy_guard_on"
+303 simulated detector days,303 simüle dedektör günleri,28,0,0,ai/runs/forecasting/toy_28d/manifest_day*.json
+303 synthetic log scenarios (synthetic_v1),303 sentetik log senaryoları (synthetic_v1),20,0,0,ai/runs/decision_support/synthetic_v1/scenario_*/manifest.json
+303 synthetic log scenarios (synthetic_v2),303 sentetik log senaryoları (synthetic_v2),20,0,0,ai/runs/decision_support/synthetic_v2/scenario_*/manifest.json
+Total,Toplam,6484,0,0,

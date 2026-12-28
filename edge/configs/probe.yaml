@@ -1,0 +1,24 @@
+# Settings of `python -m corridor_edge probe`. Missing keys use the defaults in
+# src/corridor_edge/probe/models.py.
+# The probe always uses ONE connection: with four, the camera server dropped every stream.
+pause_s: 5                # between two cameras
+min_round_gap_s: 3600     # at most one round per hour, over all runs
+budget_s: 40              # hard limit per camera
+observe_s: 10             # watch time after the first frame
+freeze_static_s: 8        # no change for this long = suspected freeze
+freeze_eps: 0.5           # mean grey-level difference (0..255) that counts as a change; uncalibrated
+confirm_max_age_s: 9000   # a flag from an older round confirms nothing
+min_fps: 2                # slower = DEGRADED
+min_height: 240           # smaller = DEGRADED
+max_decode_error_ratio: 0.2
+reference_id: tekel-meydani   # checked right after a camera fails, to tell camera from server
+stop_cameras: 2             # server-type failures on this many cameras ...
+stop_window_s: 300          # ... within this time stop the run
+stop_after_rate_limited: 3  # HTTP 429 on this many cameras stops the whole run
+stream:
+  connect_timeout_s: 5
+  response_timeout_s: 20
+  slow_reply_s: 10        # empty reply after this long = camera unreachable, sooner = server trouble
+  first_frame_timeout_s: 8
+  inter_frame_timeout_s: 10
+  max_part_bytes: 5000000

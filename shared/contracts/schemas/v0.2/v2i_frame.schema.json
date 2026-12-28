@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:v2i_frame:0.2.0",
+  "title": "V2iFrame",
+  "description": "DRAFT v0.2.0. Content of v2i_emergency_raw.frame. Not a message of its own. DRAFT owner: Tolga Uçar (a compact binary form for LoRa may replace the JSON).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "vehicle_id",
+    "vehicle_type",
+    "request_type",
+    "issued_at",
+    "counter"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "One per emergency trip."
+    },
+    "vehicle_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "vehicle_type": {
+      "enum": [
+        "ambulance",
+        "fire_truck"
+      ]
+    },
+    "request_type": {
+      "enum": [
+        "request",
+        "update",
+        "cancel"
+      ]
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "1 = highest."
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Transponder UTC time. Frames older than the accepted window are rejected."
+    },
+    "counter": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Strictly increasing per vehicle (replay protection)."
+    },
+    "position": {
+      "type": "object",
+      "title": "Position",
+      "additionalProperties": false,
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "speed_mps": {
+      "type": "number",
+      "minimum": 0
+    },
+    "heading_deg": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 360
+    },
+    "route_intersection_ids": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{2,47}$",
+        "description": "An id from intersections.yaml. The pattern only checks the form: receivers must also check that the id is in the registry."
+      }
+    }
+  }
+}

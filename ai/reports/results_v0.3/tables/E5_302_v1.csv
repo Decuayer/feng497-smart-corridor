@@ -1,0 +1,34 @@
+# 302 on osm_corridor_v1: EV transit, recovery, gridlocks and safety. Relative results on placeholder fixtures, not the real digital twin.
+variant,lights,label,scale,pairs,scenario_seeds,evs,base_median_s,pre_median_s,improvement_median_pct,improvement_mean_pct,p,meets_50,releases,recovered_share_pct,recovered_six_pct,censored,recovery_median_s,recovery_p90_s,non_ev_travel_delta_pct,non_ev_waiting_delta_pct,gridlocked_base,gridlocked_pre,induced_gridlocks,safety_violations,drift,Controller,group
+noyield,six,fixed_time,1,10,10,100,540,450.5,16.5741,15.1967,0.00195312,False,631,80.5071,80.5071,113,0,100.3,-0.895415,-2.47471,0,0,0,0,0,Fixed-time,noyieldsix1.0
+noyield,six,webster,1,10,10,100,486.5,450,7.50257,7.11214,0.00195312,False,640,91.875,91.875,50,0,65,0.437283,3.03295,0,0,0,0,0,Webster,noyieldsix1.0
+noyield,six,dqn,1,30,10,300,464,440,5.17241,4.79707,0.00195312,False,1920,96.7188,96.7188,61,0,46,0.286274,2.32285,0,0,0,0,0,DQN (3 seeds pooled),noyieldsix1.0
+noyield,six,ippo,1,30,10,300,469,438.5,6.5032,5.69602,0.00195312,False,1933,95.6544,95.6544,82,0,52,0.429206,3.0992,0,0,0,0,0,IPPO (3 seeds pooled),noyieldsix1.0
+noyield,six,fixed_time,1.5,10,10,100,654,537.5,17.8135,20.008,0.00195312,False,726,56.8871,56.8871,299,22,128.4,-4.11641,-8.34441,1,0,0,0,0,Fixed-time,noyieldsix1.5
+noyield,six,webster,1.5,10,10,100,619,537,13.2472,16.5558,0.00195312,False,734,65.8038,65.8038,236,0,104.6,-3.72322,-8.10924,1,0,0,0,0,Webster,noyieldsix1.5
+noyield,six,dqn,1.5,30,10,300,561.5,534,4.8976,5.48455,0.00390625,False,2137,80.4867,80.4867,393,8,90,0.892295,3.96312,0,0,0,0,0,DQN (3 seeds pooled),noyieldsix1.5
+noyield,six,ippo,1.5,30,10,300,571,530,7.18039,7.21966,0.00195312,False,2191,77.9553,77.9553,443,3,99,1.21084,4.80411,0,0,0,0,0,IPPO (3 seeds pooled),noyieldsix1.5
+noyield,corridor,fixed_time,1,10,10,100,540,356.5,33.9815,33.4031,0.00195312,False,1100,89.3636,81.8333,102,0,74,-3.33095,-12.9331,0,0,0,0,0,Fixed-time,noyieldcorridor1.0
+noyield,corridor,webster,1,10,10,100,486.5,360,26.0021,25.6107,0.00195312,False,1101,96.1853,95.1747,35,0,69,-1.82043,-9.68212,0,0,0,0,0,Webster,noyieldcorridor1.0
+noyield,corridor,dqn,1,30,10,300,464,359,22.6293,22.627,0.00195312,False,3302,97.5772,98.3907,76,0,58,-1.6288,-10.3824,0,0,0,0,0,DQN (3 seeds pooled),noyieldcorridor1.0
+noyield,corridor,ippo,1,30,10,300,469,363,22.6013,22.5904,0.00195312,False,3303,97.033,97.4487,89,0,61,-1.50793,-9.7161,0,0,0,0,0,IPPO (3 seeds pooled),noyieldcorridor1.0
+noyield,corridor,fixed_time,1.5,10,10,100,654,403.5,38.3028,38.45,0.00195312,False,1139,74.7147,59.9684,267,0,100,-5.66407,-14.3063,1,0,0,0,0,Fixed-time,noyieldcorridor1.5
+noyield,corridor,webster,1.5,10,10,100,619,424,31.5024,33.3318,0.00195312,False,1150,78.1739,69.0513,225,0,83,-4.72817,-11.9433,1,0,0,0,0,Webster,noyieldcorridor1.5
+noyield,corridor,dqn,1.5,30,10,300,561.5,411.5,26.7142,27.1013,0.00195312,False,3361,89.0509,88.2035,324,0,79,-1.8769,-7.49498,0,0,0,0,0,DQN (3 seeds pooled),noyieldcorridor1.5
+noyield,corridor,ippo,1.5,30,10,300,571,415,27.3205,27.5805,0.00195312,False,3381,88.7607,85.5467,335,0,79,-1.56275,-6.75951,0,0,0,0,0,IPPO (3 seeds pooled),noyieldcorridor1.5
+yield,six,fixed_time,1,10,10,100,444.5,388,12.7109,12.0457,0.00195312,False,625,78.56,78.56,125,11.5,110.1,-1.65641,-5.5521,0,0,0,0,0,Fixed-time,yieldsix1.0
+yield,six,webster,1,10,10,100,406.5,388,4.55105,4.02958,0.00390625,False,622,91.6399,91.6399,49,0,69.8,0.986268,5.57928,0,0,0,0,0,Webster,yieldsix1.0
+yield,six,dqn,1,30,10,300,393,388,1.27226,3.03748,0.00195312,False,1864,96.7275,96.7275,57,0,49,0.125747,1.25242,0,0,0,0,0,DQN (3 seeds pooled),yieldsix1.0
+yield,six,ippo,1,28,10,280,392,382,2.55102,2.69758,0.0136719,False,1736,96.3134,96.3134,59,0,55,0.348699,2.70986,0,0,0,0,0,IPPO (3 seeds pooled),yieldsix1.0
+yield,six,fixed_time,1.5,9,9,90,535,451.5,15.6075,19.7025,0.0078125,False,610,57.377,57.377,240,29.5,151.1,-6.51137,-16.0248,1,0,0,0,0,Fixed-time,yieldsix1.5
+yield,six,webster,1.5,10,10,100,488.5,459.5,5.93654,11.0878,0.00390625,False,687,69.4323,69.4323,200,0,106,-6.16412,-15.2736,0,0,0,0,0,Webster,yieldsix1.5
+yield,six,dqn,1.5,27,10,270,455.5,449,1.427,2.12786,0.160156,False,1823,80.6912,80.6912,329,6,100,1.36329,5.60713,0,0,0,0,0,DQN (3 seeds pooled),yieldsix1.5
+yield,six,ippo,1.5,29,10,290,467.5,448,4.17112,7.36001,0.00390625,False,1991,77.1974,77.1974,420,7,94,0.320063,0.275063,0,0,0,0,0,IPPO (3 seeds pooled),yieldsix1.5
+yield,corridor,fixed_time,1,10,10,100,444.5,333,25.0844,25.6059,0.00195312,False,1103,87.4887,78.1095,118,0,78,-3.59626,-13.901,0,0,0,0,0,Fixed-time,yieldcorridor1.0
+yield,corridor,webster,1,9,9,90,406.5,341.5,15.9902,16.1782,0.00390625,False,990,96.0606,95.7407,36,0,71.7,-1.1316,-6.61834,0,0,0,0,0,Webster,yieldcorridor1.0
+yield,corridor,dqn,1,29,10,290,393,340,13.486,15.7304,0.00195312,False,3190,96.5517,98.5057,99,0,60,-1.92538,-11.9586,0,0,0,0,0,DQN (3 seeds pooled),yieldcorridor1.0
+yield,corridor,ippo,1,28,10,280,392,338,13.7755,14.9108,0.00195312,False,3081,96.7218,97.3825,93,0,64,-1.50289,-9.65916,0,0,0,0,0,IPPO (3 seeds pooled),yieldcorridor1.0
+yield,corridor,fixed_time,1.5,10,10,100,537.5,374,30.4186,33.7004,0.00195312,False,1125,73.6889,59.0323,268,0,116.8,-7.31788,-18.6516,1,0,0,0,0,Fixed-time,yieldcorridor1.5
+yield,corridor,webster,1.5,10,10,100,488.5,373,23.6438,26.8286,0.00195312,False,1120,81.4286,73.7439,182,0,104,-6.87698,-17.5642,0,0,0,0,0,Webster,yieldcorridor1.5
+yield,corridor,dqn,1.5,27,10,270,454.5,369,18.8119,19.0645,0.00195312,False,3016,87.5663,86.0591,318,0,86,-2.43026,-9.53768,0,0,0,0,0,DQN (3 seeds pooled),yieldcorridor1.5
+yield,corridor,ippo,1.5,29,10,290,469,369,21.322,23.0958,0.00195312,False,3254,86.1709,82.8029,401,0,83.8,-3.23126,-13.2109,0,0,0,0,0,IPPO (3 seeds pooled),yieldcorridor1.5

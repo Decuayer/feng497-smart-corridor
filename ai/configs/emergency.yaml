@@ -4,6 +4,7 @@ sim:
   horizon_s: 3600
 emergency:
   enabled: true
+  preempt_lights: controlled  # controlled | six | corridor | network (lights of the green wave)
   lookahead: 2
   startup_lost_s: 2.0
   saturation_headway_s: 2.0

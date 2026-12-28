@@ -1,0 +1,65 @@
+{
+  "since": "2024-01-01",
+  "profile": {
+    "artery": "Anadolu Caddesi",
+    "method": "daily totals of normal and reversible lanes",
+    "am_vph": 6783.2,
+    "pm_vph": 5771.0,
+    "off_peak_vph": 5449.0,
+    "n_days": {
+      "am": [
+        656,
+        657
+      ],
+      "pm": 640,
+      "off_peak": 383
+    },
+    "ratio": {
+      "am": 1.0,
+      "pm": 0.851,
+      "off_peak": 0.803
+    }
+  },
+  "points": {
+    "cumhuriyet_fevzipasa": {
+      "edge": "649742760#0",
+      "artery": "Cumhuriyet Bulvarı",
+      "direction": "Fevzipaşa",
+      "n_days": 738,
+      "am_iqr": [
+        3207.8,
+        3914.0
+      ],
+      "vph": {
+        "am": 3462.0,
+        "pm": 2946.2,
+        "off_peak": 2780.0
+      },
+      "observed": {
+        "am": true,
+        "pm": false,
+        "off_peak": false
+      }
+    },
+    "cumhuriyet_alsancak": {
+      "edge": "1557925054#2",
+      "artery": "Cumhuriyet Bulvarı",
+      "direction": "Alsancak",
+      "n_days": 592,
+      "am_iqr": [
+        1734.2,
+        2117.5
+      ],
+      "vph": {
+        "am": 1884.0,
+        "pm": 1603.3,
+        "off_peak": 1512.9
+      },
+      "observed": {
+        "am": true,
+        "pm": false,
+        "off_peak": false
+      }
+    }
+  }
+}

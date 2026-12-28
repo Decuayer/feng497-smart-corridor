@@ -1,0 +1,19 @@
+{
+  "message_id": "6f1c2a3e-8a7b-4c1d-9e2f-0a1b2c3d4e07",
+  "schema_version": "0.2.0",
+  "type": "system_log_event",
+  "source": "backend",
+  "timestamp": "2026-12-10T08:15:00.120Z",
+  "correlation_id": "0b7d3f52-1e44-4b8a-a1c9-5d2e7f9a1b30",
+  "payload": {
+    "component": "backend",
+    "severity": "warning",
+    "event_type": "signal_command_rejected",
+    "intersection_id": "cankaya",
+    "message": "signal command rejected: yellow_s must be 3",
+    "data": {
+      "command_id": "3c9e5f10-2b7a-4d6e-8f01-92a3b4c5d6e7",
+      "rule": "schema"
+    }
+  }
+}

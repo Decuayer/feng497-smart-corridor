@@ -1,0 +1,16 @@
+# Adversarial grounding tests: is a wrong briefing rejected?. Relative results on placeholder fixtures, not the real digital twin.
+Test case,Injected error,Rejected?
+bornova,Invented place: 'Traffic also backed up in Bornova [F1]',rejected
+invented_road,Invented road: 'Ataturk Boulevard was jammed',rejected
+wrong_time,Wrong time: 'It began at 07:50',rejected
+uncited_number,Number not in the cited fact: 'About 45 vehicles',rejected
+unknown_fact,Citation of a fact that does not exist: [F99],rejected
+wrong_intersection_field,Alert placed at an intersection its facts do not name,rejected
+invented_intersection_id,Non-pilot intersection id 'bornova_square',rejected
+wrong_time_range,Alert time range outside the cited facts,rejected
+accident_vs_closure,Lane closure described as a crash (accident),rejected
+injuries,Invented injuries: 'Two people were injured',rejected
+fire,Invented fire: 'A fire was reported',rejected
+place_not_in_cited_fact,Place named that the cited fact does not contain,rejected
+wrong_date,Wrong date: 'On 2026-03-15',rejected
+forecast_alert_fact_template_and_grounding,Prediction word ('predicted to jam') without a cited forecast fact,rejected

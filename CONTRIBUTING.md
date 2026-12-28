@@ -10,7 +10,7 @@ This is a team monorepo. Each top-level module has one owner (see the [README](R
 | `develop` | Integration branch. All feature PRs target `develop`. |
 | `<type>/<module>-<short-desc>` | Feature branches, e.g. `feat/ai-marl-env`, `fix/backend-ws-reconnect`, `docs/edge-readme`. |
 
-`<type>` is one of the Conventional Commit types below. `<module>` is the top-level folder (`ai`, `simulation`, `backend`, `dashboard`, `edge`, `hardware`, `analysis`) or `repo`, `contracts`, `docs`, `ci`.
+`<type>` is one of the Conventional Commit types below. `<module>` is the top-level folder (`ai`, `simulation`, `backend`, `dashboard`, `edge`, `hardware`, `analysis`, `integration`) or `repo`, `contracts`, `docs`, `ci`.
 
 ## Commits
 

@@ -1,0 +1,8 @@
+# IPPO (trained on 1-h episodes) vs fixed-time over 1 h: old and new network. Relative results on placeholder fixtures, not the real digital twin.
+Network,scale,ft,ippo,dw,pw,ww,n,tp_ft,tp
+osm_corridor (v0),0.7,58.6962,45.9661,-21.6881,0.00195312,10,10,11,11.3
+osm_corridor (v0),1,83.28,111.649,34.0647,0.0839844,3,10,30.9,66.7
+osm_corridor (v0),1.5,338.528,397.515,17.4245,0.0371094,1,10,283.4,314.967
+osm_corridor_v1,0.7,40.4727,25.4898,-37.0196,0.00195312,10,10,0,0
+osm_corridor_v1,1,46.1639,29.184,-36.7818,0.00195312,10,10,0,0.0666667
+osm_corridor_v1,1.5,85.4065,47.1058,-44.8452,0.00195312,10,10,8.4,3.8

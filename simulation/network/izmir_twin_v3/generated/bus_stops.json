@@ -1,0 +1,131 @@
+{
+  "bus_konak_tunnel_in": [],
+  "bus_konak_tunnel_out": [],
+  "bus_north_in": [
+    {
+      "id": "10873827003",
+      "name": "",
+      "lane": "9381794#0_0",
+      "end": 142.7
+    },
+    {
+      "id": "1703209056",
+      "name": "İzmir Ticaret Borsası",
+      "lane": "9381795#4_0",
+      "end": 83.1
+    }
+  ],
+  "bus_north_out": [
+    {
+      "id": "685223677",
+      "name": "Belediye Sarayı",
+      "lane": "527125296#1_0",
+      "end": 131.2
+    },
+    {
+      "id": "8006959897",
+      "name": "Kavaflar",
+      "lane": "649742760#0_0",
+      "end": 309.6
+    },
+    {
+      "id": "11092914060",
+      "name": "",
+      "lane": "739763301#0_0",
+      "end": 123.3
+    }
+  ],
+  "bus_east_gaziler_in": [
+    {
+      "id": "6593054667",
+      "name": "Kemer",
+      "lane": "183477813#3_0",
+      "end": 15.1
+    },
+    {
+      "id": "6593067066",
+      "name": "Basmane Gar",
+      "lane": "183477813#7_0",
+      "end": 273.3
+    },
+    {
+      "id": "10873827003",
+      "name": "",
+      "lane": "9381794#0_0",
+      "end": 142.7
+    },
+    {
+      "id": "1703209056",
+      "name": "İzmir Ticaret Borsası",
+      "lane": "9381795#4_0",
+      "end": 83.1
+    }
+  ],
+  "bus_east_gaziler_out": [],
+  "bus_east_yesildere_in": [
+    {
+      "id": "10873827003",
+      "name": "",
+      "lane": "9381794#0_0",
+      "end": 142.7
+    },
+    {
+      "id": "1703209056",
+      "name": "İzmir Ticaret Borsası",
+      "lane": "9381795#4_0",
+      "end": 83.1
+    }
+  ],
+  "bus_east_yesildere_out": [],
+  "bus_south_varyant_in": [
+    {
+      "id": "9759126918",
+      "name": "",
+      "lane": "216595404#0_0",
+      "end": 396.0
+    },
+    {
+      "id": "12776872569",
+      "name": "",
+      "lane": "404391667#0_0",
+      "end": 50.0
+    },
+    {
+      "id": "667947291",
+      "name": "Konak",
+      "lane": "1305608894_0",
+      "end": 27.5
+    },
+    {
+      "id": "685223677",
+      "name": "Belediye Sarayı",
+      "lane": "527125296#1_0",
+      "end": 131.2
+    }
+  ],
+  "bus_south_varyant_out": [],
+  "bus_south_esrefpasa_in": [
+    {
+      "id": "358351661",
+      "name": "Koruluk",
+      "lane": "-1158210800#1_0",
+      "end": 36.9
+    },
+    {
+      "id": "1703209056",
+      "name": "İzmir Ticaret Borsası",
+      "lane": "9381795#4_0",
+      "end": 83.1
+    }
+  ],
+  "bus_south_esrefpasa_out": [],
+  "bus_west_in": [
+    {
+      "id": "685223677",
+      "name": "Belediye Sarayı",
+      "lane": "527125296#1_0",
+      "end": 131.2
+    }
+  ],
+  "bus_west_out": []
+}

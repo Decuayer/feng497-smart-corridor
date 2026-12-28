@@ -59,6 +59,7 @@ class SimConfig:
     time_to_teleport_s: int = 300
     waiting_time_memory_s: int = 1000
     write_tripinfo: bool = True
+    warnings: bool = False  # True: SUMO prints warnings (teleport/braking locations)
     extra_args: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -74,10 +75,21 @@ class RewardConfig:
     w_ref_s: float = 100.0  # normaliser for W (vehicle-seconds per lane)
     s_ref: float = 5.0  # normaliser for S (vehicles per lane)
     normalize_by_lanes: bool = True
+    # "queue": R = -(alpha W + beta S), the proposal's formulation (default; ablation in v2.0).
+    # "pressure": -w_pressure |P| - w_spillback B + w_throughput T (marl/pressure.py)
+    kind: str = "queue"
+    w_pressure: float = 1.0
+    w_spillback: float = 0.5
+    w_throughput: float = 1.0
 
     def __post_init__(self) -> None:
+        if self.kind not in ("queue", "pressure"):
+            raise ValueError("reward kind must be 'queue' or 'pressure'")
         if self.stop_definition not in ("halted", "stop_events"):
             raise ValueError("stop_definition must be 'halted' or 'stop_events'")
+
+
+CONTROL_MODES = ("six", "corridor", "network")
 
 
 @dataclass(frozen=True)
@@ -85,14 +97,27 @@ class EnvConfig:
     decision_interval_s: int = 5
     k_max: int = 0  # 0 = derive from the fixture's agents
     phase_order: str = "free"  # "free" | "cyclic"
+    # which lights the controllers drive: "six" (the named contract intersections),
+    # "corridor" (+ every light on a corridor route), "network" (every light).
+    # The six named intersections stay the KPI/reporting points in every mode.
+    control_mode: str = "six"
     max_red_s: int | None = 120  # starvation guard (ASSUMPTION); None disables
+    # an agent may leave a green only after this time (0 = the 10 s minimum green); a starving
+    # phase is served regardless. Each switch costs 4 s of yellow and all-red.
+    hold_s: int = 0
     vehicle_length_m: float = 7.5  # lane capacity = length / this
     wait_norm_s: float = 120.0
+    # 1: own queues, waits, occupancy, phase; 2: + exit storage, blocked exits, pressure, neighbours
+    obs_version: int = 1
     reward: RewardConfig = field(default_factory=RewardConfig)
 
     def __post_init__(self) -> None:
         if self.phase_order not in ("free", "cyclic"):
             raise ValueError("phase_order must be 'free' or 'cyclic'")
+        if self.control_mode not in CONTROL_MODES:
+            raise ValueError(f"control_mode must be one of {CONTROL_MODES}")
+        if self.obs_version not in (1, 2):
+            raise ValueError("obs_version must be 1 or 2")
         if self.decision_interval_s < 1:
             raise ValueError("decision_interval_s must be >= 1")
 
@@ -114,6 +139,8 @@ class PPOConfig:
     # demand scale sampled uniformly per training episode (domain randomisation)
     train_scale_min: float = 0.8
     train_scale_max: float = 1.3
+    # share of the episodes over which the upper demand limit grows from min to max (0 = off)
+    curriculum_fraction: float = 0.0
     eval_every: int = 0  # 0 = no periodic greedy evaluation during training
     eval_seed: int = 999
     checkpoint_every: int = 10
@@ -140,6 +167,8 @@ class DQNConfig:
     device: str = "cpu"
     train_scale_min: float = 0.8
     train_scale_max: float = 1.3
+    # share of the episodes over which the upper demand limit grows from min to max (0 = off)
+    curriculum_fraction: float = 0.0
     eval_every: int = 10
     eval_seed: int = 999
     checkpoint_every: int = 25
@@ -150,6 +179,11 @@ class EmergencyConfig:
     """Proactive emergency green corridor (TASK-302); see ai/docs/emergency_corridor.md."""
 
     enabled: bool = False  # False = observe emergency vehicles only (baseline runs)
+    # lights the green wave may pre-clear on the EV route: "controlled" = the lights the base
+    # controller drives (env.control_mode), or an explicit set: "six" | "corridor" | "network".
+    # With "corridor" a six-light policy keeps its six lights while every light on the route
+    # (the others run their fixed-time plan) can be pre-cleared.
+    preempt_lights: str = "controlled"
     lookahead: int = 2  # pre-clear the current + next `lookahead` agent intersections
     startup_lost_s: float = 2.0  # queue-flush model: startup + n_queued * headway
     saturation_headway_s: float = 2.0
@@ -201,6 +235,8 @@ class EmergencyConfig:
     recovery_bound_s: int = 180
 
     def __post_init__(self) -> None:
+        if self.preempt_lights not in ("controlled", "six", "corridor", "network"):
+            raise ValueError("preempt_lights must be controlled, six, corridor or network")
         if self.lookahead < 0:
             raise ValueError("lookahead must be >= 0")
         if self.spillback_exit not in ("lookahead", "all", "none"):

@@ -1,0 +1,97 @@
+# Lanes of marina-kavsagi. Written by `corridor_edge roi-tool`.
+version: 1
+camera_id: marina-kavsagi
+image_size:
+- 800
+- 480
+drawn_on: recording 2026-12-24, daylight
+drawn_by: Claude (AI assistant), not checked by a person
+drawn_at: '2026-12-24'
+lanes:
+- id: queue
+  approach: TBD
+  direction: TBD
+  description: dual carriageway with the stop line, far side
+  polygon:
+  - - 465.0
+    - 130.0
+  - - 560.0
+    - 95.0
+  - - 700.0
+    - 85.0
+  - - 720.0
+    - 120.0
+  - - 600.0
+    - 170.0
+  - - 500.0
+    - 190.0
+- id: left_exit
+  approach: TBD
+  direction: TBD
+  description: exit left of the traffic island
+  polygon:
+  - - 30.0
+    - 185.0
+  - - 230.0
+    - 165.0
+  - - 300.0
+    - 215.0
+  - - 150.0
+    - 320.0
+  - - 100.0
+    - 350.0
+  - - 0.0
+    - 390.0
+  - - 0.0
+    - 290.0
+  - - 120.0
+    - 240.0
+- id: front
+  approach: TBD
+  direction: TBD
+  description: road in the foreground
+  polygon:
+  - - 100.0
+    - 360.0
+  - - 560.0
+    - 260.0
+  - - 660.0
+    - 360.0
+  - - 380.0
+    - 460.0
+  - - 200.0
+    - 479.0
+  - - 0.0
+    - 479.0
+  - - 0.0
+    - 400.0
+stop_line: null
+homography: null
+count_lines:
+- id: queue
+  lane: queue
+  points:
+  - - 462.0
+    - 128.0
+  - - 488.0
+    - 192.0
+  inbound: positive
+  description: dual carriageway with the stop line, far side
+- id: left_exit
+  lane: left_exit
+  points:
+  - - 112.0
+    - 245.0
+  - - 162.0
+    - 322.0
+  inbound: positive
+  description: exit left of the traffic island
+- id: front
+  lane: front
+  points:
+  - - 330.0
+    - 300.0
+  - - 400.0
+    - 455.0
+  inbound: negative
+  description: road in the foreground

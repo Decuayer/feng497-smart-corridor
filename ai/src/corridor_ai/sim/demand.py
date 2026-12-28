@@ -175,6 +175,52 @@ def write_corridor_routes(
     return path
 
 
+def bake_scale(demand: Demand, fixture_name: str) -> Demand:
+    """A copy of a route file with SUMO's --scale applied to its flows, so that extra route
+    files (emergency vehicles) can be loaded unscaled. Poisson rates (period="exp(r)"),
+    vehsPerHour and probability are multiplied, a fixed period divided, `number` rounded.
+    Single <vehicle> entries stay as they are."""
+    s = demand.sumo_scale
+    if s == 1.0:
+        return demand
+    import gzip
+    import re
+
+    src = demand.route_file
+    out = CACHE_DIR / "routes" / fixture_name / f"baked_scale{s:g}_{src.name.removesuffix('.gz')}"
+    if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
+        text = (gzip.open(src, "rt", encoding="utf-8") if src.suffix == ".gz" else
+                open(src, encoding="utf-8")).read()  # fmt: skip
+
+        def flow(m: re.Match) -> str:
+            tag = m.group(0)
+            tag = re.sub(
+                r'period="exp\(([0-9.eE+-]+)\)"',
+                lambda x: f'period="exp({float(x.group(1)) * s:.6g})"',
+                tag,
+            )
+            tag = re.sub(
+                r'period="([0-9.eE+-]+)"', lambda x: f'period="{float(x.group(1)) / s:.6g}"', tag
+            )
+            for attr in ("vehsPerHour", "probability"):
+                tag = re.sub(
+                    rf'{attr}="([0-9.eE+-]+)"',
+                    lambda x, a=attr: f'{a}="{float(x.group(1)) * s:.6g}"',
+                    tag,
+                )
+            return re.sub(
+                r'number="([0-9]+)"',
+                lambda x: f'number="{max(round(int(x.group(1)) * s), 0)}"',
+                tag,
+            )
+
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(re.sub(r"<flow\b[^>]*>", flow, text), "utf-8")
+        tmp.replace(out)
+    return Demand(out, 1.0)
+
+
 def build_demand(fixture: Fixture, scale: float, seed: int, end_s: int) -> Demand:
     kind = fixture.demand.get("type", "file")
     if kind == "toy_od":

@@ -9,7 +9,7 @@ seed: 0
 max_retries: 1              # one retry with the validator errors, then the template fallback
 timeout_s: 180
 num_ctx: 8192
-max_alerts: 12
+max_alerts: 15
 json_mode: true
 think: false                # Ollama: no "thinking" output (works for qwen3:8b and qwen3:4b-instruct); null = not sent
 out_dir: ai/runs/decision_support
@@ -37,3 +37,5 @@ synthetic:                  # synthetic system logs from SUMO (toy_corridor, pla
   queue_off_per_lane: 4.0
   queue_sustain_s: 60
   queue_clear_s: 120
+  # incident-aware forecast alerts (python -m corridor_ai.forecasting.alerts); skipped if missing
+  forecast_model: ai/runs/forecasting/toy_28d/alerts/clf_inc.joblib

@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:feng497-smart-corridor:contracts:sim_metrics:0.2.0",
+  "title": "SimMetrics",
+  "description": "DRAFT v0.2.0 (ADR 0011). What the running twin and its control measure, on `ai/metrics` at 1 Hz real time (QoS 0, not retained). SIMULATION output: envelope.synthetic is always true. Every value is computed from the running simulation or timed in the bridge; nothing is a constant or a model estimate. Display only: never an input to control.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "network",
+    "lights",
+    "approaches",
+    "routes",
+    "bottlenecks",
+    "alerts",
+    "incident",
+    "vehicle_mix",
+    "link_speeds",
+    "performance",
+    "shadow"
+  ],
+  "properties": {
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vehicles",
+        "waiting_outside",
+        "throughput_veh_h",
+        "total_delay_veh_h",
+        "co2_kg",
+        "mean_speed_kmh",
+        "production_veh_km_h",
+        "critical_vehicles",
+        "spillback_lights",
+        "elapsed_s"
+      ],
+      "properties": {
+        "vehicles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "waiting_outside": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "throughput_veh_h": {
+          "type": "number",
+          "minimum": 0,
+          "description": "finished trips in the last 5 min, per hour"
+        },
+        "total_delay_veh_h": {
+          "type": "number",
+          "minimum": 0,
+          "description": "time lost since the start, vehicles waiting outside included"
+        },
+        "co2_kg": {
+          "type": "number",
+          "minimum": 0,
+          "description": "since the start"
+        },
+        "mean_speed_kmh": {
+          "type": "number",
+          "minimum": 0,
+          "description": "all vehicles in the network now"
+        },
+        "production_veh_km_h": {
+          "type": "number",
+          "minimum": 0,
+          "description": "MFD ordinate: distance driven in the last minute, per hour"
+        },
+        "critical_vehicles": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "critical accumulation from the validated MFD; null when unknown for the scenario's twin"
+        },
+        "spillback_lights": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "elapsed_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "simulated seconds since the strategy took over"
+        }
+      }
+    },
+    "lights": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "delay_s",
+          "los",
+          "queue_veh",
+          "spillback",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_#:.-]{1,96}$"
+          },
+          "delay_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "control delay per vehicle, last 5 min"
+          },
+          "los": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              null
+            ],
+            "description": "HCM level of service from the control delay; null without vehicles."
+          },
+          "queue_veh": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "spillback": {
+            "type": "boolean",
+            "description": "an exit is full while its movement has green"
+          },
+          "x": {
+            "type": "number",
+            "minimum": -180,
+            "description": "longitude"
+          },
+          "y": {
+            "type": "number",
+            "minimum": -90,
+            "description": "latitude"
+          }
+        }
+      }
+    },
+    "approaches": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "The six pilots.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "intersection_id",
+          "street",
+          "link_id",
+          "delay_s",
+          "los",
+          "queue_veh"
+        ],
+        "properties": {
+          "intersection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_#:.-]{1,96}$"
+          },
+          "street": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "link_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_#:.-]{1,96}$"
+          },
+          "delay_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "last 5 min"
+          },
+          "los": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              null
+            ],
+            "description": "HCM level of service from the control delay; null without vehicles."
+          },
+          "queue_veh": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "travel_time_s",
+          "free_flow_s"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_#:.-]{1,96}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "travel_time_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "from the current speeds of its streets"
+          },
+          "free_flow_s": {
+            "type": "number",
+            "minimum": 0,
+            "description": "at the speed limit"
+          }
+        }
+      }
+    },
+    "bottlenecks": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "light_id",
+          "street",
+          "queue_veh",
+          "cause"
+        ],
+        "properties": {
+          "light_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_#:.-]{1,96}$"
+          },
+          "street": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "queue_veh": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cause": {
+            "enum": [
+              "spillback",
+              "starvation",
+              "oversaturated"
+            ]
+          }
+        }
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "message"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "spillback",
+              "gridlock_risk",
+              "incident",
+              "teleport"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "light_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_#:.-]{1,96}$"
+          }
+        }
+      }
+    },
+    "incident": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "link_id",
+            "lane",
+            "street",
+            "remaining_s"
+          ],
+          "properties": {
+            "link_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_#:.-]{1,96}$"
+            },
+            "lane": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "street": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "remaining_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "simulated seconds"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "vehicle_mix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "car",
+        "motorcycle",
+        "light_commercial",
+        "truck",
+        "bus",
+        "emergency"
+      ],
+      "properties": {
+        "car": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "motorcycle": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "light_commercial": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truck": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bus": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "emergency": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "link_speeds": {
+      "type": "array",
+      "maxItems": 2000,
+      "description": "Arterial sections with traffic, every 5 s (else empty): [section index in dashboard/public/data/twin_v2.json, speed in % of the limit].",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sim_step_ms",
+        "real_time_factor",
+        "decision_ms",
+        "decision_lights",
+        "metrics_ms",
+        "cpu_pct",
+        "memory_mb"
+      ],
+      "properties": {
+        "sim_step_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "mean wall time of one SUMO second, last 10 s"
+        },
+        "real_time_factor": {
+          "type": "number",
+          "minimum": 0,
+          "description": "simulated seconds per wall second, last 10 s"
+        },
+        "decision_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "mean wall time of one control decision for all lights, last 10 s"
+        },
+        "decision_lights": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metrics_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "wall time of computing this message"
+        },
+        "cpu_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "CPU of the bridge process; 100 = one core"
+        },
+        "memory_mb": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "resident memory of the bridge process"
+        }
+      }
+    },
+    "shadow": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vehicles",
+            "waiting_outside",
+            "throughput_veh_h",
+            "total_delay_veh_h",
+            "co2_kg",
+            "mean_speed_kmh",
+            "sim_step_ms"
+          ],
+          "properties": {
+            "vehicles": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "waiting_outside": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "throughput_veh_h": {
+              "type": "number",
+              "minimum": 0,
+              "description": "finished trips in the last 5 min, per hour"
+            },
+            "total_delay_veh_h": {
+              "type": "number",
+              "minimum": 0,
+              "description": "time lost since the start, vehicles waiting outside included"
+            },
+            "co2_kg": {
+              "type": "number",
+              "minimum": 0,
+              "description": "since the start"
+            },
+            "mean_speed_kmh": {
+              "type": "number",
+              "minimum": 0,
+              "description": "all vehicles in the network now"
+            },
+            "sim_step_ms": {
+              "type": "number",
+              "minimum": 0,
+              "description": "extra wall time per simulated second"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The second simulation with today's plans (B0), same demand and seed, in lock-step; null when off."
+    }
+  }
+}

@@ -1,0 +1,14 @@
+# Build context of ai/Dockerfile and integration/Dockerfile: only what they copy.
+# (backend/ and dashboard/ are their own contexts.)
+*
+!ai/requirements.txt
+!ai/src
+!ai/configs
+!ai/sim_fixtures
+!simulation/network
+!simulation/scenarios
+!shared/contracts
+!integration/requirements.txt
+!integration/testbench
+**/__pycache__
+**/*.egg-info
